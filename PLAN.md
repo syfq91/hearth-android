@@ -30,7 +30,7 @@ Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android T
   - Done when: the notes name the endpoint for every feature in Phases 1 to 5, and list anything unclear.
 - [ ] **0.3 Library check.** Confirm in writing (`docs/library-notes.md`) what the current versions of Media3, `ass-media` and Readium support: formats, minimum SDK, license, and how they combine. Include whether Readium covers PDF, CBZ and CBR.
   - Done when: each library has a verified version to pin and a note on known limits.
-- [ ] **0.4 Open decisions.** Ask the user for the open items in `AGENTS.md` (app ID, SDK levels, DI choice, minimum server version, distribution plan).
+- [x] **0.4 Open decisions.** Ask the user for the open items in `AGENTS.md` (app ID, SDK levels, DI choice, minimum server version, distribution plan).
   - Done when: answers are recorded in `docs/decisions.md`.
 
 **Exit criteria:** server running, API notes and library notes written, decisions recorded. No app code yet.
@@ -178,6 +178,7 @@ Add one entry per work session. Newest first.
 ```
 YYYY-MM-DD | Phase X.Y | what was done | verified how | open questions
 ```
+2026-11-29 | Phase 0.4 | recorded five open decisions in docs/decisions.md | user confirmed each decision one by one | none
 
 ## Backlog (not approved, do not build)
 
