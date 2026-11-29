@@ -1,0 +1,189 @@
+# PLAN.md
+
+Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android TV). Read `AGENTS.md` first. It defines the stack, module layout, commands and boundaries. This file defines the order of work.
+
+## How to use this plan
+
+1. Work **one phase at a time**, in order. Do not start a phase until the previous phase's exit criteria are met.
+2. Inside a phase, work **one task at a time**. Each task is a vertical slice (UI, ViewModel, repository, tests) on its own branch.
+3. Tick the checkbox only when the task's **Done when** conditions are verified, not when the code is written.
+4. At the end of every phase, stop and report to the user: what was built, what was verified and how, what is unverified, and any decisions needed. Wait for the go-ahead before starting the next phase.
+5. If a task is blocked or the server behaves differently from the docs, record it in the **Progress log** and ask the user. Do not guess or work around it silently.
+6. Every task must pass the commands listed in `AGENTS.md` before it is ticked.
+
+## Global rules
+
+- Hearth's API is still changing. Always work from the server's current OpenAPI schema and regenerate the client when it changes.
+- Test against a local Hearth instance with sample media (see Phase 0).
+- Do not add features that are not in this plan. Put ideas in the **Backlog** section instead.
+- Keep each phase's changes reviewable: small commits, clear messages.
+
+---
+
+## Phase 0: Prerequisites and discovery
+
+**Goal:** know exactly what you are building against before writing app code.
+
+- [ ] **0.1 Local server.** Run Hearth locally with Docker, following the Hearth README. Add a small sample library (a few videos with and without ASS subtitles, a few music tracks, an EPUB, a CBZ, a PDF).
+  - Done when: you can log in to the web UI and every sample item appears.
+- [ ] **0.2 API study.** Read Hearth's `docs/development/api.md` and the generated OpenAPI schema. Write `docs/api-notes.md` covering authentication, library and item endpoints, search, playback contract, progress sync, and reading-position format.
+  - Done when: the notes name the endpoint for every feature in Phases 1 to 5, and list anything unclear.
+- [ ] **0.3 Library check.** Confirm in writing (`docs/library-notes.md`) what the current versions of Media3, `ass-media` and Readium support: formats, minimum SDK, license, and how they combine. Include whether Readium covers PDF, CBZ and CBR.
+  - Done when: each library has a verified version to pin and a note on known limits.
+- [ ] **0.4 Open decisions.** Ask the user for the open items in `AGENTS.md` (app ID, SDK levels, DI choice, minimum server version, distribution plan).
+  - Done when: answers are recorded in `docs/decisions.md`.
+
+**Exit criteria:** server running, API notes and library notes written, decisions recorded. No app code yet.
+
+---
+
+## Phase 1: Foundation
+
+**Goal:** an empty but properly built project that connects to a server and signs in.
+
+- [ ] **1.1 Project scaffold.** Create the Gradle multi-module project from `AGENTS.md`, with the version catalog, both app modules, and empty core and feature modules.
+  - Done when: `./gradlew assembleDebug` builds both apps and each launches to a placeholder screen on its emulator (phone and TV).
+- [ ] **1.2 Tooling and CI.** Add formatter, lint, unit test and screenshot test setup, and a CI workflow that runs them.
+  - Done when: CI is green on a clean checkout and a deliberate lint violation fails it.
+- [ ] **1.3 Generated API client.** Generate the typed client from the OpenAPI schema into `core-api`, with a script to regenerate it.
+  - Done when: the regeneration script runs from a clean state and a smoke test calls a real endpoint on the local server.
+- [ ] **1.4 Server connection.** First-run screen to enter a server address, validate it, and handle cleartext HTTP through an explicit user choice and a scoped network security config.
+  - Done when: valid, invalid and unreachable addresses each show a clear result, verified by unit tests and screenshots on phone and TV.
+- [ ] **1.5 Sign-in and token storage.** Login, logout, encrypted token storage, and automatic handling of an expired session.
+  - Done when: login works against the local server, tokens survive an app restart, logout clears them, and no secrets appear in logs.
+- [ ] **1.6 App shell and navigation.** Theme, adaptive navigation (bottom bar or rail on mobile, a TV-appropriate structure on TV), and a settings screen with account and server info.
+  - Done when: navigation works on phone, tablet (including rotation) and TV with a D-pad.
+
+**Exit criteria:** both apps connect, sign in, persist the session, and navigate between empty sections. CI is green.
+
+---
+
+## Phase 2: Browse and discover
+
+**Goal:** see and search the whole library.
+
+- [ ] **2.1 Library list.** Show the user's libraries, respecting per-library access.
+  - Done when: it matches the web UI for the same account.
+- [ ] **2.2 Item grids and lists.** Paged browsing of movies, shows, albums, books and comics with artwork loading and caching.
+  - Done when: scrolling is smooth with a large sample set, and artwork caches across restarts.
+- [ ] **2.3 Detail pages.** Movie, show (seasons and episodes), album, and book or comic details.
+  - Done when: metadata, artwork and actions match the web UI and each has screenshot tests per form factor.
+- [ ] **2.4 Home screen.** Continue watching and Continue reading rows, plus favorites.
+  - Done when: rows reflect progress made in the web UI.
+- [ ] **2.5 Search.** Unified search across libraries, including cast names.
+  - Done when: results match the web UI for the same queries, with empty and error states handled.
+- [ ] **2.6 Favorites.** Add and remove favorites.
+  - Done when: changes appear in the web UI and survive a refresh.
+
+**Exit criteria:** every browse flow works on phone, tablet and TV with tests and screenshots. Playback and reading are not required yet.
+
+---
+
+## Phase 3: Video playback
+
+**Goal:** reliable video playback, with ASS subtitles.
+
+- [ ] **3.1 Basic playback.** Media3 player in `core-player`, owned by a single holder, playing a direct-play item from the server.
+  - Done when: playback starts, pauses, seeks and releases cleanly, with no leaks across repeated open and close.
+- [ ] **3.2 Playback contract.** Follow Hearth's playback contract for direct play versus transcoded streams, including error handling.
+  - Done when: both a direct-play file and a file that needs transcoding play on the local server.
+- [ ] **3.3 Tracks.** Audio track and subtitle track selection, and remembered preferences.
+  - Done when: switching tracks works mid-playback on every sample file that has several.
+- [ ] **3.4 ASS support.** Integrate `ass-media` behind a small interface in `core-player`.
+  - Done when: styled, positioned and animated ASS samples render correctly for embedded and external `.ass` files. Record behavior during transcoding in `docs/library-notes.md`. Add screenshot tests.
+- [ ] **3.5 Resume and progress sync.** Resume from the saved position and sync progress on pause, stop and exit and periodically.
+  - Done when: progress made on the phone shows in the web UI and vice versa.
+- [ ] **3.6 Episodes.** Next-episode prompt and continuous playback for shows.
+  - Done when: finishing an episode offers the next and updates watched state.
+- [ ] **3.7 Mobile player UX.** Controls, gestures, orientation and picture-in-picture handling for phone and tablet.
+  - Done when: rotation and backgrounding keep playback state.
+
+**Exit criteria:** video plays reliably on phone and tablet with subtitles, tracks and synced progress. Performance and leak checks pass.
+
+---
+
+## Phase 4: Music
+
+**Goal:** background music playback with system integration.
+
+- [ ] **4.1 Queue and playback.** Play albums and tracks, with a queue (add, remove, reorder) and shuffle and repeat.
+  - Done when: queue behavior is covered by unit tests and works on device.
+- [ ] **4.2 Media session.** Foreground playback service with a MediaSession: notification, lock screen, Bluetooth and headset controls, and audio focus handling.
+  - Done when: controls work with the screen off and the app backgrounded.
+- [ ] **4.3 Now playing UI.** Artwork, progress and controls on mobile, plus a mini player.
+  - Done when: screenshot tests pass for phone and tablet.
+- [ ] **4.4 Scrobbling support.** Only if Hearth exposes it through the user's profile. Do not add a separate integration.
+  - Done when: confirmed against the API notes, or recorded as not applicable.
+
+**Exit criteria:** music plays in the background with full system controls.
+
+---
+
+## Phase 5: Reading (mobile only)
+
+**Goal:** read books and comics with position sync.
+
+- [ ] **5.1 EPUB reader.** Readium navigator for EPUB, with themes, font size, and table of contents.
+  - Done when: sample EPUBs open and render correctly.
+- [ ] **5.2 Position sync.** Map Readium locators to Hearth's reading-position format, and resume at the last position across devices. Document the mapping in `docs/reading-sync.md`.
+  - Done when: a position set on the phone opens at the same place in the web UI, and the reverse.
+- [ ] **5.3 Comics and PDF.** Use Readium for CBZ and PDF where supported. For gaps, propose an alternative to the user before adding a library. Cover CBR only if the library notes confirm a viable option.
+  - Done when: each supported format opens, pages correctly, and syncs position, and unsupported formats are listed in the docs.
+- [ ] **5.4 Reader UX.** Page turn modes, orientation handling, and tablet two-page layouts where appropriate.
+  - Done when: screenshot tests pass for phone and tablet.
+
+**Exit criteria:** supported formats read and sync correctly on phone and tablet. Unsupported formats are documented.
+
+---
+
+## Phase 6: Android TV
+
+**Goal:** a first-class TV experience, not a stretched tablet UI.
+
+- [ ] **6.1 TV browse.** Rows-based home and library screens built with Compose for TV, with correct focus restoration.
+  - Done when: every item is reachable and visibly focused with a D-pad alone.
+- [ ] **6.2 TV player.** Full-screen player with remote controls, media keys, a subtitle and audio menu, and Back handling.
+  - Done when: all playback features from Phase 3 work with a remote only.
+- [ ] **6.3 TV details and search.** Detail pages and a search flow that works with an on-screen keyboard and voice where available.
+  - Done when: a user can find and start playback without touch.
+- [ ] **6.4 TV music.** Now-playing screen and queue for music on TV.
+  - Done when: music plays and is controllable with a remote.
+- [ ] **6.5 TV packaging.** Leanback launcher entry, banner, and required manifest declarations.
+  - Done when: the app appears on the TV launcher and passes TV app quality checks that can be run locally.
+
+**Exit criteria:** the TV app browses, searches and plays video and music using only a remote. Books are out of scope on TV.
+
+---
+
+## Phase 7: Hardening and release
+
+**Goal:** make it dependable.
+
+- [ ] **7.1 Error and offline states.** Clear messages for server unreachable, session expired, and missing files. Retry behavior everywhere that makes network calls.
+- [ ] **7.2 Performance.** Check startup time, scroll performance, memory, and APK size (ABI splits for the native libraries). Fix regressions.
+- [ ] **7.3 Accessibility.** TalkBack labels, large font sizes, contrast, and RTL layouts.
+- [ ] **7.4 Security review.** Token storage, logging, network security config, permissions, and handling of untrusted server content.
+- [ ] **7.5 Device matrix.** Test on small and large phones, a tablet, a foldable emulator, and Android TV at the minimum and target SDK levels.
+- [ ] **7.6 Release setup.** Release build, signing setup (ask the user, never commit keys), versioning, and a distribution-specific checklist, including license notices for Media3, `ass-media` and Readium.
+  - Done when for each task: the check is run, results are written to `docs/`, and issues found are fixed or listed for the user.
+
+**Exit criteria:** a signed release candidate with a clean test run and a short known-issues list.
+
+---
+
+## Progress log
+
+Add one entry per work session. Newest first.
+
+```
+YYYY-MM-DD | Phase X.Y | what was done | verified how | open questions
+```
+
+## Backlog (not approved, do not build)
+
+- Offline downloads
+- Casting
+- Notifications integration
+- Android Auto
+- Per-user theming
+
