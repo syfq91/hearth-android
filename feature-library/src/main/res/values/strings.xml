@@ -30,4 +30,17 @@
     <string name="home_recently_added">Recently added</string>
     <string name="home_empty">Nothing here yet. Start watching or reading from your libraries.</string>
     <string name="home_error_format">Could not load home: %1$s</string>
+    <string name="search_title">Search</string>
+    <string name="search_placeholder">Search movies, shows, music, books, or cast</string>
+    <string name="search_button">Search</string>
+    <string name="search_idle">Type a title, artist, author, or cast name to search.</string>
+    <string name="search_empty_format">No results for \"%1$s\".</string>
+    <string name="search_error_format">Search failed: %1$s</string>
+    <string name="search_section_movies">Movies</string>
+    <string name="search_section_series">Series</string>
+    <string name="search_section_episodes">Episodes</string>
+    <string name="search_section_albums">Albums</string>
+    <string name="search_section_tracks">Tracks</string>
+    <string name="search_section_books">Books &amp; Comics</string>
+    <string name="search_section_people">People &amp; Cast</string>
 </resources>

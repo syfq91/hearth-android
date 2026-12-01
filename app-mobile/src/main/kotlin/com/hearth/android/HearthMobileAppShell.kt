@@ -1,9 +1,6 @@
 package com.hearth.android
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +11,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -27,11 +23,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.feature.library.HomeScreen
@@ -42,6 +36,8 @@ import com.hearth.android.feature.library.LibraryItemsScreen
 import com.hearth.android.feature.library.LibraryItemsUiState
 import com.hearth.android.feature.library.LibraryListScreen
 import com.hearth.android.feature.library.LibraryListUiState
+import com.hearth.android.feature.library.SearchScreen
+import com.hearth.android.feature.library.SearchUiState
 import com.hearth.android.feature.settings.SettingsScreen
 import com.hearth.android.feature.settings.SettingsUiState
 
@@ -66,6 +62,7 @@ fun HearthMobileShell(
     libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
     libraryItemsUiState: LibraryItemsUiState = LibraryItemsUiState(),
     itemDetailUiState: ItemDetailUiState = ItemDetailUiState(),
+    searchUiState: SearchUiState = SearchUiState(),
     selectedLibraryId: String? = null,
     selectedItemId: String? = null,
     onLibraryClick: (Library) -> Unit = {},
@@ -78,6 +75,8 @@ fun HearthMobileShell(
     onRetryDetailClick: () -> Unit = {},
     onRetryLibrariesClick: () -> Unit = {},
     onRetryHomeClick: () -> Unit = {},
+    onSearchQueryChanged: (String) -> Unit = {},
+    onSearchSubmitted: () -> Unit = {},
     initialDestination: MobileDestination = MobileDestination.HOME,
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(initialDestination) }
@@ -102,6 +101,7 @@ fun HearthMobileShell(
                 libraryListUiState = libraryListUiState,
                 libraryItemsUiState = libraryItemsUiState,
                 itemDetailUiState = itemDetailUiState,
+                searchUiState = searchUiState,
                 selectedLibraryId = selectedLibraryId,
                 selectedItemId = selectedItemId,
                 onLibraryClick = onLibraryClick,
@@ -114,6 +114,8 @@ fun HearthMobileShell(
                 onRetryDetailClick = onRetryDetailClick,
                 onRetryLibrariesClick = onRetryLibrariesClick,
                 onRetryHomeClick = onRetryHomeClick,
+                onSearchQueryChanged = onSearchQueryChanged,
+                onSearchSubmitted = onSearchSubmitted,
                 settingsUiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
                 onChangeServerClicked = onChangeServerClicked,
@@ -143,6 +145,7 @@ fun HearthMobileShell(
                 libraryListUiState = libraryListUiState,
                 libraryItemsUiState = libraryItemsUiState,
                 itemDetailUiState = itemDetailUiState,
+                searchUiState = searchUiState,
                 selectedLibraryId = selectedLibraryId,
                 selectedItemId = selectedItemId,
                 onLibraryClick = onLibraryClick,
@@ -155,6 +158,8 @@ fun HearthMobileShell(
                 onRetryDetailClick = onRetryDetailClick,
                 onRetryLibrariesClick = onRetryLibrariesClick,
                 onRetryHomeClick = onRetryHomeClick,
+                onSearchQueryChanged = onSearchQueryChanged,
+                onSearchSubmitted = onSearchSubmitted,
                 settingsUiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
                 onChangeServerClicked = onChangeServerClicked,
@@ -171,6 +176,7 @@ private fun MobileDestinationContent(
     libraryListUiState: LibraryListUiState,
     libraryItemsUiState: LibraryItemsUiState,
     itemDetailUiState: ItemDetailUiState,
+    searchUiState: SearchUiState,
     selectedLibraryId: String?,
     selectedItemId: String?,
     onLibraryClick: (Library) -> Unit,
@@ -183,6 +189,8 @@ private fun MobileDestinationContent(
     onRetryDetailClick: () -> Unit,
     onRetryLibrariesClick: () -> Unit,
     onRetryHomeClick: () -> Unit,
+    onSearchQueryChanged: (String) -> Unit,
+    onSearchSubmitted: () -> Unit,
     settingsUiState: SettingsUiState,
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
@@ -239,25 +247,13 @@ private fun MobileDestinationContent(
         }
 
         MobileDestination.SEARCH -> {
-            Box(
-                modifier = modifier.padding(24.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = stringResource(destination.labelRes),
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
-                    Text(
-                        text = stringResource(R.string.placeholder_section_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            SearchScreen(
+                uiState = searchUiState,
+                onQueryChanged = onSearchQueryChanged,
+                onSearchSubmitted = onSearchSubmitted,
+                onItemClick = onItemClick,
+                modifier = modifier,
+            )
         }
     }
 }

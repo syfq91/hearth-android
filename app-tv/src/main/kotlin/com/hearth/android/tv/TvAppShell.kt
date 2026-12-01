@@ -1,7 +1,6 @@
 package com.hearth.android.tv
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -10,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,6 +22,7 @@ import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.ItemDetailUiState
 import com.hearth.android.feature.library.LibraryItemsUiState
 import com.hearth.android.feature.library.LibraryListUiState
+import com.hearth.android.feature.library.SearchUiState
 import com.hearth.android.feature.settings.SettingsUiState
 
 enum class TvDestination(val labelRes: Int) {
@@ -43,6 +42,7 @@ fun TvAppShell(
     libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
     libraryItemsUiState: LibraryItemsUiState = LibraryItemsUiState(),
     itemDetailUiState: ItemDetailUiState = ItemDetailUiState(),
+    searchUiState: SearchUiState = SearchUiState(),
     selectedLibraryId: String? = null,
     selectedItemId: String? = null,
     onLibraryClick: (Library) -> Unit = {},
@@ -55,6 +55,8 @@ fun TvAppShell(
     onRetryDetailClick: () -> Unit = {},
     onRetryLibrariesClick: () -> Unit = {},
     onRetryHomeClick: () -> Unit = {},
+    onSearchQueryChanged: (String) -> Unit = {},
+    onSearchSubmitted: () -> Unit = {},
     initialDestination: TvDestination = TvDestination.HOME,
 ) {
     var selectedDestination by rememberSaveable { mutableStateOf(initialDestination) }
@@ -134,24 +136,13 @@ fun TvAppShell(
             }
 
             TvDestination.SEARCH -> {
-                Box(
+                TvSearchScreen(
+                    uiState = searchUiState,
+                    onQueryChanged = onSearchQueryChanged,
+                    onSearchSubmitted = onSearchSubmitted,
+                    onItemClick = onItemClick,
                     modifier = Modifier.weight(1f).fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(selectedDestination.labelRes),
-                            style = MaterialTheme.typography.headlineLarge,
-                        )
-                        Text(
-                            text = stringResource(R.string.placeholder_section_subtitle),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                }
+                )
             }
         }
     }

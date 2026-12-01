@@ -26,6 +26,7 @@ import com.hearth.android.feature.library.HomeViewModel
 import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel
 import com.hearth.android.feature.library.LibraryListViewModel
+import com.hearth.android.feature.library.SearchViewModel
 import com.hearth.android.feature.settings.AppEntryState
 import com.hearth.android.feature.settings.AppSessionViewModel
 import com.hearth.android.feature.settings.LoginScreen
@@ -97,6 +98,8 @@ class MainActivity : ComponentActivity() {
                             val itemsState by itemsVm.uiState.collectAsStateWithLifecycle()
                             val detailVm: ItemDetailViewModel = hiltViewModel()
                             val detailState by detailVm.uiState.collectAsStateWithLifecycle()
+                            val searchVm: SearchViewModel = hiltViewModel()
+                            val searchState by searchVm.uiState.collectAsStateWithLifecycle()
                             var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
                             var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             HearthMobileShell(
@@ -108,6 +111,7 @@ class MainActivity : ComponentActivity() {
                                 libraryListUiState = libraryState,
                                 libraryItemsUiState = itemsState,
                                 itemDetailUiState = detailState,
+                                searchUiState = searchState,
                                 selectedLibraryId = selectedLibraryId,
                                 selectedItemId = selectedItemId,
                                 onLibraryClick = { library ->
@@ -126,6 +130,8 @@ class MainActivity : ComponentActivity() {
                                 onRetryDetailClick = detailVm::retry,
                                 onRetryLibrariesClick = libraryVm::refresh,
                                 onRetryHomeClick = homeVm::refresh,
+                                onSearchQueryChanged = searchVm::onQueryChanged,
+                                onSearchSubmitted = searchVm::onSearchSubmitted,
                             )
                         }
                     }
