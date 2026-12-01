@@ -4,6 +4,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.hearth.android.core.api.DirectPlayStream
 import com.hearth.android.core.api.PlaybackRepository
+import com.hearth.android.core.model.PlaybackMode
+import com.hearth.android.core.model.PlaybackNegotiationResult
+import com.hearth.android.core.model.PlaybackQuality
+import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.player.HearthPlayerFactory
 import com.hearth.android.core.player.HearthPlayerHolder
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +39,7 @@ class VideoPlayerViewModelTest {
     }
 
     @Test
-    fun `openItem resolves stream and releasePlayer clears holder`() =
+    fun `openItem negotiates session and releasePlayer clears holder`() =
         runTest {
             val holder =
                 HearthPlayerHolder(
@@ -50,6 +54,32 @@ class VideoPlayerViewModelTest {
                 object : PlaybackRepository {
                     override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
                         Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
+
+                    override suspend fun negotiatePlayback(
+                        itemId: String,
+                        quality: PlaybackQuality,
+                        audioTrackIndex: Int?,
+                        subtitleTrackIndex: Int?,
+                        subtitleId: String?,
+                        startPositionMs: Long,
+                        forceBurnInSubtitles: Boolean,
+                        maxBitrateOverride: Int?,
+                    ): PlaybackNegotiationResult =
+                        PlaybackNegotiationResult.Success(
+                            PlaybackSession(
+                                itemId = itemId,
+                                fileId = "file-1",
+                                mode = PlaybackMode.DIRECT_PLAY,
+                                streamUrl = "http://192.168.0.100:8009/api/v1/stream/file-1",
+                            ),
+                        )
+
+                    override suspend fun seekHlsSession(
+                        sessionId: String,
+                        positionSeconds: Double,
+                    ) = Unit
+
+                    override suspend fun stopHlsSession(sessionId: String) = Unit
                 }
             val vm = VideoPlayerViewModel(holder, repo)
             vm.openItem("item-1", "Spirited Away")

@@ -2,16 +2,20 @@ package com.hearth.android.core.api
 
 import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.LoginResult
+import com.hearth.android.core.model.PlaybackMode
+import com.hearth.android.core.model.PlaybackNegotiationResult
+import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.ServerConfig
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class HearthPlaybackRepositoryTest {
     @Test
-    fun `live server returns playback stream for movie item`() =
+    fun `live server negotiates direct play and transcoded HLS streams`() =
         runTest {
             val url = System.getProperty("hearth.test.url")?.takeIf { it.isNotBlank() }
             val user = System.getProperty("hearth.test.user")?.takeIf { it.isNotBlank() }
@@ -40,8 +44,27 @@ class HearthPlaybackRepositoryTest {
             if (movieLib != null) {
                 val item = HearthLibraryItemsRepository(factory).getItemsPage(movieLib, limit = 1).getOrThrow().items.firstOrNull()
                 if (item != null) {
-                    val stream = HearthPlaybackRepository(factory).getDirectPlayStream(item.id).getOrThrow()
-                    assertTrue("Expected non-blank stream URL", stream.url.isNotBlank())
+                    val playbackRepo = HearthPlaybackRepository(factory)
+
+                    // 1. Default negotiation (direct play for compatible file)
+                    val defaultResult = playbackRepo.negotiatePlayback(item.id)
+                    assertTrue("Expected Success, got $defaultResult", defaultResult is PlaybackNegotiationResult.Success)
+
+                    // 2. Constrained quality/bitrate negotiation -> forces transcode HLS
+                    val transcodeResult =
+                        playbackRepo.negotiatePlayback(
+                            itemId = item.id,
+                            quality = PlaybackQuality.SD,
+                            maxBitrateOverride = 400_000,
+                        )
+                    assertTrue("Expected Success, got $transcodeResult", transcodeResult is PlaybackNegotiationResult.Success)
+                    val session = (transcodeResult as PlaybackNegotiationResult.Success).session
+                    assertTrue("Expected non-direct mode, got ${session.mode}", session.mode != PlaybackMode.DIRECT_PLAY)
+                    assertNotNull("Expected HLS sessionId", session.sessionId)
+                    session.sessionId?.let { sid ->
+                        playbackRepo.seekHlsSession(sid, 10.0)
+                        playbackRepo.stopHlsSession(sid)
+                    }
                 }
             }
 

@@ -4,4 +4,6 @@
     <string name="player_pause">Pause</string>
     <string name="player_retry">Retry</string>
     <string name="player_error_format">Playback failed: %1$s</string>
+    <string name="player_capacity_exceeded_format">Server transcoding is busy. Try again in %1$ds.</string>
+    <string name="player_quality">Quality</string>
 </resources>

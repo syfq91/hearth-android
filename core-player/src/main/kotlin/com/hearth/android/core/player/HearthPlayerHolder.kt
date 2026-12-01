@@ -10,6 +10,8 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.hearth.android.core.api.HearthServiceFactory
+import com.hearth.android.core.model.PlaybackMode
+import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.PlaybackState
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -76,6 +78,9 @@ class HearthPlayerHolder(
 
     private var player: Player? = null
     private var positionJob: Job? = null
+    private var activeSession: PlaybackSession? = null
+    private var onHlsSeek: (suspend (sessionId: String, positionSeconds: Double) -> Unit)? = null
+    private var onHlsStop: (suspend (sessionId: String) -> Unit)? = null
 
     private val listener =
         object : Player.Listener {
@@ -119,23 +124,53 @@ class HearthPlayerHolder(
 
     fun currentPlayerOrNull(): Player? = player
 
+    fun playSession(
+        session: PlaybackSession,
+        title: String,
+        startPositionMs: Long = session.startTimeOffsetMs,
+        onHlsSeek: (suspend (sessionId: String, positionSeconds: Double) -> Unit)? = null,
+        onHlsStop: (suspend (sessionId: String) -> Unit)? = null,
+    ) {
+        stopActiveHlsIfAny()
+        this.activeSession = session
+        this.onHlsSeek = onHlsSeek
+        this.onHlsStop = onHlsStop
+
+        val active = acquirePlayer()
+        _state.value =
+            PlaybackState(
+                itemId = session.itemId,
+                title = title,
+                mode = session.mode,
+                sessionId = session.sessionId,
+                isBuffering = true,
+                positionMs = startPositionMs,
+                durationMs = session.durationMs,
+            )
+        val playerStartMs =
+            if (session.mode == PlaybackMode.DIRECT_PLAY) startPositionMs else 0L
+        active.setMediaItem(mediaItemFactory(session.streamUrl), playerStartMs)
+        active.prepare()
+        active.playWhenReady = true
+    }
+
     fun playUrl(
         itemId: String,
         title: String,
         streamUrl: String,
         startPositionMs: Long = 0L,
     ) {
-        val active = acquirePlayer()
-        _state.value =
-            PlaybackState(
-                itemId = itemId,
-                title = title,
-                isBuffering = true,
-                positionMs = startPositionMs,
-            )
-        active.setMediaItem(mediaItemFactory(streamUrl), startPositionMs)
-        active.prepare()
-        active.playWhenReady = true
+        playSession(
+            session =
+                PlaybackSession(
+                    itemId = itemId,
+                    fileId = itemId,
+                    mode = PlaybackMode.DIRECT_PLAY,
+                    streamUrl = streamUrl,
+                ),
+            title = title,
+            startPositionMs = startPositionMs,
+        )
     }
 
     fun play() {
@@ -154,12 +189,21 @@ class HearthPlayerHolder(
     fun seekTo(positionMs: Long) {
         val active = player ?: return
         val clamped = positionMs.coerceAtLeast(0L)
+        val session = activeSession
+        val hlsId = session?.sessionId
+        val seekCallback = onHlsSeek
+        if (session != null && session.mode != PlaybackMode.DIRECT_PLAY && hlsId != null && seekCallback != null) {
+            scope.launch {
+                seekCallback(hlsId, clamped / 1000.0)
+            }
+        }
         active.seekTo(clamped)
         _state.update { it.copy(positionMs = clamped) }
     }
 
     fun release() {
         stopPositionTicker()
+        stopActiveHlsIfAny()
         player?.let { active ->
             active.removeListener(listener)
             active.stop()
@@ -167,7 +211,21 @@ class HearthPlayerHolder(
             active.release()
         }
         player = null
+        activeSession = null
+        onHlsSeek = null
+        onHlsStop = null
         _state.value = PlaybackState()
+    }
+
+    private fun stopActiveHlsIfAny() {
+        val session = activeSession ?: return
+        val hlsId = session.sessionId ?: return
+        val stopCallback = onHlsStop ?: return
+        if (session.mode != PlaybackMode.DIRECT_PLAY) {
+            scope.launch {
+                stopCallback(hlsId)
+            }
+        }
     }
 
     private fun startPositionTicker() {

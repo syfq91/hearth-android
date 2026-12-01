@@ -1,0 +1,62 @@
+package com.hearth.android.core.model
+
+enum class PlaybackMode {
+    DIRECT_PLAY,
+    REMUX_HLS,
+    TRANSCODE_HLS,
+}
+
+enum class PlaybackQuality {
+    AUTO,
+    SD,
+    HD,
+    FHD,
+    UHD_4K,
+}
+
+data class AudioTrackOption(
+    val index: Int,
+    val codec: String,
+    val language: String? = null,
+    val title: String? = null,
+    val channels: Int? = null,
+)
+
+data class SubtitleTrackOption(
+    val id: String,
+    val streamIndex: Int? = null,
+    val label: String,
+    val language: String? = null,
+    val format: String,
+    val isExternal: Boolean,
+    val url: String? = null,
+)
+
+data class FontAttachment(
+    val index: Int,
+    val filename: String,
+    val url: String,
+)
+
+data class PlaybackSession(
+    val itemId: String,
+    val fileId: String,
+    val mode: PlaybackMode,
+    val streamUrl: String,
+    val sessionId: String? = null,
+    val durationMs: Long = 0L,
+    val startTimeOffsetMs: Long = 0L,
+    val audioTracks: List<AudioTrackOption> = emptyList(),
+    val subtitleTracks: List<SubtitleTrackOption> = emptyList(),
+    val attachments: List<FontAttachment> = emptyList(),
+    val burnInSubtitles: Boolean = false,
+    val reasons: List<String> = emptyList(),
+)
+
+sealed interface PlaybackNegotiationResult {
+    data class Success(val session: PlaybackSession) : PlaybackNegotiationResult
+
+    data class CapacityExceeded(val retryAfterSeconds: Int) : PlaybackNegotiationResult
+
+    data class Error(val message: String) : PlaybackNegotiationResult
+}

@@ -1,12 +1,26 @@
 package com.hearth.android.core.api
 
+import com.hearth.android.core.api.generated.apis.HlsApi
 import com.hearth.android.core.api.generated.apis.PlaybackApi
+import com.hearth.android.core.api.generated.models.ClientCapabilities
 import com.hearth.android.core.api.generated.models.PlaybackInfoRequest
+import com.hearth.android.core.api.generated.models.PlaybackInfoResponse
+import com.hearth.android.core.api.generated.models.SessionSeekRequest
+import com.hearth.android.core.api.generated.models.SessionStopRequest
+import com.hearth.android.core.api.generated.models.SubtitleProfile
+import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.FontAttachment
+import com.hearth.android.core.model.PlaybackMode
+import com.hearth.android.core.model.PlaybackNegotiationResult
+import com.hearth.android.core.model.PlaybackQuality
+import com.hearth.android.core.model.PlaybackSession
+import com.hearth.android.core.model.SubtitleTrackOption
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.math.BigDecimal
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -16,10 +30,28 @@ data class DirectPlayStream(
 )
 
 /**
- * Resolves playback streams and syncs playback progress with the Hearth server.
+ * Negotiates playback sessions, manages HLS seek/stop lifecycle, and syncs progress.
  */
 interface PlaybackRepository {
     suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream>
+
+    suspend fun negotiatePlayback(
+        itemId: String,
+        quality: PlaybackQuality = PlaybackQuality.AUTO,
+        audioTrackIndex: Int? = null,
+        subtitleTrackIndex: Int? = null,
+        subtitleId: String? = null,
+        startPositionMs: Long = 0L,
+        forceBurnInSubtitles: Boolean = false,
+        maxBitrateOverride: Int? = null,
+    ): PlaybackNegotiationResult
+
+    suspend fun seekHlsSession(
+        sessionId: String,
+        positionSeconds: Double,
+    )
+
+    suspend fun stopHlsSession(sessionId: String)
 }
 
 @Singleton
@@ -31,35 +63,228 @@ class HearthPlaybackRepository
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
         override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
+            when (val result = negotiatePlayback(itemId = itemId)) {
+                is PlaybackNegotiationResult.Success -> Result.success(DirectPlayStream(url = result.session.streamUrl))
+                is PlaybackNegotiationResult.CapacityExceeded ->
+                    Result.failure(IOException("Server transcoding is busy. Retry in ${result.retryAfterSeconds}s."))
+                is PlaybackNegotiationResult.Error -> Result.failure(IOException(result.message))
+            }
+
+        override suspend fun negotiatePlayback(
+            itemId: String,
+            quality: PlaybackQuality,
+            audioTrackIndex: Int?,
+            subtitleTrackIndex: Int?,
+            subtitleId: String?,
+            startPositionMs: Long,
+            forceBurnInSubtitles: Boolean,
+            maxBitrateOverride: Int?,
+        ): PlaybackNegotiationResult =
             withContext(ioDispatcher) {
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext PlaybackNegotiationResult.Error("No server configured.")
                     val api =
                         serviceFactory.createAuthenticatedService(PlaybackApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext PlaybackNegotiationResult.Error("No server configured.")
+
+                    val capabilities =
+                        if (maxBitrateOverride != null) {
+                            defaultAndroidCapabilities().copy(maxBitrate = maxBitrateOverride)
+                        } else {
+                            defaultAndroidCapabilities()
+                        }
+
+                    val request =
+                        PlaybackInfoRequest(
+                            capabilities = capabilities,
+                            audioTrackIndex = audioTrackIndex,
+                            subtitleTrackIndex = subtitleTrackIndex,
+                            subtitleId = subtitleId,
+                            startTimeOffsetSeconds = BigDecimal.valueOf(startPositionMs / 1000.0),
+                            targetMaxBitrate = maxBitrateOverride,
+                            forceBurnInSubtitles = forceBurnInSubtitles,
+                            quality = quality.toApiQuality(),
+                        )
 
                     val response =
                         api.playbackInfoApiV1ItemsItemIdPlaybackInfoPost(
                             itemId = itemId,
-                            playbackInfoRequest = PlaybackInfoRequest(),
+                            playbackInfoRequest = request,
                         )
-                    if (!response.isSuccessful) {
-                        return@withContext Result.failure(IOException("HTTP ${response.code()}"))
+
+                    if (response.code() == HTTP_SERVICE_UNAVAILABLE) {
+                        val retryAfter = response.headers()["Retry-After"]?.toIntOrNull() ?: DEFAULT_RETRY_AFTER_SECONDS
+                        return@withContext PlaybackNegotiationResult.CapacityExceeded(retryAfter)
                     }
-                    val body = response.body() ?: return@withContext Result.failure(IOException("Empty playback-info"))
+                    if (!response.isSuccessful) {
+                        return@withContext PlaybackNegotiationResult.Error("HTTP ${response.code()}: ${response.message()}")
+                    }
+
+                    val body =
+                        response.body()
+                            ?: return@withContext PlaybackNegotiationResult.Error("Empty playback-info response.")
+
+                    val mode =
+                        when (body.mode) {
+                            PlaybackInfoResponse.Mode.DIRECT_PLAY -> PlaybackMode.DIRECT_PLAY
+                            PlaybackInfoResponse.Mode.REMUX_HLS -> PlaybackMode.REMUX_HLS
+                            PlaybackInfoResponse.Mode.TRANSCODE_HLS -> PlaybackMode.TRANSCODE_HLS
+                        }
                     val rawPath =
-                        body.url ?: body.hlsUrl
-                            ?: return@withContext Result.failure(IOException("No stream URL returned"))
-                    val resolvedUrl = resolveStreamUrl(baseUrl, rawPath)
-                    Result.success(DirectPlayStream(url = resolvedUrl))
+                        if (mode == PlaybackMode.DIRECT_PLAY) {
+                            body.url ?: body.hlsUrl
+                        } else {
+                            body.hlsUrl ?: body.url
+                        } ?: return@withContext PlaybackNegotiationResult.Error("No stream URL returned.")
+
+                    val embeddedUrlsByIndex =
+                        body.embeddedSubtitleUrls.orEmpty().associateBy { it.index }
+
+                    val embeddedSubs =
+                        body.embeddedSubtitles.orEmpty().map { sub ->
+                            val extUrl = embeddedUrlsByIndex[sub.index]?.url
+                            val format = embeddedUrlsByIndex[sub.index]?.format ?: sub.codecName ?: "vtt"
+                            SubtitleTrackOption(
+                                id = "emb:${sub.index}",
+                                streamIndex = sub.index,
+                                label = sub.title ?: sub.language ?: "Subtitle ${sub.index}",
+                                language = sub.language,
+                                format = format,
+                                isExternal = false,
+                                url = extUrl?.let { resolveStreamUrl(baseUrl, it) },
+                            )
+                        }
+
+                    val sidecarSubs =
+                        body.subtitles.orEmpty().map { sub ->
+                            SubtitleTrackOption(
+                                id = sub.id,
+                                streamIndex = null,
+                                label = sub.name.ifBlank { sub.language ?: sub.format.uppercase() },
+                                language = sub.language,
+                                format = sub.format,
+                                isExternal = true,
+                                url = resolveStreamUrl(baseUrl, sub.url),
+                            )
+                        }
+
+                    val audioTracks =
+                        body.audioStreams.orEmpty().map { audio ->
+                            AudioTrackOption(
+                                index = audio.index,
+                                codec = audio.codecName ?: "unknown",
+                                language = audio.language,
+                                title = audio.title,
+                                channels = audio.channels,
+                            )
+                        }
+
+                    val attachments =
+                        body.attachments.orEmpty().map { att ->
+                            FontAttachment(
+                                index = att.index,
+                                filename = att.filename ?: "font_${att.index}",
+                                url = resolveStreamUrl(baseUrl, att.url),
+                            )
+                        }
+
+                    val durationMs =
+                        body.file.durationSeconds?.toDouble()?.times(1000.0)?.toLong() ?: 0L
+                    val startOffsetMs =
+                        body.startTimeSeconds?.toDouble()?.times(1000.0)?.toLong() ?: 0L
+
+                    PlaybackNegotiationResult.Success(
+                        PlaybackSession(
+                            itemId = itemId,
+                            fileId = body.file.id,
+                            mode = mode,
+                            streamUrl = resolveStreamUrl(baseUrl, rawPath),
+                            sessionId = body.sessionId,
+                            durationMs = durationMs,
+                            startTimeOffsetMs = startOffsetMs,
+                            audioTracks = audioTracks,
+                            subtitleTracks = embeddedSubs + sidecarSubs,
+                            attachments = attachments,
+                            burnInSubtitles = body.burnInComplexSubtitles == true,
+                            reasons = body.reasons.orEmpty(),
+                        ),
+                    )
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
-                    Result.failure(e)
+                    PlaybackNegotiationResult.Error(e.localizedMessage ?: "Network error")
                 }
             }
+
+        override suspend fun seekHlsSession(
+            sessionId: String,
+            positionSeconds: Double,
+        ) {
+            withContext(ioDispatcher) {
+                try {
+                    val api = serviceFactory.createAuthenticatedService(HlsApi::class.java) ?: return@withContext
+                    api.seekHlsSessionApiV1HlsSessionIdSeekPost(
+                        sessionId = sessionId,
+                        sessionSeekRequest = SessionSeekRequest(positionSeconds = BigDecimal.valueOf(positionSeconds)),
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: IOException) {
+                    // Best-effort seek notification
+                }
+            }
+        }
+
+        override suspend fun stopHlsSession(sessionId: String) {
+            withContext(ioDispatcher) {
+                try {
+                    val api = serviceFactory.createAuthenticatedService(HlsApi::class.java) ?: return@withContext
+                    api.stopHlsSessionApiV1HlsSessionIdStopPost(
+                        sessionId = sessionId,
+                        sessionStopRequest = SessionStopRequest(),
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: IOException) {
+                    // Best-effort stop notification
+                }
+            }
+        }
+
+        private fun defaultAndroidCapabilities(): ClientCapabilities =
+            ClientCapabilities(
+                containers = listOf("mp4", "mkv", "matroska,webm", "webm"),
+                videoCodecs = listOf("h264", "hevc", "vp9", "av1"),
+                audioCodecs = listOf("aac", "opus", "flac", "mp3", "vorbis", "ac3", "eac3"),
+                videoTranscodeCodecs = listOf("h264", "hevc"),
+                audioTranscodeCodecs = listOf("aac"),
+                maxWidth = 3840,
+                maxHeight = 2160,
+                maxAudioChannels = 6,
+                subtitleFormats = listOf("vtt", "ass", "srt"),
+                subtitleProfiles =
+                    listOf(
+                        SubtitleProfile(format = "ass", method = "external"),
+                        SubtitleProfile(format = "vtt", method = "external"),
+                        SubtitleProfile(format = "srt", method = "external"),
+                    ),
+            )
+
+        private fun PlaybackQuality.toApiQuality(): PlaybackInfoRequest.Quality =
+            when (this) {
+                PlaybackQuality.AUTO -> PlaybackInfoRequest.Quality.AUTO
+                PlaybackQuality.SD -> PlaybackInfoRequest.Quality.SD
+                PlaybackQuality.HD -> PlaybackInfoRequest.Quality.HD
+                PlaybackQuality.FHD -> PlaybackInfoRequest.Quality.FHD
+                PlaybackQuality.UHD_4K -> PlaybackInfoRequest.Quality._4K
+            }
+
+        private companion object {
+            const val HTTP_SERVICE_UNAVAILABLE = 503
+            const val DEFAULT_RETRY_AFTER_SECONDS = 5
+        }
     }
 
 internal fun resolveStreamUrl(
