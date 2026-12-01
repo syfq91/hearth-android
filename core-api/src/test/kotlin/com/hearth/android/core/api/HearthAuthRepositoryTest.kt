@@ -1,0 +1,109 @@
+package com.hearth.android.core.api
+
+import com.hearth.android.core.model.AuthState
+import com.hearth.android.core.model.AuthTokens
+import com.hearth.android.core.model.LoginResult
+import com.hearth.android.core.model.ServerConfig
+import kotlinx.coroutines.test.runTest
+import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+
+class HearthAuthRepositoryTest {
+    @Test
+    fun `blank credentials return ValidationError`() =
+        runTest {
+            val repo =
+                HearthAuthRepository(
+                    serverConfigStore = InMemoryServerConfigStore(ServerConfig("https://example.com", false)),
+                    tokenStore = InMemoryTokenStore(),
+                    baseOkHttpClient = OkHttpClient(),
+                )
+            val result = repo.login("  ", "")
+            assertTrue(result is LoginResult.ValidationError)
+        }
+
+    @Test
+    fun `live server login, restore, auto-refresh on expired access token, and logout`() =
+        runTest {
+            val url = System.getProperty("hearth.test.url")?.takeIf { it.isNotBlank() }
+            val user = System.getProperty("hearth.test.user")?.takeIf { it.isNotBlank() }
+            val password = System.getProperty("hearth.test.password")?.takeIf { it.isNotBlank() }
+            assumeTrue(
+                "Set -Dhearth.test.url, -Dhearth.test.user, -Dhearth.test.password to run live auth test",
+                url != null && user != null && password != null,
+            )
+            if (url == null || user == null || password == null) return@runTest
+
+            val serverConfigStore =
+                InMemoryServerConfigStore(
+                    ServerConfig(
+                        baseUrl = url.trimEnd('/'),
+                        allowCleartext = url.startsWith("http://", ignoreCase = true),
+                    ),
+                )
+            val tokenStore = InMemoryTokenStore()
+            val client = OkHttpClient()
+
+            val repo = HearthAuthRepository(serverConfigStore, tokenStore, client)
+
+            // 1. Login with valid credentials
+            val loginResult = repo.login(user, password)
+            assertTrue("Expected LoginResult.Success, got $loginResult", loginResult is LoginResult.Success)
+            val initialTokens = tokenStore.getTokens()
+            assertNotNull(initialTokens)
+            assertTrue(repo.authState.value is AuthState.Authenticated)
+
+            // 2. Simulate app restart with a fresh repository sharing the persisted stores
+            val restartedRepo = HearthAuthRepository(serverConfigStore, tokenStore, client)
+            restartedRepo.restoreSession()
+            assertTrue(restartedRepo.authState.value is AuthState.Authenticated)
+
+            // 3. Simulate expired access token -> TokenAuthenticator must refresh automatically
+            tokenStore.saveTokens(
+                AuthTokens(
+                    accessToken = "expired-access-token",
+                    refreshToken = initialTokens!!.refreshToken,
+                    expiresAtEpochMs = 0L,
+                ),
+            )
+            restartedRepo.restoreSession()
+            assertTrue(restartedRepo.authState.value is AuthState.Authenticated)
+            val rotatedTokens = tokenStore.getTokens()
+            assertNotNull(rotatedTokens)
+            assertNotEquals("expired-access-token", rotatedTokens?.accessToken)
+            assertNotEquals(initialTokens.refreshToken, rotatedTokens?.refreshToken)
+
+            // 4. Logout clears tokens and transitions to Unauthenticated
+            restartedRepo.logout()
+            assertNull(tokenStore.getTokens())
+            assertEquals(AuthState.Unauthenticated, restartedRepo.authState.value)
+        }
+
+    @Test
+    fun `live server invalid credentials return InvalidCredentials`() =
+        runTest {
+            val url = System.getProperty("hearth.test.url")?.takeIf { it.isNotBlank() }
+            assumeTrue("Set -Dhearth.test.url to run live auth test", url != null)
+            if (url == null) return@runTest
+
+            val serverConfigStore =
+                InMemoryServerConfigStore(
+                    ServerConfig(
+                        baseUrl = url.trimEnd('/'),
+                        allowCleartext = url.startsWith("http://", ignoreCase = true),
+                    ),
+                )
+            val tokenStore = InMemoryTokenStore()
+            val repo = HearthAuthRepository(serverConfigStore, tokenStore, OkHttpClient())
+
+            val result = repo.login("testuser", "wrong-password-123")
+            assertEquals(LoginResult.InvalidCredentials, result)
+            assertNull(tokenStore.getTokens())
+        }
+}

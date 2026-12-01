@@ -19,6 +19,14 @@ abstract class CoreApiModule {
     @Singleton
     abstract fun bindServerConnectionRepository(impl: HearthServerConnectionRepository): ServerConnectionRepository
 
+    @Binds
+    @Singleton
+    abstract fun bindTokenStore(impl: EncryptedTokenStore): TokenStore
+
+    @Binds
+    @Singleton
+    abstract fun bindAuthRepository(impl: HearthAuthRepository): AuthRepository
+
     companion object {
         @Provides
         @Singleton

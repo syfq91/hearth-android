@@ -1,0 +1,223 @@
+package com.hearth.android.core.api
+
+import com.hearth.android.core.api.generated.apis.AuthApi
+import com.hearth.android.core.api.generated.infrastructure.ApiClient
+import com.hearth.android.core.api.generated.models.Credentials
+import com.hearth.android.core.api.generated.models.RefreshRequest
+import com.hearth.android.core.model.AuthState
+import com.hearth.android.core.model.AuthTokens
+import com.hearth.android.core.model.LoginResult
+import com.hearth.android.core.model.UserSession
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Manages Hearth authentication, encrypted token lifecycle, and session restoration.
+ */
+interface AuthRepository {
+    val authState: StateFlow<AuthState>
+
+    suspend fun restoreSession()
+
+    suspend fun login(
+        username: String,
+        password: String,
+    ): LoginResult
+
+    suspend fun logout()
+}
+
+@Singleton
+class HearthAuthRepository
+    @Inject
+    constructor(
+        private val serverConfigStore: ServerConfigStore,
+        private val tokenStore: TokenStore,
+        private val baseOkHttpClient: OkHttpClient,
+    ) : AuthRepository {
+        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+
+        private val _authState = MutableStateFlow<AuthState>(AuthState.Loading)
+        override val authState: StateFlow<AuthState> = _authState.asStateFlow()
+
+        override suspend fun restoreSession() {
+            val serverConfig = serverConfigStore.get()
+            val tokens = tokenStore.getTokens()
+            if (serverConfig == null || tokens == null) {
+                _authState.value = AuthState.Unauthenticated
+                return
+            }
+
+            withContext(ioDispatcher) {
+                try {
+                    val api = createAuthenticatedAuthApi(serverConfig.baseUrl)
+                    val meResponse = api.meApiV1AuthMeGet()
+                    val body = meResponse.takeIf { it.isSuccessful }?.body()
+                    if (body != null) {
+                        _authState.value =
+                            AuthState.Authenticated(
+                                UserSession(
+                                    userId = body.id,
+                                    username = body.username,
+                                    role = body.role,
+                                ),
+                            )
+                    } else {
+                        if (meResponse.code() == HTTP_UNAUTHORIZED) {
+                            tokenStore.clear()
+                        }
+                        _authState.value = AuthState.Unauthenticated
+                    }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: IOException) {
+                    _authState.value = AuthState.Unauthenticated
+                }
+            }
+        }
+
+        override suspend fun login(
+            username: String,
+            password: String,
+        ): LoginResult {
+            val trimmedUsername = username.trim()
+            if (trimmedUsername.isEmpty() || password.isEmpty()) {
+                return LoginResult.ValidationError("Username and password are required.")
+            }
+
+            val serverConfig =
+                serverConfigStore.get()
+                    ?: return LoginResult.NetworkError("No server configured.")
+
+            return withContext(ioDispatcher) {
+                try {
+                    val unauthApi = createUnauthenticatedAuthApi(serverConfig.baseUrl)
+                    val loginResponse =
+                        unauthApi.loginApiV1AuthLoginPost(
+                            Credentials(username = trimmedUsername, password = password),
+                        )
+
+                    if (loginResponse.code() == HTTP_UNAUTHORIZED || loginResponse.code() == HTTP_FORBIDDEN) {
+                        return@withContext LoginResult.InvalidCredentials
+                    }
+                    if (!loginResponse.isSuccessful) {
+                        return@withContext LoginResult.ServerError(
+                            statusCode = loginResponse.code(),
+                            message = loginResponse.message().ifBlank { "HTTP ${loginResponse.code()}" },
+                        )
+                    }
+
+                    val tokenPair =
+                        loginResponse.body()
+                            ?: return@withContext LoginResult.ServerError(
+                                statusCode = loginResponse.code(),
+                                message = "Empty token response.",
+                            )
+
+                    tokenStore.saveTokens(
+                        AuthTokens(
+                            accessToken = tokenPair.accessToken,
+                            refreshToken = tokenPair.refreshToken,
+                            expiresAtEpochMs = System.currentTimeMillis() + (tokenPair.expiresIn * 1000L),
+                        ),
+                    )
+
+                    val authApi = createAuthenticatedAuthApi(serverConfig.baseUrl)
+                    val meResponse = authApi.meApiV1AuthMeGet()
+                    val userBody = meResponse.takeIf { it.isSuccessful }?.body()
+                    if (userBody == null) {
+                        tokenStore.clear()
+                        return@withContext LoginResult.ServerError(
+                            statusCode = meResponse.code(),
+                            message = "Failed to load user profile.",
+                        )
+                    }
+
+                    val session =
+                        UserSession(
+                            userId = userBody.id,
+                            username = userBody.username,
+                            role = userBody.role,
+                        )
+                    _authState.value = AuthState.Authenticated(session)
+                    LoginResult.Success(session)
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    LoginResult.NetworkError(e.localizedMessage ?: "Network error")
+                }
+            }
+        }
+
+        override suspend fun logout() {
+            val serverConfig = serverConfigStore.get()
+            val refreshToken = tokenStore.getTokens()?.refreshToken
+
+            withContext(ioDispatcher) {
+                if (serverConfig != null && refreshToken != null) {
+                    try {
+                        val api = createUnauthenticatedAuthApi(serverConfig.baseUrl)
+                        api.logoutApiV1AuthLogoutPost(RefreshRequest(refreshToken = refreshToken))
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (_: IOException) {
+                        // Local logout must still clear stored tokens even if server is unreachable.
+                    }
+                }
+                tokenStore.clear()
+                _authState.value = AuthState.Unauthenticated
+            }
+        }
+
+        private fun createUnauthenticatedAuthApi(baseUrl: String): AuthApi {
+            val clientBuilder =
+                baseOkHttpClient.newBuilder()
+                    .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
+            return ApiClient(
+                baseUrl = baseUrl,
+                okHttpClientBuilder = clientBuilder,
+            ).createService(AuthApi::class.java)
+        }
+
+        private fun createAuthenticatedAuthApi(baseUrl: String): AuthApi {
+            val authenticator =
+                TokenAuthenticator(
+                    tokenStore = tokenStore,
+                    refreshApiProvider = {
+                        serverConfigStore.get()?.let { createUnauthenticatedAuthApi(it.baseUrl) }
+                    },
+                    onSessionExpired = {
+                        _authState.value = AuthState.Unauthenticated
+                    },
+                )
+            val clientBuilder =
+                baseOkHttpClient.newBuilder()
+                    .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
+                    .addInterceptor(AuthInterceptor(tokenStore))
+                    .authenticator(authenticator)
+            return ApiClient(
+                baseUrl = baseUrl,
+                okHttpClientBuilder = clientBuilder,
+            ).createService(AuthApi::class.java)
+        }
+
+        private companion object {
+            const val TIMEOUT_SECONDS = 10L
+            const val HTTP_UNAUTHORIZED = 401
+            const val HTTP_FORBIDDEN = 403
+        }
+    }

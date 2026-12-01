@@ -28,8 +28,10 @@ android {
 
     testOptions {
         unitTests.all { test ->
-            System.getProperty("hearth.test.url")?.let { url ->
-                test.systemProperty("hearth.test.url", url)
+            listOf("hearth.test.url", "hearth.test.user", "hearth.test.password").forEach { prop ->
+                System.getProperty(prop)?.let { value ->
+                    test.systemProperty(prop, value)
+                }
             }
         }
     }
