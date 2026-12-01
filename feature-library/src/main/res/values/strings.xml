@@ -23,4 +23,11 @@
     <string name="detail_pages_format">%1$d pages</string>
     <string name="detail_favorite_add">Add to favorites</string>
     <string name="detail_favorite_remove">Remove from favorites</string>
+    <string name="home_title">Home</string>
+    <string name="home_continue_watching">Continue watching</string>
+    <string name="home_continue_reading">Continue reading</string>
+    <string name="home_favorites">Favorites</string>
+    <string name="home_recently_added">Recently added</string>
+    <string name="home_empty">Nothing here yet. Start watching or reading from your libraries.</string>
+    <string name="home_error_format">Could not load home: %1$s</string>
 </resources>

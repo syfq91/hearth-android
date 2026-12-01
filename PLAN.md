@@ -68,7 +68,7 @@ Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android T
   - Done when: scrolling is smooth with a large sample set, and artwork caches across restarts.
 - [x] **2.3 Detail pages.** Movie, show (seasons and episodes), album, and book or comic details.
   - Done when: metadata, artwork and actions match the web UI and each has screenshot tests per form factor.
-- [ ] **2.4 Home screen.** Continue watching and Continue reading rows, plus favorites.
+- [x] **2.4 Home screen.** Continue watching and Continue reading rows, plus favorites.
   - Done when: rows reflect progress made in the web UI.
 - [ ] **2.5 Search.** Unified search across libraries, including cast names.
   - Done when: results match the web UI for the same queries, with empty and error states handled.
@@ -178,6 +178,7 @@ Add one entry per work session. Newest first.
 ```
 YYYY-MM-DD | Phase X.Y | what was done | verified how | open questions
 ```
+2026-12-01 | Phase 2.4 | implemented `HearthHomeRepository` (continue watching, continue reading, favorites, recently added), `HomeViewModel`, `HomeScreen`, and `TvHomeScreen` | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | none
 2026-12-01 | Phase 2.3 | implemented `HearthDetailRepository` (movie, series + seasons/episodes, album + tracks, book/comic), `ItemDetailViewModel`, `ItemDetailScreen`, and `TvItemDetailScreen` | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | `ShowsApi.getSeriesDetailApiV1SeriesSeriesIdGet` generated union model requires non-null `name`; used generated `SeriesDetail` directly via `TvSeriesDetailApi`
 2026-12-01 | Phase 2.2 | added Coil (`2.7.0`) disk/memory cached `ImageLoader`, `HearthArtworkImage`, `HearthLibraryItemsRepository` (cursor + book offset pagination), `LibraryItemsViewModel`, `LibraryItemsScreen`, and `TvLibraryItemsScreen` | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | scroll smoothness and cross-restart image cache verified on device at end of Phase 2
 2026-12-01 | Phase 2.1 | implemented `HearthServiceFactory`, `HearthLibraryRepository`, `LibraryListViewModel`, `LibraryListScreen`, and `TvLibraryListScreen` | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | none

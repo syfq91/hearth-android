@@ -1,0 +1,58 @@
+package com.hearth.android.feature.library
+
+import com.hearth.android.core.api.HomeRepository
+import com.hearth.android.core.model.HomeShelves
+import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.core.model.MediaItemType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModelTest {
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `empty shelves emit Empty state`() =
+        runTest {
+            val vm = HomeViewModel(FakeHomeRepo { Result.success(HomeShelves()) })
+            advanceUntilIdle()
+            assertEquals(HomeUiState.Empty, vm.uiState.value)
+        }
+
+    @Test
+    fun `non-empty shelves emit Loaded state`() =
+        runTest {
+            val shelves =
+                HomeShelves(
+                    continueWatching = listOf(MediaItemSummary("1", "Frieren", type = MediaItemType.SERIES)),
+                )
+            val vm = HomeViewModel(FakeHomeRepo { Result.success(shelves) })
+            advanceUntilIdle()
+            assertEquals(HomeUiState.Loaded(shelves), vm.uiState.value)
+        }
+
+    private class FakeHomeRepo(
+        private val block: suspend () -> Result<HomeShelves>,
+    ) : HomeRepository {
+        override suspend fun getHomeShelves(limit: Int): Result<HomeShelves> = block()
+    }
+}

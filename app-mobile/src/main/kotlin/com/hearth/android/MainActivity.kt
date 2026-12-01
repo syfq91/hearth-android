@@ -22,6 +22,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.ui.theme.HearthTheme
+import com.hearth.android.feature.library.HomeViewModel
 import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel
 import com.hearth.android.feature.library.LibraryListViewModel
@@ -90,6 +91,8 @@ class MainActivity : ComponentActivity() {
                             val settingsState by settingsVm.uiState.collectAsStateWithLifecycle()
                             val libraryVm: LibraryListViewModel = hiltViewModel()
                             val libraryState by libraryVm.uiState.collectAsStateWithLifecycle()
+                            val homeVm: HomeViewModel = hiltViewModel()
+                            val homeState by homeVm.uiState.collectAsStateWithLifecycle()
                             val itemsVm: LibraryItemsViewModel = hiltViewModel()
                             val itemsState by itemsVm.uiState.collectAsStateWithLifecycle()
                             val detailVm: ItemDetailViewModel = hiltViewModel()
@@ -101,6 +104,7 @@ class MainActivity : ComponentActivity() {
                                 settingsUiState = settingsState,
                                 onSignOutClicked = settingsVm::onSignOutClicked,
                                 onChangeServerClicked = settingsVm::onChangeServerClicked,
+                                homeUiState = homeState,
                                 libraryListUiState = libraryState,
                                 libraryItemsUiState = itemsState,
                                 itemDetailUiState = detailState,
@@ -121,6 +125,7 @@ class MainActivity : ComponentActivity() {
                                 onSeasonSelected = detailVm::selectSeason,
                                 onRetryDetailClick = detailVm::retry,
                                 onRetryLibrariesClick = libraryVm::refresh,
+                                onRetryHomeClick = homeVm::refresh,
                             )
                         }
                     }

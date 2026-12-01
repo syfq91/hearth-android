@@ -39,6 +39,10 @@ abstract class CoreApiModule {
     @Singleton
     abstract fun bindDetailRepository(impl: HearthDetailRepository): DetailRepository
 
+    @Binds
+    @Singleton
+    abstract fun bindHomeRepository(impl: HearthHomeRepository): HomeRepository
+
     companion object {
         @Provides
         @Singleton

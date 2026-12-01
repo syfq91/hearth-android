@@ -19,6 +19,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import androidx.tv.material3.darkColorScheme
 import com.hearth.android.core.model.ServerConnectionResult
+import com.hearth.android.feature.library.HomeViewModel
 import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel
 import com.hearth.android.feature.library.LibraryListViewModel
@@ -82,6 +83,8 @@ class TvMainActivity : ComponentActivity() {
                             val settingsState by settingsVm.uiState.collectAsStateWithLifecycle()
                             val libraryVm: LibraryListViewModel = hiltViewModel()
                             val libraryState by libraryVm.uiState.collectAsStateWithLifecycle()
+                            val homeVm: HomeViewModel = hiltViewModel()
+                            val homeState by homeVm.uiState.collectAsStateWithLifecycle()
                             val itemsVm: LibraryItemsViewModel = hiltViewModel()
                             val itemsState by itemsVm.uiState.collectAsStateWithLifecycle()
                             val detailVm: ItemDetailViewModel = hiltViewModel()
@@ -92,6 +95,7 @@ class TvMainActivity : ComponentActivity() {
                                 settingsUiState = settingsState,
                                 onSignOutClicked = settingsVm::onSignOutClicked,
                                 onChangeServerClicked = settingsVm::onChangeServerClicked,
+                                homeUiState = homeState,
                                 libraryListUiState = libraryState,
                                 libraryItemsUiState = itemsState,
                                 itemDetailUiState = detailState,
@@ -112,6 +116,7 @@ class TvMainActivity : ComponentActivity() {
                                 onSeasonSelected = detailVm::selectSeason,
                                 onRetryDetailClick = detailVm::retry,
                                 onRetryLibrariesClick = libraryVm::refresh,
+                                onRetryHomeClick = homeVm::refresh,
                             )
                         }
                     }

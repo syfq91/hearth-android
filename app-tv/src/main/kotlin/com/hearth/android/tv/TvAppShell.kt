@@ -20,6 +20,7 @@ import androidx.tv.material3.TabRow
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.ItemDetailUiState
 import com.hearth.android.feature.library.LibraryItemsUiState
 import com.hearth.android.feature.library.LibraryListUiState
@@ -38,6 +39,7 @@ fun TvAppShell(
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
+    homeUiState: HomeUiState = HomeUiState.Loading,
     libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
     libraryItemsUiState: LibraryItemsUiState = LibraryItemsUiState(),
     itemDetailUiState: ItemDetailUiState = ItemDetailUiState(),
@@ -52,6 +54,7 @@ fun TvAppShell(
     onSeasonSelected: (String) -> Unit = {},
     onRetryDetailClick: () -> Unit = {},
     onRetryLibrariesClick: () -> Unit = {},
+    onRetryHomeClick: () -> Unit = {},
     initialDestination: TvDestination = TvDestination.HOME,
 ) {
     var selectedDestination by rememberSaveable { mutableStateOf(initialDestination) }
@@ -92,6 +95,15 @@ fun TvAppShell(
         }
 
         when (selectedDestination) {
+            TvDestination.HOME -> {
+                TvHomeScreen(
+                    uiState = homeUiState,
+                    onItemClick = onItemClick,
+                    onRetryClick = onRetryHomeClick,
+                    modifier = Modifier.weight(1f).fillMaxSize(),
+                )
+            }
+
             TvDestination.LIBRARIES -> {
                 if (selectedLibraryId != null) {
                     TvLibraryItemsScreen(
@@ -121,9 +133,7 @@ fun TvAppShell(
                 )
             }
 
-            TvDestination.HOME,
-            TvDestination.SEARCH,
-            -> {
+            TvDestination.SEARCH -> {
                 Box(
                     modifier = Modifier.weight(1f).fillMaxSize(),
                     contentAlignment = Alignment.Center,

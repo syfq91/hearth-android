@@ -1,0 +1,219 @@
+package com.hearth.android.feature.library
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.hearth.android.core.model.HomeShelves
+import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.theme.HearthTheme
+
+@Composable
+fun HomeScreen(
+    uiState: HomeUiState,
+    onItemClick: (MediaItemSummary) -> Unit,
+    onRetryClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        Text(
+            text = stringResource(R.string.home_title),
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+        )
+
+        when (uiState) {
+            HomeUiState.Loading -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+
+            HomeUiState.Empty -> {
+                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = stringResource(R.string.home_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            is HomeUiState.Error -> {
+                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_error_format, uiState.message),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Button(onClick = onRetryClick) {
+                            Text(stringResource(R.string.libraries_retry))
+                        }
+                    }
+                }
+            }
+
+            is HomeUiState.Loaded -> {
+                val shelves = uiState.shelves
+                LazyColumn(
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    if (shelves.continueWatching.isNotEmpty()) {
+                        item {
+                            HomeShelfRow(
+                                title = stringResource(R.string.home_continue_watching),
+                                items = shelves.continueWatching,
+                                onItemClick = onItemClick,
+                            )
+                        }
+                    }
+                    if (shelves.continueReading.isNotEmpty()) {
+                        item {
+                            HomeShelfRow(
+                                title = stringResource(R.string.home_continue_reading),
+                                items = shelves.continueReading,
+                                onItemClick = onItemClick,
+                            )
+                        }
+                    }
+                    if (shelves.favorites.isNotEmpty()) {
+                        item {
+                            HomeShelfRow(
+                                title = stringResource(R.string.home_favorites),
+                                items = shelves.favorites,
+                                onItemClick = onItemClick,
+                            )
+                        }
+                    }
+                    if (shelves.recentlyAdded.isNotEmpty()) {
+                        item {
+                            HomeShelfRow(
+                                title = stringResource(R.string.home_recently_added),
+                                items = shelves.recentlyAdded,
+                                onItemClick = onItemClick,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeShelfRow(
+    title: String,
+    items: List<MediaItemSummary>,
+    onItemClick: (MediaItemSummary) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 20.dp),
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(items, key = { it.id }) { item ->
+                ElevatedCard(
+                    onClick = { onItemClick(item) },
+                    modifier = Modifier.width(136.dp),
+                ) {
+                    Column {
+                        HearthArtworkImage(
+                            imageUrl = item.imageUrl,
+                            contentDescription = item.title,
+                            itemType = item.type,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
+                        )
+                        item.progressFraction?.let { progress ->
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        Column(modifier = Modifier.padding(8.dp)) {
+                            Text(
+                                text = item.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            item.subtitle?.let { sub ->
+                                Text(
+                                    text = sub,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeScreenPreview() {
+    HearthTheme {
+        Surface {
+            HomeScreen(
+                uiState =
+                    HomeUiState.Loaded(
+                        HomeShelves(
+                            continueWatching =
+                                listOf(
+                                    MediaItemSummary("1", "Frieren", "Ep 4", MediaItemType.SERIES, progressFraction = 0.6f),
+                                ),
+                            continueReading =
+                                listOf(
+                                    MediaItemSummary("2", "Spice and Wolf", "35%", MediaItemType.BOOK, progressFraction = 0.35f),
+                                ),
+                            favorites =
+                                listOf(
+                                    MediaItemSummary("3", "Spirited Away", "2001", MediaItemType.MOVIE, isFavorite = true),
+                                ),
+                        ),
+                    ),
+                onItemClick = {},
+                onRetryClick = {},
+            )
+        }
+    }
+}

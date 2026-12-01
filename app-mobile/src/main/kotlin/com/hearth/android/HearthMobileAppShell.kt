@@ -34,6 +34,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.feature.library.HomeScreen
+import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.ItemDetailScreen
 import com.hearth.android.feature.library.ItemDetailUiState
 import com.hearth.android.feature.library.LibraryItemsScreen
@@ -60,6 +62,7 @@ fun HearthMobileShell(
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
+    homeUiState: HomeUiState = HomeUiState.Loading,
     libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
     libraryItemsUiState: LibraryItemsUiState = LibraryItemsUiState(),
     itemDetailUiState: ItemDetailUiState = ItemDetailUiState(),
@@ -74,6 +77,7 @@ fun HearthMobileShell(
     onSeasonSelected: (String) -> Unit = {},
     onRetryDetailClick: () -> Unit = {},
     onRetryLibrariesClick: () -> Unit = {},
+    onRetryHomeClick: () -> Unit = {},
     initialDestination: MobileDestination = MobileDestination.HOME,
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(initialDestination) }
@@ -94,6 +98,7 @@ fun HearthMobileShell(
             }
             MobileDestinationContent(
                 destination = currentDestination,
+                homeUiState = homeUiState,
                 libraryListUiState = libraryListUiState,
                 libraryItemsUiState = libraryItemsUiState,
                 itemDetailUiState = itemDetailUiState,
@@ -108,6 +113,7 @@ fun HearthMobileShell(
                 onSeasonSelected = onSeasonSelected,
                 onRetryDetailClick = onRetryDetailClick,
                 onRetryLibrariesClick = onRetryLibrariesClick,
+                onRetryHomeClick = onRetryHomeClick,
                 settingsUiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
                 onChangeServerClicked = onChangeServerClicked,
@@ -133,6 +139,7 @@ fun HearthMobileShell(
         ) { innerPadding ->
             MobileDestinationContent(
                 destination = currentDestination,
+                homeUiState = homeUiState,
                 libraryListUiState = libraryListUiState,
                 libraryItemsUiState = libraryItemsUiState,
                 itemDetailUiState = itemDetailUiState,
@@ -147,6 +154,7 @@ fun HearthMobileShell(
                 onSeasonSelected = onSeasonSelected,
                 onRetryDetailClick = onRetryDetailClick,
                 onRetryLibrariesClick = onRetryLibrariesClick,
+                onRetryHomeClick = onRetryHomeClick,
                 settingsUiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
                 onChangeServerClicked = onChangeServerClicked,
@@ -159,6 +167,7 @@ fun HearthMobileShell(
 @Composable
 private fun MobileDestinationContent(
     destination: MobileDestination,
+    homeUiState: HomeUiState,
     libraryListUiState: LibraryListUiState,
     libraryItemsUiState: LibraryItemsUiState,
     itemDetailUiState: ItemDetailUiState,
@@ -173,6 +182,7 @@ private fun MobileDestinationContent(
     onSeasonSelected: (String) -> Unit,
     onRetryDetailClick: () -> Unit,
     onRetryLibrariesClick: () -> Unit,
+    onRetryHomeClick: () -> Unit,
     settingsUiState: SettingsUiState,
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
@@ -190,6 +200,14 @@ private fun MobileDestinationContent(
         return
     }
     when (destination) {
+        MobileDestination.HOME -> {
+            HomeScreen(
+                uiState = homeUiState,
+                onItemClick = onItemClick,
+                onRetryClick = onRetryHomeClick,
+                modifier = modifier,
+            )
+        }
         MobileDestination.LIBRARIES -> {
             if (selectedLibraryId != null) {
                 BackHandler(onBack = onBackFromLibraryItems)
@@ -220,9 +238,7 @@ private fun MobileDestinationContent(
             )
         }
 
-        MobileDestination.HOME,
-        MobileDestination.SEARCH,
-        -> {
+        MobileDestination.SEARCH -> {
             Box(
                 modifier = modifier.padding(24.dp),
                 contentAlignment = Alignment.Center,
