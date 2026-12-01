@@ -20,6 +20,7 @@ import androidx.tv.material3.TabRow
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.feature.library.ItemDetailUiState
 import com.hearth.android.feature.library.LibraryItemsUiState
 import com.hearth.android.feature.library.LibraryListUiState
 import com.hearth.android.feature.settings.SettingsUiState
@@ -39,12 +40,17 @@ fun TvAppShell(
     modifier: Modifier = Modifier,
     libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
     libraryItemsUiState: LibraryItemsUiState = LibraryItemsUiState(),
+    itemDetailUiState: ItemDetailUiState = ItemDetailUiState(),
     selectedLibraryId: String? = null,
+    selectedItemId: String? = null,
     onLibraryClick: (Library) -> Unit = {},
     onBackFromLibraryItems: () -> Unit = {},
     onLoadMoreLibraryItems: () -> Unit = {},
     onRetryLibraryItemsClick: () -> Unit = {},
     onItemClick: (MediaItemSummary) -> Unit = {},
+    onBackFromDetail: () -> Unit = {},
+    onSeasonSelected: (String) -> Unit = {},
+    onRetryDetailClick: () -> Unit = {},
     onRetryLibrariesClick: () -> Unit = {},
     initialDestination: TvDestination = TvDestination.HOME,
 ) {
@@ -72,6 +78,17 @@ fun TvAppShell(
                     )
                 }
             }
+        }
+
+        if (selectedItemId != null) {
+            TvItemDetailScreen(
+                uiState = itemDetailUiState,
+                onBackClick = onBackFromDetail,
+                onSeasonSelected = onSeasonSelected,
+                onRetryClick = onRetryDetailClick,
+                modifier = Modifier.weight(1f).fillMaxSize(),
+            )
+            return
         }
 
         when (selectedDestination) {

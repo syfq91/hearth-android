@@ -34,6 +34,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.feature.library.ItemDetailScreen
+import com.hearth.android.feature.library.ItemDetailUiState
 import com.hearth.android.feature.library.LibraryItemsScreen
 import com.hearth.android.feature.library.LibraryItemsUiState
 import com.hearth.android.feature.library.LibraryListScreen
@@ -60,12 +62,17 @@ fun HearthMobileShell(
     modifier: Modifier = Modifier,
     libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
     libraryItemsUiState: LibraryItemsUiState = LibraryItemsUiState(),
+    itemDetailUiState: ItemDetailUiState = ItemDetailUiState(),
     selectedLibraryId: String? = null,
+    selectedItemId: String? = null,
     onLibraryClick: (Library) -> Unit = {},
     onBackFromLibraryItems: () -> Unit = {},
     onLoadMoreLibraryItems: () -> Unit = {},
     onRetryLibraryItemsClick: () -> Unit = {},
     onItemClick: (MediaItemSummary) -> Unit = {},
+    onBackFromDetail: () -> Unit = {},
+    onSeasonSelected: (String) -> Unit = {},
+    onRetryDetailClick: () -> Unit = {},
     onRetryLibrariesClick: () -> Unit = {},
     initialDestination: MobileDestination = MobileDestination.HOME,
 ) {
@@ -89,12 +96,17 @@ fun HearthMobileShell(
                 destination = currentDestination,
                 libraryListUiState = libraryListUiState,
                 libraryItemsUiState = libraryItemsUiState,
+                itemDetailUiState = itemDetailUiState,
                 selectedLibraryId = selectedLibraryId,
+                selectedItemId = selectedItemId,
                 onLibraryClick = onLibraryClick,
                 onBackFromLibraryItems = onBackFromLibraryItems,
                 onLoadMoreLibraryItems = onLoadMoreLibraryItems,
                 onRetryLibraryItemsClick = onRetryLibraryItemsClick,
                 onItemClick = onItemClick,
+                onBackFromDetail = onBackFromDetail,
+                onSeasonSelected = onSeasonSelected,
+                onRetryDetailClick = onRetryDetailClick,
                 onRetryLibrariesClick = onRetryLibrariesClick,
                 settingsUiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
@@ -123,12 +135,17 @@ fun HearthMobileShell(
                 destination = currentDestination,
                 libraryListUiState = libraryListUiState,
                 libraryItemsUiState = libraryItemsUiState,
+                itemDetailUiState = itemDetailUiState,
                 selectedLibraryId = selectedLibraryId,
+                selectedItemId = selectedItemId,
                 onLibraryClick = onLibraryClick,
                 onBackFromLibraryItems = onBackFromLibraryItems,
                 onLoadMoreLibraryItems = onLoadMoreLibraryItems,
                 onRetryLibraryItemsClick = onRetryLibraryItemsClick,
                 onItemClick = onItemClick,
+                onBackFromDetail = onBackFromDetail,
+                onSeasonSelected = onSeasonSelected,
+                onRetryDetailClick = onRetryDetailClick,
                 onRetryLibrariesClick = onRetryLibrariesClick,
                 settingsUiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
@@ -144,18 +161,34 @@ private fun MobileDestinationContent(
     destination: MobileDestination,
     libraryListUiState: LibraryListUiState,
     libraryItemsUiState: LibraryItemsUiState,
+    itemDetailUiState: ItemDetailUiState,
     selectedLibraryId: String?,
+    selectedItemId: String?,
     onLibraryClick: (Library) -> Unit,
     onBackFromLibraryItems: () -> Unit,
     onLoadMoreLibraryItems: () -> Unit,
     onRetryLibraryItemsClick: () -> Unit,
     onItemClick: (MediaItemSummary) -> Unit,
+    onBackFromDetail: () -> Unit,
+    onSeasonSelected: (String) -> Unit,
+    onRetryDetailClick: () -> Unit,
     onRetryLibrariesClick: () -> Unit,
     settingsUiState: SettingsUiState,
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (selectedItemId != null) {
+        BackHandler(onBack = onBackFromDetail)
+        ItemDetailScreen(
+            uiState = itemDetailUiState,
+            onBackClick = onBackFromDetail,
+            onSeasonSelected = onSeasonSelected,
+            onRetryClick = onRetryDetailClick,
+            modifier = modifier,
+        )
+        return
+    }
     when (destination) {
         MobileDestination.LIBRARIES -> {
             if (selectedLibraryId != null) {

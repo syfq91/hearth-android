@@ -22,6 +22,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.ui.theme.HearthTheme
+import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel
 import com.hearth.android.feature.library.LibraryListViewModel
 import com.hearth.android.feature.settings.AppEntryState
@@ -91,7 +92,10 @@ class MainActivity : ComponentActivity() {
                             val libraryState by libraryVm.uiState.collectAsStateWithLifecycle()
                             val itemsVm: LibraryItemsViewModel = hiltViewModel()
                             val itemsState by itemsVm.uiState.collectAsStateWithLifecycle()
+                            val detailVm: ItemDetailViewModel = hiltViewModel()
+                            val detailState by detailVm.uiState.collectAsStateWithLifecycle()
                             var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
+                            var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             HearthMobileShell(
                                 widthSizeClass = windowSizeClass.widthSizeClass,
                                 settingsUiState = settingsState,
@@ -99,7 +103,9 @@ class MainActivity : ComponentActivity() {
                                 onChangeServerClicked = settingsVm::onChangeServerClicked,
                                 libraryListUiState = libraryState,
                                 libraryItemsUiState = itemsState,
+                                itemDetailUiState = detailState,
                                 selectedLibraryId = selectedLibraryId,
+                                selectedItemId = selectedItemId,
                                 onLibraryClick = { library ->
                                     selectedLibraryId = library.id
                                     itemsVm.openLibrary(library)
@@ -107,6 +113,13 @@ class MainActivity : ComponentActivity() {
                                 onBackFromLibraryItems = { selectedLibraryId = null },
                                 onLoadMoreLibraryItems = itemsVm::loadNextPage,
                                 onRetryLibraryItemsClick = itemsVm::refresh,
+                                onItemClick = { item ->
+                                    selectedItemId = item.id
+                                    detailVm.load(item.id, item.type)
+                                },
+                                onBackFromDetail = { selectedItemId = null },
+                                onSeasonSelected = detailVm::selectSeason,
+                                onRetryDetailClick = detailVm::retry,
                                 onRetryLibrariesClick = libraryVm::refresh,
                             )
                         }

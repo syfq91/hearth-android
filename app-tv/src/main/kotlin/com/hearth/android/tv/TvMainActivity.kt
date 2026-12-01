@@ -19,6 +19,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import androidx.tv.material3.darkColorScheme
 import com.hearth.android.core.model.ServerConnectionResult
+import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel
 import com.hearth.android.feature.library.LibraryListViewModel
 import com.hearth.android.feature.settings.AppEntryState
@@ -83,14 +84,19 @@ class TvMainActivity : ComponentActivity() {
                             val libraryState by libraryVm.uiState.collectAsStateWithLifecycle()
                             val itemsVm: LibraryItemsViewModel = hiltViewModel()
                             val itemsState by itemsVm.uiState.collectAsStateWithLifecycle()
+                            val detailVm: ItemDetailViewModel = hiltViewModel()
+                            val detailState by detailVm.uiState.collectAsStateWithLifecycle()
                             var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
+                            var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             TvAppShell(
                                 settingsUiState = settingsState,
                                 onSignOutClicked = settingsVm::onSignOutClicked,
                                 onChangeServerClicked = settingsVm::onChangeServerClicked,
                                 libraryListUiState = libraryState,
                                 libraryItemsUiState = itemsState,
+                                itemDetailUiState = detailState,
                                 selectedLibraryId = selectedLibraryId,
+                                selectedItemId = selectedItemId,
                                 onLibraryClick = { library ->
                                     selectedLibraryId = library.id
                                     itemsVm.openLibrary(library)
@@ -98,6 +104,13 @@ class TvMainActivity : ComponentActivity() {
                                 onBackFromLibraryItems = { selectedLibraryId = null },
                                 onLoadMoreLibraryItems = itemsVm::loadNextPage,
                                 onRetryLibraryItemsClick = itemsVm::refresh,
+                                onItemClick = { item ->
+                                    selectedItemId = item.id
+                                    detailVm.load(item.id, item.type)
+                                },
+                                onBackFromDetail = { selectedItemId = null },
+                                onSeasonSelected = detailVm::selectSeason,
+                                onRetryDetailClick = detailVm::retry,
                                 onRetryLibrariesClick = libraryVm::refresh,
                             )
                         }

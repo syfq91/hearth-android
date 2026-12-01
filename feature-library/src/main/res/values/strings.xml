@@ -12,4 +12,15 @@
     <string name="library_items_empty">This library has no items.</string>
     <string name="library_items_error_format">Could not load items: %1$s</string>
     <string name="library_items_load_more">Load more</string>
+    <string name="detail_error_format">Could not load details: %1$s</string>
+    <string name="detail_play_action">Play</string>
+    <string name="detail_read_action">Read</string>
+    <string name="detail_seasons_heading">Seasons</string>
+    <string name="detail_episodes_heading">Episodes</string>
+    <string name="detail_tracks_heading">Tracks</string>
+    <string name="detail_cast_heading">Cast</string>
+    <string name="detail_formats_format">Formats: %1$s</string>
+    <string name="detail_pages_format">%1$d pages</string>
+    <string name="detail_favorite_add">Add to favorites</string>
+    <string name="detail_favorite_remove">Remove from favorites</string>
 </resources>

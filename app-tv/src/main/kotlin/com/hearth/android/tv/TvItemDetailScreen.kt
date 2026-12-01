@@ -1,0 +1,191 @@
+package com.hearth.android.tv
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Button
+import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.FilterChip
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import com.hearth.android.core.model.MediaDetail
+import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.feature.library.ItemDetailUiState
+import com.hearth.android.feature.library.R as LibraryR
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+fun TvItemDetailScreen(
+    uiState: ItemDetailUiState,
+    onBackClick: () -> Unit,
+    onSeasonSelected: (String) -> Unit,
+    onRetryClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onToggleFavorite: (() -> Unit)? = null,
+) {
+    BackHandler(onBack = onBackClick)
+
+    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(onClick = onBackClick) {
+                Text(stringResource(LibraryR.string.library_items_back))
+            }
+            val detail = uiState.detail
+            if (detail != null && onToggleFavorite != null && detail !is MediaDetail.Book) {
+                OutlinedButton(onClick = onToggleFavorite) {
+                    Text(
+                        stringResource(
+                            if (detail.isFavorite) {
+                                LibraryR.string.detail_favorite_remove
+                            } else {
+                                LibraryR.string.detail_favorite_add
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+
+        when {
+            uiState.isLoading -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(text = stringResource(LibraryR.string.libraries_title), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+
+            uiState.errorMessage != null -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Text(
+                            text = stringResource(LibraryR.string.detail_error_format, uiState.errorMessage.orEmpty()),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Button(onClick = onRetryClick) {
+                            Text(stringResource(LibraryR.string.libraries_retry))
+                        }
+                    }
+                }
+            }
+
+            else -> {
+                val detail = uiState.detail ?: return@Column
+                LazyColumn(
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    item {
+                        val imageUrl =
+                            when (detail) {
+                                is MediaDetail.Movie -> detail.posterUrl
+                                is MediaDetail.Series -> detail.posterUrl
+                                is MediaDetail.Album -> detail.posterUrl
+                                is MediaDetail.Book -> detail.coverUrl
+                            }
+                        val itemType =
+                            when (detail) {
+                                is MediaDetail.Movie -> MediaItemType.MOVIE
+                                is MediaDetail.Series -> MediaItemType.SERIES
+                                is MediaDetail.Album -> MediaItemType.ALBUM
+                                is MediaDetail.Book -> MediaItemType.BOOK
+                            }
+                        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                            HearthArtworkImage(
+                                imageUrl = imageUrl,
+                                contentDescription = detail.title,
+                                itemType = itemType,
+                                modifier =
+                                    Modifier
+                                        .width(160.dp)
+                                        .aspectRatio(if (detail is MediaDetail.Album) 1f else 2f / 3f)
+                                        .clip(MaterialTheme.shapes.medium),
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(text = detail.title, style = MaterialTheme.typography.headlineLarge)
+                                val overview =
+                                    when (detail) {
+                                        is MediaDetail.Movie -> detail.overview
+                                        is MediaDetail.Series -> detail.overview
+                                        is MediaDetail.Album -> detail.artistName
+                                        is MediaDetail.Book -> detail.overview
+                                    }
+                                overview?.let {
+                                    Text(text = it, style = MaterialTheme.typography.bodyLarge)
+                                }
+                            }
+                        }
+                    }
+
+                    if (detail is MediaDetail.Series && detail.seasons.isNotEmpty()) {
+                        item {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                items(detail.seasons, key = { it.id }) { season ->
+                                    FilterChip(
+                                        selected = season.id == uiState.selectedSeasonId,
+                                        onClick = { onSeasonSelected(season.id) },
+                                    ) {
+                                        Text(season.title)
+                                    }
+                                }
+                            }
+                        }
+                        items(uiState.episodes, key = { it.id }) { ep ->
+                            Surface(
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = "${ep.episodeNumber}. ${ep.title}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(16.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    if (detail is MediaDetail.Album) {
+                        items(detail.tracks, key = { it.id }) { track ->
+                            Surface(
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = "${track.trackNumber}. ${track.title}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(16.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
