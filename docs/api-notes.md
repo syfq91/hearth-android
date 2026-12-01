@@ -48,7 +48,7 @@ Study of Hearth's REST API based on:
 | Feature | Method & Endpoint | Notes |
 |---|---|---|
 | Library list | `GET /api/v1/libraries` | Respects per-library user access (inaccessible libraries/items return `404`). |
-| Library items (paged) | `GET /api/v1/libraries/{library_id}/items` | Supports keyset pagination (`cursor`, `limit`, returns `next_cursor`, `has_more`) or numbered pagination (`offset`, `limit`, returns `total`). Also `GET /api/v1/libraries/{library_id}/folders`. |
+| Library items (paged) | `GET /api/v1/libraries/{library_id}/items` | Supports keyset pagination (`cursor`, `limit`, returns `next_cursor`, `has_more`) or numbered pagination (`offset`, `limit`, returns `total`). Also `GET /api/v1/libraries/{library_id}/folders`. **Note:** Book libraries (`type: "book"`) return 0 items here; use `GET /api/v1/books?library_id={id}` instead. |
 | Item detail | `GET /api/v1/items/{item_id}` | Returns metadata, `files` (with probed `streams` + `subtitles`), `people`, `images`, `watch_state`, `genres`, `provider_ids`. |
 | TV hierarchy | `GET /api/v1/series`, `GET /api/v1/series/{series_id}`, `GET /api/v1/series/{series_id}/seasons`, `GET /api/v1/seasons/{season_id}/episodes`, `GET /api/v1/episodes/{episode_id}` | Full show → season → episode navigation. |
 | Music browse | `GET /api/v1/artists`, `GET /api/v1/artists/{artist_id}`, `GET /api/v1/albums`, `GET /api/v1/albums/{album_id}`, `GET /api/v1/tracks`, `GET /api/v1/tracks/{track_id}`, `GET /api/v1/genres` | Album/artist/track browsing. |
@@ -137,7 +137,7 @@ Study of Hearth's REST API based on:
 
 ## 7. Open Questions & Unclear Items
 
-1. **External (sidecar) `.ass` subtitle delivery**: The OpenAPI schema only exposes `GET /api/v1/subtitles/{subtitle_id}.vtt` (which converts sidecar subtitles to WebVTT), whereas embedded ASS tracks have `GET /api/v1/media/{file_id}/subtitles/{stream_index}.ass`. Need to verify with the server/user whether external `.ass` files can be fetched raw or if they are always converted to VTT unless a new endpoint is added.
+1. **External (sidecar) `.ass` subtitle delivery**: Hearth `1.0.0` OpenAPI only exposes `GET /api/v1/subtitles/{subtitle_id}.vtt` (converted to WebVTT), whereas embedded ASS tracks have `GET /api/v1/media/{file_id}/subtitles/{stream_index}.ass`. **Update (2026-12-01):** User confirmed a raw sidecar `.ass` endpoint will be added to the Hearth server; regenerate the OpenAPI client once added.
 2. **Readium Locator vs. EPUB CFI sync**: Readium Kotlin Toolkit uses JSON `Locator` objects (`href`, `locations.progression`, `locations.position`), whereas Hearth's web client (`foliate-js`) stores `epubcfi(...)` strings in `BookProgress.locator`. In Phase 5.2, we must verify whether Readium's `locations` or a CFI-compatible mapping/fallback (`percentage`) is needed for cross-device resume with the web UI.
 3. **`android_tv` capability preset**: `ClientCapabilities.preset` mentions `android_tv` in `api.md`. Need to verify the exact codec/container defaults Hearth assumes for `android_tv` vs sending explicit `MediaCodecList`-derived capabilities from Android.
 4. **Scoped Media Token usage in Media3/Coil**: Confirm whether Bearer `Authorization` headers work on `/api/v1/stream/*`, `/api/v1/images/*`, and `/api/v1/hls/*` for native Android HTTP clients (OkHttp/Media3/Coil), or if `?token=` media tokens are preferred/required for HLS child playlists.
