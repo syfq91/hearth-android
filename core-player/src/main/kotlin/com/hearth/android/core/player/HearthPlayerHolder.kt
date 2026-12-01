@@ -1,8 +1,11 @@
 package com.hearth.android.core.player
 
 import android.content.Context
+import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -13,6 +16,7 @@ import com.hearth.android.core.api.HearthServiceFactory
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.PlaybackState
+import com.hearth.android.core.model.SubtitleTrackOption
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -61,6 +65,8 @@ class HearthPlayerHolder(
     private val playerFactory: HearthPlayerFactory,
     mainDispatcher: CoroutineDispatcher,
     private val mediaItemFactory: (String) -> MediaItem,
+    private val applyAudioTrackSelection: (Player, String?) -> Unit = ::defaultApplyAudioTrackSelection,
+    private val applySubtitleTrackSelection: (Player, String?, Boolean) -> Unit = ::defaultApplySubtitleTrackSelection,
 ) {
     @Inject
     constructor(
@@ -201,6 +207,49 @@ class HearthPlayerHolder(
         _state.update { it.copy(positionMs = clamped) }
     }
 
+    fun selectAudioLanguage(language: String?) {
+        val active = player ?: return
+        applyAudioTrackSelection(active, language)
+    }
+
+    fun selectSubtitleTrack(track: SubtitleTrackOption?) {
+        val active = player ?: return
+        if (track == null) {
+            applySubtitleTrackSelection(active, null, true)
+            return
+        }
+        applySubtitleTrackSelection(active, track.language, false)
+
+        // If the track has an external VTT/SRT URL (e.g. sidecar or extracted VTT), attach it as a subtitle config.
+        val subUrl = track.url
+        if (subUrl != null && !track.format.equals("ass", ignoreCase = true) &&
+            !track.format.equals("ssa", ignoreCase = true)
+        ) {
+            val session = activeSession ?: return
+            val currentPos = active.currentPosition.coerceAtLeast(0L)
+            val mime =
+                when (track.format.lowercase()) {
+                    "srt" -> MimeTypes.APPLICATION_SUBRIP
+                    else -> MimeTypes.TEXT_VTT
+                }
+            val subConfig =
+                MediaItem.SubtitleConfiguration.Builder(Uri.parse(subUrl))
+                    .setMimeType(mime)
+                    .setLanguage(track.language)
+                    .setLabel(track.label)
+                    .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                    .build()
+            val updatedItem =
+                mediaItemFactory(session.streamUrl)
+                    .buildUpon()
+                    .setSubtitleConfigurations(listOf(subConfig))
+                    .build()
+            active.setMediaItem(updatedItem, currentPos)
+            active.prepare()
+            active.playWhenReady = true
+        }
+    }
+
     fun release() {
         stopPositionTicker()
         stopActiveHlsIfAny()
@@ -254,4 +303,34 @@ class HearthPlayerHolder(
     private companion object {
         const val POSITION_POLL_MS = 500L
     }
+}
+
+private fun defaultApplyAudioTrackSelection(
+    player: Player,
+    language: String?,
+) {
+    val builder = player.trackSelectionParameters.buildUpon()
+    if (language.isNullOrBlank()) {
+        builder.setPreferredAudioLanguages()
+    } else {
+        builder.setPreferredAudioLanguage(language)
+    }
+    player.trackSelectionParameters = builder.build()
+}
+
+private fun defaultApplySubtitleTrackSelection(
+    player: Player,
+    language: String?,
+    disabled: Boolean,
+) {
+    val builder = player.trackSelectionParameters.buildUpon()
+    if (disabled) {
+        builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+    } else {
+        builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+        language?.takeIf { it.isNotBlank() }?.let { lang ->
+            builder.setPreferredTextLanguage(lang)
+        }
+    }
+    player.trackSelectionParameters = builder.build()
 }

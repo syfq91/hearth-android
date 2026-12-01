@@ -124,6 +124,9 @@ class MainActivity : ComponentActivity() {
                                     onTogglePlayPause = playerVm::togglePlayPause,
                                     onSeekTo = playerVm::seekTo,
                                     onRetryClick = playerVm::retry,
+                                    onSelectAudioTrack = playerVm::selectAudioTrack,
+                                    onSelectSubtitleTrack = playerVm::selectSubtitleTrack,
+                                    onSelectQuality = playerVm::changeQuality,
                                 )
                             } else {
                                 HearthMobileShell(

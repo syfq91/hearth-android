@@ -3,11 +3,15 @@ package com.hearth.android.feature.video
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
+import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.api.PlaybackRepository
+import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.PlaybackState
+import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.core.player.HearthPlayerHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +26,8 @@ data class VideoPlayerUiState(
     val playback: PlaybackState = PlaybackState(),
     val session: PlaybackSession? = null,
     val quality: PlaybackQuality = PlaybackQuality.AUTO,
+    val selectedAudioIndex: Int? = null,
+    val selectedSubtitleId: String? = null,
     val isResolvingStream: Boolean = false,
     val resolveError: String? = null,
 )
@@ -32,24 +38,32 @@ class VideoPlayerViewModel
     constructor(
         private val playerHolder: HearthPlayerHolder,
         private val playbackRepository: PlaybackRepository,
+        private val playbackPreferencesStore: PlaybackPreferencesStore,
     ) : ViewModel() {
         private val resolving = MutableStateFlow(false)
         private val resolveError = MutableStateFlow<String?>(null)
         private val currentSession = MutableStateFlow<PlaybackSession?>(null)
         private val currentQuality = MutableStateFlow(PlaybackQuality.AUTO)
+        private val selectedAudioIndex = MutableStateFlow<Int?>(null)
+        private val selectedSubtitleId = MutableStateFlow<String?>(null)
 
         val uiState: StateFlow<VideoPlayerUiState> =
             combine(
-                playerHolder.state,
-                currentSession,
-                currentQuality,
+                combine(playerHolder.state, currentSession, currentQuality) { playback, session, quality ->
+                    Triple(playback, session, quality)
+                },
+                combine(selectedAudioIndex, selectedSubtitleId) { audioIdx, subId ->
+                    audioIdx to subId
+                },
                 resolving,
                 resolveError,
-            ) { playback, session, quality, isResolving, err ->
+            ) { (playback, session, quality), (audioIdx, subId), isResolving, err ->
                 VideoPlayerUiState(
                     playback = playback,
                     session = session,
                     quality = quality,
+                    selectedAudioIndex = audioIdx,
+                    selectedSubtitleId = subId,
                     isResolvingStream = isResolving,
                     resolveError = err,
                 )
@@ -82,6 +96,46 @@ class VideoPlayerViewModel
             resolveAndPlay(itemId = id, title = activeTitle, startPositionMs = resumePos)
         }
 
+        fun selectAudioTrack(track: AudioTrackOption) {
+            selectedAudioIndex.value = track.index
+            playbackPreferencesStore.saveAudioLanguage(track.language)
+            val session = currentSession.value
+            if (session != null && session.mode != PlaybackMode.DIRECT_PLAY) {
+                val id = activeItemId ?: return
+                val resumePos = playerHolder.state.value.positionMs
+                resolveAndPlay(
+                    itemId = id,
+                    title = activeTitle,
+                    startPositionMs = resumePos,
+                    audioTrackIndex = track.index,
+                )
+            } else {
+                playerHolder.selectAudioLanguage(track.language)
+            }
+        }
+
+        fun selectSubtitleTrack(track: SubtitleTrackOption?) {
+            selectedSubtitleId.value = track?.id
+            playbackPreferencesStore.saveSubtitlePreference(
+                language = track?.language,
+                enabled = track != null,
+            )
+            val session = currentSession.value
+            if (session != null && session.burnInSubtitles) {
+                val id = activeItemId ?: return
+                val resumePos = playerHolder.state.value.positionMs
+                resolveAndPlay(
+                    itemId = id,
+                    title = activeTitle,
+                    startPositionMs = resumePos,
+                    subtitleTrackIndex = track?.streamIndex,
+                    subtitleId = track?.id,
+                )
+            } else {
+                playerHolder.selectSubtitleTrack(track)
+            }
+        }
+
         fun retry() {
             val id = activeItemId ?: return
             val resumePos = playerHolder.state.value.positionMs
@@ -99,6 +153,8 @@ class VideoPlayerViewModel
         fun releasePlayer() {
             activeItemId = null
             currentSession.value = null
+            selectedAudioIndex.value = null
+            selectedSubtitleId.value = null
             playerHolder.release()
         }
 
@@ -111,6 +167,9 @@ class VideoPlayerViewModel
             itemId: String,
             title: String,
             startPositionMs: Long,
+            audioTrackIndex: Int? = selectedAudioIndex.value,
+            subtitleTrackIndex: Int? = null,
+            subtitleId: String? = selectedSubtitleId.value,
         ) {
             resolving.value = true
             resolveError.value = null
@@ -120,19 +179,53 @@ class VideoPlayerViewModel
                         playbackRepository.negotiatePlayback(
                             itemId = itemId,
                             quality = currentQuality.value,
+                            audioTrackIndex = audioTrackIndex,
+                            subtitleTrackIndex = subtitleTrackIndex,
+                            subtitleId = subtitleId,
                             startPositionMs = startPositionMs,
                         )
                 ) {
                     is PlaybackNegotiationResult.Success -> {
                         resolving.value = false
-                        currentSession.value = result.session
+                        val session = result.session
+                        currentSession.value = session
+                        val prefs = playbackPreferencesStore.get()
+                        val resolvedAudio =
+                            session.audioTracks.firstOrNull { it.index == selectedAudioIndex.value }
+                                ?: prefs.preferredAudioLanguage?.let { prefLang ->
+                                    session.audioTracks.firstOrNull {
+                                        it.language?.equals(prefLang, ignoreCase = true) == true
+                                    }
+                                }
+                                ?: session.audioTracks.firstOrNull()
+                        selectedAudioIndex.value = resolvedAudio?.index
+
+                        val resolvedSub =
+                            if (!prefs.subtitlesEnabled) {
+                                null
+                            } else {
+                                session.subtitleTracks.firstOrNull { it.id == selectedSubtitleId.value }
+                                    ?: prefs.preferredSubtitleLanguage?.let { prefLang ->
+                                        session.subtitleTracks.firstOrNull {
+                                            it.language?.equals(prefLang, ignoreCase = true) == true
+                                        }
+                                    }
+                            }
+                        selectedSubtitleId.value = resolvedSub?.id
+
                         playerHolder.playSession(
-                            session = result.session,
+                            session = session,
                             title = title,
                             startPositionMs = startPositionMs,
                             onHlsSeek = playbackRepository::seekHlsSession,
                             onHlsStop = playbackRepository::stopHlsSession,
                         )
+                        if (session.mode == PlaybackMode.DIRECT_PLAY && resolvedAudio?.language != null) {
+                            playerHolder.selectAudioLanguage(resolvedAudio.language)
+                        }
+                        if (!session.burnInSubtitles) {
+                            playerHolder.selectSubtitleTrack(resolvedSub)
+                        }
                     }
 
                     is PlaybackNegotiationResult.CapacityExceeded -> {

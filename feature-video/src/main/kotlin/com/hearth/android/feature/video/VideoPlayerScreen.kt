@@ -7,21 +7,28 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,10 +39,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
+import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.PlaybackQuality
+import com.hearth.android.core.model.SubtitleTrackOption
+
+private enum class PlayerPickerSheet {
+    AUDIO,
+    SUBTITLE,
+    QUALITY,
+}
 
 @Composable
 fun VideoPlayerScreen(
@@ -46,8 +63,12 @@ fun VideoPlayerScreen(
     onSeekTo: (Long) -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onSelectAudioTrack: (AudioTrackOption) -> Unit = {},
+    onSelectSubtitleTrack: (SubtitleTrackOption?) -> Unit = {},
+    onSelectQuality: (PlaybackQuality) -> Unit = {},
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
+    var activePicker by remember { mutableStateOf<PlayerPickerSheet?>(null) }
     val interactionSource = remember { MutableInteractionSource() }
     val errorText = uiState.resolveError ?: uiState.playback.errorMessage
 
@@ -133,7 +154,30 @@ fun VideoPlayerScreen(
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
+                    if (!uiState.session?.audioTracks.isNullOrEmpty()) {
+                        TextButton(onClick = { activePicker = PlayerPickerSheet.AUDIO }) {
+                            Text(
+                                text = stringResource(R.string.player_audio_tracks),
+                                color = Color.White,
+                            )
+                        }
+                    }
+                    if (!uiState.session?.subtitleTracks.isNullOrEmpty()) {
+                        TextButton(onClick = { activePicker = PlayerPickerSheet.SUBTITLE }) {
+                            Text(
+                                text = stringResource(R.string.player_subtitles),
+                                color = Color.White,
+                            )
+                        }
+                    }
+                    TextButton(onClick = { activePicker = PlayerPickerSheet.QUALITY }) {
+                        Text(
+                            text = stringResource(R.string.player_quality),
+                            color = Color.White,
+                        )
+                    }
                 }
 
                 IconButton(
@@ -185,6 +229,150 @@ fun VideoPlayerScreen(
                 }
             }
         }
+
+        when (activePicker) {
+            PlayerPickerSheet.AUDIO -> {
+                val tracks = uiState.session?.audioTracks.orEmpty()
+                TrackSelectionDialog(
+                    title = stringResource(R.string.player_audio_tracks),
+                    options =
+                        tracks.map { track ->
+                            val label =
+                                track.title
+                                    ?: track.language?.uppercase()
+                                    ?: stringResource(R.string.player_track_unknown, track.index + 1)
+                            val detail =
+                                listOfNotNull(
+                                    track.codec.uppercase(),
+                                    track.channels?.let { "${it}ch" },
+                                ).joinToString(" • ")
+                            "$label ($detail)" to (track.index == uiState.selectedAudioIndex)
+                        },
+                    onSelectIndex = { idx ->
+                        tracks.getOrNull(idx)?.let(onSelectAudioTrack)
+                        activePicker = null
+                    },
+                    onDismiss = { activePicker = null },
+                )
+            }
+
+            PlayerPickerSheet.SUBTITLE -> {
+                val tracks = uiState.session?.subtitleTracks.orEmpty()
+                val options =
+                    buildList {
+                        add(
+                            stringResource(R.string.player_subtitles_off) to
+                                (uiState.selectedSubtitleId == null),
+                        )
+                        tracks.forEach { track ->
+                            add(track.label to (track.id == uiState.selectedSubtitleId))
+                        }
+                    }
+                TrackSelectionDialog(
+                    title = stringResource(R.string.player_subtitles),
+                    options = options,
+                    onSelectIndex = { idx ->
+                        if (idx == 0) {
+                            onSelectSubtitleTrack(null)
+                        } else {
+                            onSelectSubtitleTrack(tracks.getOrNull(idx - 1))
+                        }
+                        activePicker = null
+                    },
+                    onDismiss = { activePicker = null },
+                )
+            }
+
+            PlayerPickerSheet.QUALITY -> {
+                val qualities = PlaybackQuality.entries
+                TrackSelectionDialog(
+                    title = stringResource(R.string.player_quality),
+                    options =
+                        qualities.map { quality ->
+                            qualityLabel(quality) to (quality == uiState.quality)
+                        },
+                    onSelectIndex = { idx ->
+                        qualities.getOrNull(idx)?.let(onSelectQuality)
+                        activePicker = null
+                    },
+                    onDismiss = { activePicker = null },
+                )
+            }
+
+            null -> Unit
+        }
+    }
+}
+
+@Composable
+private fun qualityLabel(quality: PlaybackQuality): String =
+    when (quality) {
+        PlaybackQuality.AUTO -> stringResource(R.string.player_quality_auto)
+        PlaybackQuality.SD -> stringResource(R.string.player_quality_sd)
+        PlaybackQuality.HD -> stringResource(R.string.player_quality_hd)
+        PlaybackQuality.FHD -> stringResource(R.string.player_quality_fhd)
+        PlaybackQuality.UHD_4K -> stringResource(R.string.player_quality_uhd)
+    }
+
+@Composable
+private fun TrackSelectionDialog(
+    title: String,
+    options: List<Pair<String, Boolean>>,
+    onSelectIndex: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = title) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                options.forEachIndexed { index, (label, selected) ->
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelectIndex(index) }
+                                .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = selected,
+                            onClick = { onSelectIndex(index) },
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.player_back))
+            }
+        },
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TrackSelectionDialogPreview() {
+    MaterialTheme {
+        TrackSelectionDialog(
+            title = "Subtitles",
+            options =
+                listOf(
+                    "Off" to false,
+                    "English (ASS)" to true,
+                    "Japanese (SRT)" to false,
+                ),
+            onSelectIndex = {},
+            onDismiss = {},
+        )
     }
 }
 

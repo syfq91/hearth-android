@@ -6,4 +6,13 @@
     <string name="player_error_format">Playback failed: %1$s</string>
     <string name="player_capacity_exceeded_format">Server transcoding is busy. Try again in %1$ds.</string>
     <string name="player_quality">Quality</string>
+    <string name="player_audio_tracks">Audio</string>
+    <string name="player_subtitles">Subtitles</string>
+    <string name="player_subtitles_off">Off</string>
+    <string name="player_track_unknown">Track %1$d</string>
+    <string name="player_quality_auto">Auto</string>
+    <string name="player_quality_sd">SD (480p)</string>
+    <string name="player_quality_hd">HD (720p)</string>
+    <string name="player_quality_fhd">FHD (1080p)</string>
+    <string name="player_quality_uhd">4K UHD</string>
 </resources>
