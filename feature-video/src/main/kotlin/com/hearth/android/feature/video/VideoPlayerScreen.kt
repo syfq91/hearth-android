@@ -3,7 +3,7 @@ package com.hearth.android.feature.video
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +31,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -50,6 +52,7 @@ import androidx.media3.ui.SubtitleView
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
+import kotlinx.coroutines.delay
 
 private enum class PlayerPickerSheet {
     AUDIO,
@@ -73,21 +76,59 @@ fun VideoPlayerScreen(
     onAttachSubtitleView: (SubtitleView) -> Unit = {},
     onPlayNextEpisode: () -> Unit = {},
     onDismissNextEpisode: () -> Unit = {},
+    isInPictureInPicture: Boolean = false,
+    onEnterPictureInPicture: (() -> Unit)? = null,
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
     var activePicker by remember { mutableStateOf<PlayerPickerSheet?>(null) }
-    val interactionSource = remember { MutableInteractionSource() }
+    var seekFeedbackText by remember { mutableStateOf<String?>(null) }
     val errorText = uiState.resolveError ?: uiState.playback.errorMessage
+
+    LaunchedEffect(controlsVisible, uiState.playback.isPlaying, activePicker, isInPictureInPicture) {
+        if (isInPictureInPicture) {
+            controlsVisible = false
+            activePicker = null
+        } else if (controlsVisible && uiState.playback.isPlaying && activePicker == null) {
+            delay(4_000L)
+            controlsVisible = false
+        }
+    }
+
+    LaunchedEffect(seekFeedbackText) {
+        if (seekFeedbackText != null) {
+            delay(800L)
+            seekFeedbackText = null
+        }
+    }
 
     Box(
         modifier =
             modifier
                 .fillMaxSize()
                 .background(Color.Black)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                ) { controlsVisible = !controlsVisible },
+                .pointerInput(uiState.playback.positionMs, uiState.playback.durationMs, isInPictureInPicture) {
+                    detectTapGestures(
+                        onTap = {
+                            if (!isInPictureInPicture) {
+                                controlsVisible = !controlsVisible
+                            }
+                        },
+                        onDoubleTap = { offset ->
+                            if (isInPictureInPicture) return@detectTapGestures
+                            val seekStepMs = 10_000L
+                            val duration = uiState.playback.durationMs
+                            val current = uiState.playback.positionMs
+                            if (offset.x < size.width / 2f) {
+                                onSeekTo((current - seekStepMs).coerceAtLeast(0L))
+                                seekFeedbackText = "-10s"
+                            } else {
+                                val maxPos = if (duration > 0L) duration else Long.MAX_VALUE
+                                onSeekTo((current + seekStepMs).coerceAtMost(maxPos))
+                                seekFeedbackText = "+10s"
+                            }
+                        },
+                    )
+                },
     ) {
         AndroidView(
             factory = { context ->
@@ -137,8 +178,22 @@ fun VideoPlayerScreen(
             }
         }
 
+        val seekLabel = seekFeedbackText
+        if (seekLabel != null && !isInPictureInPicture) {
+            Text(
+                text = seekLabel,
+                color = Color.White,
+                style = MaterialTheme.typography.headlineSmall,
+                modifier =
+                    Modifier
+                        .align(Alignment.Center)
+                        .background(Color.Black.copy(alpha = 0.7f), MaterialTheme.shapes.medium)
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+            )
+        }
+
         val nextEpisode = uiState.nextEpisode
-        if (nextEpisode != null && !uiState.nextEpisodeDismissed && uiState.playback.hasEnded) {
+        if (nextEpisode != null && !uiState.nextEpisodeDismissed && uiState.playback.hasEnded && !isInPictureInPicture) {
             Column(
                 modifier =
                     Modifier
@@ -178,7 +233,7 @@ fun VideoPlayerScreen(
             }
         }
 
-        if (controlsVisible) {
+        if (controlsVisible && !isInPictureInPicture) {
             Box(
                 modifier =
                     Modifier
@@ -226,6 +281,14 @@ fun VideoPlayerScreen(
                             text = stringResource(R.string.player_quality),
                             color = Color.White,
                         )
+                    }
+                    if (onEnterPictureInPicture != null) {
+                        TextButton(onClick = onEnterPictureInPicture) {
+                            Text(
+                                text = stringResource(R.string.player_pip),
+                                color = Color.White,
+                            )
+                        }
                     }
                 }
 

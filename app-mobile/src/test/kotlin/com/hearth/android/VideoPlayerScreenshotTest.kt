@@ -89,4 +89,24 @@ class VideoPlayerScreenshotTest {
         }
         composeRule.onRoot().captureRoboImage()
     }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w1280dp-h800dp-xhdpi")
+    fun tabletVideoPlayerControls() {
+        composeRule.setContent {
+            HearthTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    VideoPlayerScreen(
+                        uiState = sampleState,
+                        playerProvider = { null },
+                        onBackClick = {},
+                        onTogglePlayPause = {},
+                        onSeekTo = {},
+                        onRetryClick = {},
+                    )
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
 }

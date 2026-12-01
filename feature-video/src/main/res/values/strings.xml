@@ -18,4 +18,5 @@
     <string name="player_next_episode">Next Episode</string>
     <string name="player_play_next">Play Next</string>
     <string name="player_dismiss">Dismiss</string>
+    <string name="player_pip">PiP</string>
 </resources>
