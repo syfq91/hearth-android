@@ -178,6 +178,7 @@ Add one entry per work session. Newest first.
 ```
 YYYY-MM-DD | Phase X.Y | what was done | verified how | open questions
 ```
+2026-12-01 | Phase 1.1 | scaffolded 11-module Gradle project (app-mobile, app-tv, core-*, feature-*) with version catalog | ./gradlew assembleDebug succeeded (328 tasks) | emulator launch on phone and TV not yet verified (no emulator installed)
 2026-12-01 | Phase 0.3 | wrote docs/library-notes.md verifying Media3 1.11.1, ass-media 0.5.1, Readium 3.4.0 | web search of Maven/GitHub releases, minSdk, licenses, format support | verify ass-media 0.5.1 binary compatibility with Media3 1.11.1 in Phase 3.4
 2026-12-01 | Phase 0.2 | wrote docs/api-notes.md from live 1.0.0 OpenAPI schema and Hearth docs | verified endpoints and schemas against live /openapi.json | sidecar .ass raw endpoint absence, Readium-to-CFI mapping, android_tv preset defaults
 2026-12-01 | Phase 0.1 | rechecked /api/v1/books on test server (958 books including epub and cbz); user confirmed sidecar .ass endpoint will be added to Hearth server | GET /api/v1/books?limit=10 | none (ready for Phase 1)

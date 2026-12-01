@@ -1,0 +1,1 @@
+# Hearth TV ProGuard rules

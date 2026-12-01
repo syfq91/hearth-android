@@ -1,0 +1,1 @@
+# Hearth Mobile ProGuard rules
