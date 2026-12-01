@@ -1,10 +1,12 @@
 package com.hearth.android.core.api
 
 import com.hearth.android.core.api.generated.apis.HlsApi
+import com.hearth.android.core.api.generated.apis.ItemsApi
 import com.hearth.android.core.api.generated.apis.PlaybackApi
 import com.hearth.android.core.api.generated.models.ClientCapabilities
 import com.hearth.android.core.api.generated.models.PlaybackInfoRequest
 import com.hearth.android.core.api.generated.models.PlaybackInfoResponse
+import com.hearth.android.core.api.generated.models.ProgressRequest
 import com.hearth.android.core.api.generated.models.SessionSeekRequest
 import com.hearth.android.core.api.generated.models.SessionStopRequest
 import com.hearth.android.core.api.generated.models.SubtitleProfile
@@ -12,6 +14,7 @@ import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.FontAttachment
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
+import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.SubtitleTrackOption
@@ -52,6 +55,15 @@ interface PlaybackRepository {
     )
 
     suspend fun stopHlsSession(sessionId: String)
+
+    suspend fun getSavedPositionMs(itemId: String): Long = 0L
+
+    suspend fun reportProgress(
+        itemId: String,
+        positionMs: Long,
+        durationMs: Long?,
+        state: PlaybackProgressState,
+    ): Result<Boolean> = Result.success(false)
 }
 
 @Singleton
@@ -252,6 +264,66 @@ class HearthPlaybackRepository
                 }
             }
         }
+
+        override suspend fun getSavedPositionMs(itemId: String): Long =
+            withContext(ioDispatcher) {
+                try {
+                    val api =
+                        serviceFactory.createAuthenticatedService(ItemsApi::class.java)
+                            ?: return@withContext 0L
+                    val response = api.getItemApiV1ItemsItemIdGet(itemId = itemId)
+                    if (!response.isSuccessful) return@withContext 0L
+                    val watchState = response.body()?.watchState ?: return@withContext 0L
+                    if (watchState.watched == true) {
+                        0L
+                    } else {
+                        (watchState.positionMs ?: 0).toLong().coerceAtLeast(0L)
+                    }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: IOException) {
+                    0L
+                }
+            }
+
+        override suspend fun reportProgress(
+            itemId: String,
+            positionMs: Long,
+            durationMs: Long?,
+            state: PlaybackProgressState,
+        ): Result<Boolean> =
+            withContext(ioDispatcher) {
+                try {
+                    val api =
+                        serviceFactory.createAuthenticatedService(PlaybackApi::class.java)
+                            ?: return@withContext Result.failure(IOException("No server configured."))
+                    val apiState =
+                        when (state) {
+                            PlaybackProgressState.PLAYING -> ProgressRequest.State.PLAYING
+                            PlaybackProgressState.PAUSED -> ProgressRequest.State.PAUSED
+                            PlaybackProgressState.STOPPED -> ProgressRequest.State.STOPPED
+                        }
+                    val response =
+                        api.reportProgressApiV1ItemsItemIdProgressPost(
+                            itemId = itemId,
+                            progressRequest =
+                                ProgressRequest(
+                                    positionMs = positionMs.coerceAtLeast(0L).toInt(),
+                                    durationMs = durationMs?.takeIf { it > 0L }?.toInt(),
+                                    state = apiState,
+                                ),
+                        )
+                    if (response.isSuccessful) {
+                        Result.success(response.body()?.watched == true)
+                    } else {
+                        Result.failure(IOException("Progress report failed (HTTP ${response.code()})."))
+                    }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (io: IOException) {
+                    Result.failure(io)
+                }
+            }
 
         private fun defaultAndroidCapabilities(): ClientCapabilities =
             ClientCapabilities(

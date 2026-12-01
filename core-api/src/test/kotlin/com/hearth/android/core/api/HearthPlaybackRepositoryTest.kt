@@ -4,10 +4,12 @@ import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.LoginResult
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
+import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.ServerConfig
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -65,6 +67,26 @@ class HearthPlaybackRepositoryTest {
                         playbackRepo.seekHlsSession(sid, 10.0)
                         playbackRepo.stopHlsSession(sid)
                     }
+
+                    // 3. Report progress and verify saved resume position
+                    val originalPos = playbackRepo.getSavedPositionMs(item.id)
+                    val reportRes =
+                        playbackRepo.reportProgress(
+                            itemId = item.id,
+                            positionMs = 45_000L,
+                            durationMs = 6_000_000L,
+                            state = PlaybackProgressState.PAUSED,
+                        )
+                    assertTrue("Expected reportProgress success", reportRes.isSuccess)
+                    assertEquals(45_000L, playbackRepo.getSavedPositionMs(item.id))
+
+                    // Restore original position so test data stays clean
+                    playbackRepo.reportProgress(
+                        itemId = item.id,
+                        positionMs = originalPos,
+                        durationMs = 6_000_000L,
+                        state = PlaybackProgressState.STOPPED,
+                    )
                 }
             }
 

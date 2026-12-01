@@ -6,6 +6,12 @@ enum class PlaybackMode {
     TRANSCODE_HLS,
 }
 
+enum class PlaybackProgressState {
+    PLAYING,
+    PAUSED,
+    STOPPED,
+}
+
 enum class PlaybackQuality {
     AUTO,
     SD,

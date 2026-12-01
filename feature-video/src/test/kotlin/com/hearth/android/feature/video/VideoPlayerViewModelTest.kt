@@ -9,6 +9,7 @@ import com.hearth.android.core.api.PlaybackRepository
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
+import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.SubtitleTrackOption
@@ -198,6 +199,81 @@ class VideoPlayerViewModelTest {
 
             collectJob.cancel()
             vm.releasePlayer()
+        }
+
+    @Test
+    fun `openItem resumes from saved position and releasePlayer reports stopped progress`() =
+        runTest {
+            val holder =
+                HearthPlayerHolder(
+                    playerFactory =
+                        object : HearthPlayerFactory {
+                            override fun create(): Player = fakePlayer()
+                        },
+                    mainDispatcher = testDispatcher,
+                    mediaItemFactory = { MediaItem.EMPTY },
+                    applyAudioTrackSelection = { _, _ -> },
+                    applySubtitleTrackSelection = { _, _, _ -> },
+                )
+            val negotiatedStartPositions = mutableListOf<Long>()
+            val reportedStates = mutableListOf<Pair<Long, PlaybackProgressState>>()
+            val repo =
+                object : PlaybackRepository {
+                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
+                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
+
+                    override suspend fun negotiatePlayback(
+                        itemId: String,
+                        quality: PlaybackQuality,
+                        audioTrackIndex: Int?,
+                        subtitleTrackIndex: Int?,
+                        subtitleId: String?,
+                        startPositionMs: Long,
+                        forceBurnInSubtitles: Boolean,
+                        maxBitrateOverride: Int?,
+                    ): PlaybackNegotiationResult {
+                        negotiatedStartPositions += startPositionMs
+                        return PlaybackNegotiationResult.Success(
+                            PlaybackSession(
+                                itemId = itemId,
+                                fileId = "file-1",
+                                mode = PlaybackMode.DIRECT_PLAY,
+                                streamUrl = "http://192.168.0.100:8009/api/v1/stream/file-1",
+                            ),
+                        )
+                    }
+
+                    override suspend fun seekHlsSession(
+                        sessionId: String,
+                        positionSeconds: Double,
+                    ) = Unit
+
+                    override suspend fun stopHlsSession(sessionId: String) = Unit
+
+                    override suspend fun getSavedPositionMs(itemId: String): Long = 123_456L
+
+                    override suspend fun reportProgress(
+                        itemId: String,
+                        positionMs: Long,
+                        durationMs: Long?,
+                        state: PlaybackProgressState,
+                    ): Result<Boolean> {
+                        reportedStates += positionMs to state
+                        return Result.success(false)
+                    }
+                }
+
+            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            vm.openItem("item-1", "Spirited Away")
+            advanceUntilIdle()
+
+            assertEquals(listOf(123_456L), negotiatedStartPositions)
+            assertEquals(123_456L, holder.state.value.positionMs)
+
+            vm.releasePlayer()
+            advanceUntilIdle()
+
+            assertTrue(reportedStates.any { it.second == PlaybackProgressState.STOPPED })
         }
 
     private fun fakePlayer(): Player =

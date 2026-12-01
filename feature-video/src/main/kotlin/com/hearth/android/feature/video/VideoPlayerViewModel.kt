@@ -11,17 +11,25 @@ import com.hearth.android.core.api.PlaybackRepository
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
+import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.PlaybackState
 import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.core.player.HearthPlayerHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -78,6 +86,38 @@ class VideoPlayerViewModel
 
         private var activeItemId: String? = null
         private var activeTitle: String = ""
+        private var periodicSyncJob: Job? = null
+        private var wasPlaying: Boolean = false
+        private var wasEnded: Boolean = false
+
+        init {
+            viewModelScope.launch {
+                playerHolder.state.collect { playback ->
+                    val itemId = activeItemId
+                    if (itemId != null && playback.itemId == itemId) {
+                        if (playback.isPlaying && !wasPlaying) {
+                            startPeriodicSync()
+                        } else if (!playback.isPlaying && wasPlaying && !playback.hasEnded) {
+                            stopPeriodicSync()
+                            reportProgressSnapshot(itemId, playback, PlaybackProgressState.PAUSED)
+                        }
+                        if (playback.hasEnded && !wasEnded) {
+                            stopPeriodicSync()
+                            val endPos = playback.durationMs.takeIf { it > 0L } ?: playback.positionMs
+                            reportProgressSnapshot(
+                                itemId,
+                                playback.copy(positionMs = endPos),
+                                PlaybackProgressState.STOPPED,
+                            )
+                        }
+                    } else if (!playback.isPlaying) {
+                        stopPeriodicSync()
+                    }
+                    wasPlaying = playback.isPlaying
+                    wasEnded = playback.hasEnded
+                }
+            }
+        }
 
         fun acquirePlayer(): Player = playerHolder.acquirePlayer()
 
@@ -93,7 +133,14 @@ class VideoPlayerViewModel
             if (activeItemId == itemId && playerHolder.currentPlayerOrNull() != null) return
             activeItemId = itemId
             activeTitle = title
-            resolveAndPlay(itemId = itemId, title = title, startPositionMs = 0L)
+            wasPlaying = false
+            wasEnded = false
+            resolving.value = true
+            resolveError.value = null
+            viewModelScope.launch {
+                val savedPos = playbackRepository.getSavedPositionMs(itemId)
+                resolveAndPlay(itemId = itemId, title = title, startPositionMs = savedPos)
+            }
         }
 
         fun changeQuality(quality: PlaybackQuality) {
@@ -159,16 +206,67 @@ class VideoPlayerViewModel
         }
 
         fun releasePlayer() {
+            val itemId = activeItemId
+            val snapshot = playerHolder.state.value
+            stopPeriodicSync()
+            if (itemId != null) {
+                viewModelScope.launch(NonCancellable) {
+                    reportProgressSnapshot(itemId, snapshot, PlaybackProgressState.STOPPED)
+                }
+            }
             activeItemId = null
             currentSession.value = null
             selectedAudioIndex.value = null
             selectedSubtitleId.value = null
+            wasPlaying = false
+            wasEnded = false
             playerHolder.release()
         }
 
         override fun onCleared() {
+            val itemId = activeItemId
+            val snapshot = playerHolder.state.value
+            stopPeriodicSync()
+            if (itemId != null) {
+                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                    reportProgressSnapshot(itemId, snapshot, PlaybackProgressState.STOPPED)
+                }
+            }
             super.onCleared()
             playerHolder.release()
+        }
+
+        private fun startPeriodicSync() {
+            if (periodicSyncJob?.isActive == true) return
+            periodicSyncJob =
+                viewModelScope.launch {
+                    while (isActive) {
+                        delay(PROGRESS_SYNC_INTERVAL_MS)
+                        val itemId = activeItemId ?: break
+                        val snapshot = playerHolder.state.value
+                        if (snapshot.isPlaying && snapshot.itemId == itemId) {
+                            reportProgressSnapshot(itemId, snapshot, PlaybackProgressState.PLAYING)
+                        }
+                    }
+                }
+        }
+
+        private fun stopPeriodicSync() {
+            periodicSyncJob?.cancel()
+            periodicSyncJob = null
+        }
+
+        private suspend fun reportProgressSnapshot(
+            itemId: String,
+            snapshot: PlaybackState,
+            state: PlaybackProgressState,
+        ) {
+            playbackRepository.reportProgress(
+                itemId = itemId,
+                positionMs = snapshot.positionMs,
+                durationMs = snapshot.durationMs.takeIf { it > 0L },
+                state = state,
+            )
         }
 
         private fun resolveAndPlay(
@@ -248,5 +346,9 @@ class VideoPlayerViewModel
                     }
                 }
             }
+        }
+
+        private companion object {
+            const val PROGRESS_SYNC_INTERVAL_MS = 10_000L
         }
     }
