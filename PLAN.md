@@ -72,7 +72,7 @@ Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android T
   - Done when: rows reflect progress made in the web UI.
 - [x] **2.5 Search.** Unified search across libraries, including cast names.
   - Done when: results match the web UI for the same queries, with empty and error states handled.
-- [ ] **2.6 Favorites.** Add and remove favorites.
+- [x] **2.6 Favorites.** Add and remove favorites.
   - Done when: changes appear in the web UI and survive a refresh.
 
 **Exit criteria:** every browse flow works on phone, tablet and TV with tests and screenshots. Playback and reading are not required yet.
@@ -178,6 +178,7 @@ Add one entry per work session. Newest first.
 ```
 YYYY-MM-DD | Phase X.Y | what was done | verified how | open questions
 ```
+2026-12-01 | Phase 2.6 | implemented `setFavorite` in `HearthDetailRepository`, optimistic `toggleFavorite` in `ItemDetailViewModel`, wired favorite actions on mobile and TV detail screens with Home refresh | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug`, and `adb install` + cold launch on `M2101K7BG` all passed | interactive TV UI and manual scroll/cross-restart image cache on physical TV pending TV device/emulator
 2026-12-01 | Phase 2.5 | implemented `HearthSearchRepository` (unified search across media and people/cast), `SearchViewModel`, `SearchScreen`, and `TvSearchScreen` | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | none
 2026-12-01 | Phase 2.4 | implemented `HearthHomeRepository` (continue watching, continue reading, favorites, recently added), `HomeViewModel`, `HomeScreen`, and `TvHomeScreen` | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | none
 2026-12-01 | Phase 2.3 | implemented `HearthDetailRepository` (movie, series + seasons/episodes, album + tracks, book/comic), `ItemDetailViewModel`, `ItemDetailScreen`, and `TvItemDetailScreen` | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | `ShowsApi.getSeriesDetailApiV1SeriesSeriesIdGet` generated union model requires non-null `name`; used generated `SeriesDetail` directly via `TvSeriesDetailApi`

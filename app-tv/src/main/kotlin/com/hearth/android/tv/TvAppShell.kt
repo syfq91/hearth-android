@@ -52,6 +52,7 @@ fun TvAppShell(
     onItemClick: (MediaItemSummary) -> Unit = {},
     onBackFromDetail: () -> Unit = {},
     onSeasonSelected: (String) -> Unit = {},
+    onToggleFavorite: () -> Unit = {},
     onRetryDetailClick: () -> Unit = {},
     onRetryLibrariesClick: () -> Unit = {},
     onRetryHomeClick: () -> Unit = {},
@@ -91,6 +92,7 @@ fun TvAppShell(
                 onBackClick = onBackFromDetail,
                 onSeasonSelected = onSeasonSelected,
                 onRetryClick = onRetryDetailClick,
+                onToggleFavorite = onToggleFavorite,
                 modifier = Modifier.weight(1f).fillMaxSize(),
             )
             return

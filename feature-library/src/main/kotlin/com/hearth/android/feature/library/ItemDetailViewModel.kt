@@ -77,6 +77,35 @@ class ItemDetailViewModel
             loadEpisodes(seasonId)
         }
 
+        fun toggleFavorite(onUpdated: () -> Unit = {}) {
+            val detail = _uiState.value.detail ?: return
+            if (detail is MediaDetail.Book) return
+            val targetFavorite = !detail.isFavorite
+            _uiState.update { it.copy(detail = detail.withFavorite(targetFavorite)) }
+            viewModelScope.launch {
+                detailRepository.setFavorite(detail.id, targetFavorite)
+                    .onSuccess { confirmed ->
+                        _uiState.update { state ->
+                            state.copy(detail = state.detail?.withFavorite(confirmed))
+                        }
+                        onUpdated()
+                    }
+                    .onFailure {
+                        _uiState.update { state ->
+                            state.copy(detail = state.detail?.withFavorite(!targetFavorite))
+                        }
+                    }
+            }
+        }
+
+        private fun MediaDetail.withFavorite(favorite: Boolean): MediaDetail =
+            when (this) {
+                is MediaDetail.Movie -> copy(isFavorite = favorite)
+                is MediaDetail.Series -> copy(isFavorite = favorite)
+                is MediaDetail.Album -> copy(isFavorite = favorite)
+                is MediaDetail.Book -> this
+            }
+
         private fun loadEpisodes(seasonId: String) {
             _uiState.update { it.copy(isLoadingEpisodes = true) }
             viewModelScope.launch {

@@ -3,7 +3,9 @@ package com.hearth.android.core.api
 import com.hearth.android.core.api.generated.apis.BooksApi
 import com.hearth.android.core.api.generated.apis.ItemsApi
 import com.hearth.android.core.api.generated.apis.MusicApi
+import com.hearth.android.core.api.generated.apis.PlaybackApi
 import com.hearth.android.core.api.generated.apis.ShowsApi
+import com.hearth.android.core.api.generated.models.FavoriteRequest
 import com.hearth.android.core.api.generated.models.SeriesDetail
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.MediaDetail
@@ -31,6 +33,11 @@ interface DetailRepository {
     ): Result<MediaDetail>
 
     suspend fun getSeasonEpisodes(seasonId: String): Result<List<EpisodeInfo>>
+
+    suspend fun setFavorite(
+        itemId: String,
+        favorite: Boolean,
+    ): Result<Boolean>
 }
 
 @Singleton
@@ -86,6 +93,31 @@ class HearthDetailRepository
                             )
                         }
                     Result.success(episodes)
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    Result.failure(e)
+                }
+            }
+
+        override suspend fun setFavorite(
+            itemId: String,
+            favorite: Boolean,
+        ): Result<Boolean> =
+            withContext(ioDispatcher) {
+                try {
+                    val api =
+                        serviceFactory.createAuthenticatedService(PlaybackApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val response =
+                        api.setFavoriteApiV1ItemsItemIdFavoritePost(
+                            itemId = itemId,
+                            favoriteRequest = FavoriteRequest(favorite = favorite),
+                        )
+                    if (!response.isSuccessful) {
+                        return@withContext Result.failure(IOException("HTTP ${response.code()}"))
+                    }
+                    Result.success(response.body()?.favorite == true)
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {

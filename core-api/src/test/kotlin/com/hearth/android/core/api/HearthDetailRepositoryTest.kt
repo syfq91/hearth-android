@@ -46,6 +46,15 @@ class HearthDetailRepositoryTest {
                 if (item != null) {
                     val detail = detailRepo.getDetail(item.id, item.type).getOrThrow()
                     assertTrue(detail is MediaDetail.Movie)
+
+                    val originalFav = detail.isFavorite
+                    val toggled = detailRepo.setFavorite(detail.id, !originalFav).getOrThrow()
+                    assertTrue(toggled == !originalFav)
+                    val refreshed = detailRepo.getDetail(item.id, item.type).getOrThrow()
+                    assertTrue(refreshed.isFavorite == !originalFav)
+
+                    // Restore original favorite state
+                    detailRepo.setFavorite(detail.id, originalFav).getOrThrow()
                 }
             }
 

@@ -118,6 +118,7 @@ class TvMainActivity : ComponentActivity() {
                                 },
                                 onBackFromDetail = { selectedItemId = null },
                                 onSeasonSelected = detailVm::selectSeason,
+                                onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
                                 onRetryDetailClick = detailVm::retry,
                                 onRetryLibrariesClick = libraryVm::refresh,
                                 onRetryHomeClick = homeVm::refresh,

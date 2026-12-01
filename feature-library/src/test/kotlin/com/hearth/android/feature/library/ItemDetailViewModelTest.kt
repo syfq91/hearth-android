@@ -14,6 +14,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -65,9 +67,39 @@ class ItemDetailViewModelTest {
             assertEquals(listOf(ep2), vm.uiState.value.episodes)
         }
 
+    @Test
+    fun `toggleFavorite updates state on success and reverts on failure`() =
+        runTest {
+            val movie = MediaDetail.Movie(id = "m1", title = "Spirited Away", isFavorite = false)
+            var shouldFail = false
+            val vm =
+                ItemDetailViewModel(
+                    FakeDetailRepo(
+                        detail = movie,
+                        episodesBySeason = emptyMap(),
+                        onSetFavorite = { _, fav ->
+                            if (shouldFail) Result.failure(IllegalStateException("Network")) else Result.success(fav)
+                        },
+                    ),
+                )
+            vm.load("m1", MediaItemType.MOVIE)
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.detail?.isFavorite == true)
+
+            vm.toggleFavorite()
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.detail?.isFavorite == true)
+
+            shouldFail = true
+            vm.toggleFavorite()
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.detail?.isFavorite == true)
+        }
+
     private class FakeDetailRepo(
         private val detail: MediaDetail,
         private val episodesBySeason: Map<String, List<EpisodeInfo>>,
+        private val onSetFavorite: suspend (String, Boolean) -> Result<Boolean> = { _, fav -> Result.success(fav) },
     ) : DetailRepository {
         override suspend fun getDetail(
             itemId: String,
@@ -76,5 +108,10 @@ class ItemDetailViewModelTest {
 
         override suspend fun getSeasonEpisodes(seasonId: String): Result<List<EpisodeInfo>> =
             Result.success(episodesBySeason[seasonId].orEmpty())
+
+        override suspend fun setFavorite(
+            itemId: String,
+            favorite: Boolean,
+        ): Result<Boolean> = onSetFavorite(itemId, favorite)
     }
 }
