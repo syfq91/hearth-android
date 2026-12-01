@@ -97,6 +97,7 @@ dependencies {
     implementation(libs.retrofit.converter.moshi)
     implementation(libs.moshi.kotlin)
     implementation(libs.androidx.security.crypto)
+    implementation(libs.coil)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

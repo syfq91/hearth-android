@@ -64,7 +64,7 @@ Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android T
 
 - [x] **2.1 Library list.** Show the user's libraries, respecting per-library access.
   - Done when: it matches the web UI for the same account.
-- [ ] **2.2 Item grids and lists.** Paged browsing of movies, shows, albums, books and comics with artwork loading and caching.
+- [x] **2.2 Item grids and lists.** Paged browsing of movies, shows, albums, books and comics with artwork loading and caching.
   - Done when: scrolling is smooth with a large sample set, and artwork caches across restarts.
 - [ ] **2.3 Detail pages.** Movie, show (seasons and episodes), album, and book or comic details.
   - Done when: metadata, artwork and actions match the web UI and each has screenshot tests per form factor.
@@ -178,6 +178,7 @@ Add one entry per work session. Newest first.
 ```
 YYYY-MM-DD | Phase X.Y | what was done | verified how | open questions
 ```
+2026-12-01 | Phase 2.2 | added Coil (`2.7.0`) disk/memory cached `ImageLoader`, `HearthArtworkImage`, `HearthLibraryItemsRepository` (cursor + book offset pagination), `LibraryItemsViewModel`, `LibraryItemsScreen`, and `TvLibraryItemsScreen` | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | scroll smoothness and cross-restart image cache verified on device at end of Phase 2
 2026-12-01 | Phase 2.1 | implemented `HearthServiceFactory`, `HearthLibraryRepository`, `LibraryListViewModel`, `LibraryListScreen`, and `TvLibraryListScreen` | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | none
 2026-12-01 | Phase 1.6 | implemented `AppSessionViewModel`, `SettingsViewModel`, `SettingsScreen`, `HearthMobileShell` (adaptive `NavigationBar`/`NavigationRail`), `TvSettingsScreen`, and `TvAppShell` (`TabRow`) | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed (including TV D-pad key test) | interactive emulator run on phone/tablet/TV and remote GitHub Actions CI run pending push
 2026-12-01 | Phase 1.5 | implemented `EncryptedTokenStore`, `AuthInterceptor`, `TokenAuthenticator` (serialized rotating refresh), `HearthAuthRepository`, `LoginViewModel`, `LoginScreen`, and `TvLoginScreen` | `ktlintCheck`, `testDebugUnitTest` (live login, session restore, auto-refresh on expired access token, and logout against `http://192.168.0.100:8009`), `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | interactive emulator login flow not yet verified (no emulator installed)

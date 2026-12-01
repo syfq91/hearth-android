@@ -1,0 +1,161 @@
+package com.hearth.android.core.api
+
+import com.hearth.android.core.api.generated.apis.BooksApi
+import com.hearth.android.core.api.generated.apis.ItemsApi
+import com.hearth.android.core.api.generated.models.BookListItem
+import com.hearth.android.core.api.generated.models.ItemSummary
+import com.hearth.android.core.model.Library
+import com.hearth.android.core.model.LibraryType
+import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.PagedItems
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Fetches paged items for any Hearth library type (movies, shows, music, books/comics).
+ */
+interface LibraryItemsRepository {
+    suspend fun getItemsPage(
+        library: Library,
+        cursor: String? = null,
+        offset: Int = 0,
+        limit: Int = 40,
+    ): Result<PagedItems>
+}
+
+@Singleton
+class HearthLibraryItemsRepository
+    @Inject
+    constructor(
+        private val serviceFactory: HearthServiceFactory,
+    ) : LibraryItemsRepository {
+        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+
+        override suspend fun getItemsPage(
+            library: Library,
+            cursor: String?,
+            offset: Int,
+            limit: Int,
+        ): Result<PagedItems> =
+            withContext(ioDispatcher) {
+                try {
+                    val baseUrl =
+                        serviceFactory.activeBaseUrl()
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+
+                    if (library.type == LibraryType.BOOK) {
+                        val booksApi =
+                            serviceFactory.createAuthenticatedService(BooksApi::class.java)
+                                ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                        val response =
+                            booksApi.listBooksApiV1BooksGet(
+                                libraryId = library.id,
+                                limit = limit,
+                                offset = offset,
+                            )
+                        if (!response.isSuccessful) {
+                            return@withContext Result.failure(
+                                IOException("HTTP ${response.code()}: ${response.message()}"),
+                            )
+                        }
+                        val body = response.body()
+                        val books = body?.items.orEmpty()
+                        val total = body?.total ?: books.size
+                        Result.success(
+                            PagedItems(
+                                items = books.map { it.toMediaItemSummary(baseUrl) },
+                                nextCursor = null,
+                                hasMore = (offset + books.size) < total,
+                                total = total,
+                            ),
+                        )
+                    } else {
+                        val itemsApi =
+                            serviceFactory.createAuthenticatedService(ItemsApi::class.java)
+                                ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                        val response =
+                            itemsApi.listLibraryItemsApiV1LibrariesLibraryIdItemsGet(
+                                libraryId = library.id,
+                                sort = null,
+                                limit = limit,
+                                cursor = cursor,
+                            )
+                        if (!response.isSuccessful) {
+                            return@withContext Result.failure(
+                                IOException("HTTP ${response.code()}: ${response.message()}"),
+                            )
+                        }
+                        val body = response.body()
+                        val items = body?.items.orEmpty()
+                        Result.success(
+                            PagedItems(
+                                items = items.map { it.toMediaItemSummary(baseUrl) },
+                                nextCursor = body?.nextCursor,
+                                hasMore = body?.hasMore == true,
+                                total = body?.total,
+                            ),
+                        )
+                    }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    Result.failure(e)
+                }
+            }
+    }
+
+internal fun ItemSummary.toMediaItemSummary(baseUrl: String): MediaItemSummary {
+    val itemType = MediaItemType.fromApi(type)
+    val imageUrl =
+        ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster?.url)
+            ?: ImageUrlResolver.fromImageId(baseUrl, poster?.id)
+            ?: ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, seriesPoster?.url)
+    val subtitleText =
+        when (itemType) {
+            MediaItemType.SERIES -> episodeCount?.let { "$it episodes" } ?: year?.toString()
+            MediaItemType.ALBUM, MediaItemType.TRACK -> albumArtist ?: year?.toString()
+            else -> year?.toString()
+        }
+    val runtime = runtimeSeconds
+    val pos = watchState.positionMs
+    val progress =
+        if (runtime != null && runtime > 0 && pos != null && pos > 0) {
+            (pos.toFloat() / (runtime * 1000f)).coerceIn(0f, 1f)
+        } else {
+            null
+        }
+    return MediaItemSummary(
+        id = id,
+        title = title,
+        subtitle = subtitleText,
+        type = itemType,
+        year = year,
+        imageUrl = imageUrl,
+        isFavorite = watchState.favorite == true,
+        watched = watchState.watched == true,
+        progressFraction = progress,
+    )
+}
+
+internal fun BookListItem.toMediaItemSummary(baseUrl: String): MediaItemSummary {
+    val subtitleText = author?.name ?: formats?.joinToString(", ")?.uppercase()?.ifBlank { null }
+    val progressFraction =
+        progress?.percentage?.toFloat()?.div(100f)?.coerceIn(0f, 1f)
+    return MediaItemSummary(
+        id = id,
+        title = title,
+        subtitle = subtitleText,
+        type = MediaItemType.BOOK,
+        year = year,
+        imageUrl = ImageUrlResolver.fromImageId(baseUrl, coverImageId),
+        isFavorite = watchState?.favorite == true,
+        watched = watchState?.watched == true,
+        progressFraction = progressFraction,
+    )
+}

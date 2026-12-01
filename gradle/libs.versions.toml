@@ -16,6 +16,7 @@ retrofit = "2.11.0"
 kotlinxSerialization = "1.8.1"
 moshi = "1.15.2"
 securityCrypto = "1.1.0-alpha07"
+coil = "2.7.0"
 ktlint = "12.2.0"
 roborazzi = "1.44.0"
 robolectric = "4.14.1"
@@ -63,6 +64,8 @@ retrofit-converter-moshi = { group = "com.squareup.retrofit2", name = "converter
 moshi-kotlin = { group = "com.squareup.moshi", name = "moshi-kotlin", version.ref = "moshi" }
 
 androidx-security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "securityCrypto" }
+coil = { group = "io.coil-kt", name = "coil", version.ref = "coil" }
+coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }

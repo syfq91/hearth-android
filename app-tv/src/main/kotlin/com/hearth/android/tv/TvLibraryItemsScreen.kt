@@ -1,0 +1,148 @@
+package com.hearth.android.tv
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Button
+import androidx.tv.material3.Card
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.Text
+import com.hearth.android.core.model.LibraryType
+import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.feature.library.LibraryItemsUiState
+import com.hearth.android.feature.library.R as LibraryR
+
+@Composable
+fun TvLibraryItemsScreen(
+    uiState: LibraryItemsUiState,
+    onBackClick: () -> Unit,
+    onItemClick: (MediaItemSummary) -> Unit,
+    onLoadMore: () -> Unit,
+    onRetryClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BackHandler(onBack = onBackClick)
+
+    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            OutlinedButton(onClick = onBackClick) {
+                Text(stringResource(LibraryR.string.library_items_back))
+            }
+            Text(
+                text = uiState.library?.name.orEmpty(),
+                style = MaterialTheme.typography.headlineMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        when {
+            uiState.isLoading -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = uiState.library?.name.orEmpty(),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+
+            uiState.errorMessage != null && uiState.items.isEmpty() -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Text(
+                            text = stringResource(LibraryR.string.library_items_error_format, uiState.errorMessage.orEmpty()),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Button(onClick = onRetryClick) {
+                            Text(stringResource(LibraryR.string.libraries_retry))
+                        }
+                    }
+                }
+            }
+
+            uiState.items.isEmpty() -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = stringResource(LibraryR.string.library_items_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+
+            else -> {
+                val aspectRatio =
+                    if (uiState.library?.type == LibraryType.MUSIC) 1f else 2f / 3f
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 180.dp),
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    itemsIndexed(uiState.items, key = { _, item -> item.id }) { index, item ->
+                        if (uiState.hasMore && !uiState.isLoadingMore && index >= uiState.items.size - 6) {
+                            LaunchedEffect(uiState.items.size) {
+                                onLoadMore()
+                            }
+                        }
+                        Card(
+                            onClick = { onItemClick(item) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column {
+                                HearthArtworkImage(
+                                    imageUrl = item.imageUrl,
+                                    contentDescription = item.title,
+                                    itemType = item.type,
+                                    modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio),
+                                )
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = item.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    item.subtitle?.let { subtitle ->
+                                        Text(
+                                            text = subtitle,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

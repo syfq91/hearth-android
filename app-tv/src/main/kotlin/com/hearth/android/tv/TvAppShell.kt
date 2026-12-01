@@ -19,6 +19,8 @@ import androidx.tv.material3.Tab
 import androidx.tv.material3.TabRow
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.Library
+import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.feature.library.LibraryItemsUiState
 import com.hearth.android.feature.library.LibraryListUiState
 import com.hearth.android.feature.settings.SettingsUiState
 
@@ -36,7 +38,13 @@ fun TvAppShell(
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
     libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
+    libraryItemsUiState: LibraryItemsUiState = LibraryItemsUiState(),
+    selectedLibraryId: String? = null,
     onLibraryClick: (Library) -> Unit = {},
+    onBackFromLibraryItems: () -> Unit = {},
+    onLoadMoreLibraryItems: () -> Unit = {},
+    onRetryLibraryItemsClick: () -> Unit = {},
+    onItemClick: (MediaItemSummary) -> Unit = {},
     onRetryLibrariesClick: () -> Unit = {},
     initialDestination: TvDestination = TvDestination.HOME,
 ) {
@@ -68,12 +76,23 @@ fun TvAppShell(
 
         when (selectedDestination) {
             TvDestination.LIBRARIES -> {
-                TvLibraryListScreen(
-                    uiState = libraryListUiState,
-                    onLibraryClick = onLibraryClick,
-                    onRetryClick = onRetryLibrariesClick,
-                    modifier = Modifier.weight(1f).fillMaxSize(),
-                )
+                if (selectedLibraryId != null) {
+                    TvLibraryItemsScreen(
+                        uiState = libraryItemsUiState,
+                        onBackClick = onBackFromLibraryItems,
+                        onItemClick = onItemClick,
+                        onLoadMore = onLoadMoreLibraryItems,
+                        onRetryClick = onRetryLibraryItemsClick,
+                        modifier = Modifier.weight(1f).fillMaxSize(),
+                    )
+                } else {
+                    TvLibraryListScreen(
+                        uiState = libraryListUiState,
+                        onLibraryClick = onLibraryClick,
+                        onRetryClick = onRetryLibrariesClick,
+                        modifier = Modifier.weight(1f).fillMaxSize(),
+                    )
+                }
             }
 
             TvDestination.SETTINGS -> {

@@ -1,5 +1,6 @@
 package com.hearth.android
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hearth.android.core.model.Library
+import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.feature.library.LibraryItemsScreen
+import com.hearth.android.feature.library.LibraryItemsUiState
 import com.hearth.android.feature.library.LibraryListScreen
 import com.hearth.android.feature.library.LibraryListUiState
 import com.hearth.android.feature.settings.SettingsScreen
@@ -55,7 +59,13 @@ fun HearthMobileShell(
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
     libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
+    libraryItemsUiState: LibraryItemsUiState = LibraryItemsUiState(),
+    selectedLibraryId: String? = null,
     onLibraryClick: (Library) -> Unit = {},
+    onBackFromLibraryItems: () -> Unit = {},
+    onLoadMoreLibraryItems: () -> Unit = {},
+    onRetryLibraryItemsClick: () -> Unit = {},
+    onItemClick: (MediaItemSummary) -> Unit = {},
     onRetryLibrariesClick: () -> Unit = {},
     initialDestination: MobileDestination = MobileDestination.HOME,
 ) {
@@ -78,7 +88,13 @@ fun HearthMobileShell(
             MobileDestinationContent(
                 destination = currentDestination,
                 libraryListUiState = libraryListUiState,
+                libraryItemsUiState = libraryItemsUiState,
+                selectedLibraryId = selectedLibraryId,
                 onLibraryClick = onLibraryClick,
+                onBackFromLibraryItems = onBackFromLibraryItems,
+                onLoadMoreLibraryItems = onLoadMoreLibraryItems,
+                onRetryLibraryItemsClick = onRetryLibraryItemsClick,
+                onItemClick = onItemClick,
                 onRetryLibrariesClick = onRetryLibrariesClick,
                 settingsUiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
@@ -106,7 +122,13 @@ fun HearthMobileShell(
             MobileDestinationContent(
                 destination = currentDestination,
                 libraryListUiState = libraryListUiState,
+                libraryItemsUiState = libraryItemsUiState,
+                selectedLibraryId = selectedLibraryId,
                 onLibraryClick = onLibraryClick,
+                onBackFromLibraryItems = onBackFromLibraryItems,
+                onLoadMoreLibraryItems = onLoadMoreLibraryItems,
+                onRetryLibraryItemsClick = onRetryLibraryItemsClick,
+                onItemClick = onItemClick,
                 onRetryLibrariesClick = onRetryLibrariesClick,
                 settingsUiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
@@ -121,7 +143,13 @@ fun HearthMobileShell(
 private fun MobileDestinationContent(
     destination: MobileDestination,
     libraryListUiState: LibraryListUiState,
+    libraryItemsUiState: LibraryItemsUiState,
+    selectedLibraryId: String?,
     onLibraryClick: (Library) -> Unit,
+    onBackFromLibraryItems: () -> Unit,
+    onLoadMoreLibraryItems: () -> Unit,
+    onRetryLibraryItemsClick: () -> Unit,
+    onItemClick: (MediaItemSummary) -> Unit,
     onRetryLibrariesClick: () -> Unit,
     settingsUiState: SettingsUiState,
     onSignOutClicked: () -> Unit,
@@ -130,12 +158,24 @@ private fun MobileDestinationContent(
 ) {
     when (destination) {
         MobileDestination.LIBRARIES -> {
-            LibraryListScreen(
-                uiState = libraryListUiState,
-                onLibraryClick = onLibraryClick,
-                onRetryClick = onRetryLibrariesClick,
-                modifier = modifier,
-            )
+            if (selectedLibraryId != null) {
+                BackHandler(onBack = onBackFromLibraryItems)
+                LibraryItemsScreen(
+                    uiState = libraryItemsUiState,
+                    onBackClick = onBackFromLibraryItems,
+                    onItemClick = onItemClick,
+                    onLoadMore = onLoadMoreLibraryItems,
+                    onRetryClick = onRetryLibraryItemsClick,
+                    modifier = modifier,
+                )
+            } else {
+                LibraryListScreen(
+                    uiState = libraryListUiState,
+                    onLibraryClick = onLibraryClick,
+                    onRetryClick = onRetryLibrariesClick,
+                    modifier = modifier,
+                )
+            }
         }
 
         MobileDestination.SETTINGS -> {

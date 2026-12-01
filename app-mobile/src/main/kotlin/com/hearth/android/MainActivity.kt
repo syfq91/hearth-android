@@ -13,12 +13,16 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.ui.theme.HearthTheme
+import com.hearth.android.feature.library.LibraryItemsViewModel
 import com.hearth.android.feature.library.LibraryListViewModel
 import com.hearth.android.feature.settings.AppEntryState
 import com.hearth.android.feature.settings.AppSessionViewModel
@@ -85,12 +89,24 @@ class MainActivity : ComponentActivity() {
                             val settingsState by settingsVm.uiState.collectAsStateWithLifecycle()
                             val libraryVm: LibraryListViewModel = hiltViewModel()
                             val libraryState by libraryVm.uiState.collectAsStateWithLifecycle()
+                            val itemsVm: LibraryItemsViewModel = hiltViewModel()
+                            val itemsState by itemsVm.uiState.collectAsStateWithLifecycle()
+                            var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
                             HearthMobileShell(
                                 widthSizeClass = windowSizeClass.widthSizeClass,
                                 settingsUiState = settingsState,
                                 onSignOutClicked = settingsVm::onSignOutClicked,
                                 onChangeServerClicked = settingsVm::onChangeServerClicked,
                                 libraryListUiState = libraryState,
+                                libraryItemsUiState = itemsState,
+                                selectedLibraryId = selectedLibraryId,
+                                onLibraryClick = { library ->
+                                    selectedLibraryId = library.id
+                                    itemsVm.openLibrary(library)
+                                },
+                                onBackFromLibraryItems = { selectedLibraryId = null },
+                                onLoadMoreLibraryItems = itemsVm::loadNextPage,
+                                onRetryLibraryItemsClick = itemsVm::refresh,
                                 onRetryLibrariesClick = libraryVm::refresh,
                             )
                         }

@@ -8,4 +8,8 @@
     <string name="library_type_music">Music</string>
     <string name="library_type_book">Books &amp; Comics</string>
     <string name="library_type_unknown">Library</string>
+    <string name="library_items_back">Back</string>
+    <string name="library_items_empty">This library has no items.</string>
+    <string name="library_items_error_format">Could not load items: %1$s</string>
+    <string name="library_items_load_more">Load more</string>
 </resources>

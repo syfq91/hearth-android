@@ -1,0 +1,67 @@
+package com.hearth.android.core.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import coil.compose.SubcomposeAsyncImage
+import com.hearth.android.core.model.MediaItemType
+
+@Composable
+fun HearthArtworkImage(
+    imageUrl: String?,
+    contentDescription: String?,
+    itemType: MediaItemType,
+    modifier: Modifier = Modifier,
+) {
+    if (imageUrl.isNullOrBlank()) {
+        ArtworkPlaceholder(itemType = itemType, modifier = modifier)
+    } else {
+        SubcomposeAsyncImage(
+            model = imageUrl,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            loading = { ArtworkPlaceholder(itemType = itemType, modifier = Modifier.fillMaxSize()) },
+            error = { ArtworkPlaceholder(itemType = itemType, modifier = Modifier.fillMaxSize()) },
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun ArtworkPlaceholder(
+    itemType: MediaItemType,
+    modifier: Modifier = Modifier,
+) {
+    val icon =
+        when (itemType) {
+            MediaItemType.MOVIE -> Icons.Filled.Movie
+            MediaItemType.SERIES, MediaItemType.EPISODE -> Icons.Filled.Tv
+            MediaItemType.ALBUM, MediaItemType.TRACK -> Icons.Filled.Album
+            MediaItemType.BOOK -> Icons.AutoMirrored.Filled.MenuBook
+            MediaItemType.PERSON, MediaItemType.UNKNOWN -> Icons.Filled.Movie
+        }
+    Box(
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(36.dp),
+        )
+    }
+}
