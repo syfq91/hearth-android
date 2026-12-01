@@ -15,4 +15,7 @@
     <string name="player_quality_hd">HD (720p)</string>
     <string name="player_quality_fhd">FHD (1080p)</string>
     <string name="player_quality_uhd">4K UHD</string>
+    <string name="player_next_episode">Next Episode</string>
+    <string name="player_play_next">Play Next</string>
+    <string name="player_dismiss">Dismiss</string>
 </resources>

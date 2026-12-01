@@ -128,6 +128,8 @@ class MainActivity : ComponentActivity() {
                                     onSelectSubtitleTrack = playerVm::selectSubtitleTrack,
                                     onSelectQuality = playerVm::changeQuality,
                                     onAttachSubtitleView = playerVm::attachSubtitleView,
+                                    onPlayNextEpisode = playerVm::playNextEpisode,
+                                    onDismissNextEpisode = playerVm::dismissNextEpisode,
                                 )
                             } else {
                                 HearthMobileShell(

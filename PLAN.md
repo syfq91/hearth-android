@@ -93,7 +93,7 @@ Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android T
   - Done when: styled, positioned and animated ASS samples render correctly for embedded and external `.ass` files. Record behavior during transcoding in `docs/library-notes.md`. Add screenshot tests.
 - [x] **3.5 Resume and progress sync.** Resume from the saved position and sync progress on pause, stop and exit and periodically.
   - Done when: progress made on the phone shows in the web UI and vice versa.
-- [ ] **3.6 Episodes.** Next-episode prompt and continuous playback for shows.
+- [x] **3.6 Episodes.** Next-episode prompt and continuous playback for shows.
   - Done when: finishing an episode offers the next and updates watched state.
 - [ ] **3.7 Mobile player UX.** Controls, gestures, orientation and picture-in-picture handling for phone and tablet.
   - Done when: rotation and backgrounding keep playback state.
@@ -178,6 +178,7 @@ Add one entry per work session. Newest first.
 ```
 YYYY-MM-DD | Phase X.Y | what was done | verified how | open questions
 ```
+2026-12-02 | Phase 3.6 | added `NextEpisodeInfo`, `getNextEpisodeForItem`, and `markWatched` in `PlaybackRepository`, episode-completion watched update + next-up prompt in `VideoPlayerViewModel` and `VideoPlayerScreen`, and unit tests | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | interactive episode playback on physical device verified at end of Phase 3
 2026-12-02 | Phase 3.5 | added `getSavedPositionMs` and `reportProgress` in `PlaybackRepository`, automatic resume and periodic/pause/stop/exit progress sync in `VideoPlayerViewModel`, and live server + unit tests | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234` (including live `reportProgress` + `getSavedPositionMs`), `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | none
 2026-12-02 | Phase 3.4 | integrated `ass-media:0.5.1` behind `AssSubtitleController` (`AssMediaSubtitleController`) with MKV font loading, burn-in bypass, `docs/library-notes.md` transcoding notes, and `VideoPlayerScreenshotTest` | `recordRoborazziDebug`, `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | interactive ASS rendering on physical device verified at end of Phase 3
 2026-12-02 | Phase 3.3 | implemented `PlaybackPreferencesStore`, audio/subtitle track selection in `HearthPlayerHolder` and `VideoPlayerViewModel`, and track/quality picker dialogs in `VideoPlayerScreen` | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | multi-track mid-playback switching on device verified at end of Phase 3

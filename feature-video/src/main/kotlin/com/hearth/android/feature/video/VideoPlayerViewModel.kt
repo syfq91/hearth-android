@@ -9,6 +9,7 @@ import androidx.media3.ui.SubtitleView
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.api.PlaybackRepository
 import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.NextEpisodeInfo
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
 import com.hearth.android.core.model.PlaybackProgressState
@@ -41,6 +42,8 @@ data class VideoPlayerUiState(
     val selectedSubtitleId: String? = null,
     val isResolvingStream: Boolean = false,
     val resolveError: String? = null,
+    val nextEpisode: NextEpisodeInfo? = null,
+    val nextEpisodeDismissed: Boolean = false,
 )
 
 @HiltViewModel
@@ -57,6 +60,8 @@ class VideoPlayerViewModel
         private val currentQuality = MutableStateFlow(PlaybackQuality.AUTO)
         private val selectedAudioIndex = MutableStateFlow<Int?>(null)
         private val selectedSubtitleId = MutableStateFlow<String?>(null)
+        private val nextEpisode = MutableStateFlow<NextEpisodeInfo?>(null)
+        private val nextEpisodeDismissed = MutableStateFlow(false)
 
         val uiState: StateFlow<VideoPlayerUiState> =
             combine(
@@ -66,9 +71,12 @@ class VideoPlayerViewModel
                 combine(selectedAudioIndex, selectedSubtitleId) { audioIdx, subId ->
                     audioIdx to subId
                 },
+                combine(nextEpisode, nextEpisodeDismissed) { next, dismissed ->
+                    next to dismissed
+                },
                 resolving,
                 resolveError,
-            ) { (playback, session, quality), (audioIdx, subId), isResolving, err ->
+            ) { (playback, session, quality), (audioIdx, subId), (next, dismissed), isResolving, err ->
                 VideoPlayerUiState(
                     playback = playback,
                     session = session,
@@ -77,6 +85,8 @@ class VideoPlayerViewModel
                     selectedSubtitleId = subId,
                     isResolvingStream = isResolving,
                     resolveError = err,
+                    nextEpisode = next,
+                    nextEpisodeDismissed = dismissed,
                 )
             }.stateIn(
                 scope = viewModelScope,
@@ -109,6 +119,8 @@ class VideoPlayerViewModel
                                 playback.copy(positionMs = endPos),
                                 PlaybackProgressState.STOPPED,
                             )
+                            playbackRepository.markWatched(itemId, watched = true)
+                            nextEpisode.value = playbackRepository.getNextEpisodeForItem(itemId)
                         }
                     } else if (!playback.isPlaying) {
                         stopPeriodicSync()
@@ -135,12 +147,29 @@ class VideoPlayerViewModel
             activeTitle = title
             wasPlaying = false
             wasEnded = false
+            nextEpisode.value = null
+            nextEpisodeDismissed.value = false
             resolving.value = true
             resolveError.value = null
             viewModelScope.launch {
                 val savedPos = playbackRepository.getSavedPositionMs(itemId)
                 resolveAndPlay(itemId = itemId, title = title, startPositionMs = savedPos)
             }
+        }
+
+        fun playNextEpisode() {
+            val next = nextEpisode.value ?: return
+            nextEpisode.value = null
+            nextEpisodeDismissed.value = false
+            activeItemId = next.episodeId
+            activeTitle = next.title
+            wasPlaying = false
+            wasEnded = false
+            resolveAndPlay(itemId = next.episodeId, title = next.title, startPositionMs = 0L)
+        }
+
+        fun dismissNextEpisode() {
+            nextEpisodeDismissed.value = true
         }
 
         fun changeQuality(quality: PlaybackQuality) {
@@ -218,6 +247,8 @@ class VideoPlayerViewModel
             currentSession.value = null
             selectedAudioIndex.value = null
             selectedSubtitleId.value = null
+            nextEpisode.value = null
+            nextEpisodeDismissed.value = false
             wasPlaying = false
             wasEnded = false
             playerHolder.release()

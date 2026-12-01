@@ -66,3 +66,12 @@ sealed interface PlaybackNegotiationResult {
 
     data class Error(val message: String) : PlaybackNegotiationResult
 }
+
+data class NextEpisodeInfo(
+    val episodeId: String,
+    val seriesId: String,
+    val title: String,
+    val seriesTitle: String? = null,
+    val seasonNumber: Int? = null,
+    val episodeNumber: Int? = null,
+)

@@ -71,6 +71,8 @@ fun VideoPlayerScreen(
     onSelectSubtitleTrack: (SubtitleTrackOption?) -> Unit = {},
     onSelectQuality: (PlaybackQuality) -> Unit = {},
     onAttachSubtitleView: (SubtitleView) -> Unit = {},
+    onPlayNextEpisode: () -> Unit = {},
+    onDismissNextEpisode: () -> Unit = {},
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
     var activePicker by remember { mutableStateOf<PlayerPickerSheet?>(null) }
@@ -131,6 +133,47 @@ fun VideoPlayerScreen(
                 )
                 Button(onClick = onRetryClick) {
                     Text(stringResource(R.string.player_retry))
+                }
+            }
+        }
+
+        val nextEpisode = uiState.nextEpisode
+        if (nextEpisode != null && !uiState.nextEpisodeDismissed && uiState.playback.hasEnded) {
+            Column(
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(24.dp)
+                        .background(Color.Black.copy(alpha = 0.85f), MaterialTheme.shapes.medium)
+                        .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.player_next_episode),
+                    color = Color.White.copy(alpha = 0.75f),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                val episodePrefix =
+                    if (nextEpisode.seasonNumber != null && nextEpisode.episodeNumber != null) {
+                        "S${nextEpisode.seasonNumber}E${nextEpisode.episodeNumber} • "
+                    } else {
+                        ""
+                    }
+                Text(
+                    text = "$episodePrefix${nextEpisode.title}",
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = onPlayNextEpisode) {
+                        Text(text = stringResource(R.string.player_play_next))
+                    }
+                    TextButton(onClick = onDismissNextEpisode) {
+                        Text(
+                            text = stringResource(R.string.player_dismiss),
+                            color = Color.White,
+                        )
+                    }
                 }
             }
         }

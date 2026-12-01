@@ -3,6 +3,7 @@ package com.hearth.android.core.api
 import com.hearth.android.core.api.generated.apis.HlsApi
 import com.hearth.android.core.api.generated.apis.ItemsApi
 import com.hearth.android.core.api.generated.apis.PlaybackApi
+import com.hearth.android.core.api.generated.apis.ShowsApi
 import com.hearth.android.core.api.generated.models.ClientCapabilities
 import com.hearth.android.core.api.generated.models.PlaybackInfoRequest
 import com.hearth.android.core.api.generated.models.PlaybackInfoResponse
@@ -10,8 +11,10 @@ import com.hearth.android.core.api.generated.models.ProgressRequest
 import com.hearth.android.core.api.generated.models.SessionSeekRequest
 import com.hearth.android.core.api.generated.models.SessionStopRequest
 import com.hearth.android.core.api.generated.models.SubtitleProfile
+import com.hearth.android.core.api.generated.models.WatchedRequest
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.FontAttachment
+import com.hearth.android.core.model.NextEpisodeInfo
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
 import com.hearth.android.core.model.PlaybackProgressState
@@ -64,6 +67,13 @@ interface PlaybackRepository {
         durationMs: Long?,
         state: PlaybackProgressState,
     ): Result<Boolean> = Result.success(false)
+
+    suspend fun getNextEpisodeForItem(itemId: String): NextEpisodeInfo? = null
+
+    suspend fun markWatched(
+        itemId: String,
+        watched: Boolean = true,
+    ): Result<Boolean> = Result.success(watched)
 }
 
 @Singleton
@@ -317,6 +327,64 @@ class HearthPlaybackRepository
                         Result.success(response.body()?.watched == true)
                     } else {
                         Result.failure(IOException("Progress report failed (HTTP ${response.code()})."))
+                    }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (io: IOException) {
+                    Result.failure(io)
+                }
+            }
+
+        override suspend fun getNextEpisodeForItem(itemId: String): NextEpisodeInfo? =
+            withContext(ioDispatcher) {
+                try {
+                    val itemsApi =
+                        serviceFactory.createAuthenticatedService(ItemsApi::class.java)
+                            ?: return@withContext null
+                    val itemRes = itemsApi.getItemApiV1ItemsItemIdGet(itemId = itemId)
+                    if (!itemRes.isSuccessful) return@withContext null
+                    val seriesId = itemRes.body()?.seriesId ?: return@withContext null
+
+                    val showsApi =
+                        serviceFactory.createAuthenticatedService(ShowsApi::class.java)
+                            ?: return@withContext null
+                    val nextRes = showsApi.getSeriesNextUpApiV1SeriesSeriesIdNextUpGet(seriesId = seriesId)
+                    if (!nextRes.isSuccessful) return@withContext null
+                    val next = nextRes.body() ?: return@withContext null
+                    if (next.id == itemId) return@withContext null
+                    NextEpisodeInfo(
+                        episodeId = next.id,
+                        seriesId = next.seriesId,
+                        title = next.title,
+                        seriesTitle = next.seriesTitle,
+                        seasonNumber = next.seasonNumber,
+                        episodeNumber = next.episodeNumber,
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: IOException) {
+                    null
+                }
+            }
+
+        override suspend fun markWatched(
+            itemId: String,
+            watched: Boolean,
+        ): Result<Boolean> =
+            withContext(ioDispatcher) {
+                try {
+                    val api =
+                        serviceFactory.createAuthenticatedService(PlaybackApi::class.java)
+                            ?: return@withContext Result.failure(IOException("No server configured."))
+                    val response =
+                        api.setWatchedApiV1ItemsItemIdWatchedPost(
+                            itemId = itemId,
+                            watchedRequest = WatchedRequest(watched = watched),
+                        )
+                    if (response.isSuccessful) {
+                        Result.success(response.body()?.watched ?: watched)
+                    } else {
+                        Result.failure(IOException("Mark watched failed (HTTP ${response.code()})."))
                     }
                 } catch (ce: CancellationException) {
                     throw ce
