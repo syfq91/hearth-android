@@ -1,0 +1,18 @@
+<resources>
+    <string name="server_connection_title">Connect to Hearth</string>
+    <string name="server_connection_subtitle">Enter your Hearth server address to get started.</string>
+    <string name="server_url_label">Server address</string>
+    <string name="server_url_placeholder">https://hearth.example.com or 192.168.0.100:8009</string>
+    <string name="server_allow_cleartext_label">Allow insecure HTTP connection</string>
+    <string name="server_allow_cleartext_description">Only enable this for a trusted local network server.</string>
+    <string name="server_connect_button">Connect</string>
+    <string name="server_connecting">Connecting…</string>
+    <string name="server_connected_format">Connected to %1$s (v%2$s)</string>
+    <string name="server_error_empty">Enter a server address.</string>
+    <string name="server_error_unsupported_scheme">Only http:// and https:// addresses are supported.</string>
+    <string name="server_error_invalid_format">Enter a valid server address.</string>
+    <string name="server_error_missing_host">Server address must include a host.</string>
+    <string name="server_error_cleartext_not_allowed">HTTP is unencrypted. Enable \"Allow insecure HTTP connection\" or use https://.</string>
+    <string name="server_error_unreachable_format">Could not reach server: %1$s</string>
+    <string name="server_error_http_format">Server returned HTTP %1$d: %2$s</string>
+</resources>

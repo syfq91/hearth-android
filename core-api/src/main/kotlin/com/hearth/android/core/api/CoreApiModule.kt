@@ -1,0 +1,27 @@
+package com.hearth.android.core.api
+
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import okhttp3.OkHttpClient
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class CoreApiModule {
+    @Binds
+    @Singleton
+    abstract fun bindServerConfigStore(impl: EncryptedServerConfigStore): ServerConfigStore
+
+    @Binds
+    @Singleton
+    abstract fun bindServerConnectionRepository(impl: HearthServerConnectionRepository): ServerConnectionRepository
+
+    companion object {
+        @Provides
+        @Singleton
+        fun provideBaseOkHttpClient(): OkHttpClient = OkHttpClient.Builder().build()
+    }
+}

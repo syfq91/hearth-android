@@ -1,0 +1,41 @@
+package com.hearth.android.core.model
+
+/**
+ * Persisted connection configuration for a Hearth server.
+ */
+data class ServerConfig(
+    val baseUrl: String,
+    val allowCleartext: Boolean,
+    val serverVersion: String? = null,
+)
+
+/**
+ * Information returned when probing a Hearth server's health and version endpoints.
+ */
+data class ServerInfo(
+    val baseUrl: String,
+    val version: String,
+    val apiVersion: String,
+)
+
+/**
+ * Outcome of validating and probing a Hearth server address.
+ */
+sealed interface ServerConnectionResult {
+    data class Success(val info: ServerInfo) : ServerConnectionResult
+
+    data class InvalidUrl(val reason: UrlValidationError) : ServerConnectionResult
+
+    data object CleartextNotAllowed : ServerConnectionResult
+
+    data class Unreachable(val message: String) : ServerConnectionResult
+
+    data class ServerError(val statusCode: Int, val message: String) : ServerConnectionResult
+}
+
+enum class UrlValidationError {
+    EMPTY,
+    UNSUPPORTED_SCHEME,
+    INVALID_FORMAT,
+    MISSING_HOST,
+}

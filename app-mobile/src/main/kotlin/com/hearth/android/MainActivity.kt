@@ -4,14 +4,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hearth.android.core.ui.theme.HearthTheme
+import com.hearth.android.feature.settings.ServerConnectionScreen
+import com.hearth.android.feature.settings.ServerConnectionViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -20,14 +22,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(text = stringResource(R.string.placeholder_mobile_title))
-                    }
+            HearthTheme {
+                Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
+                    val viewModel: ServerConnectionViewModel = hiltViewModel()
+                    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                    ServerConnectionScreen(
+                        uiState = uiState,
+                        onUrlChanged = viewModel::onUrlChanged,
+                        onAllowCleartextChanged = viewModel::onAllowCleartextChanged,
+                        onConnectClicked = viewModel::onConnectClicked,
+                    )
                 }
             }
         }
