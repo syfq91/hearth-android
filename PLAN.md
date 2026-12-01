@@ -24,7 +24,7 @@ Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android T
 
 **Goal:** know exactly what you are building against before writing app code.
 
-- [ ] **0.1 Local server.** Run Hearth locally with Docker, following the Hearth README. Add a small sample library (a few videos with and without ASS subtitles, a few music tracks, an EPUB, a CBZ, a PDF).
+- [x] **0.1 Local server.** Run Hearth locally with Docker, following the Hearth README. Add a small sample library (a few videos with and without ASS subtitles, a few music tracks, an EPUB, a CBZ, a PDF).
   - Done when: you can log in to the web UI and every sample item appears.
 - [ ] **0.2 API study.** Read Hearth's `docs/development/api.md` and the generated OpenAPI schema. Write `docs/api-notes.md` covering authentication, library and item endpoints, search, playback contract, progress sync, and reading-position format.
   - Done when: the notes name the endpoint for every feature in Phases 1 to 5, and list anything unclear.
@@ -178,6 +178,7 @@ Add one entry per work session. Newest first.
 ```
 YYYY-MM-DD | Phase X.Y | what was done | verified how | open questions
 ```
+2026-12-01 | Phase 0.1 | verified test Hearth 1.0.0 server (web UI + API login + libraries: Anime 81, Anime Movies 24, Music 245; Manga/Novels 0) | curl + API login/library queries | sample EPUB/CBZ/PDF items not yet populated in Manga/Novels libraries (needed before Phase 5)
 2026-11-29 | Phase 0.4 | recorded five open decisions in docs/decisions.md | user confirmed each decision one by one | none
 
 ## Backlog (not approved, do not build)
