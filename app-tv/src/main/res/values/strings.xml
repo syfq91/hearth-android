@@ -1,4 +1,9 @@
 <resources>
     <string name="app_name">Hearth</string>
     <string name="placeholder_tv_title">Hearth TV</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_libraries">Libraries</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_settings">Settings</string>
+    <string name="placeholder_section_subtitle">Coming in Phase 2</string>
 </resources>

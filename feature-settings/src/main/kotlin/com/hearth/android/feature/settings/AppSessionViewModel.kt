@@ -1,0 +1,72 @@
+package com.hearth.android.feature.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.hearth.android.core.api.AuthRepository
+import com.hearth.android.core.api.ServerConfigStore
+import com.hearth.android.core.model.AuthState
+import com.hearth.android.core.model.UserSession
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+sealed interface AppEntryState {
+    data object Loading : AppEntryState
+
+    data object NeedsServer : AppEntryState
+
+    data object NeedsAuth : AppEntryState
+
+    data class Ready(val user: UserSession) : AppEntryState
+}
+
+@HiltViewModel
+class AppSessionViewModel
+    @Inject
+    constructor(
+        serverConfigStore: ServerConfigStore,
+        private val authRepository: AuthRepository,
+    ) : ViewModel() {
+        private val editingServer = MutableStateFlow(false)
+
+        val entryState: StateFlow<AppEntryState> =
+            combine(
+                serverConfigStore.serverConfig,
+                authRepository.authState,
+                editingServer,
+            ) { serverConfig, authState, isEditingServer ->
+                when {
+                    serverConfig == null || isEditingServer -> AppEntryState.NeedsServer
+                    authState is AuthState.Loading -> AppEntryState.Loading
+                    authState is AuthState.Unauthenticated -> AppEntryState.NeedsAuth
+                    authState is AuthState.Authenticated -> AppEntryState.Ready(authState.user)
+                    else -> AppEntryState.NeedsAuth
+                }
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = AppEntryState.Loading,
+            )
+
+        init {
+            viewModelScope.launch {
+                authRepository.restoreSession()
+            }
+        }
+
+        fun onServerConnected() {
+            editingServer.value = false
+            viewModelScope.launch {
+                authRepository.restoreSession()
+            }
+        }
+
+        fun onChangeServerRequested() {
+            editingServer.value = true
+        }
+    }

@@ -29,4 +29,17 @@
     <string name="login_error_validation">Enter both username and password.</string>
     <string name="login_error_network_format">Network error: %1$s</string>
     <string name="login_error_http_format">Server returned HTTP %1$d: %2$s</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_account_section">Account</string>
+    <string name="settings_username_label">Username</string>
+    <string name="settings_role_label">Role</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_server_section">Server</string>
+    <string name="settings_server_url_label">Address</string>
+    <string name="settings_server_version_label">Version</string>
+    <string name="settings_server_security_label">Transport</string>
+    <string name="settings_security_https">HTTPS (encrypted)</string>
+    <string name="settings_security_http">HTTP (cleartext opted in)</string>
+    <string name="settings_change_server">Change server</string>
 </resources>

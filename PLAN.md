@@ -51,7 +51,7 @@ Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android T
   - Done when: valid, invalid and unreachable addresses each show a clear result, verified by unit tests and screenshots on phone and TV.
 - [x] **1.5 Sign-in and token storage.** Login, logout, encrypted token storage, and automatic handling of an expired session.
   - Done when: login works against the local server, tokens survive an app restart, logout clears them, and no secrets appear in logs.
-- [ ] **1.6 App shell and navigation.** Theme, adaptive navigation (bottom bar or rail on mobile, a TV-appropriate structure on TV), and a settings screen with account and server info.
+- [x] **1.6 App shell and navigation.** Theme, adaptive navigation (bottom bar or rail on mobile, a TV-appropriate structure on TV), and a settings screen with account and server info.
   - Done when: navigation works on phone, tablet (including rotation) and TV with a D-pad.
 
 **Exit criteria:** both apps connect, sign in, persist the session, and navigate between empty sections. CI is green.
@@ -178,6 +178,7 @@ Add one entry per work session. Newest first.
 ```
 YYYY-MM-DD | Phase X.Y | what was done | verified how | open questions
 ```
+2026-12-01 | Phase 1.6 | implemented `AppSessionViewModel`, `SettingsViewModel`, `SettingsScreen`, `HearthMobileShell` (adaptive `NavigationBar`/`NavigationRail`), `TvSettingsScreen`, and `TvAppShell` (`TabRow`) | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed (including TV D-pad key test) | interactive emulator run on phone/tablet/TV and remote GitHub Actions CI run pending push
 2026-12-01 | Phase 1.5 | implemented `EncryptedTokenStore`, `AuthInterceptor`, `TokenAuthenticator` (serialized rotating refresh), `HearthAuthRepository`, `LoginViewModel`, `LoginScreen`, and `TvLoginScreen` | `ktlintCheck`, `testDebugUnitTest` (live login, session restore, auto-refresh on expired access token, and logout against `http://192.168.0.100:8009`), `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | interactive emulator login flow not yet verified (no emulator installed)
 2026-12-01 | Phase 1.4 | implemented server URL validation, `CleartextPolicyInterceptor`, `EncryptedServerConfigStore`, `HearthServerConnectionRepository`, `HearthTheme`, `ServerConnectionScreen`, `TvServerConnectionScreen`, and `network_security_config.xml` | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009`, `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | interactive emulator UI run not yet verified (no emulator installed)
 2026-12-01 | Phase 1.3 | configured OpenAPI Generator (`jvm-retrofit2` + Moshi) in `core-api`, checked in `core-api/openapi/hearth-openapi.json`, added `scripts/regenerate-api.sh`, `GeneratedClientTest`, and `HearthServerSmokeTest` | `./scripts/regenerate-api.sh`, `./gradlew :core-api:testDebugUnitTest -Dhearth.test.url=http://localhost:8009`, `testDebugUnitTest`, `ktlintCheck`, `lintDebug`, `verifyRoborazziDebug`, and `assembleDebug` all passed | pre-existing `PlaceholderScreenshotTest` fails under `testReleaseUnitTest` (debug-only `ComponentActivity` manifest)

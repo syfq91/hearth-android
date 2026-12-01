@@ -1,0 +1,151 @@
+package com.hearth.android
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.hearth.android.feature.settings.SettingsScreen
+import com.hearth.android.feature.settings.SettingsUiState
+
+enum class MobileDestination(
+    val labelRes: Int,
+    val icon: ImageVector,
+) {
+    HOME(R.string.nav_home, Icons.Filled.Home),
+    LIBRARIES(R.string.nav_libraries, Icons.Filled.VideoLibrary),
+    SEARCH(R.string.nav_search, Icons.Filled.Search),
+    SETTINGS(R.string.nav_settings, Icons.Filled.Settings),
+}
+
+@Composable
+fun HearthMobileShell(
+    widthSizeClass: WindowWidthSizeClass,
+    settingsUiState: SettingsUiState,
+    onSignOutClicked: () -> Unit,
+    onChangeServerClicked: () -> Unit,
+    modifier: Modifier = Modifier,
+    initialDestination: MobileDestination = MobileDestination.HOME,
+) {
+    var currentDestination by rememberSaveable { mutableStateOf(initialDestination) }
+    val useNavigationRail = widthSizeClass != WindowWidthSizeClass.Compact
+
+    if (useNavigationRail) {
+        Row(modifier = modifier.fillMaxSize()) {
+            NavigationRail(modifier = Modifier.fillMaxHeight()) {
+                MobileDestination.entries.forEach { destination ->
+                    val label = stringResource(destination.labelRes)
+                    NavigationRailItem(
+                        selected = currentDestination == destination,
+                        onClick = { currentDestination = destination },
+                        icon = { Icon(destination.icon, contentDescription = label) },
+                        label = { Text(label) },
+                    )
+                }
+            }
+            MobileDestinationContent(
+                destination = currentDestination,
+                settingsUiState = settingsUiState,
+                onSignOutClicked = onSignOutClicked,
+                onChangeServerClicked = onChangeServerClicked,
+                modifier = Modifier.weight(1f).fillMaxSize(),
+            )
+        }
+    } else {
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            bottomBar = {
+                NavigationBar {
+                    MobileDestination.entries.forEach { destination ->
+                        val label = stringResource(destination.labelRes)
+                        NavigationBarItem(
+                            selected = currentDestination == destination,
+                            onClick = { currentDestination = destination },
+                            icon = { Icon(destination.icon, contentDescription = label) },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            },
+        ) { innerPadding ->
+            MobileDestinationContent(
+                destination = currentDestination,
+                settingsUiState = settingsUiState,
+                onSignOutClicked = onSignOutClicked,
+                onChangeServerClicked = onChangeServerClicked,
+                modifier = Modifier.padding(innerPadding).fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MobileDestinationContent(
+    destination: MobileDestination,
+    settingsUiState: SettingsUiState,
+    onSignOutClicked: () -> Unit,
+    onChangeServerClicked: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when (destination) {
+        MobileDestination.SETTINGS -> {
+            SettingsScreen(
+                uiState = settingsUiState,
+                onSignOutClicked = onSignOutClicked,
+                onChangeServerClicked = onChangeServerClicked,
+                modifier = modifier,
+            )
+        }
+
+        MobileDestination.HOME,
+        MobileDestination.LIBRARIES,
+        MobileDestination.SEARCH,
+        -> {
+            Box(
+                modifier = modifier.padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(destination.labelRes),
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.placeholder_section_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
