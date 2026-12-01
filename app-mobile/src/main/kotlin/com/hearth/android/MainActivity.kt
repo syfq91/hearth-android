@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
                                     onSelectAudioTrack = playerVm::selectAudioTrack,
                                     onSelectSubtitleTrack = playerVm::selectSubtitleTrack,
                                     onSelectQuality = playerVm::changeQuality,
+                                    onAttachSubtitleView = playerVm::attachSubtitleView,
                                 )
                             } else {
                                 HearthMobileShell(

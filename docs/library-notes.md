@@ -34,11 +34,11 @@ Verification of mandated media and reading libraries against project `minSdk 24`
   - `ass-media` integrates with Media3's `ExoPlayer` / `RenderersFactory` (`TextRenderer` / `AssHandler`).
   - Per `AGENTS.md`, keep `ass-media` behind a small interface in `core-player` so it can be swapped or disabled cleanly.
   - For embedded ASS tracks + MKV font attachments, feed Hearth's `/api/v1/media/{file_id}/subtitles/{stream_index}.ass` and `/api/v1/media/{file_id}/attachments/{attachment_index}` (see `docs/api-notes.md`).
-- **Known limits**:
-  - Small community library; verify binary/API compatibility between `ass-media:0.5.1` and `media3:1.11.1` during Phase 3.4 (and test `0.6.0-beta01` only if needed for Media3 1.11+ API alignment).
+- **Known limits & Phase 3.4 verification**:
+  - **Media3 `1.11.1` compatibility**: Verified in Phase 3.4 that `ass-media:0.5.1` compiles and integrates cleanly with `media3:1.11.1` via `AssSubtitleController` / `AssMediaSubtitleController` (`AssHandler(AssRenderType.OVERLAY_CANVAS)`, `withAssSupport`, `withAssMkvSupport`).
   - Bundles native `.so` libraries (`libass`, `freetype`, `harfbuzz`, `fribidi`), increasing APK size — use ABI splits in Phase 7.2 and include third-party native license notices in Phase 7.6.
   - Sidecar `.ass` files: Hearth 1.0.0 currently only exposes `/api/v1/subtitles/{subtitle_id}.vtt` (converted to WebVTT), not raw `.ass` for sidecar files.
-  - During `transcode_hls` with `force_burn_in_subtitles: true` (or bitmap PGS/DVD subtitles), the server burns subtitles into the video stream and `ass-media` must be bypassed.
+  - **Transcoding behavior**: During `remux_hls` or `transcode_hls` without `burnInSubtitles`, embedded `.ass` tracks and MKV font attachments (`/api/v1/media/{file_id}/attachments/{index}`) are loaded into `AssHandler` (`addFont`). During `transcode_hls` with `force_burn_in_subtitles: true` (e.g. `burnInSubtitles == true` or bitmap PGS/DVD subtitles), the server burns subtitles into the video stream and `AssSubtitleController.setBypassed(true)` bypasses `ass-media` overlay/font loading to avoid duplicate rendering.
 
 ---
 

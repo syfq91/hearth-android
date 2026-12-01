@@ -1,8 +1,11 @@
 package com.hearth.android.feature.video
 
+import androidx.annotation.OptIn
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.SubtitleView
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.api.PlaybackRepository
 import com.hearth.android.core.model.AudioTrackOption
@@ -77,6 +80,11 @@ class VideoPlayerViewModel
         private var activeTitle: String = ""
 
         fun acquirePlayer(): Player = playerHolder.acquirePlayer()
+
+        @OptIn(UnstableApi::class)
+        fun attachSubtitleView(subtitleView: SubtitleView) {
+            playerHolder.attachSubtitleView(subtitleView)
+        }
 
         fun openItem(
             itemId: String,

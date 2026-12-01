@@ -10,8 +10,10 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.ui.SubtitleView
 import com.hearth.android.core.api.HearthServiceFactory
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackSession
@@ -46,13 +48,21 @@ class HearthExoPlayerFactory
     constructor(
         @ApplicationContext private val context: Context,
         private val serviceFactory: HearthServiceFactory,
+        private val assSubtitleController: AssSubtitleController,
     ) : HearthPlayerFactory {
         @OptIn(UnstableApi::class)
         override fun create(): Player {
             val okHttpClient = serviceFactory.createAuthenticatedOkHttpClient()
             val dataSourceFactory = OkHttpDataSource.Factory(okHttpClient)
-            return ExoPlayer.Builder(context)
-                .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+            val renderersFactory = assSubtitleController.wrapRenderersFactory(DefaultRenderersFactory(context))
+            val mediaSourceFactory =
+                buildMediaSourceFactoryWithAss(
+                    dataSourceFactory = dataSourceFactory,
+                    extractorsFactory = DefaultExtractorsFactory(),
+                    assSubtitleController = assSubtitleController,
+                )
+            return ExoPlayer.Builder(context, renderersFactory)
+                .setMediaSourceFactory(mediaSourceFactory)
                 .build()
         }
     }
@@ -67,14 +77,17 @@ class HearthPlayerHolder(
     private val mediaItemFactory: (String) -> MediaItem,
     private val applyAudioTrackSelection: (Player, String?) -> Unit = ::defaultApplyAudioTrackSelection,
     private val applySubtitleTrackSelection: (Player, String?, Boolean) -> Unit = ::defaultApplySubtitleTrackSelection,
+    private val assSubtitleController: AssSubtitleController = NoOpAssSubtitleController(),
 ) {
     @Inject
     constructor(
         playerFactory: HearthPlayerFactory,
+        assSubtitleController: AssSubtitleController,
     ) : this(
         playerFactory = playerFactory,
         mainDispatcher = Dispatchers.Main.immediate,
         mediaItemFactory = { MediaItem.fromUri(it) },
+        assSubtitleController = assSubtitleController,
     )
 
     private val scope = CoroutineScope(SupervisorJob() + mainDispatcher)
@@ -124,8 +137,14 @@ class HearthPlayerHolder(
         if (existing != null) return existing
         return playerFactory.create().also { created ->
             created.addListener(listener)
+            assSubtitleController.attachToPlayer(created)
             player = created
         }
+    }
+
+    @OptIn(UnstableApi::class)
+    fun attachSubtitleView(subtitleView: SubtitleView) {
+        assSubtitleController.attachToSubtitleView(subtitleView)
     }
 
     fun currentPlayerOrNull(): Player? = player
@@ -141,6 +160,13 @@ class HearthPlayerHolder(
         this.activeSession = session
         this.onHlsSeek = onHlsSeek
         this.onHlsStop = onHlsStop
+
+        assSubtitleController.setBypassed(session.burnInSubtitles)
+        if (!session.burnInSubtitles && session.attachments.isNotEmpty()) {
+            scope.launch {
+                assSubtitleController.loadFonts(session.attachments)
+            }
+        }
 
         val active = acquirePlayer()
         _state.value =
@@ -263,6 +289,7 @@ class HearthPlayerHolder(
         activeSession = null
         onHlsSeek = null
         onHlsStop = null
+        assSubtitleController.release()
         _state.value = PlaybackState()
     }
 

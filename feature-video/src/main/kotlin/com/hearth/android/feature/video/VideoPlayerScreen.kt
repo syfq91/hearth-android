@@ -1,5 +1,6 @@
 package com.hearth.android.feature.video
 
+import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -43,7 +44,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.SubtitleView
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
@@ -54,10 +57,11 @@ private enum class PlayerPickerSheet {
     QUALITY,
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 fun VideoPlayerScreen(
     uiState: VideoPlayerUiState,
-    playerProvider: () -> Player,
+    playerProvider: () -> Player?,
     onBackClick: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onSeekTo: (Long) -> Unit,
@@ -66,6 +70,7 @@ fun VideoPlayerScreen(
     onSelectAudioTrack: (AudioTrackOption) -> Unit = {},
     onSelectSubtitleTrack: (SubtitleTrackOption?) -> Unit = {},
     onSelectQuality: (PlaybackQuality) -> Unit = {},
+    onAttachSubtitleView: (SubtitleView) -> Unit = {},
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
     var activePicker by remember { mutableStateOf<PlayerPickerSheet?>(null) }
@@ -87,6 +92,7 @@ fun VideoPlayerScreen(
                 PlayerView(context).apply {
                     useController = false
                     player = playerProvider()
+                    subtitleView?.let(onAttachSubtitleView)
                 }
             },
             update = { view ->

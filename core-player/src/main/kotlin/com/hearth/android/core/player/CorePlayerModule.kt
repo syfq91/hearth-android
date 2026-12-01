@@ -12,4 +12,8 @@ abstract class CorePlayerModule {
     @Binds
     @Singleton
     abstract fun bindPlayerFactory(impl: HearthExoPlayerFactory): HearthPlayerFactory
+
+    @Binds
+    @Singleton
+    abstract fun bindAssSubtitleController(impl: AssMediaSubtitleController): AssSubtitleController
 }

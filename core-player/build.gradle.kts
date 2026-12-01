@@ -30,8 +30,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     api(libs.media3.exoplayer)
     api(libs.media3.exoplayer.hls)
+    api(libs.media3.ui)
     implementation(libs.media3.datasource.okhttp)
     api(libs.media3.session)
+    implementation(libs.ass.media)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
