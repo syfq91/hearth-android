@@ -45,7 +45,7 @@ Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android T
   - Done when: `./gradlew assembleDebug` builds both apps and each launches to a placeholder screen on its emulator (phone and TV).
 - [ ] **1.2 Tooling and CI.** Add formatter, lint, unit test and screenshot test setup, and a CI workflow that runs them.
   - Done when: CI is green on a clean checkout and a deliberate lint violation fails it.
-- [ ] **1.3 Generated API client.** Generate the typed client from the OpenAPI schema into `core-api`, with a script to regenerate it.
+- [x] **1.3 Generated API client.** Generate the typed client from the OpenAPI schema into `core-api`, with a script to regenerate it.
   - Done when: the regeneration script runs from a clean state and a smoke test calls a real endpoint on the local server.
 - [ ] **1.4 Server connection.** First-run screen to enter a server address, validate it, and handle cleartext HTTP through an explicit user choice and a scoped network security config.
   - Done when: valid, invalid and unreachable addresses each show a clear result, verified by unit tests and screenshots on phone and TV.
@@ -178,6 +178,7 @@ Add one entry per work session. Newest first.
 ```
 YYYY-MM-DD | Phase X.Y | what was done | verified how | open questions
 ```
+2026-12-01 | Phase 1.3 | configured OpenAPI Generator (`jvm-retrofit2` + Moshi) in `core-api`, checked in `core-api/openapi/hearth-openapi.json`, added `scripts/regenerate-api.sh`, `GeneratedClientTest`, and `HearthServerSmokeTest` | `./scripts/regenerate-api.sh`, `./gradlew :core-api:testDebugUnitTest -Dhearth.test.url=http://localhost:8009`, `testDebugUnitTest`, `ktlintCheck`, `lintDebug`, `verifyRoborazziDebug`, and `assembleDebug` all passed | pre-existing `PlaceholderScreenshotTest` fails under `testReleaseUnitTest` (debug-only `ComponentActivity` manifest)
 2026-12-01 | Phase 1.2 | configured ktlint, Android Lint, Roborazzi screenshot tests, and .github/workflows/ci.yml | ./gradlew ktlintCheck, lint, test, recordRoborazziDebug, verifyRoborazziDebug passed | remote GitHub Actions CI run pending push
 2026-12-01 | Phase 1.1 | scaffolded 11-module Gradle project (app-mobile, app-tv, core-*, feature-*) with version catalog | ./gradlew assembleDebug succeeded (328 tasks) | emulator launch on phone and TV not yet verified (no emulator installed)
 2026-12-01 | Phase 0.3 | wrote docs/library-notes.md verifying Media3 1.11.1, ass-media 0.5.1, Readium 3.4.0 | web search of Maven/GitHub releases, minSdk, licenses, format support | verify ass-media 0.5.1 binary compatibility with Media3 1.11.1 in Phase 3.4
