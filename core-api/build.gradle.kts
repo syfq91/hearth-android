@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.openapi.generator)
 }
 
 android {
@@ -18,14 +19,70 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    testOptions {
+        unitTests.all { test ->
+            System.getProperty("hearth.test.url")?.let { url ->
+                test.systemProperty("hearth.test.url", url)
+            }
+        }
+    }
+
+    sourceSets {
+        getByName("main") {
+            kotlin.srcDir(layout.buildDirectory.dir("generated/openapi/src/main/kotlin"))
+        }
+    }
+}
+
+openApiGenerate {
+    generatorName.set("kotlin")
+    library.set("jvm-retrofit2")
+    inputSpec.set(layout.projectDirectory.file("openapi/hearth-openapi.json").asFile.absolutePath)
+    outputDir.set(layout.buildDirectory.dir("generated/openapi").get().asFile.absolutePath)
+    packageName.set("com.hearth.android.core.api.generated")
+    configOptions.set(
+        mapOf(
+            "serializationLibrary" to "moshi",
+            "useCoroutines" to "true",
+            "dateLibrary" to "string",
+            "enumPropertyNaming" to "UPPERCASE",
+            "omitGradleWrapper" to "true",
+        ),
+    )
+    globalProperties.set(
+        mapOf(
+            "apis" to "",
+            "models" to "",
+            "supportingFiles" to "",
+        ),
+    )
+}
+
+tasks.named("preBuild") {
+    dependsOn("openApiGenerate")
+}
+
+tasks.matching { it.name.startsWith("runKtlint") && it.name.endsWith("MainSourceSet") }.configureEach {
+    dependsOn("openApiGenerate")
+}
+
+ktlint {
+    filter {
+        exclude { entry ->
+            entry.file.path.contains("/generated/")
+        }
+    }
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
     api(project(":core-model"))
 
     implementation(libs.androidx.core.ktx)
@@ -34,7 +91,9 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
     implementation(libs.retrofit)
-    implementation(libs.retrofit.kotlinx.serialization)
+    implementation(libs.retrofit.converter.scalars)
+    implementation(libs.retrofit.converter.moshi)
+    implementation(libs.moshi.kotlin)
     implementation(libs.androidx.security.crypto)
 
     implementation(libs.hilt.android)
