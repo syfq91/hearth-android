@@ -83,7 +83,7 @@ Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android T
 
 **Goal:** reliable video playback, with ASS subtitles.
 
-- [ ] **3.1 Basic playback.** Media3 player in `core-player`, owned by a single holder, playing a direct-play item from the server.
+- [x] **3.1 Basic playback.** Media3 player in `core-player`, owned by a single holder, playing a direct-play item from the server.
   - Done when: playback starts, pauses, seeks and releases cleanly, with no leaks across repeated open and close.
 - [ ] **3.2 Playback contract.** Follow Hearth's playback contract for direct play versus transcoded streams, including error handling.
   - Done when: both a direct-play file and a file that needs transcoding play on the local server.
@@ -178,6 +178,7 @@ Add one entry per work session. Newest first.
 ```
 YYYY-MM-DD | Phase X.Y | what was done | verified how | open questions
 ```
+2026-12-02 | Phase 3.1 | pinned Media3 `1.11.1`, implemented `HearthPlayerHolder` (single ExoPlayer owner with OkHttpDataSource), `HearthPlaybackRepository`, `VideoPlayerViewModel`, and `VideoPlayerScreen` | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234` (including `HearthPlayerHolderTest` repeat open/release leak check), `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | interactive video playback on physical device verified at end of Phase 3
 2026-12-01 | Phase 2.6 | implemented `setFavorite` in `HearthDetailRepository`, optimistic `toggleFavorite` in `ItemDetailViewModel`, wired favorite actions on mobile and TV detail screens with Home refresh | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug`, and `adb install` + cold launch on `M2101K7BG` all passed | interactive TV UI and manual scroll/cross-restart image cache on physical TV pending TV device/emulator
 2026-12-01 | Phase 2.5 | implemented `HearthSearchRepository` (unified search across media and people/cast), `SearchViewModel`, `SearchScreen`, and `TvSearchScreen` | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | none
 2026-12-01 | Phase 2.4 | implemented `HearthHomeRepository` (continue watching, continue reading, favorites, recently added), `HomeViewModel`, `HomeScreen`, and `TvHomeScreen` | `ktlintCheck`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, `recordRoborazziDebug`, `verifyRoborazziDebug`, `lintDebug`, `assembleDebug` all passed | none

@@ -57,6 +57,7 @@ fun ItemDetailScreen(
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleFavorite: (() -> Unit)? = null,
+    onPlayClick: ((itemId: String, title: String) -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -118,7 +119,20 @@ fun ItemDetailScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     item {
-                        DetailHeader(detail = detail)
+                        DetailHeader(
+                            detail = detail,
+                            onPlayClick =
+                                onPlayClick?.let { callback ->
+                                    when (detail) {
+                                        is MediaDetail.Movie -> ({ callback(detail.id, detail.title) })
+                                        is MediaDetail.Series ->
+                                            uiState.episodes.firstOrNull()?.let { ep ->
+                                                { callback(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}") }
+                                            }
+                                        else -> null
+                                    }
+                                },
+                        )
                     }
 
                     when (detail) {
@@ -187,7 +201,18 @@ fun ItemDetailScreen(
                                     }
                                 } else {
                                     items(uiState.episodes, key = { it.id }) { episode ->
-                                        EpisodeRow(episode = episode)
+                                        EpisodeRow(
+                                            episode = episode,
+                                            onClick =
+                                                onPlayClick?.let { callback ->
+                                                    {
+                                                        callback(
+                                                            episode.id,
+                                                            "${detail.title} - E${episode.episodeNumber} ${episode.title}",
+                                                        )
+                                                    }
+                                                },
+                                        )
                                     }
                                 }
                             }
@@ -253,7 +278,10 @@ fun ItemDetailScreen(
 }
 
 @Composable
-private fun DetailHeader(detail: MediaDetail) {
+private fun DetailHeader(
+    detail: MediaDetail,
+    onPlayClick: (() -> Unit)? = null,
+) {
     val imageUrl =
         when (detail) {
             is MediaDetail.Movie -> detail.posterUrl
@@ -321,7 +349,10 @@ private fun DetailHeader(detail: MediaDetail) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Button(onClick = {}, enabled = false) {
+            Button(
+                onClick = { onPlayClick?.invoke() },
+                enabled = onPlayClick != null && detail !is MediaDetail.Book,
+            ) {
                 Icon(
                     imageVector =
                         if (detail is MediaDetail.Book) Icons.AutoMirrored.Filled.MenuBook else Icons.Filled.PlayArrow,
@@ -353,8 +384,15 @@ private fun GenreChips(genres: List<String>) {
 }
 
 @Composable
-private fun EpisodeRow(episode: EpisodeInfo) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+private fun EpisodeRow(
+    episode: EpisodeInfo,
+    onClick: (() -> Unit)? = null,
+) {
+    Card(
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
