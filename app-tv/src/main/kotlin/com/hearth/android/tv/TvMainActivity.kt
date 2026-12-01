@@ -16,6 +16,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import androidx.tv.material3.darkColorScheme
 import com.hearth.android.core.model.ServerConnectionResult
+import com.hearth.android.feature.library.LibraryListViewModel
 import com.hearth.android.feature.settings.AppEntryState
 import com.hearth.android.feature.settings.AppSessionViewModel
 import com.hearth.android.feature.settings.LoginViewModel
@@ -74,10 +75,14 @@ class TvMainActivity : ComponentActivity() {
                         is AppEntryState.Ready -> {
                             val settingsVm: SettingsViewModel = hiltViewModel()
                             val settingsState by settingsVm.uiState.collectAsStateWithLifecycle()
+                            val libraryVm: LibraryListViewModel = hiltViewModel()
+                            val libraryState by libraryVm.uiState.collectAsStateWithLifecycle()
                             TvAppShell(
                                 settingsUiState = settingsState,
                                 onSignOutClicked = settingsVm::onSignOutClicked,
                                 onChangeServerClicked = settingsVm::onChangeServerClicked,
+                                libraryListUiState = libraryState,
+                                onRetryLibrariesClick = libraryVm::refresh,
                             )
                         }
                     }

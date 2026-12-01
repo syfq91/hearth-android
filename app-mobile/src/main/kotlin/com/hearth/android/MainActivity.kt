@@ -19,6 +19,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.ui.theme.HearthTheme
+import com.hearth.android.feature.library.LibraryListViewModel
 import com.hearth.android.feature.settings.AppEntryState
 import com.hearth.android.feature.settings.AppSessionViewModel
 import com.hearth.android.feature.settings.LoginScreen
@@ -82,11 +83,15 @@ class MainActivity : ComponentActivity() {
                         is AppEntryState.Ready -> {
                             val settingsVm: SettingsViewModel = hiltViewModel()
                             val settingsState by settingsVm.uiState.collectAsStateWithLifecycle()
+                            val libraryVm: LibraryListViewModel = hiltViewModel()
+                            val libraryState by libraryVm.uiState.collectAsStateWithLifecycle()
                             HearthMobileShell(
                                 widthSizeClass = windowSizeClass.widthSizeClass,
                                 settingsUiState = settingsState,
                                 onSignOutClicked = settingsVm::onSignOutClicked,
                                 onChangeServerClicked = settingsVm::onChangeServerClicked,
+                                libraryListUiState = libraryState,
+                                onRetryLibrariesClick = libraryVm::refresh,
                             )
                         }
                     }

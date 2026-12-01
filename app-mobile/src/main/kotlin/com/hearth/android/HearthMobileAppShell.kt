@@ -31,6 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.hearth.android.core.model.Library
+import com.hearth.android.feature.library.LibraryListScreen
+import com.hearth.android.feature.library.LibraryListUiState
 import com.hearth.android.feature.settings.SettingsScreen
 import com.hearth.android.feature.settings.SettingsUiState
 
@@ -51,6 +54,9 @@ fun HearthMobileShell(
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
+    libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
+    onLibraryClick: (Library) -> Unit = {},
+    onRetryLibrariesClick: () -> Unit = {},
     initialDestination: MobileDestination = MobileDestination.HOME,
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(initialDestination) }
@@ -71,6 +77,9 @@ fun HearthMobileShell(
             }
             MobileDestinationContent(
                 destination = currentDestination,
+                libraryListUiState = libraryListUiState,
+                onLibraryClick = onLibraryClick,
+                onRetryLibrariesClick = onRetryLibrariesClick,
                 settingsUiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
                 onChangeServerClicked = onChangeServerClicked,
@@ -96,6 +105,9 @@ fun HearthMobileShell(
         ) { innerPadding ->
             MobileDestinationContent(
                 destination = currentDestination,
+                libraryListUiState = libraryListUiState,
+                onLibraryClick = onLibraryClick,
+                onRetryLibrariesClick = onRetryLibrariesClick,
                 settingsUiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
                 onChangeServerClicked = onChangeServerClicked,
@@ -108,12 +120,24 @@ fun HearthMobileShell(
 @Composable
 private fun MobileDestinationContent(
     destination: MobileDestination,
+    libraryListUiState: LibraryListUiState,
+    onLibraryClick: (Library) -> Unit,
+    onRetryLibrariesClick: () -> Unit,
     settingsUiState: SettingsUiState,
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (destination) {
+        MobileDestination.LIBRARIES -> {
+            LibraryListScreen(
+                uiState = libraryListUiState,
+                onLibraryClick = onLibraryClick,
+                onRetryClick = onRetryLibrariesClick,
+                modifier = modifier,
+            )
+        }
+
         MobileDestination.SETTINGS -> {
             SettingsScreen(
                 uiState = settingsUiState,
@@ -124,7 +148,6 @@ private fun MobileDestinationContent(
         }
 
         MobileDestination.HOME,
-        MobileDestination.LIBRARIES,
         MobileDestination.SEARCH,
         -> {
             Box(

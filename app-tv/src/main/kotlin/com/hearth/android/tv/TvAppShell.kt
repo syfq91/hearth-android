@@ -18,6 +18,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Tab
 import androidx.tv.material3.TabRow
 import androidx.tv.material3.Text
+import com.hearth.android.core.model.Library
+import com.hearth.android.feature.library.LibraryListUiState
 import com.hearth.android.feature.settings.SettingsUiState
 
 enum class TvDestination(val labelRes: Int) {
@@ -33,6 +35,9 @@ fun TvAppShell(
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
+    libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
+    onLibraryClick: (Library) -> Unit = {},
+    onRetryLibrariesClick: () -> Unit = {},
     initialDestination: TvDestination = TvDestination.HOME,
 ) {
     var selectedDestination by rememberSaveable { mutableStateOf(initialDestination) }
@@ -62,6 +67,15 @@ fun TvAppShell(
         }
 
         when (selectedDestination) {
+            TvDestination.LIBRARIES -> {
+                TvLibraryListScreen(
+                    uiState = libraryListUiState,
+                    onLibraryClick = onLibraryClick,
+                    onRetryClick = onRetryLibrariesClick,
+                    modifier = Modifier.weight(1f).fillMaxSize(),
+                )
+            }
+
             TvDestination.SETTINGS -> {
                 TvSettingsScreen(
                     uiState = settingsUiState,
@@ -72,7 +86,6 @@ fun TvAppShell(
             }
 
             TvDestination.HOME,
-            TvDestination.LIBRARIES,
             TvDestination.SEARCH,
             -> {
                 Box(

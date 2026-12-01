@@ -1,0 +1,180 @@
+package com.hearth.android.feature.library
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.hearth.android.core.model.Library
+import com.hearth.android.core.model.LibraryType
+import com.hearth.android.core.ui.theme.HearthTheme
+
+@Composable
+fun LibraryListScreen(
+    uiState: LibraryListUiState,
+    onLibraryClick: (Library) -> Unit,
+    onRetryClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        Text(
+            text = stringResource(R.string.libraries_title),
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+        )
+
+        when (uiState) {
+            LibraryListUiState.Loading -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+
+            LibraryListUiState.Empty -> {
+                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = stringResource(R.string.libraries_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            is LibraryListUiState.Error -> {
+                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.libraries_error_format, uiState.message),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Button(onClick = onRetryClick) {
+                            Text(stringResource(R.string.libraries_retry))
+                        }
+                    }
+                }
+            }
+
+            is LibraryListUiState.Loaded -> {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 160.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(uiState.libraries, key = { it.id }) { library ->
+                        LibraryCard(
+                            library = library,
+                            onClick = { onLibraryClick(library) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryCard(
+    library: Library,
+    onClick: () -> Unit,
+) {
+    ElevatedCard(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = library.type.icon(),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(32.dp),
+            )
+            Text(
+                text = library.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(library.type.labelRes()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+fun LibraryType.icon(): ImageVector =
+    when (this) {
+        LibraryType.MOVIE -> Icons.Filled.Movie
+        LibraryType.TV -> Icons.Filled.Tv
+        LibraryType.MUSIC -> Icons.Filled.MusicNote
+        LibraryType.BOOK -> Icons.AutoMirrored.Filled.MenuBook
+        LibraryType.UNKNOWN -> Icons.Filled.Folder
+    }
+
+fun LibraryType.labelRes(): Int =
+    when (this) {
+        LibraryType.MOVIE -> R.string.library_type_movie
+        LibraryType.TV -> R.string.library_type_tv
+        LibraryType.MUSIC -> R.string.library_type_music
+        LibraryType.BOOK -> R.string.library_type_book
+        LibraryType.UNKNOWN -> R.string.library_type_unknown
+    }
+
+@Preview(showBackground = true)
+@Composable
+private fun LibraryListScreenPreview() {
+    HearthTheme {
+        Surface {
+            LibraryListScreen(
+                uiState =
+                    LibraryListUiState.Loaded(
+                        listOf(
+                            Library("1", "Anime", LibraryType.TV),
+                            Library("2", "Anime Movies", LibraryType.MOVIE),
+                            Library("3", "Music", LibraryType.MUSIC),
+                            Library("4", "Manga", LibraryType.BOOK),
+                        ),
+                    ),
+                onLibraryClick = {},
+                onRetryClick = {},
+            )
+        }
+    }
+}
