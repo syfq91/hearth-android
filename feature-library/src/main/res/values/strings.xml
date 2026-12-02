@@ -32,6 +32,7 @@
     <string name="home_error_format">Could not load home: %1$s</string>
     <string name="search_title">Search</string>
     <string name="search_placeholder">Search movies, shows, music, books, or cast</string>
+    <string name="search_clear">Clear search</string>
     <string name="search_button">Search</string>
     <string name="search_idle">Type a title, artist, author, or cast name to search.</string>
     <string name="search_empty_format">No results for \"%1$s\".</string>

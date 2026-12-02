@@ -30,3 +30,15 @@ Verification and hardening results for Phase 7.
    - `app-mobile` debug: universal `62M` -> `arm64-v8a` `39M`, `armeabi-v7a` `36M`, `x86_64` `38M`, `x86` `38M`.
    - `app-tv` debug: universal `42M` -> `arm64-v8a` `31M`, `armeabi-v7a` `29M`, `x86_64` `31M`, `x86` `31M`.
 2. **Comic reader `ImageLoader` disposal:** Added `DisposableEffect(imageLoader) { onDispose { imageLoader.shutdown() } }` in `ComicPageReader` (`BookReaderScreen.kt`) so its dedicated `ImageLoader` is released when leaving the reader.
+
+---
+
+## 7.3 Accessibility
+
+### Checks Run
+- **TalkBack labels:** Audited `contentDescription = null` usages across `core-ui`, `feature-*`, `app-mobile`, and `app-tv`.
+- **RTL & large font sizes:** Verified `android:supportsRtl="true"` in both `app-mobile/AndroidManifest.xml` and `app-tv/AndroidManifest.xml`, checked for any `Absolute` layout/alignment usages (none found), and added `AccessibilityScreenshotTest.homeLargeFontAndRtl` (`fontScale = 1.5f` + `LayoutDirection.Rtl`) in `app-mobile`.
+- **Contrast:** Verified Material 3 color-scheme tokens (`onSurface`, `onSurfaceVariant`, `onPrimary`, `error`) in `HearthTheme` (`core-ui`).
+
+### Issues Found & Fixed
+1. **Missing TalkBack label on `SearchScreen` clear button:** Added `R.string.search_clear` ("Clear search") and wired it to `Icon(Icons.Filled.Clear, ...)` in `SearchScreen.kt`.

@@ -64,7 +64,7 @@ fun SearchScreen(
             trailingIcon = {
                 if (uiState.query.isNotEmpty()) {
                     IconButton(onClick = { onQueryChanged("") }) {
-                        Icon(Icons.Filled.Clear, contentDescription = null)
+                        Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.search_clear))
                     }
                 }
             },
