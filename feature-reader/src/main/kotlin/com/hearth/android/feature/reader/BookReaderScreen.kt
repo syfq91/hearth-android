@@ -57,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,6 +82,7 @@ import okhttp3.OkHttpClient
 import org.readium.adapter.pdfium.navigator.PdfiumEngineProvider
 import org.readium.adapter.pdfium.navigator.PdfiumPreferences
 import org.readium.r2.navigator.Navigator
+import org.readium.r2.navigator.OverflowableNavigator
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
@@ -90,6 +92,8 @@ import org.readium.r2.navigator.input.TapEvent
 import org.readium.r2.navigator.pdf.PdfNavigatorFactory
 import org.readium.r2.navigator.pdf.PdfNavigatorFragment
 import org.readium.r2.navigator.preferences.Axis
+import org.readium.r2.navigator.preferences.ColumnCount
+import org.readium.r2.navigator.preferences.Spread
 import org.readium.r2.navigator.preferences.Theme
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
@@ -217,6 +221,7 @@ private fun ReadiumNavigatorHost(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val twoPageSpread = LocalConfiguration.current.screenWidthDp >= 600
     val fragmentActivity = context as? FragmentActivity
     val containerId by remember { mutableIntStateOf(View.generateViewId()) }
     var navigatorFragment by remember { mutableStateOf<Fragment?>(null) }
@@ -266,7 +271,7 @@ private fun ReadiumNavigatorHost(
                     val factory =
                         EpubNavigatorFactory(publication).createFragmentFactory(
                             initialLocator = initialLocator,
-                            initialPreferences = preferences.toReadiumEpubPreferences(),
+                            initialPreferences = preferences.toReadiumEpubPreferences(twoPageSpread),
                         )
                     factory.instantiate(
                         activity.classLoader,
@@ -281,11 +286,28 @@ private fun ReadiumNavigatorHost(
         onNavigatorReady(fragment as? Navigator)
     }
 
-    DisposableEffect(navigatorFragment) {
+    DisposableEffect(navigatorFragment, preferences.pageTurnMode) {
         val fragment = navigatorFragment
         val listener =
             object : InputListener {
                 override fun onTap(event: TapEvent): Boolean {
+                    val overflowNav = fragment as? OverflowableNavigator
+                    val width = fragment?.view?.width ?: 0
+                    if (preferences.pageTurnMode == ReaderPageTurnMode.PAGINATED &&
+                        overflowNav != null &&
+                        width > 0
+                    ) {
+                        when {
+                            event.point.x < width * 0.25f -> {
+                                overflowNav.goBackward(animated = true)
+                                return true
+                            }
+                            event.point.x > width * 0.75f -> {
+                                overflowNav.goForward(animated = true)
+                                return true
+                            }
+                        }
+                    }
                     onTap()
                     return true
                 }
@@ -318,9 +340,10 @@ private fun ReadiumNavigatorHost(
         }
     }
 
-    LaunchedEffect(navigatorFragment, preferences) {
+    LaunchedEffect(navigatorFragment, preferences, twoPageSpread) {
         when (val fragment = navigatorFragment) {
-            is EpubNavigatorFragment -> fragment.submitPreferences(preferences.toReadiumEpubPreferences())
+            is EpubNavigatorFragment ->
+                fragment.submitPreferences(preferences.toReadiumEpubPreferences(twoPageSpread))
             is PdfNavigatorFragment<*, *> -> {
                 @Suppress("UNCHECKED_CAST")
                 (fragment as? PdfNavigatorFragment<*, PdfiumPreferences>)
@@ -416,8 +439,9 @@ private fun ComicPageReader(
     }
 }
 
-internal fun ReaderPreferences.toReadiumEpubPreferences(): EpubPreferences =
-    EpubPreferences(
+internal fun ReaderPreferences.toReadiumEpubPreferences(twoPageSpread: Boolean = false): EpubPreferences {
+    val isPaginated = pageTurnMode == ReaderPageTurnMode.PAGINATED
+    return EpubPreferences(
         theme =
             when (theme) {
                 ReaderTheme.LIGHT -> Theme.LIGHT
@@ -425,8 +449,11 @@ internal fun ReaderPreferences.toReadiumEpubPreferences(): EpubPreferences =
                 ReaderTheme.SEPIA -> Theme.SEPIA
             },
         fontSize = fontSizePercent / 100.0,
-        scroll = pageTurnMode == ReaderPageTurnMode.SCROLL,
+        scroll = !isPaginated,
+        columnCount = if (twoPageSpread && isPaginated) ColumnCount.TWO else ColumnCount.ONE,
+        spread = if (twoPageSpread && isPaginated) Spread.ALWAYS else Spread.NEVER,
     )
+}
 
 internal fun ReaderPreferences.toReadiumPdfPreferences(): PdfiumPreferences =
     PdfiumPreferences(
