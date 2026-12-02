@@ -61,6 +61,9 @@ fun TvAppShell(
     initialDestination: TvDestination = TvDestination.HOME,
 ) {
     var selectedDestination by rememberSaveable { mutableStateOf(initialDestination) }
+    var lastFocusedHomeItemId by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastFocusedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastFocusedLibraryItemId by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedIndex = TvDestination.entries.indexOf(selectedDestination)
 
     Column(
@@ -102,8 +105,13 @@ fun TvAppShell(
             TvDestination.HOME -> {
                 TvHomeScreen(
                     uiState = homeUiState,
-                    onItemClick = onItemClick,
+                    onItemClick = { item ->
+                        lastFocusedHomeItemId = item.id
+                        onItemClick(item)
+                    },
                     onRetryClick = onRetryHomeClick,
+                    lastFocusedItemId = lastFocusedHomeItemId,
+                    onItemFocused = { lastFocusedHomeItemId = it },
                     modifier = Modifier.weight(1f).fillMaxSize(),
                 )
             }
@@ -113,16 +121,27 @@ fun TvAppShell(
                     TvLibraryItemsScreen(
                         uiState = libraryItemsUiState,
                         onBackClick = onBackFromLibraryItems,
-                        onItemClick = onItemClick,
+                        onItemClick = { item ->
+                            lastFocusedLibraryItemId = item.id
+                            onItemClick(item)
+                        },
                         onLoadMore = onLoadMoreLibraryItems,
                         onRetryClick = onRetryLibraryItemsClick,
+                        lastFocusedItemId = lastFocusedLibraryItemId,
+                        onItemFocused = { lastFocusedLibraryItemId = it },
                         modifier = Modifier.weight(1f).fillMaxSize(),
                     )
                 } else {
                     TvLibraryListScreen(
                         uiState = libraryListUiState,
-                        onLibraryClick = onLibraryClick,
+                        onLibraryClick = { library ->
+                            lastFocusedLibraryId = library.id
+                            lastFocusedLibraryItemId = null
+                            onLibraryClick(library)
+                        },
                         onRetryClick = onRetryLibrariesClick,
+                        lastFocusedLibraryId = lastFocusedLibraryId,
+                        onLibraryFocused = { lastFocusedLibraryId = it },
                         modifier = Modifier.weight(1f).fillMaxSize(),
                     )
                 }

@@ -12,9 +12,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -23,6 +34,7 @@ import androidx.tv.material3.Card
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.R as LibraryR
@@ -33,6 +45,8 @@ fun TvHomeScreen(
     onItemClick: (MediaItemSummary) -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
+    lastFocusedItemId: String? = null,
+    onItemFocused: (String) -> Unit = {},
 ) {
     when (uiState) {
         HomeUiState.Loading -> {
@@ -67,34 +81,44 @@ fun TvHomeScreen(
 
         is HomeUiState.Loaded -> {
             val shelves = uiState.shelves
+            val listState = rememberLazyListState()
+            val favorites = shelves.favorites.filter { it.type != MediaItemType.BOOK }
+            val recentlyAdded = shelves.recentlyAdded.filter { it.type != MediaItemType.BOOK }
             LazyColumn(
+                state = listState,
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
                 modifier = modifier.fillMaxSize(),
             ) {
                 if (shelves.continueWatching.isNotEmpty()) {
-                    item {
+                    item(key = "continue_watching") {
                         TvHomeShelfRow(
                             title = stringResource(LibraryR.string.home_continue_watching),
                             items = shelves.continueWatching,
+                            lastFocusedItemId = lastFocusedItemId,
+                            onItemFocused = onItemFocused,
                             onItemClick = onItemClick,
                         )
                     }
                 }
-                if (shelves.favorites.isNotEmpty()) {
-                    item {
+                if (favorites.isNotEmpty()) {
+                    item(key = "favorites") {
                         TvHomeShelfRow(
                             title = stringResource(LibraryR.string.home_favorites),
-                            items = shelves.favorites,
+                            items = favorites,
+                            lastFocusedItemId = lastFocusedItemId,
+                            onItemFocused = onItemFocused,
                             onItemClick = onItemClick,
                         )
                     }
                 }
-                if (shelves.recentlyAdded.isNotEmpty()) {
-                    item {
+                if (recentlyAdded.isNotEmpty()) {
+                    item(key = "recently_added") {
                         TvHomeShelfRow(
                             title = stringResource(LibraryR.string.home_recently_added),
-                            items = shelves.recentlyAdded,
+                            items = recentlyAdded,
+                            lastFocusedItemId = lastFocusedItemId,
+                            onItemFocused = onItemFocused,
                             onItemClick = onItemClick,
                         )
                     }
@@ -104,19 +128,49 @@ fun TvHomeScreen(
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun TvHomeShelfRow(
     title: String,
     items: List<MediaItemSummary>,
+    lastFocusedItemId: String?,
+    onItemFocused: (String) -> Unit,
     onItemClick: (MediaItemSummary) -> Unit,
 ) {
+    val rowState = rememberLazyListState()
+    val restoreRequester = remember { FocusRequester() }
+    var restored by remember(lastFocusedItemId) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(text = title, style = MaterialTheme.typography.titleLarge)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyRow(
+            state = rowState,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.focusRestorer(),
+        ) {
             items(items, key = { it.id }) { item ->
+                val cardModifier =
+                    Modifier
+                        .width(160.dp)
+                        .then(
+                            if (item.id == lastFocusedItemId) {
+                                Modifier
+                                    .focusRequester(restoreRequester)
+                                    .onGloballyPositioned {
+                                        if (!restored) {
+                                            restored = true
+                                            runCatching { restoreRequester.requestFocus() }
+                                        }
+                                    }
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .onFocusChanged { state ->
+                            if (state.isFocused) onItemFocused(item.id)
+                        }
                 Card(
                     onClick = { onItemClick(item) },
-                    modifier = Modifier.width(160.dp),
+                    modifier = cardModifier,
                 ) {
                     Column {
                         HearthArtworkImage(

@@ -13,10 +13,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,6 +42,7 @@ import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.feature.library.LibraryItemsUiState
 import com.hearth.android.feature.library.R as LibraryR
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TvLibraryItemsScreen(
     uiState: LibraryItemsUiState,
@@ -39,6 +51,8 @@ fun TvLibraryItemsScreen(
     onLoadMore: () -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
+    lastFocusedItemId: String? = null,
+    onItemFocused: (String) -> Unit = {},
 ) {
     BackHandler(onBack = onBackClick)
 
@@ -98,12 +112,16 @@ fun TvLibraryItemsScreen(
             else -> {
                 val aspectRatio =
                     if (uiState.library?.type == LibraryType.MUSIC) 1f else 2f / 3f
+                val gridState = rememberLazyGridState()
+                val restoreRequester = remember { FocusRequester() }
+                var restored by remember(lastFocusedItemId) { mutableStateOf(false) }
                 LazyVerticalGrid(
+                    state = gridState,
                     columns = GridCells.Adaptive(minSize = 180.dp),
                     contentPadding = PaddingValues(vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().focusRestorer(),
                 ) {
                     itemsIndexed(uiState.items, key = { _, item -> item.id }) { index, item ->
                         if (uiState.hasMore && !uiState.isLoadingMore && index >= uiState.items.size - 6) {
@@ -111,9 +129,29 @@ fun TvLibraryItemsScreen(
                                 onLoadMore()
                             }
                         }
+                        val cardModifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .then(
+                                    if (item.id == lastFocusedItemId) {
+                                        Modifier
+                                            .focusRequester(restoreRequester)
+                                            .onGloballyPositioned {
+                                                if (!restored) {
+                                                    restored = true
+                                                    runCatching { restoreRequester.requestFocus() }
+                                                }
+                                            }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .onFocusChanged { state ->
+                                    if (state.isFocused) onItemFocused(item.id)
+                                }
                         Card(
                             onClick = { onItemClick(item) },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = cardModifier,
                         ) {
                             Column {
                                 HearthArtworkImage(
