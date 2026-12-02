@@ -53,6 +53,10 @@ abstract class CoreApiModule {
 
     @Binds
     @Singleton
+    abstract fun bindMusicRepository(impl: HearthMusicRepository): MusicRepository
+
+    @Binds
+    @Singleton
     abstract fun bindPlaybackPreferencesStore(impl: SharedPrefsPlaybackPreferencesStore): PlaybackPreferencesStore
 
     companion object {

@@ -1,0 +1,106 @@
+package com.hearth.android.core.model
+
+/**
+ * A playable audio track resolved from a Hearth album, playlist, or search result.
+ */
+data class MusicTrack(
+    val id: String,
+    val title: String,
+    val albumId: String? = null,
+    val albumTitle: String? = null,
+    val artistId: String? = null,
+    val artistName: String? = null,
+    val discNumber: Int? = null,
+    val trackNumber: Int? = null,
+    val durationMs: Long = 0L,
+    val streamUrl: String,
+    val artworkUrl: String? = null,
+)
+
+/**
+ * An album with its resolved, playable tracks in disc and track order.
+ */
+data class MusicAlbum(
+    val id: String,
+    val title: String,
+    val artistName: String? = null,
+    val artworkUrl: String? = null,
+    val tracks: List<MusicTrack> = emptyList(),
+)
+
+enum class MusicRepeatMode {
+    OFF,
+    ALL,
+    ONE,
+}
+
+/**
+ * Immutable snapshot of the music queue's structural order.
+ *
+ * Playback advance, shuffle ordering and repeat wrapping are owned by Media3; this model only
+ * holds the user-visible order and the pure add/remove/reorder operations applied to it.
+ */
+data class MusicQueue(
+    val items: List<MusicTrack> = emptyList(),
+) {
+    val isEmpty: Boolean get() = items.isEmpty()
+
+    fun addNext(
+        currentIndex: Int,
+        track: MusicTrack,
+    ): MusicQueue {
+        if (items.isEmpty()) return MusicQueue(listOf(track))
+        val insertAt = (currentIndex + 1).coerceIn(0, items.size)
+        return MusicQueue(items.toMutableList().apply { add(insertAt, track) })
+    }
+
+    fun addToEnd(tracks: List<MusicTrack>): MusicQueue {
+        if (tracks.isEmpty()) return this
+        return MusicQueue(items + tracks)
+    }
+
+    fun removeAt(index: Int): MusicQueue {
+        if (index !in items.indices) return this
+        return MusicQueue(items.toMutableList().apply { removeAt(index) })
+    }
+
+    fun move(
+        from: Int,
+        to: Int,
+    ): MusicQueue {
+        if (from !in items.indices || to !in items.indices || from == to) return this
+        val mutable = items.toMutableList()
+        val moved = mutable.removeAt(from)
+        mutable.add(to, moved)
+        return MusicQueue(mutable)
+    }
+
+    companion object {
+        fun ofAlbum(album: MusicAlbum): MusicQueue = MusicQueue(album.tracks)
+
+        fun startIndexFor(
+            album: MusicAlbum,
+            trackId: String?,
+        ): Int {
+            if (trackId == null) return 0
+            return album.tracks.indexOfFirst { it.id == trackId }.takeIf { it >= 0 } ?: 0
+        }
+    }
+}
+
+/**
+ * Observable playback state for the music queue.
+ */
+data class MusicPlaybackState(
+    val queue: MusicQueue = MusicQueue(),
+    val currentIndex: Int = 0,
+    val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
+    val shuffleEnabled: Boolean = false,
+    val repeatMode: MusicRepeatMode = MusicRepeatMode.OFF,
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
+    val errorMessage: String? = null,
+) {
+    val currentTrack: MusicTrack? = queue.items.getOrNull(currentIndex)
+}

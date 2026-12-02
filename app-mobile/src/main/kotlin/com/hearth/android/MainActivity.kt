@@ -32,6 +32,8 @@ import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel
 import com.hearth.android.feature.library.LibraryListViewModel
 import com.hearth.android.feature.library.SearchViewModel
+import com.hearth.android.feature.music.NowPlayingScreen
+import com.hearth.android.feature.music.NowPlayingViewModel
 import com.hearth.android.feature.settings.AppEntryState
 import com.hearth.android.feature.settings.AppSessionViewModel
 import com.hearth.android.feature.settings.LoginScreen
@@ -137,9 +139,12 @@ class MainActivity : ComponentActivity() {
                             val searchState by searchVm.uiState.collectAsStateWithLifecycle()
                             val playerVm: VideoPlayerViewModel = hiltViewModel()
                             val playerState by playerVm.uiState.collectAsStateWithLifecycle()
+                            val nowPlayingVm: NowPlayingViewModel = hiltViewModel()
+                            val nowPlayingState by nowPlayingVm.uiState.collectAsStateWithLifecycle()
                             var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
                             var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             var playingItemId by rememberSaveable { mutableStateOf<String?>(null) }
+                            var showNowPlaying by rememberSaveable { mutableStateOf(false) }
 
                             LaunchedEffect(playingItemId) {
                                 isPlayerActive = playingItemId != null
@@ -174,6 +179,20 @@ class MainActivity : ComponentActivity() {
                                             null
                                         },
                                 )
+                            } else if (showNowPlaying) {
+                                BackHandler { showNowPlaying = false }
+                                NowPlayingScreen(
+                                    uiState = nowPlayingState,
+                                    onBackClick = { showNowPlaying = false },
+                                    onTogglePlayPause = nowPlayingVm::togglePlayPause,
+                                    onNext = nowPlayingVm::next,
+                                    onPrevious = nowPlayingVm::previous,
+                                    onSeekTo = nowPlayingVm::seekTo,
+                                    onToggleShuffle = nowPlayingVm::toggleShuffle,
+                                    onCycleRepeat = nowPlayingVm::cycleRepeatMode,
+                                    onMoveInQueue = { from, to -> nowPlayingVm.moveInQueue(from, to) },
+                                    onRemoveFromQueue = nowPlayingVm::removeFromQueue,
+                                )
                             } else {
                                 HearthMobileShell(
                                     widthSizeClass = windowSizeClass.widthSizeClass,
@@ -201,6 +220,10 @@ class MainActivity : ComponentActivity() {
                                     onBackFromDetail = { selectedItemId = null },
                                     onSeasonSelected = detailVm::selectSeason,
                                     onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
+                                    onPlayAlbum = { albumId, trackId ->
+                                        nowPlayingVm.playAlbum(albumId, trackId)
+                                        showNowPlaying = true
+                                    },
                                     onPlayClick = { itemId, title ->
                                         playingItemId = itemId
                                         playerVm.openItem(itemId, title)

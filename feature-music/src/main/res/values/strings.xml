@@ -1,0 +1,15 @@
+<resources>
+    <string name="music_back">Back</string>
+    <string name="music_queue_title">Now Playing</string>
+    <string name="music_queue_empty">Nothing is playing. Choose an album to start.</string>
+    <string name="music_queue_up_next">Queue</string>
+    <string name="music_play">Play</string>
+    <string name="music_pause">Pause</string>
+    <string name="music_next">Next track</string>
+    <string name="music_previous">Previous track</string>
+    <string name="music_shuffle">Shuffle</string>
+    <string name="music_repeat">Repeat</string>
+    <string name="music_move_up">Move up</string>
+    <string name="music_move_down">Move down</string>
+    <string name="music_remove_from_queue">Remove from queue</string>
+</resources>

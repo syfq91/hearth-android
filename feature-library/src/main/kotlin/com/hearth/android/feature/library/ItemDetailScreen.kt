@@ -58,6 +58,7 @@ fun ItemDetailScreen(
     modifier: Modifier = Modifier,
     onToggleFavorite: (() -> Unit)? = null,
     onPlayClick: ((itemId: String, title: String) -> Unit)? = null,
+    onPlayAlbum: ((albumId: String, startTrackId: String?) -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -128,6 +129,10 @@ fun ItemDetailScreen(
                                         is MediaDetail.Series ->
                                             uiState.episodes.firstOrNull()?.let { ep ->
                                                 { callback(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}") }
+                                            }
+                                        is MediaDetail.Album ->
+                                            onPlayAlbum?.let { albumCallback ->
+                                                ({ albumCallback(detail.id, detail.tracks.firstOrNull()?.id) })
                                             }
                                         else -> null
                                     }
@@ -229,7 +234,11 @@ fun ItemDetailScreen(
                                 )
                             }
                             items(detail.tracks, key = { it.id }) { track ->
-                                Card(modifier = Modifier.fillMaxWidth()) {
+                                Card(
+                                    onClick = { onPlayAlbum?.invoke(detail.id, track.id) },
+                                    enabled = onPlayAlbum != null,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth().padding(12.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,

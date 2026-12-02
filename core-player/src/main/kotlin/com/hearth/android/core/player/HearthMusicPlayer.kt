@@ -1,0 +1,325 @@
+package com.hearth.android.core.player
+
+import android.content.Context
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.hearth.android.core.api.HearthServiceFactory
+import com.hearth.android.core.model.MusicPlaybackState
+import com.hearth.android.core.model.MusicQueue
+import com.hearth.android.core.model.MusicRepeatMode
+import com.hearth.android.core.model.MusicTrack
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Owns the single Media3 [Player] used for music playback.
+ *
+ * This is deliberately a plain player owner: task 4.2 wraps it in a foreground
+ * [androidx.media3.session.MediaSessionService] so the same session drives notification, lock
+ * screen and Bluetooth controls.
+ */
+interface MusicPlayerController {
+    val state: StateFlow<MusicPlaybackState>
+
+    fun playQueue(
+        queue: MusicQueue,
+        startIndex: Int,
+        autoplay: Boolean = true,
+    )
+
+    fun togglePlayPause()
+
+    fun next()
+
+    fun previous()
+
+    fun seekTo(positionMs: Long)
+
+    fun addNext(track: MusicTrack)
+
+    fun addToEnd(tracks: List<MusicTrack>)
+
+    fun removeAt(index: Int)
+
+    fun move(
+        from: Int,
+        to: Int,
+    )
+
+    fun toggleShuffle()
+
+    fun cycleRepeatMode()
+
+    fun release()
+}
+
+@Singleton
+class HearthMusicPlayer
+    @Inject
+    constructor(
+        @ApplicationContext private val context: Context,
+        private val serviceFactory: HearthServiceFactory,
+    ) : MusicPlayerController {
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+        private val _state = MutableStateFlow(MusicPlaybackState())
+        override val state: StateFlow<MusicPlaybackState> = _state.asStateFlow()
+
+        private var player: Player? = null
+        private var positionJob: Job? = null
+
+        private val listener =
+            object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    _state.update { it.copy(isPlaying = isPlaying) }
+                    if (isPlaying) startPositionTicker() else stopPositionTicker()
+                }
+
+                override fun onMediaItemTransition(
+                    mediaItem: MediaItem?,
+                    reason: Int,
+                ) {
+                    val index = player?.currentMediaItemIndex ?: 0
+                    _state.update {
+                        it.copy(
+                            currentIndex = index,
+                            positionMs = 0L,
+                            durationMs = mediaItemDuration(mediaItem),
+                        )
+                    }
+                }
+
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    val active = player
+                    _state.update {
+                        it.copy(
+                            isBuffering = playbackState == Player.STATE_BUFFERING,
+                            positionMs = active?.currentPosition?.coerceAtLeast(0L) ?: it.positionMs,
+                            durationMs = active?.duration?.takeIf { d -> d > 0L } ?: it.durationMs,
+                        )
+                    }
+                }
+
+                override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                    _state.update { it.copy(shuffleEnabled = shuffleModeEnabled) }
+                }
+
+                override fun onRepeatModeChanged(repeatMode: Int) {
+                    _state.update { it.copy(repeatMode = repeatMode.toModel()) }
+                }
+
+                override fun onPlayerError(error: PlaybackException) {
+                    stopPositionTicker()
+                    _state.update {
+                        it.copy(
+                            isPlaying = false,
+                            isBuffering = false,
+                            errorMessage = error.localizedMessage ?: "Playback error",
+                        )
+                    }
+                }
+            }
+
+        private fun acquirePlayer(): Player {
+            val existing = player
+            if (existing != null) return existing
+            return createPlayer().also {
+                it.addListener(listener)
+                player = it
+            }
+        }
+
+        @OptIn(UnstableApi::class)
+        private fun createPlayer(): Player {
+            val okHttpClient = serviceFactory.createAuthenticatedOkHttpClient()
+            val dataSourceFactory = OkHttpDataSource.Factory(okHttpClient)
+            return ExoPlayer.Builder(context, DefaultRenderersFactory(context))
+                .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+                .build()
+        }
+
+        override fun playQueue(
+            queue: MusicQueue,
+            startIndex: Int,
+            autoplay: Boolean,
+        ) {
+            val active = acquirePlayer()
+            active.setMediaItems(queue.items.map { it.toMediaItem() })
+            val index = startIndex.coerceIn(0, (queue.items.size - 1).coerceAtLeast(0))
+            active.seekToDefaultPosition(index)
+            active.prepare()
+            active.playWhenReady = autoplay
+            _state.update {
+                it.copy(
+                    queue = queue,
+                    currentIndex = index,
+                    positionMs = 0L,
+                    durationMs = queue.items.getOrNull(index)?.durationMs ?: 0L,
+                    errorMessage = null,
+                )
+            }
+        }
+
+        override fun togglePlayPause() {
+            val active = player ?: return
+            if (active.isPlaying) active.pause() else active.play()
+        }
+
+        override fun next() {
+            player?.let { if (it.hasNextMediaItem()) it.seekToNextMediaItem() }
+        }
+
+        override fun previous() {
+            val active = player ?: return
+            if (active.currentPosition > PREVIOUS_RESTART_THRESHOLD_MS) {
+                active.seekTo(0L)
+            } else if (active.hasPreviousMediaItem()) {
+                active.seekToPreviousMediaItem()
+            } else {
+                active.seekTo(0L)
+            }
+        }
+
+        override fun seekTo(positionMs: Long) {
+            val active = player ?: return
+            val clamped = positionMs.coerceAtLeast(0L)
+            active.seekTo(clamped)
+            _state.update { it.copy(positionMs = clamped) }
+        }
+
+        override fun addNext(track: MusicTrack) {
+            val current = _state.value
+            val newQueue = current.queue.addNext(current.currentIndex, track)
+            _state.update { it.copy(queue = newQueue) }
+            val active = player
+            if (active != null) {
+                active.addMediaItem(current.currentIndex + 1, track.toMediaItem())
+            }
+        }
+
+        override fun addToEnd(tracks: List<MusicTrack>) {
+            if (tracks.isEmpty()) return
+            val current = _state.value
+            _state.update { it.copy(queue = current.queue.addToEnd(tracks)) }
+            player?.addMediaItems(tracks.map { it.toMediaItem() })
+        }
+
+        override fun removeAt(index: Int) {
+            val current = _state.value
+            if (index !in current.queue.items.indices) return
+            _state.update { it.copy(queue = current.queue.removeAt(index)) }
+            player?.removeMediaItem(index)
+        }
+
+        override fun move(
+            from: Int,
+            to: Int,
+        ) {
+            val current = _state.value
+            if (from !in current.queue.items.indices || to !in current.queue.items.indices || from == to) return
+            _state.update { it.copy(queue = current.queue.move(from, to)) }
+            player?.moveMediaItem(from, to)
+        }
+
+        override fun toggleShuffle() {
+            val active = player ?: return
+            active.shuffleModeEnabled = !active.shuffleModeEnabled
+        }
+
+        override fun cycleRepeatMode() {
+            val active = player ?: return
+            active.repeatMode =
+                when (active.repeatMode) {
+                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                    else -> Player.REPEAT_MODE_OFF
+                }
+        }
+
+        override fun release() {
+            stopPositionTicker()
+            player?.let { active ->
+                active.removeListener(listener)
+                active.stop()
+                active.clearMediaItems()
+                active.release()
+            }
+            player = null
+            _state.value = MusicPlaybackState()
+        }
+
+        private fun startPositionTicker() {
+            if (positionJob?.isActive == true) return
+            positionJob =
+                scope.launch {
+                    while (isActive) {
+                        player?.let { active ->
+                            _state.update {
+                                it.copy(
+                                    positionMs = active.currentPosition.coerceAtLeast(0L),
+                                    durationMs = active.duration.takeIf { d -> d > 0L } ?: it.durationMs,
+                                )
+                            }
+                        }
+                        delay(POSITION_POLL_MS)
+                    }
+                }
+        }
+
+        private fun stopPositionTicker() {
+            positionJob?.cancel()
+            positionJob = null
+        }
+
+        private fun MusicTrack.toMediaItem(): MediaItem =
+            MediaItem.Builder()
+                .setMediaId(id)
+                .setUri(streamUrl)
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(title)
+                        .setArtist(artistName)
+                        .setAlbumTitle(albumTitle)
+                        .setArtworkUri(artworkUrl?.let(Uri::parse))
+                        .build(),
+                )
+                .build()
+
+        private fun mediaItemDuration(mediaItem: MediaItem?): Long {
+            val id = mediaItem?.mediaId ?: return 0L
+            return _state.value.queue.items.firstOrNull { it.id == id }?.durationMs ?: 0L
+        }
+
+        private fun Int.toModel(): MusicRepeatMode =
+            when (this) {
+                Player.REPEAT_MODE_ALL -> MusicRepeatMode.ALL
+                Player.REPEAT_MODE_ONE -> MusicRepeatMode.ONE
+                else -> MusicRepeatMode.OFF
+            }
+
+        private companion object {
+            const val POSITION_POLL_MS = 500L
+            const val PREVIOUS_RESTART_THRESHOLD_MS = 3_000L
+        }
+    }
