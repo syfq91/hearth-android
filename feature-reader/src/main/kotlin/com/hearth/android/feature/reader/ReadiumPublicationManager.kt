@@ -10,7 +10,9 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.readium.r2.shared.publication.Link
+import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
+import org.readium.r2.shared.publication.services.positions
 import org.readium.r2.shared.util.asset.AssetRetriever
 import org.readium.r2.shared.util.getOrElse
 import org.readium.r2.shared.util.http.DefaultHttpClient
@@ -23,6 +25,8 @@ import javax.inject.Singleton
 
 interface PublicationLoader {
     suspend fun openPublication(file: File): Result<Publication>
+
+    suspend fun getPositions(publication: Publication): List<Locator>
 
     fun cacheFileFor(
         bookId: String,
@@ -65,6 +69,11 @@ class ReadiumPublicationManager
             bookId: String,
             format: String,
         ): File = File(File(context.cacheDir, "books"), "$bookId.$format")
+
+        override suspend fun getPositions(publication: Publication): List<Locator> =
+            withContext(Dispatchers.IO) {
+                runCatching { publication.positions() }.getOrDefault(emptyList())
+            }
 
         override suspend fun openPublication(file: File): Result<Publication> =
             withContext(Dispatchers.IO) {

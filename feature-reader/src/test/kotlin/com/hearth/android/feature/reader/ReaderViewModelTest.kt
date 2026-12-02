@@ -10,7 +10,10 @@ import com.hearth.android.core.model.ReaderTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import okhttp3.OkHttpClient
 import org.junit.After
@@ -19,6 +22,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import java.io.File
 
@@ -89,7 +93,35 @@ class ReaderViewModelTest {
         assertTrue(vm.uiState.value.showSettings)
     }
 
+    @Test
+    fun `onLocationChanged debounces and syncs reading progress`() =
+        runTest(testDispatcher) {
+            val repo = FakeBookRepository()
+            val vm =
+                ReaderViewModel(
+                    bookRepository = repo,
+                    publicationLoader = FakePublicationLoader(),
+                    preferencesStore = InMemoryReaderPreferencesStore(),
+                )
+            vm.openBook("book-42", "Sample", listOf("cbz"))
+            vm.onLocationChanged("""{"href":"ch2.xhtml"}""", 45.5, "Chapter 2")
+            assertEquals(45.5, vm.uiState.value.currentPercentage, 0.01)
+            assertEquals("Chapter 2", vm.uiState.value.currentChapterTitle)
+
+            advanceTimeBy(2_100L)
+            runCurrent()
+
+            assertEquals(1, repo.syncedUpdates.size)
+            val synced = repo.syncedUpdates.first()
+            assertEquals("book-42", synced.bookId)
+            assertEquals("""{"href":"ch2.xhtml"}""", synced.locator)
+            assertEquals(45.5, synced.percentage, 0.01)
+            assertFalse(synced.completed)
+        }
+
     private class FakeBookRepository : BookRepository {
+        val syncedUpdates = mutableListOf<BookReadingProgress>()
+
         override suspend fun getBookDetail(bookId: String): Result<MediaDetail.Book> = Result.failure(UnsupportedOperationException())
 
         override suspend fun downloadBookFile(
@@ -106,7 +138,18 @@ class ReaderViewModelTest {
             percentage: Double,
             completed: Boolean,
             deviceName: String?,
-        ): Result<BookReadingProgress> = Result.failure(UnsupportedOperationException())
+        ): Result<BookReadingProgress> {
+            val progress =
+                BookReadingProgress(
+                    bookId = bookId,
+                    locator = locator,
+                    percentage = percentage,
+                    completed = completed,
+                    deviceName = deviceName,
+                )
+            syncedUpdates += progress
+            return Result.success(progress)
+        }
 
         override fun comicPageUrl(
             bookId: String,
@@ -119,6 +162,8 @@ class ReaderViewModelTest {
 
     private class FakePublicationLoader : PublicationLoader {
         override suspend fun openPublication(file: File): Result<Publication> = Result.failure(UnsupportedOperationException())
+
+        override suspend fun getPositions(publication: Publication): List<Locator> = emptyList()
 
         override fun cacheFileFor(
             bookId: String,

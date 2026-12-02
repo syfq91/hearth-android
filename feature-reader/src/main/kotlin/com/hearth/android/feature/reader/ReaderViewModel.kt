@@ -1,5 +1,6 @@
 package com.hearth.android.feature.reader
 
+import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.BookRepository
@@ -10,7 +11,12 @@ import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
 import com.hearth.android.core.model.ReaderTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,7 +58,12 @@ class ReaderViewModel
         val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
 
         private var openJob: Job? = null
+        private var syncDebounceJob: Job? = null
+        private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private var lastFormats: List<String> = emptyList()
+        private var latestLocator: String? = null
+        private var latestPercentage: Double = 0.0
+        private var lastSyncedLocator: String? = null
 
         fun openBook(
             bookId: String,
@@ -95,6 +106,7 @@ class ReaderViewModel
 
             openJob =
                 viewModelScope.launch {
+                    val progressDeferred = async { bookRepository.getReadingProgress(bookId).getOrNull() }
                     val destFile = publicationLoader.cacheFileFor(bookId, selectedFormat.apiName)
                     val downloadResult = bookRepository.downloadBookFile(bookId, selectedFormat.apiName, destFile)
                     val file =
@@ -120,11 +132,19 @@ class ReaderViewModel
                             return@launch
                         }
 
+                    val savedProgress = progressDeferred.await()
+                    val positions = publicationLoader.getPositions(publication)
+                    val initialLocator = ReadingLocatorMapper.resolveInitialLocator(savedProgress, positions)
                     val toc = ReadiumPublicationManager.extractToc(publication)
+                    latestLocator = savedProgress?.locator
+                    lastSyncedLocator = savedProgress?.locator
+                    latestPercentage = savedProgress?.percentage ?: 0.0
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             publication = publication,
+                            initialLocator = initialLocator,
+                            currentPercentage = latestPercentage,
                             toc = toc,
                             errorMessage = null,
                         )
@@ -144,11 +164,42 @@ class ReaderViewModel
             percentage: Double,
             chapterTitle: String?,
         ) {
+            val clamped = percentage.coerceIn(0.0, 100.0)
+            latestLocator = locatorJson
+            latestPercentage = clamped
             _uiState.update {
                 it.copy(
-                    currentPercentage = percentage.coerceIn(0.0, 100.0),
+                    currentPercentage = clamped,
                     currentChapterTitle = chapterTitle ?: it.currentChapterTitle,
                 )
+            }
+            scheduleProgressSync()
+        }
+
+        private fun scheduleProgressSync() {
+            syncDebounceJob?.cancel()
+            syncDebounceJob =
+                viewModelScope.launch {
+                    delay(SYNC_DEBOUNCE_MS)
+                    flushProgressSync()
+                }
+        }
+
+        private suspend fun flushProgressSync() {
+            val bookId = _uiState.value.bookId
+            val locator = latestLocator ?: return
+            if (bookId.isBlank() || locator == lastSyncedLocator) return
+            val percentage = latestPercentage
+            val result =
+                bookRepository.updateReadingProgress(
+                    bookId = bookId,
+                    locator = locator,
+                    percentage = percentage,
+                    completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
+                    deviceName = Build.MODEL,
+                )
+            if (result.isSuccess) {
+                lastSyncedLocator = locator
             }
         }
 
@@ -181,12 +232,32 @@ class ReaderViewModel
         }
 
         fun closeBook() {
+            syncDebounceJob?.cancel()
+            val bookId = _uiState.value.bookId
+            val locator = latestLocator
+            val percentage = latestPercentage
+            if (bookId.isNotBlank() && locator != null && locator != lastSyncedLocator) {
+                lastSyncedLocator = locator
+                syncScope.launch {
+                    bookRepository.updateReadingProgress(
+                        bookId = bookId,
+                        locator = locator,
+                        percentage = percentage,
+                        completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
+                        deviceName = Build.MODEL,
+                    )
+                }
+            }
             openJob?.cancel()
             closeCurrentPublication()
+            latestLocator = null
+            lastSyncedLocator = null
+            latestPercentage = 0.0
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     publication = null,
+                    initialLocator = null,
                     toc = emptyList(),
                     showControls = false,
                     showToc = false,
@@ -206,6 +277,8 @@ class ReaderViewModel
         }
 
         companion object {
+            private const val SYNC_DEBOUNCE_MS = 2_000L
+
             fun selectFormat(formats: List<String>): ReaderFormat {
                 val parsed = formats.map { ReaderFormat.fromString(it) }
                 return when {
