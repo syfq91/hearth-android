@@ -243,6 +243,10 @@ class MainActivity : ComponentActivity() {
                                     onRetryHomeClick = homeVm::refresh,
                                     onSearchQueryChanged = searchVm::onQueryChanged,
                                     onSearchSubmitted = searchVm::onSearchSubmitted,
+                                    nowPlaying = nowPlayingState.playback,
+                                    onExpandNowPlaying = { showNowPlaying = true },
+                                    onMiniPlayerToggle = nowPlayingVm::togglePlayPause,
+                                    onMiniPlayerNext = nowPlayingVm::next,
                                 )
                             }
                         }

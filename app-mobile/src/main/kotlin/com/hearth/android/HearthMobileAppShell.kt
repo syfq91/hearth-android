@@ -1,6 +1,7 @@
 package com.hearth.android
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.feature.library.HomeScreen
 import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.ItemDetailScreen
@@ -38,6 +40,7 @@ import com.hearth.android.feature.library.LibraryListScreen
 import com.hearth.android.feature.library.LibraryListUiState
 import com.hearth.android.feature.library.SearchScreen
 import com.hearth.android.feature.library.SearchUiState
+import com.hearth.android.feature.music.MiniPlayer
 import com.hearth.android.feature.settings.SettingsScreen
 import com.hearth.android.feature.settings.SettingsUiState
 
@@ -80,6 +83,10 @@ fun HearthMobileShell(
     onRetryHomeClick: () -> Unit = {},
     onSearchQueryChanged: (String) -> Unit = {},
     onSearchSubmitted: () -> Unit = {},
+    nowPlaying: MusicPlaybackState? = null,
+    onExpandNowPlaying: () -> Unit = {},
+    onMiniPlayerToggle: () -> Unit = {},
+    onMiniPlayerNext: () -> Unit = {},
     initialDestination: MobileDestination = MobileDestination.HOME,
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(initialDestination) }
@@ -127,20 +134,24 @@ fun HearthMobileShell(
                 onChangeServerClicked = onChangeServerClicked,
                 modifier = Modifier.weight(1f).fillMaxSize(),
             )
+            MiniPlayerFor(nowPlaying, onExpandNowPlaying, onMiniPlayerToggle, onMiniPlayerNext)
         }
     } else {
         Scaffold(
             modifier = modifier.fillMaxSize(),
             bottomBar = {
-                NavigationBar {
-                    MobileDestination.entries.forEach { destination ->
-                        val label = stringResource(destination.labelRes)
-                        NavigationBarItem(
-                            selected = currentDestination == destination,
-                            onClick = { currentDestination = destination },
-                            icon = { Icon(destination.icon, contentDescription = label) },
-                            label = { Text(label) },
-                        )
+                Column {
+                    MiniPlayerFor(nowPlaying, onExpandNowPlaying, onMiniPlayerToggle, onMiniPlayerNext)
+                    NavigationBar {
+                        MobileDestination.entries.forEach { destination ->
+                            val label = stringResource(destination.labelRes)
+                            NavigationBarItem(
+                                selected = currentDestination == destination,
+                                onClick = { currentDestination = destination },
+                                icon = { Icon(destination.icon, contentDescription = label) },
+                                label = { Text(label) },
+                            )
+                        }
                     }
                 }
             },
@@ -176,6 +187,22 @@ fun HearthMobileShell(
             )
         }
     }
+}
+
+@Composable
+private fun MiniPlayerFor(
+    nowPlaying: MusicPlaybackState?,
+    onExpand: () -> Unit,
+    onToggle: () -> Unit,
+    onNext: () -> Unit,
+) {
+    if (nowPlaying == null || nowPlaying.currentTrack == null) return
+    MiniPlayer(
+        playback = nowPlaying,
+        onExpand = onExpand,
+        onTogglePlayPause = onToggle,
+        onNext = onNext,
+    )
 }
 
 @Composable
