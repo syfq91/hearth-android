@@ -119,10 +119,47 @@ class ReaderViewModelTest {
             assertFalse(synced.completed)
         }
 
+    @Test
+    fun `cbr opens via server page streaming and syncs page locator`() =
+        runTest(testDispatcher) {
+            val repo = FakeBookRepository()
+            val vm =
+                ReaderViewModel(
+                    bookRepository = repo,
+                    publicationLoader = FakePublicationLoader(),
+                    preferencesStore = InMemoryReaderPreferencesStore(),
+                )
+            vm.openBook("cbr-1", "Sample Comic", listOf("cbr"))
+            runCurrent()
+
+            assertEquals(ReaderFormat.CBR, vm.uiState.value.format)
+            assertEquals(20, vm.uiState.value.totalPages)
+            assertEquals(1, vm.uiState.value.currentPage)
+
+            vm.onComicPageChanged(5)
+            assertEquals(5, vm.uiState.value.currentPage)
+            assertEquals(25.0, vm.uiState.value.currentPercentage, 0.01)
+
+            advanceTimeBy(2_100L)
+            runCurrent()
+
+            assertEquals(1, repo.syncedUpdates.size)
+            assertEquals("page:5", repo.syncedUpdates.first().locator)
+            assertEquals(25.0, repo.syncedUpdates.first().percentage, 0.01)
+        }
+
     private class FakeBookRepository : BookRepository {
         val syncedUpdates = mutableListOf<BookReadingProgress>()
 
-        override suspend fun getBookDetail(bookId: String): Result<MediaDetail.Book> = Result.failure(UnsupportedOperationException())
+        override suspend fun getBookDetail(bookId: String): Result<MediaDetail.Book> =
+            Result.success(
+                MediaDetail.Book(
+                    id = bookId,
+                    title = "Sample Comic",
+                    formats = listOf("cbr"),
+                    pageCount = 20,
+                ),
+            )
 
         override suspend fun downloadBookFile(
             bookId: String,

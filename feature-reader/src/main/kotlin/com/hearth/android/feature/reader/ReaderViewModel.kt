@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import javax.inject.Inject
@@ -33,6 +34,8 @@ data class ReaderUiState(
     val format: ReaderFormat = ReaderFormat.EPUB,
     val publication: Publication? = null,
     val initialLocator: Locator? = null,
+    val totalPages: Int = 0,
+    val currentPage: Int = 1,
     val currentPercentage: Double = 0.0,
     val currentChapterTitle: String? = null,
     val toc: List<BookTocEntry> = emptyList(),
@@ -93,7 +96,7 @@ class ReaderViewModel
                 )
             }
 
-            if (selectedFormat != ReaderFormat.EPUB) {
+            if (selectedFormat == ReaderFormat.UNKNOWN) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -101,6 +104,11 @@ class ReaderViewModel
                             "Unsupported book format: ${formats.firstOrNull() ?: selectedFormat.apiName}",
                     )
                 }
+                return
+            }
+
+            if (selectedFormat == ReaderFormat.CBR) {
+                openServerStreamedComic(bookId)
                 return
             }
 
@@ -126,7 +134,7 @@ class ReaderViewModel
                             _uiState.update {
                                 it.copy(
                                     isLoading = false,
-                                    errorMessage = error.message ?: "Failed to open EPUB",
+                                    errorMessage = error.message ?: "Failed to open ${selectedFormat.apiName.uppercase()}",
                                 )
                             }
                             return@launch
@@ -144,12 +152,79 @@ class ReaderViewModel
                             isLoading = false,
                             publication = publication,
                             initialLocator = initialLocator,
+                            totalPages = positions.size,
                             currentPercentage = latestPercentage,
                             toc = toc,
                             errorMessage = null,
                         )
                     }
                 }
+        }
+
+        private fun openServerStreamedComic(bookId: String) {
+            openJob =
+                viewModelScope.launch {
+                    val detailDeferred = async { bookRepository.getBookDetail(bookId) }
+                    val progressDeferred = async { bookRepository.getReadingProgress(bookId).getOrNull() }
+                    val detail =
+                        detailDeferred.await().getOrElse { error ->
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    errorMessage = error.message ?: "Failed to load comic details",
+                                )
+                            }
+                            return@launch
+                        }
+                    val totalPages = detail.pageCount ?: 0
+                    if (totalPages <= 0) {
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                errorMessage = "Unsupported book format: CBR (missing page count)",
+                            )
+                        }
+                        return@launch
+                    }
+                    val savedProgress = progressDeferred.await()
+                    val startPage = ReadingLocatorMapper.resolvePageNumber(savedProgress, totalPages)
+                    val pct = (startPage.toDouble() / totalPages.toDouble()) * 100.0
+                    latestLocator = ReadingLocatorMapper.formatPageLocator(startPage)
+                    lastSyncedLocator = savedProgress?.locator
+                    latestPercentage = pct
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            totalPages = totalPages,
+                            currentPage = startPage,
+                            currentPercentage = pct,
+                            errorMessage = null,
+                        )
+                    }
+                }
+        }
+
+        fun comicPageUrl(
+            bookId: String,
+            pageNumber: Int,
+            width: Int = 1440,
+        ): String? = bookRepository.comicPageUrl(bookId, pageNumber, width)
+
+        fun authenticatedOkHttpClient(): OkHttpClient = bookRepository.authenticatedOkHttpClient()
+
+        fun onComicPageChanged(pageNumber: Int) {
+            val total = _uiState.value.totalPages.coerceAtLeast(1)
+            val clampedPage = pageNumber.coerceIn(1, total)
+            val pct = (clampedPage.toDouble() / total.toDouble()) * 100.0
+            latestLocator = ReadingLocatorMapper.formatPageLocator(clampedPage)
+            latestPercentage = pct
+            _uiState.update {
+                it.copy(
+                    currentPage = clampedPage,
+                    currentPercentage = pct,
+                )
+            }
+            scheduleProgressSync()
         }
 
         fun retry() {

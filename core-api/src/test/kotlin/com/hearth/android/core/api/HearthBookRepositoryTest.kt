@@ -93,6 +93,19 @@ class HearthBookRepositoryTest {
             assertNotNull(fetched)
             assertEquals("epubcfi(/6/4!/4/2)", fetched!!.locator)
 
+            val cbzBook = listResp.body()?.items?.firstOrNull { it.formats?.contains("cbz") == true }
+            if (cbzBook != null) {
+                val cbzDetail = repo.getBookDetail(cbzBook.id).getOrThrow()
+                assertTrue(cbzDetail.formats.contains("cbz"))
+                val pageUrl = repo.comicPageUrl(cbzBook.id, 1, width = 720)
+                assertNotNull(pageUrl)
+                val req = okhttp3.Request.Builder().url(pageUrl!!).build()
+                repo.authenticatedOkHttpClient().newCall(req).execute().use { resp ->
+                    assertTrue("Expected comic page 1 HTTP 200, got ${resp.code}", resp.isSuccessful)
+                    assertTrue((resp.body?.bytes()?.size ?: 0) > 0)
+                }
+            }
+
             authRepo.logout()
         }
 }

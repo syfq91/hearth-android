@@ -4,7 +4,9 @@ import android.view.View
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
@@ -46,27 +51,45 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.commitNow
+import coil.ImageLoader
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.hearth.android.core.model.BookTocEntry
+import com.hearth.android.core.model.ReaderFormat
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
 import com.hearth.android.core.model.ReaderTheme
 import com.hearth.android.core.ui.theme.HearthTheme
+import kotlinx.coroutines.flow.distinctUntilChanged
+import okhttp3.OkHttpClient
+import org.readium.adapter.pdfium.navigator.PdfiumEngineProvider
+import org.readium.adapter.pdfium.navigator.PdfiumPreferences
+import org.readium.r2.navigator.Navigator
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
+import org.readium.r2.navigator.image.ImageNavigatorFragment
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.TapEvent
+import org.readium.r2.navigator.pdf.PdfNavigatorFactory
+import org.readium.r2.navigator.pdf.PdfNavigatorFragment
+import org.readium.r2.navigator.preferences.Axis
 import org.readium.r2.navigator.preferences.Theme
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
@@ -85,9 +108,12 @@ fun BookReaderScreen(
     onAdjustFontSize: (Int) -> Unit,
     onPageTurnModeSelected: (ReaderPageTurnMode) -> Unit,
     onLocationChanged: (locatorJson: String, percentage: Double, chapterTitle: String?) -> Unit,
+    onComicPageChanged: (Int) -> Unit = {},
+    comicPageUrlProvider: (bookId: String, pageNumber: Int) -> String? = { _, _ -> null },
+    okHttpClientProvider: () -> OkHttpClient = { OkHttpClient() },
     modifier: Modifier = Modifier,
 ) {
-    var activeNavigator by remember { mutableStateOf<EpubNavigatorFragment?>(null) }
+    var activeNavigator by remember { mutableStateOf<Navigator?>(null) }
 
     Box(modifier = modifier.fillMaxSize()) {
         when {
@@ -103,8 +129,23 @@ fun BookReaderScreen(
                 )
             }
 
+            uiState.format == ReaderFormat.CBR && uiState.totalPages > 0 -> {
+                ComicPageReader(
+                    bookId = uiState.bookId,
+                    totalPages = uiState.totalPages,
+                    initialPage = uiState.currentPage,
+                    pageTurnMode = uiState.preferences.pageTurnMode,
+                    comicPageUrlProvider = comicPageUrlProvider,
+                    okHttpClientProvider = okHttpClientProvider,
+                    onPageChanged = onComicPageChanged,
+                    onTap = onToggleControls,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
             uiState.publication != null -> {
-                EpubNavigatorHost(
+                ReadiumNavigatorHost(
+                    format = uiState.format,
                     publication = uiState.publication,
                     initialLocator = uiState.initialLocator,
                     preferences = uiState.preferences,
@@ -126,7 +167,12 @@ fun BookReaderScreen(
         ReaderControlsOverlay(
             visible = uiState.showControls && !uiState.isLoading && uiState.errorMessage == null,
             title = uiState.title,
-            chapterTitle = uiState.currentChapterTitle,
+            chapterTitle =
+                if (uiState.format == ReaderFormat.CBR && uiState.totalPages > 0) {
+                    stringResource(R.string.reader_page_of, uiState.currentPage, uiState.totalPages)
+                } else {
+                    uiState.currentChapterTitle
+                },
             percentage = uiState.currentPercentage,
             onBackClick = onBackClick,
             onTocClick = { onShowTocChange(true) },
@@ -160,11 +206,12 @@ fun BookReaderScreen(
 }
 
 @Composable
-private fun EpubNavigatorHost(
+private fun ReadiumNavigatorHost(
+    format: ReaderFormat,
     publication: Publication,
     initialLocator: Locator?,
     preferences: ReaderPreferences,
-    onNavigatorReady: (EpubNavigatorFragment?) -> Unit,
+    onNavigatorReady: (Navigator?) -> Unit,
     onTap: () -> Unit,
     onLocatorChanged: (Locator) -> Unit,
     modifier: Modifier = Modifier,
@@ -172,7 +219,7 @@ private fun EpubNavigatorHost(
     val context = LocalContext.current
     val fragmentActivity = context as? FragmentActivity
     val containerId by remember { mutableIntStateOf(View.generateViewId()) }
-    var navigatorFragment by remember { mutableStateOf<EpubNavigatorFragment?>(null) }
+    var navigatorFragment by remember { mutableStateOf<Fragment?>(null) }
 
     AndroidView(
         factory = { ctx ->
@@ -183,24 +230,55 @@ private fun EpubNavigatorHost(
         modifier = modifier,
     )
 
-    LaunchedEffect(publication, fragmentActivity) {
+    LaunchedEffect(publication, format, fragmentActivity) {
         val activity = fragmentActivity ?: return@LaunchedEffect
         val fm = activity.supportFragmentManager
-        val factory =
-            EpubNavigatorFactory(publication).createFragmentFactory(
-                initialLocator = initialLocator,
-                initialPreferences = preferences.toReadiumEpubPreferences(),
-            )
-        val fragment =
-            factory.instantiate(
-                activity.classLoader,
-                EpubNavigatorFragment::class.java.name,
-            ) as EpubNavigatorFragment
+        val fragment: Fragment =
+            when (format) {
+                ReaderFormat.CBZ -> {
+                    val factory =
+                        ImageNavigatorFragment.createFactory(
+                            publication = publication,
+                            initialLocator = initialLocator,
+                        )
+                    factory.instantiate(
+                        activity.classLoader,
+                        ImageNavigatorFragment::class.java.name,
+                    )
+                }
+
+                ReaderFormat.PDF -> {
+                    val factory =
+                        PdfNavigatorFactory(
+                            publication = publication,
+                            pdfEngineProvider = PdfiumEngineProvider(),
+                        ).createFragmentFactory(
+                            initialLocator = initialLocator,
+                            initialPreferences = preferences.toReadiumPdfPreferences(),
+                        )
+                    factory.instantiate(
+                        activity.classLoader,
+                        PdfNavigatorFragment::class.java.name,
+                    )
+                }
+
+                else -> {
+                    val factory =
+                        EpubNavigatorFactory(publication).createFragmentFactory(
+                            initialLocator = initialLocator,
+                            initialPreferences = preferences.toReadiumEpubPreferences(),
+                        )
+                    factory.instantiate(
+                        activity.classLoader,
+                        EpubNavigatorFragment::class.java.name,
+                    )
+                }
+            }
         fm.commitNow(allowStateLoss = true) {
-            replace(containerId, fragment, EPUB_FRAGMENT_TAG)
+            replace(containerId, fragment, READIUM_FRAGMENT_TAG)
         }
         navigatorFragment = fragment
-        onNavigatorReady(fragment)
+        onNavigatorReady(fragment as? Navigator)
     }
 
     DisposableEffect(navigatorFragment) {
@@ -212,9 +290,17 @@ private fun EpubNavigatorHost(
                     return true
                 }
             }
-        fragment?.addInputListener(listener)
+        when (fragment) {
+            is EpubNavigatorFragment -> fragment.addInputListener(listener)
+            is ImageNavigatorFragment -> fragment.addInputListener(listener)
+            is PdfNavigatorFragment<*, *> -> fragment.addInputListener(listener)
+        }
         onDispose {
-            fragment?.removeInputListener(listener)
+            when (fragment) {
+                is EpubNavigatorFragment -> fragment.removeInputListener(listener)
+                is ImageNavigatorFragment -> fragment.removeInputListener(listener)
+                is PdfNavigatorFragment<*, *> -> fragment.removeInputListener(listener)
+            }
             onNavigatorReady(null)
             val fm = fragmentActivity?.supportFragmentManager
             if (fragment != null && fm != null && !fm.isStateSaved && fragment.isAdded) {
@@ -226,14 +312,107 @@ private fun EpubNavigatorHost(
     }
 
     LaunchedEffect(navigatorFragment) {
-        val fragment = navigatorFragment ?: return@LaunchedEffect
-        fragment.currentLocator.collect { locator ->
+        val nav = navigatorFragment as? Navigator ?: return@LaunchedEffect
+        nav.currentLocator.collect { locator ->
             onLocatorChanged(locator)
         }
     }
 
     LaunchedEffect(navigatorFragment, preferences) {
-        navigatorFragment?.submitPreferences(preferences.toReadiumEpubPreferences())
+        when (val fragment = navigatorFragment) {
+            is EpubNavigatorFragment -> fragment.submitPreferences(preferences.toReadiumEpubPreferences())
+            is PdfNavigatorFragment<*, *> -> {
+                @Suppress("UNCHECKED_CAST")
+                (fragment as? PdfNavigatorFragment<*, PdfiumPreferences>)
+                    ?.submitPreferences(preferences.toReadiumPdfPreferences())
+            }
+        }
+    }
+}
+
+@Composable
+private fun ComicPageReader(
+    bookId: String,
+    totalPages: Int,
+    initialPage: Int,
+    pageTurnMode: ReaderPageTurnMode,
+    comicPageUrlProvider: (bookId: String, pageNumber: Int) -> String?,
+    okHttpClientProvider: () -> OkHttpClient,
+    onPageChanged: (Int) -> Unit,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val imageLoader =
+        remember(context) {
+            ImageLoader.Builder(context)
+                .okHttpClient { okHttpClientProvider() }
+                .build()
+        }
+    val initialIndex = (initialPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+
+    Box(
+        modifier =
+            modifier
+                .background(Color.Black)
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = { onTap() })
+                },
+    ) {
+        if (pageTurnMode == ReaderPageTurnMode.SCROLL) {
+            val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
+            LaunchedEffect(listState) {
+                snapshotFlow { listState.firstVisibleItemIndex + 1 }
+                    .distinctUntilChanged()
+                    .collect { page -> onPageChanged(page) }
+            }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items(totalPages) { index ->
+                    val pageNumber = index + 1
+                    val url = comicPageUrlProvider(bookId, pageNumber)
+                    AsyncImage(
+                        model = ImageRequest.Builder(context).data(url).crossfade(true).build(),
+                        imageLoader = imageLoader,
+                        contentDescription = stringResource(R.string.reader_page_of, pageNumber, totalPages),
+                        contentScale = ContentScale.FillWidth,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        } else {
+            val pagerState =
+                rememberPagerState(
+                    initialPage = initialIndex,
+                    pageCount = { totalPages },
+                )
+            LaunchedEffect(pagerState) {
+                snapshotFlow { pagerState.currentPage + 1 }
+                    .distinctUntilChanged()
+                    .collect { page -> onPageChanged(page) }
+            }
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+            ) { index ->
+                val pageNumber = index + 1
+                val url = comicPageUrlProvider(bookId, pageNumber)
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context).data(url).crossfade(true).build(),
+                        imageLoader = imageLoader,
+                        contentDescription = stringResource(R.string.reader_page_of, pageNumber, totalPages),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -247,6 +426,16 @@ internal fun ReaderPreferences.toReadiumEpubPreferences(): EpubPreferences =
             },
         fontSize = fontSizePercent / 100.0,
         scroll = pageTurnMode == ReaderPageTurnMode.SCROLL,
+    )
+
+internal fun ReaderPreferences.toReadiumPdfPreferences(): PdfiumPreferences =
+    PdfiumPreferences(
+        scrollAxis =
+            if (pageTurnMode == ReaderPageTurnMode.SCROLL) {
+                Axis.VERTICAL
+            } else {
+                Axis.HORIZONTAL
+            },
     )
 
 @Composable
@@ -572,4 +761,4 @@ private fun ReaderControlsOverlayPreview() {
     }
 }
 
-private const val EPUB_FRAGMENT_TAG = "hearth_epub_navigator"
+private const val READIUM_FRAGMENT_TAG = "hearth_readium_navigator"

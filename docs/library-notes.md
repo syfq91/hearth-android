@@ -47,11 +47,11 @@ Verification of mandated media and reading libraries against project `minSdk 24`
 - **Scope**: `app-mobile` / `feature-reader` only (excluded from `app-tv`).
 - **Modules**: `readium-shared`, `readium-streamer`, `readium-navigator`, `readium-adapter-pdfium` (for PDF).
 - **Format coverage**:
-  - **EPUB**: Full support (reflowable and fixed-layout, themes, font sizes, TOC, `Locator` navigation).
-  - **PDF**: Supported via `readium-adapter-pdfium` (BSD 3-Clause adapter over PDFium's permissive BSD/Apache-2.0 engine). Supports scrolling, pagination, text selection, and search.
-  - **CBZ**: Supported via Readium's CBZ/DiViNa archive support. *(Note: Hearth also provides `GET /api/v1/books/{id}/pages/{n}` for on-demand resized page streaming, which avoids downloading large archives up front; evaluate in Phase 5.3.)*
-  - **CBR (RAR)**: **Not supported** by Readium Kotlin Toolkit (not planned due to proprietary/unrar restrictions).
-    - **Recommendation for CBR**: Do **not** add an unrar native library (unrar licenses often conflict with F-Droid's free-software policy). Instead, use Hearth's server-side page extraction endpoint (`GET /api/v1/books/{id}/pages/{n}`) for CBR (and optionally CBZ) in Phase 5.3, or document CBR as server-streamed-only.
+  - **EPUB**: Full support via Readium `EpubNavigatorFragment` (reflowable and fixed-layout, themes, font sizes, TOC, `Locator` navigation).
+  - **PDF**: Supported via `readium-adapter-pdfium` (`3.1.2`, BSD 3-Clause adapter over PDFium) + `PdfNavigatorFragment`.
+  - **CBZ**: Supported via Readium `ImageNavigatorFragment`.
+  - **CBR (RAR)**: **Not supported** by Readium Kotlin Toolkit. Covered without any proprietary unrar native library by streaming extracted pages from Hearth's `GET /api/v1/books/{id}/pages/{n}` endpoint (`ComicPageReader` in `feature-reader`).
+  - **Unsupported formats**: `MOBI`, `AZW3`, `FB2`, `DJVU` (and `CBR` if the server does not report `page_count`). These display an explicit unsupported-format message in the reader.
 - **Known limits**:
   - `minSdk` is **24**, which matches our project `minSdk 24` with zero margin.
   - Do **not** include `readium-lcp` (requires proprietary `liblcp` binary from EDRLab, incompatible with F-Droid).

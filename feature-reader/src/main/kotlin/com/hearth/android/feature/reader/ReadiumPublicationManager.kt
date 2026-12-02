@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.readium.adapter.pdfium.document.PdfiumDocumentFactory
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
@@ -60,7 +61,7 @@ class ReadiumPublicationManager
                         context = context,
                         httpClient = httpClient,
                         assetRetriever = assetRetriever,
-                        pdfFactory = null,
+                        pdfFactory = PdfiumDocumentFactory(context),
                     ),
             )
         }

@@ -215,6 +215,9 @@ class MainActivity : FragmentActivity() {
                                     onAdjustFontSize = readerVm::adjustFontSize,
                                     onPageTurnModeSelected = readerVm::setPageTurnMode,
                                     onLocationChanged = readerVm::onLocationChanged,
+                                    onComicPageChanged = readerVm::onComicPageChanged,
+                                    comicPageUrlProvider = { id, page -> readerVm.comicPageUrl(id, page) },
+                                    okHttpClientProvider = readerVm::authenticatedOkHttpClient,
                                 )
                             } else if (showNowPlaying) {
                                 BackHandler { showNowPlaying = false }
