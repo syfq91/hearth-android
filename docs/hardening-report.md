@@ -56,3 +56,19 @@ Verification and hardening results for Phase 7.
 
 ### Issues Found & Fixed
 - None; all 5 security review areas passed.
+
+---
+
+## 7.5 Device Matrix
+
+### Checks Run
+- **Physical device (`M2101K7BG` / `MZO7IJ7LQO7LIFIR`, Android 17 / API 37, `arm64-v8a`, `1080x2400`, `440 dpi`):**
+  - Installed and cold-launched `app-tv-arm64-v8a-debug.apk` (`TvMainActivity`: `TotalTime: 2906 ms`, `logcat -b crash` clean).
+  - Installed and cold-launched `app-mobile-arm64-v8a-debug.apk` (`MainActivity`: `TotalTime: 2364 ms`, `logcat -b crash` clean).
+- **Robolectric + Roborazzi matrix:**
+  - `DeviceMatrixScreenshotTest.smallPhoneMinSdk24`: `sdk = [24]`, `w360dp-h640dp-mdpi` (small phone at `minSdk 24`).
+  - `DeviceMatrixScreenshotTest.foldableUnfoldedSdk35`: `sdk = [35]`, `w673dp-h841dp-xxhdpi` (unfolded foldable).
+  - Existing form-factor screenshot suites covering large phone (`w412dp-h915dp-xxhdpi`), tablet (`w1280dp-h800dp-xhdpi`), and Android TV (`w1280dp-h720dp-tvdpi` / `1920x1080`) at `sdk = [35]`.
+
+### Unverified / Remaining
+- No local Android emulators (AVDs) are configured on this host (`emulator -list-avds` empty), so interactive runs on physical/emulator API 24 hardware, foldable hinge posture transitions, and physical Android TV / Google TV launcher hardware remain unverified.
