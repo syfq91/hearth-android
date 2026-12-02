@@ -1,8 +1,11 @@
 package com.hearth.android.core.player
 
+import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
@@ -12,6 +15,9 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.MoreExecutors
 import com.hearth.android.core.api.HearthServiceFactory
 import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.core.model.MusicQueue
@@ -70,6 +76,11 @@ interface MusicPlayerController {
     fun toggleShuffle()
 
     fun cycleRepeatMode()
+
+    /**
+     * Returns the Media3 player backing this controller so a MediaSession can wrap it.
+     */
+    fun sessionPlayer(): Player
 
     fun release()
 }
@@ -156,8 +167,19 @@ class HearthMusicPlayer
             val dataSourceFactory = OkHttpDataSource.Factory(okHttpClient)
             return ExoPlayer.Builder(context, DefaultRenderersFactory(context))
                 .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                        .build(),
+                    // handleAudioFocus =
+                    true,
+                )
+                .setHandleAudioBecomingNoisy(true)
                 .build()
         }
+
+        override fun sessionPlayer(): Player = acquirePlayer()
 
         override fun playQueue(
             queue: MusicQueue,
@@ -170,6 +192,7 @@ class HearthMusicPlayer
             active.seekToDefaultPosition(index)
             active.prepare()
             active.playWhenReady = autoplay
+            if (autoplay) startPlaybackService()
             _state.update {
                 it.copy(
                     queue = queue,
@@ -184,6 +207,7 @@ class HearthMusicPlayer
         override fun togglePlayPause() {
             val active = player ?: return
             if (active.isPlaying) active.pause() else active.play()
+            if (active.playWhenReady) startPlaybackService()
         }
 
         override fun next() {
@@ -259,6 +283,8 @@ class HearthMusicPlayer
 
         override fun release() {
             stopPositionTicker()
+            serviceController?.release()
+            serviceController = null
             player?.let { active ->
                 active.removeListener(listener)
                 active.stop()
@@ -290,6 +316,26 @@ class HearthMusicPlayer
         private fun stopPositionTicker() {
             positionJob?.cancel()
             positionJob = null
+        }
+
+        private var serviceController: MediaController? = null
+
+        private fun startPlaybackService() {
+            if (serviceController != null) return
+            val sessionToken = SessionToken(context, ComponentName(context, HearthPlaybackService::class.java))
+            val future = MediaController.Builder(context, sessionToken).buildAsync()
+            future.addListener(
+                {
+                    if (future.isDone && !future.isCancelled) {
+                        try {
+                            serviceController = future.get()
+                        } catch (_: Exception) {
+                            // Binding failed; playback continues without a foreground session.
+                        }
+                    }
+                },
+                MoreExecutors.directExecutor(),
+            )
         }
 
         private fun MusicTrack.toMediaItem(): MediaItem =

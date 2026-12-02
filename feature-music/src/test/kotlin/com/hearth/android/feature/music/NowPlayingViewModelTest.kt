@@ -190,6 +190,8 @@ class NowPlayingViewModelTest {
             repeatCalls++
         }
 
+        override fun sessionPlayer(): androidx.media3.common.Player = throw UnsupportedOperationException()
+
         override fun release() = Unit
     }
 }
