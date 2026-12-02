@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -6,6 +8,19 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.roborazzi)
 }
+
+val releaseKeystoreProps =
+    Properties().apply {
+        val propsFile = rootProject.file("keystore.properties")
+        if (propsFile.exists()) {
+            propsFile.inputStream().use(::load)
+        }
+    }
+
+fun releaseSigningValue(
+    propKey: String,
+    envKey: String,
+): String? = releaseKeystoreProps.getProperty(propKey)?.takeIf { it.isNotBlank() } ?: System.getenv(envKey)?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "com.hearth.android.tv"
@@ -21,9 +36,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        val storePath = releaseSigningValue("storeFile", "HEARTH_KEYSTORE_PATH")
+        val storePassword = releaseSigningValue("storePassword", "HEARTH_KEYSTORE_PASSWORD")
+        val keyAlias = releaseSigningValue("keyAlias", "HEARTH_KEY_ALIAS")
+        val keyPassword = releaseSigningValue("keyPassword", "HEARTH_KEY_PASSWORD")
+        if (storePath != null && storePassword != null && keyAlias != null && keyPassword != null) {
+            create("release") {
+                storeFile = rootProject.file(storePath)
+                this.storePassword = storePassword
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

@@ -8,5 +8,6 @@ local.properties
 .DS_Store
 *.jks
 *.keystore
+keystore.properties
 .env
 .env.*

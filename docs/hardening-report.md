@@ -72,3 +72,18 @@ Verification and hardening results for Phase 7.
 
 ### Unverified / Remaining
 - No local Android emulators (AVDs) are configured on this host (`emulator -list-avds` empty), so interactive runs on physical/emulator API 24 hardware, foldable hinge posture transitions, and physical Android TV / Google TV launcher hardware remain unverified.
+
+---
+
+## 7.6 Release Setup
+
+### Checks Run
+- **`./gradlew ktlintCheck assembleRelease`:** Built R8-minified, resource-shrunk, ABI-split release APKs for both `app-mobile` and `app-tv` (unsigned when no keystore is configured):
+  - `app-mobile`: `arm64-v8a` `14M`, `armeabi-v7a` `12M`, `x86_64` `14M`, `x86` `14M`, `universal` `38M`.
+  - `app-tv`: `arm64-v8a` `7.7M`, `armeabi-v7a` `6.4M`, `x86_64` `7.7M`, `x86` `7.7M`, `universal` `19M`.
+- **Signing & gitignore:** Added `keystore.properties` to `.gitignore` (alongside `*.jks`, `*.keystore`) and wired optional `signingConfigs.release` in `app-mobile/build.gradle.kts` and `app-tv/build.gradle.kts` reading from `keystore.properties` or `HEARTH_KEYSTORE_*` environment variables.
+- **Distribution & licenses:** Documented F-Droid/sideload checklist, versioning (`versionCode = 1`, `versionName = "0.1.0"`), signing instructions, and third-party license notices for Media3, `ass-media` (`libass-android`), and Readium Kotlin Toolkit in `docs/release-checklist.md`.
+
+### Open / User Action Needed
+- **Release keystore:** No release keystore is committed or configured; provide `keystore.properties` or `HEARTH_KEYSTORE_*` env vars to produce signed release APKs.
+- **R8 runtime smoke test:** Release APKs were built and linted (`lintVitalRelease` passed), but not installed/executed on device because they are unsigned.
