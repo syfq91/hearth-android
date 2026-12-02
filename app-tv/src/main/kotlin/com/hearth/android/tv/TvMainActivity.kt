@@ -25,6 +25,7 @@ import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel
 import com.hearth.android.feature.library.LibraryListViewModel
 import com.hearth.android.feature.library.SearchViewModel
+import com.hearth.android.feature.music.NowPlayingViewModel
 import com.hearth.android.feature.settings.AppEntryState
 import com.hearth.android.feature.settings.AppSessionViewModel
 import com.hearth.android.feature.settings.LoginViewModel
@@ -106,9 +107,12 @@ class TvMainActivity : ComponentActivity() {
                             val searchState by searchVm.uiState.collectAsStateWithLifecycle()
                             val playerVm: VideoPlayerViewModel = hiltViewModel()
                             val playerState by playerVm.uiState.collectAsStateWithLifecycle()
+                            val nowPlayingVm: NowPlayingViewModel = hiltViewModel()
+                            val nowPlayingState by nowPlayingVm.uiState.collectAsStateWithLifecycle()
                             var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
                             var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             var playingItemId by rememberSaveable { mutableStateOf<String?>(null) }
+                            var showNowPlaying by rememberSaveable { mutableStateOf(false) }
                             if (playingItemId != null) {
                                 BackHandler {
                                     playerVm.releasePlayer()
@@ -130,6 +134,17 @@ class TvMainActivity : ComponentActivity() {
                                     onAttachSubtitleView = playerVm::attachSubtitleView,
                                     onPlayNextEpisode = playerVm::playNextEpisode,
                                     onDismissNextEpisode = playerVm::dismissNextEpisode,
+                                )
+                            } else if (showNowPlaying) {
+                                TvNowPlayingScreen(
+                                    uiState = nowPlayingState,
+                                    onBackClick = { showNowPlaying = false },
+                                    onTogglePlayPause = nowPlayingVm::togglePlayPause,
+                                    onNext = nowPlayingVm::next,
+                                    onPrevious = nowPlayingVm::previous,
+                                    onToggleShuffle = nowPlayingVm::toggleShuffle,
+                                    onCycleRepeat = nowPlayingVm::cycleRepeatMode,
+                                    onRemoveFromQueue = nowPlayingVm::removeFromQueue,
                                 )
                             } else {
                                 TvAppShell(
@@ -161,11 +176,17 @@ class TvMainActivity : ComponentActivity() {
                                         playingItemId = itemId
                                         playerVm.openItem(itemId, title)
                                     },
+                                    onPlayAlbum = { albumId, trackId ->
+                                        nowPlayingVm.playAlbum(albumId, trackId)
+                                        showNowPlaying = true
+                                    },
                                     onRetryDetailClick = detailVm::retry,
                                     onRetryLibrariesClick = libraryVm::refresh,
                                     onRetryHomeClick = homeVm::refresh,
                                     onSearchQueryChanged = searchVm::onQueryChanged,
                                     onSearchSubmitted = searchVm::onSearchSubmitted,
+                                    nowPlaying = nowPlayingState.playback,
+                                    onOpenNowPlaying = { showNowPlaying = true },
                                 )
                             }
                         }

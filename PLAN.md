@@ -146,7 +146,7 @@ Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android T
   - Done when: all playback features from Phase 3 work with a remote only.
 - [x] **6.3 TV details and search.** Detail pages and a search flow that works with an on-screen keyboard and voice where available.
   - Done when: a user can find and start playback without touch.
-- [ ] **6.4 TV music.** Now-playing screen and queue for music on TV.
+- [x] **6.4 TV music.** Now-playing screen and queue for music on TV.
   - Done when: music plays and is controllable with a remote.
 - [ ] **6.5 TV packaging.** Leanback launcher entry, banner, and required manifest declarations.
   - Done when: the app appears on the TV launcher and passes TV app quality checks that can be run locally.
@@ -178,6 +178,7 @@ Add one entry per work session. Newest first.
 ```
 YYYY-MM-DD | Phase X.Y | what was done | verified how | open questions
 ```
+2026-12-02 | Phase 6.4 | added `TvNowPlayingScreen` (10-foot two-column layout with artwork, transport controls, shuffle/repeat, media-key support, and Up Next queue), added Now Playing bar button in `TvAppShell`, wired `NowPlayingViewModel` + `onPlayAlbum` in `TvMainActivity`, and added `TvNowPlayingScreenshotTest` | `recordRoborazziDebug`, `ktlintCheck`, `:app-tv:testDebugUnitTest` (media-key play/pause, next, previous assertions), `:app-tv:verifyRoborazziDebug`, `:app-tv:lintDebug`, `:app-tv:assembleDebug` all passed | interactive remote music playback on physical TV hardware pending TV device/emulator
 2026-12-02 | Phase 6.3 | enhanced `TvItemDetailScreen` (auto-focused primary Play/Play Album button, clickable track rows, year/runtime/genres metadata) and `TvSearchScreen` (voice search via `RecognizerIntent.ACTION_RECOGNIZE_SPEECH` when available, IME search keyboard, `focusRestorer` on result rows); added `TvDetailSearchTest` | `recordRoborazziDebug`, `ktlintCheck`, `:app-tv:testDebugUnitTest`, `:app-tv:verifyRoborazziDebug`, `:app-tv:lintDebug`, `:app-tv:assembleDebug` all passed | voice recognizer intent availability depends on TV device/emulator having a speech recognizer installed
 2026-12-02 | Phase 6.2 | added `TvVideoPlayerScreen` (full-screen Media3 `PlayerView` + `SubtitleView` for ASS, D-pad & media-key transport/seek, auto-hiding 10-foot controls, audio/subtitle/quality menus, next-episode prompt, and Back handling), wired `onPlayClick` in `TvItemDetailScreen`/`TvAppShell`/`TvMainActivity`, and added `TvVideoPlayerScreenshotTest` | `recordRoborazziDebug`, `ktlintCheck`, `:app-tv:testDebugUnitTest` (media-key play/pause & fast-forward assertions), `:app-tv:verifyRoborazziDebug`, `:app-tv:lintDebug`, `:app-tv:assembleDebug` all passed | interactive remote playback on physical TV hardware pending TV device/emulator
 2026-12-02 | Phase 6.1 | added focus restoration (`focusRestorer` + `FocusRequester` on `onGloballyPositioned`) across `TvHomeScreen`, `TvLibraryListScreen`, `TvLibraryItemsScreen`, and `TvAppShell`; filtered out `BOOK` libraries/items on TV; added `TvBrowseFocusTest` for D-pad navigation & focus restoration | `ktlintCheck`, `:app-tv:testDebugUnitTest`, `:app-tv:verifyRoborazziDebug`, `:app-tv:lintDebug`, `:app-tv:assembleDebug` all passed | interactive D-pad browse on physical TV hardware pending TV device/emulator
