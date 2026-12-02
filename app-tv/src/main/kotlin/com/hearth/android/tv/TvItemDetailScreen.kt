@@ -15,9 +15,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
@@ -25,7 +29,6 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
@@ -43,8 +46,16 @@ fun TvItemDetailScreen(
     modifier: Modifier = Modifier,
     onToggleFavorite: (() -> Unit)? = null,
     onPlayClick: ((itemId: String, title: String) -> Unit)? = null,
+    onPlayAlbum: ((albumId: String, startTrackId: String?) -> Unit)? = null,
 ) {
     BackHandler(onBack = onBackClick)
+    val primaryActionRequester = remember { FocusRequester() }
+
+    LaunchedEffect(uiState.detail?.id) {
+        if (uiState.detail != null) {
+            runCatching { primaryActionRequester.requestFocus() }
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(
@@ -55,21 +66,41 @@ fun TvItemDetailScreen(
                 Text(stringResource(LibraryR.string.library_items_back))
             }
             val detail = uiState.detail
-            if (detail != null && onPlayClick != null) {
+            if (detail != null) {
                 when (detail) {
                     is MediaDetail.Movie -> {
-                        Button(onClick = { onPlayClick(detail.id, detail.title) }) {
-                            Text(stringResource(LibraryR.string.detail_play_action))
-                        }
-                    }
-                    is MediaDetail.Series -> {
-                        uiState.episodes.firstOrNull()?.let { ep ->
-                            Button(onClick = { onPlayClick(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}") }) {
+                        if (onPlayClick != null) {
+                            Button(
+                                onClick = { onPlayClick(detail.id, detail.title) },
+                                modifier = Modifier.focusRequester(primaryActionRequester),
+                            ) {
                                 Text(stringResource(LibraryR.string.detail_play_action))
                             }
                         }
                     }
-                    else -> Unit
+                    is MediaDetail.Series -> {
+                        if (onPlayClick != null) {
+                            uiState.episodes.firstOrNull()?.let { ep ->
+                                Button(
+                                    onClick = { onPlayClick(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}") },
+                                    modifier = Modifier.focusRequester(primaryActionRequester),
+                                ) {
+                                    Text(stringResource(LibraryR.string.detail_play_action))
+                                }
+                            }
+                        }
+                    }
+                    is MediaDetail.Album -> {
+                        if (onPlayAlbum != null) {
+                            Button(
+                                onClick = { onPlayAlbum(detail.id, detail.tracks.firstOrNull()?.id) },
+                                modifier = Modifier.focusRequester(primaryActionRequester),
+                            ) {
+                                Text(stringResource(LibraryR.string.detail_play_action))
+                            }
+                        }
+                    }
+                    is MediaDetail.Book -> Unit
                 }
             }
             if (detail != null && onToggleFavorite != null && detail !is MediaDetail.Book) {
@@ -147,11 +178,37 @@ fun TvItemDetailScreen(
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(text = detail.title, style = MaterialTheme.typography.headlineLarge)
+                                val meta =
+                                    when (detail) {
+                                        is MediaDetail.Movie ->
+                                            listOfNotNull(
+                                                detail.year?.toString(),
+                                                detail.runtimeSeconds?.let { "${it / 60}m" },
+                                                detail.genres.take(3).joinToString(", ").takeIf { it.isNotBlank() },
+                                            ).joinToString(" • ")
+                                        is MediaDetail.Series ->
+                                            listOfNotNull(
+                                                detail.year?.toString(),
+                                                "${detail.seasons.size} seasons",
+                                                detail.genres.take(3).joinToString(", ").takeIf { it.isNotBlank() },
+                                            ).joinToString(" • ")
+                                        is MediaDetail.Album ->
+                                            listOfNotNull(detail.artistName, detail.year?.toString()).joinToString(" • ")
+                                        is MediaDetail.Book ->
+                                            listOfNotNull(detail.authorName, detail.year?.toString()).joinToString(" • ")
+                                    }
+                                if (meta.isNotBlank()) {
+                                    Text(
+                                        text = meta,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                                 val overview =
                                     when (detail) {
                                         is MediaDetail.Movie -> detail.overview
                                         is MediaDetail.Series -> detail.overview
-                                        is MediaDetail.Album -> detail.artistName
+                                        is MediaDetail.Album -> null
                                         is MediaDetail.Book -> detail.overview
                                     }
                                 overview?.let {
@@ -192,8 +249,8 @@ fun TvItemDetailScreen(
 
                     if (detail is MediaDetail.Album) {
                         items(detail.tracks, key = { it.id }) { track ->
-                            Surface(
-                                shape = MaterialTheme.shapes.medium,
+                            androidx.tv.material3.Card(
+                                onClick = { onPlayAlbum?.invoke(detail.id, track.id) },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(

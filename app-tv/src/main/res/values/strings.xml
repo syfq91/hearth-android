@@ -17,4 +17,5 @@
     <string name="tv_player_next_episode">Next episode</string>
     <string name="tv_player_play_next">Play Next</string>
     <string name="tv_player_dismiss">Dismiss</string>
+    <string name="tv_search_voice">Voice search</string>
 </resources>

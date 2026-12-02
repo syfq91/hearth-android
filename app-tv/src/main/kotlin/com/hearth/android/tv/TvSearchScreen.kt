@@ -1,5 +1,10 @@
 package com.hearth.android.tv
 
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,17 +20,25 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.Card
+import androidx.tv.material3.Icon
+import androidx.tv.material3.IconButton
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaItemSummary
@@ -34,6 +47,7 @@ import com.hearth.android.feature.library.SearchResultState
 import com.hearth.android.feature.library.SearchUiState
 import com.hearth.android.feature.library.R as LibraryR
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TvSearchScreen(
     uiState: SearchUiState,
@@ -42,12 +56,46 @@ fun TvSearchScreen(
     onItemClick: (MediaItemSummary) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val voiceIntent =
+        remember {
+            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            }
+        }
+    val hasVoiceSearch =
+        remember(context) {
+            context.packageManager.queryIntentActivities(voiceIntent, 0).isNotEmpty()
+        }
+    val voiceLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                val spoken =
+                    result.data
+                        ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                        ?.firstOrNull()
+                        ?.trim()
+                if (!spoken.isNullOrEmpty()) {
+                    onQueryChanged(spoken)
+                    onSearchSubmitted()
+                }
+            }
+        }
+
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (hasVoiceSearch) {
+                IconButton(onClick = { voiceLauncher.launch(voiceIntent) }) {
+                    Icon(
+                        imageVector = Icons.Filled.Mic,
+                        contentDescription = stringResource(R.string.tv_search_voice),
+                    )
+                }
+            }
             OutlinedTextField(
                 value = uiState.query,
                 onValueChange = onQueryChanged,
@@ -121,7 +169,10 @@ fun TvSearchScreen(
                         item(key = titleRes) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(text = stringResource(titleRes), style = MaterialTheme.typography.titleLarge)
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                    modifier = Modifier.focusRestorer(),
+                                ) {
                                     items(items, key = { it.id }) { item ->
                                         Card(
                                             onClick = { onItemClick(item) },
