@@ -42,3 +42,17 @@ Verification and hardening results for Phase 7.
 
 ### Issues Found & Fixed
 1. **Missing TalkBack label on `SearchScreen` clear button:** Added `R.string.search_clear` ("Clear search") and wired it to `Icon(Icons.Filled.Clear, ...)` in `SearchScreen.kt`.
+
+---
+
+## 7.4 Security Review
+
+### Checks Run
+- **Token storage:** Verified `EncryptedTokenStore` (`core-api`) uses `MasterKey.KeyScheme.AES256_GCM` and `EncryptedSharedPreferences` (`AES256_SIV` keys, `AES256_GCM` values). Verified `android:allowBackup="false"` in both `app-mobile/AndroidManifest.xml` and `app-tv/AndroidManifest.xml` so encrypted prefs are not backed up unencrypted.
+- **Logging:** Grepped all `core-*`, `feature-*`, and `app-*` main sources for `HttpLoggingInterceptor`, `Log.*`, and `println`; zero matches found (no tokens, passwords, or auth headers logged).
+- **Network security config & cleartext:** Verified `network_security_config.xml` + `CleartextPolicyInterceptor` block all `http://` traffic unless the user explicitly opts in for the configured server host on the server connection screen.
+- **Permissions:** Audited `<uses-permission>` declarations in `app-mobile` and `app-tv` manifests (`INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS`, `WAKE_LOCK` only; optional `android.hardware.microphone` `uses-feature` with `required="false"` on TV).
+- **Untrusted server content:** Verified `AssSubtitleController.loadAttachments` passes font `ByteArray` in-memory to `assHandler.addFont` (no server-controlled filesystem path), `BookRepository.downloadBookFile` writes to caller-controlled cache paths, and `HearthNetworkErrorMapper` avoids exposing raw stack traces.
+
+### Issues Found & Fixed
+- None; all 5 security review areas passed.
