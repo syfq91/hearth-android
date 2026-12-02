@@ -5,7 +5,6 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -23,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hearth.android.core.model.ServerConnectionResult
@@ -34,6 +34,8 @@ import com.hearth.android.feature.library.LibraryListViewModel
 import com.hearth.android.feature.library.SearchViewModel
 import com.hearth.android.feature.music.NowPlayingScreen
 import com.hearth.android.feature.music.NowPlayingViewModel
+import com.hearth.android.feature.reader.BookReaderScreen
+import com.hearth.android.feature.reader.ReaderViewModel
 import com.hearth.android.feature.settings.AppEntryState
 import com.hearth.android.feature.settings.AppSessionViewModel
 import com.hearth.android.feature.settings.LoginScreen
@@ -46,7 +48,7 @@ import com.hearth.android.feature.video.VideoPlayerViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private var isPlayerActive by mutableStateOf(false)
     private var inPipMode by mutableStateOf(false)
 
@@ -151,10 +153,13 @@ class MainActivity : ComponentActivity() {
                             val playerState by playerVm.uiState.collectAsStateWithLifecycle()
                             val nowPlayingVm: NowPlayingViewModel = hiltViewModel()
                             val nowPlayingState by nowPlayingVm.uiState.collectAsStateWithLifecycle()
+                            val readerVm: ReaderViewModel = hiltViewModel()
+                            val readerState by readerVm.uiState.collectAsStateWithLifecycle()
                             var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
                             var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             var playingItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             var showNowPlaying by rememberSaveable { mutableStateOf(false) }
+                            var readingBookId by rememberSaveable { mutableStateOf<String?>(null) }
 
                             LaunchedEffect(playingItemId) {
                                 isPlayerActive = playingItemId != null
@@ -188,6 +193,28 @@ class MainActivity : ComponentActivity() {
                                         } else {
                                             null
                                         },
+                                )
+                            } else if (readingBookId != null) {
+                                BackHandler {
+                                    readerVm.closeBook()
+                                    readingBookId = null
+                                    homeVm.refresh()
+                                }
+                                BookReaderScreen(
+                                    uiState = readerState,
+                                    onBackClick = {
+                                        readerVm.closeBook()
+                                        readingBookId = null
+                                        homeVm.refresh()
+                                    },
+                                    onRetryClick = readerVm::retry,
+                                    onToggleControls = readerVm::toggleControls,
+                                    onShowTocChange = readerVm::setShowToc,
+                                    onShowSettingsChange = readerVm::setShowSettings,
+                                    onThemeSelected = readerVm::setTheme,
+                                    onAdjustFontSize = readerVm::adjustFontSize,
+                                    onPageTurnModeSelected = readerVm::setPageTurnMode,
+                                    onLocationChanged = readerVm::onLocationChanged,
                                 )
                             } else if (showNowPlaying) {
                                 BackHandler { showNowPlaying = false }
@@ -237,6 +264,10 @@ class MainActivity : ComponentActivity() {
                                     onPlayClick = { itemId, title ->
                                         playingItemId = itemId
                                         playerVm.openItem(itemId, title)
+                                    },
+                                    onReadBook = { bookId, title, formats ->
+                                        readingBookId = bookId
+                                        readerVm.openBook(bookId, title, formats)
                                     },
                                     onRetryDetailClick = detailVm::retry,
                                     onRetryLibrariesClick = libraryVm::refresh,

@@ -1,0 +1,53 @@
+package com.hearth.android.core.model
+
+enum class ReaderFormat(val apiName: String) {
+    EPUB("epub"),
+    PDF("pdf"),
+    CBZ("cbz"),
+    CBR("cbr"),
+    UNKNOWN("unknown"),
+    ;
+
+    companion object {
+        fun fromString(raw: String): ReaderFormat =
+            when (raw.trim().lowercase()) {
+                "epub" -> EPUB
+                "pdf" -> PDF
+                "cbz" -> CBZ
+                "cbr" -> CBR
+                else -> UNKNOWN
+            }
+    }
+}
+
+enum class ReaderTheme {
+    LIGHT,
+    DARK,
+    SEPIA,
+}
+
+enum class ReaderPageTurnMode {
+    PAGINATED,
+    SCROLL,
+}
+
+data class BookTocEntry(
+    val title: String,
+    val href: String,
+    val children: List<BookTocEntry> = emptyList(),
+)
+
+data class BookReadingProgress(
+    val bookId: String,
+    val locator: String,
+    val percentage: Double,
+    val completed: Boolean,
+    val updatedAt: String? = null,
+    val deviceName: String? = null,
+)
+
+data class ReaderPreferences(
+    val theme: ReaderTheme = ReaderTheme.LIGHT,
+    val fontSizePercent: Int = 100,
+    val pageTurnMode: ReaderPageTurnMode = ReaderPageTurnMode.PAGINATED,
+)

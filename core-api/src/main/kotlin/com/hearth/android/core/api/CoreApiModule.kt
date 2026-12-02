@@ -57,7 +57,15 @@ abstract class CoreApiModule {
 
     @Binds
     @Singleton
+    abstract fun bindBookRepository(impl: HearthBookRepository): BookRepository
+
+    @Binds
+    @Singleton
     abstract fun bindPlaybackPreferencesStore(impl: SharedPrefsPlaybackPreferencesStore): PlaybackPreferencesStore
+
+    @Binds
+    @Singleton
+    abstract fun bindReaderPreferencesStore(impl: SharedPrefsReaderPreferencesStore): ReaderPreferencesStore
 
     companion object {
         @Provides

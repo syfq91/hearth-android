@@ -1,0 +1,229 @@
+package com.hearth.android.core.api
+
+import com.hearth.android.core.api.generated.apis.BooksApi
+import com.hearth.android.core.api.generated.models.BookProgressRequest
+import com.hearth.android.core.model.BookReadingProgress
+import com.hearth.android.core.model.MediaDetail
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import java.io.File
+import java.io.IOException
+import java.math.BigDecimal
+import java.math.RoundingMode
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Provides book metadata, file downloads, comic page URLs, and reading progress sync.
+ */
+interface BookRepository {
+    suspend fun getBookDetail(bookId: String): Result<MediaDetail.Book>
+
+    suspend fun downloadBookFile(
+        bookId: String,
+        format: String,
+        destFile: File,
+    ): Result<File>
+
+    suspend fun getReadingProgress(bookId: String): Result<BookReadingProgress?>
+
+    suspend fun updateReadingProgress(
+        bookId: String,
+        locator: String,
+        percentage: Double,
+        completed: Boolean = percentage >= COMPLETED_PERCENTAGE_THRESHOLD,
+        deviceName: String? = null,
+    ): Result<BookReadingProgress>
+
+    fun comicPageUrl(
+        bookId: String,
+        pageNumber: Int,
+        width: Int? = null,
+    ): String?
+
+    fun authenticatedOkHttpClient(): OkHttpClient
+
+    companion object {
+        const val COMPLETED_PERCENTAGE_THRESHOLD = 99.0
+    }
+}
+
+@Singleton
+class HearthBookRepository
+    @Inject
+    constructor(
+        private val serviceFactory: HearthServiceFactory,
+    ) : BookRepository {
+        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+
+        override suspend fun getBookDetail(bookId: String): Result<MediaDetail.Book> =
+            withContext(ioDispatcher) {
+                try {
+                    val baseUrl =
+                        serviceFactory.activeBaseUrl()
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                    val api =
+                        serviceFactory.createAuthenticatedService(BooksApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                    val response = api.getBookDetailApiV1BooksBookIdGet(bookId)
+                    if (!response.isSuccessful) {
+                        return@withContext Result.failure(IOException("Failed to load book: HTTP ${response.code()}"))
+                    }
+                    val book = response.body() ?: return@withContext Result.failure(IOException("Empty book response"))
+                    Result.success(
+                        MediaDetail.Book(
+                            id = book.id,
+                            title = book.title,
+                            authorName = book.author?.name,
+                            seriesName = book.series?.name,
+                            year = book.year,
+                            overview = book.overview,
+                            formats = book.formats.orEmpty(),
+                            pageCount = book.pageCount,
+                            publisher = book.publisher,
+                            coverUrl = ImageUrlResolver.fromImageId(baseUrl, book.coverImageId),
+                            progressPercent = book.progress?.percentage?.toDouble(),
+                        ),
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+            }
+
+        override suspend fun downloadBookFile(
+            bookId: String,
+            format: String,
+            destFile: File,
+        ): Result<File> =
+            withContext(ioDispatcher) {
+                try {
+                    if (destFile.exists() && destFile.length() > 0L) {
+                        return@withContext Result.success(destFile)
+                    }
+                    val api =
+                        serviceFactory.createAuthenticatedService(BooksApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                    val response = api.downloadBookFileApiV1BooksBookIdFileFormatGet(bookId, format)
+                    if (!response.isSuccessful) {
+                        return@withContext Result.failure(
+                            IOException("Failed to download book ($format): HTTP ${response.code()}"),
+                        )
+                    }
+                    val body = response.body() ?: return@withContext Result.failure(IOException("Empty file body"))
+                    destFile.parentFile?.mkdirs()
+                    val tempFile = File(destFile.parentFile, "${destFile.name}.tmp")
+                    body.byteStream().use { input ->
+                        tempFile.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    if (!tempFile.renameTo(destFile)) {
+                        tempFile.copyTo(destFile, overwrite = true)
+                        tempFile.delete()
+                    }
+                    Result.success(destFile)
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+            }
+
+        override suspend fun getReadingProgress(bookId: String): Result<BookReadingProgress?> =
+            withContext(ioDispatcher) {
+                try {
+                    val api =
+                        serviceFactory.createAuthenticatedService(BooksApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                    val response = api.getReadingProgressApiV1BooksBookIdProgressGet(bookId)
+                    if (response.code() == 404) {
+                        return@withContext Result.success(null)
+                    }
+                    if (!response.isSuccessful) {
+                        return@withContext Result.failure(
+                            IOException("Failed to fetch reading progress: HTTP ${response.code()}"),
+                        )
+                    }
+                    val body = response.body() ?: return@withContext Result.success(null)
+                    Result.success(
+                        BookReadingProgress(
+                            bookId = body.bookId,
+                            locator = body.locator,
+                            percentage = body.percentage.toDouble(),
+                            completed = body.completed,
+                            updatedAt = body.updatedAt,
+                            deviceName = body.deviceName,
+                        ),
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+            }
+
+        override suspend fun updateReadingProgress(
+            bookId: String,
+            locator: String,
+            percentage: Double,
+            completed: Boolean,
+            deviceName: String?,
+        ): Result<BookReadingProgress> =
+            withContext(ioDispatcher) {
+                try {
+                    val api =
+                        serviceFactory.createAuthenticatedService(BooksApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                    val clampedPct = percentage.coerceIn(0.0, 100.0)
+                    val pctDecimal = BigDecimal.valueOf(clampedPct).setScale(2, RoundingMode.HALF_UP)
+                    val trimmedDevice = deviceName?.take(100)
+                    val request =
+                        BookProgressRequest(
+                            locator = locator,
+                            percentage = pctDecimal,
+                            deviceName = trimmedDevice,
+                            completed = completed,
+                        )
+                    val response = api.recordReadingProgressApiV1BooksBookIdProgressPut(bookId, request)
+                    if (!response.isSuccessful) {
+                        return@withContext Result.failure(
+                            IOException("Failed to sync reading progress: HTTP ${response.code()}"),
+                        )
+                    }
+                    val body =
+                        response.body()
+                            ?: return@withContext Result.failure(IOException("Empty progress response"))
+                    Result.success(
+                        BookReadingProgress(
+                            bookId = body.bookId,
+                            locator = body.locator,
+                            percentage = body.percentage.toDouble(),
+                            completed = body.completed,
+                            updatedAt = body.updatedAt,
+                            deviceName = body.deviceName,
+                        ),
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+            }
+
+        override fun comicPageUrl(
+            bookId: String,
+            pageNumber: Int,
+            width: Int?,
+        ): String? {
+            val baseUrl = serviceFactory.activeBaseUrl()?.trimEnd('/') ?: return null
+            val widthQuery = if (width != null && width > 0) "?width=$width" else ""
+            return "$baseUrl/api/v1/books/$bookId/pages/$pageNumber$widthQuery"
+        }
+
+        override fun authenticatedOkHttpClient(): OkHttpClient = serviceFactory.createAuthenticatedOkHttpClient()
+    }

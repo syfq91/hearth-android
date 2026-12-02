@@ -1,0 +1,98 @@
+package com.hearth.android.core.api
+
+import com.hearth.android.core.api.generated.apis.BooksApi
+import com.hearth.android.core.model.LoginResult
+import com.hearth.android.core.model.ServerConfig
+import kotlinx.coroutines.test.runTest
+import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.io.File
+
+class HearthBookRepositoryTest {
+    @Test
+    fun `comicPageUrl builds expected URL with optional width`() {
+        val serverStore =
+            InMemoryServerConfigStore(
+                ServerConfig(baseUrl = "http://192.168.0.100:8009/", allowCleartext = true),
+            )
+        val factory = HearthServiceFactory(serverStore, InMemoryTokenStore(), OkHttpClient(), SessionExpiryBus())
+        val repo = HearthBookRepository(factory)
+
+        assertEquals(
+            "http://192.168.0.100:8009/api/v1/books/book-1/pages/3",
+            repo.comicPageUrl("book-1", 3),
+        )
+        assertEquals(
+            "http://192.168.0.100:8009/api/v1/books/book-1/pages/3?width=1080",
+            repo.comicPageUrl("book-1", 3, width = 1080),
+        )
+    }
+
+    @Test
+    fun `live server downloads epub and syncs reading progress`() =
+        runTest {
+            val url = System.getProperty("hearth.test.url")?.takeIf { it.isNotBlank() }
+            val user = System.getProperty("hearth.test.user")?.takeIf { it.isNotBlank() }
+            val password = System.getProperty("hearth.test.password")?.takeIf { it.isNotBlank() }
+            assumeTrue(
+                "Set -Dhearth.test.url, -Dhearth.test.user, -Dhearth.test.password",
+                url != null && user != null && password != null,
+            )
+            if (url == null || user == null || password == null) return@runTest
+
+            val serverStore =
+                InMemoryServerConfigStore(
+                    ServerConfig(
+                        baseUrl = url.trimEnd('/'),
+                        allowCleartext = url.startsWith("http://", ignoreCase = true),
+                    ),
+                )
+            val tokenStore = InMemoryTokenStore()
+            val client = OkHttpClient()
+            val authRepo = HearthAuthRepository(serverStore, tokenStore, client)
+            assertTrue(authRepo.login(user, password) is LoginResult.Success)
+
+            val factory = HearthServiceFactory(serverStore, tokenStore, client, SessionExpiryBus())
+            val booksApi = factory.createAuthenticatedService(BooksApi::class.java)!!
+            val listResp = booksApi.listBooksApiV1BooksGet(limit = 20)
+            assertTrue(listResp.isSuccessful)
+            val epubBook = listResp.body()?.items?.firstOrNull { it.formats?.contains("epub") == true }
+            assertNotNull("Expected an EPUB book on test server", epubBook)
+            val bookId = epubBook!!.id
+
+            val repo = HearthBookRepository(factory)
+            val detail = repo.getBookDetail(bookId).getOrThrow()
+            assertEquals(bookId, detail.id)
+            assertTrue(detail.formats.contains("epub"))
+
+            val tempFile = File.createTempFile("hearth-test-", ".epub")
+            try {
+                val downloaded = repo.downloadBookFile(bookId, "epub", tempFile).getOrThrow()
+                assertTrue(downloaded.exists() && downloaded.length() > 0L)
+            } finally {
+                tempFile.delete()
+            }
+
+            val updated =
+                repo.updateReadingProgress(
+                    bookId = bookId,
+                    locator = "epubcfi(/6/4!/4/2)",
+                    percentage = 12.34,
+                    completed = false,
+                    deviceName = "hearth-android-test",
+                ).getOrThrow()
+            assertEquals(bookId, updated.bookId)
+            assertEquals("epubcfi(/6/4!/4/2)", updated.locator)
+            assertEquals(12.34, updated.percentage, 0.01)
+
+            val fetched = repo.getReadingProgress(bookId).getOrThrow()
+            assertNotNull(fetched)
+            assertEquals("epubcfi(/6/4!/4/2)", fetched!!.locator)
+
+            authRepo.logout()
+        }
+}

@@ -1,0 +1,220 @@
+package com.hearth.android.feature.reader
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.hearth.android.core.api.BookRepository
+import com.hearth.android.core.api.ReaderPreferencesStore
+import com.hearth.android.core.model.BookTocEntry
+import com.hearth.android.core.model.ReaderFormat
+import com.hearth.android.core.model.ReaderPageTurnMode
+import com.hearth.android.core.model.ReaderPreferences
+import com.hearth.android.core.model.ReaderTheme
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.readium.r2.shared.publication.Locator
+import org.readium.r2.shared.publication.Publication
+import javax.inject.Inject
+
+data class ReaderUiState(
+    val isLoading: Boolean = false,
+    val bookId: String = "",
+    val title: String = "",
+    val format: ReaderFormat = ReaderFormat.EPUB,
+    val publication: Publication? = null,
+    val initialLocator: Locator? = null,
+    val currentPercentage: Double = 0.0,
+    val currentChapterTitle: String? = null,
+    val toc: List<BookTocEntry> = emptyList(),
+    val preferences: ReaderPreferences = ReaderPreferences(),
+    val showControls: Boolean = false,
+    val showToc: Boolean = false,
+    val showSettings: Boolean = false,
+    val errorMessage: String? = null,
+)
+
+@HiltViewModel
+class ReaderViewModel
+    @Inject
+    constructor(
+        private val bookRepository: BookRepository,
+        private val publicationLoader: PublicationLoader,
+        private val preferencesStore: ReaderPreferencesStore,
+    ) : ViewModel() {
+        private val _uiState =
+            MutableStateFlow(
+                ReaderUiState(preferences = preferencesStore.get()),
+            )
+        val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
+
+        private var openJob: Job? = null
+        private var lastFormats: List<String> = emptyList()
+
+        fun openBook(
+            bookId: String,
+            title: String,
+            formats: List<String>,
+        ) {
+            openJob?.cancel()
+            closeCurrentPublication()
+            lastFormats = formats
+
+            val selectedFormat = selectFormat(formats)
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    bookId = bookId,
+                    title = title,
+                    format = selectedFormat,
+                    publication = null,
+                    initialLocator = null,
+                    currentPercentage = 0.0,
+                    currentChapterTitle = null,
+                    toc = emptyList(),
+                    showControls = false,
+                    showToc = false,
+                    showSettings = false,
+                    errorMessage = null,
+                )
+            }
+
+            if (selectedFormat != ReaderFormat.EPUB) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage =
+                            "Unsupported book format: ${formats.firstOrNull() ?: selectedFormat.apiName}",
+                    )
+                }
+                return
+            }
+
+            openJob =
+                viewModelScope.launch {
+                    val destFile = publicationLoader.cacheFileFor(bookId, selectedFormat.apiName)
+                    val downloadResult = bookRepository.downloadBookFile(bookId, selectedFormat.apiName, destFile)
+                    val file =
+                        downloadResult.getOrElse { error ->
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    errorMessage = error.message ?: "Failed to download book",
+                                )
+                            }
+                            return@launch
+                        }
+
+                    val pubResult = publicationLoader.openPublication(file)
+                    val publication =
+                        pubResult.getOrElse { error ->
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    errorMessage = error.message ?: "Failed to open EPUB",
+                                )
+                            }
+                            return@launch
+                        }
+
+                    val toc = ReadiumPublicationManager.extractToc(publication)
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            publication = publication,
+                            toc = toc,
+                            errorMessage = null,
+                        )
+                    }
+                }
+        }
+
+        fun retry() {
+            val state = _uiState.value
+            if (state.bookId.isNotBlank()) {
+                openBook(state.bookId, state.title, lastFormats)
+            }
+        }
+
+        fun onLocationChanged(
+            locatorJson: String,
+            percentage: Double,
+            chapterTitle: String?,
+        ) {
+            _uiState.update {
+                it.copy(
+                    currentPercentage = percentage.coerceIn(0.0, 100.0),
+                    currentChapterTitle = chapterTitle ?: it.currentChapterTitle,
+                )
+            }
+        }
+
+        fun toggleControls() {
+            _uiState.update { it.copy(showControls = !it.showControls) }
+        }
+
+        fun setShowToc(show: Boolean) {
+            _uiState.update { it.copy(showToc = show, showSettings = false) }
+        }
+
+        fun setShowSettings(show: Boolean) {
+            _uiState.update { it.copy(showSettings = show, showToc = false) }
+        }
+
+        fun setTheme(theme: ReaderTheme) {
+            preferencesStore.saveTheme(theme)
+            _uiState.update { it.copy(preferences = it.preferences.copy(theme = theme)) }
+        }
+
+        fun adjustFontSize(deltaPercent: Int) {
+            val next = (_uiState.value.preferences.fontSizePercent + deltaPercent).coerceIn(75, 200)
+            preferencesStore.saveFontSizePercent(next)
+            _uiState.update { it.copy(preferences = it.preferences.copy(fontSizePercent = next)) }
+        }
+
+        fun setPageTurnMode(mode: ReaderPageTurnMode) {
+            preferencesStore.savePageTurnMode(mode)
+            _uiState.update { it.copy(preferences = it.preferences.copy(pageTurnMode = mode)) }
+        }
+
+        fun closeBook() {
+            openJob?.cancel()
+            closeCurrentPublication()
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    publication = null,
+                    toc = emptyList(),
+                    showControls = false,
+                    showToc = false,
+                    showSettings = false,
+                    errorMessage = null,
+                )
+            }
+        }
+
+        private fun closeCurrentPublication() {
+            _uiState.value.publication?.close()
+        }
+
+        override fun onCleared() {
+            closeCurrentPublication()
+            super.onCleared()
+        }
+
+        companion object {
+            fun selectFormat(formats: List<String>): ReaderFormat {
+                val parsed = formats.map { ReaderFormat.fromString(it) }
+                return when {
+                    ReaderFormat.EPUB in parsed -> ReaderFormat.EPUB
+                    ReaderFormat.CBZ in parsed -> ReaderFormat.CBZ
+                    ReaderFormat.PDF in parsed -> ReaderFormat.PDF
+                    ReaderFormat.CBR in parsed -> ReaderFormat.CBR
+                    else -> parsed.firstOrNull() ?: ReaderFormat.UNKNOWN
+                }
+            }
+        }
+    }

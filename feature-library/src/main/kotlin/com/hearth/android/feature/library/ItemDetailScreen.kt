@@ -59,6 +59,7 @@ fun ItemDetailScreen(
     onToggleFavorite: (() -> Unit)? = null,
     onPlayClick: ((itemId: String, title: String) -> Unit)? = null,
     onPlayAlbum: ((albumId: String, startTrackId: String?) -> Unit)? = null,
+    onReadBook: ((bookId: String, title: String, formats: List<String>) -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -123,19 +124,22 @@ fun ItemDetailScreen(
                         DetailHeader(
                             detail = detail,
                             onPlayClick =
-                                onPlayClick?.let { callback ->
-                                    when (detail) {
-                                        is MediaDetail.Movie -> ({ callback(detail.id, detail.title) })
-                                        is MediaDetail.Series ->
+                                when (detail) {
+                                    is MediaDetail.Movie -> onPlayClick?.let { cb -> ({ cb(detail.id, detail.title) }) }
+                                    is MediaDetail.Series ->
+                                        onPlayClick?.let { cb ->
                                             uiState.episodes.firstOrNull()?.let { ep ->
-                                                { callback(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}") }
+                                                { cb(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}") }
                                             }
-                                        is MediaDetail.Album ->
-                                            onPlayAlbum?.let { albumCallback ->
-                                                ({ albumCallback(detail.id, detail.tracks.firstOrNull()?.id) })
-                                            }
-                                        else -> null
-                                    }
+                                        }
+                                    is MediaDetail.Album ->
+                                        onPlayAlbum?.let { albumCallback ->
+                                            ({ albumCallback(detail.id, detail.tracks.firstOrNull()?.id) })
+                                        }
+                                    is MediaDetail.Book ->
+                                        onReadBook?.let { readCallback ->
+                                            ({ readCallback(detail.id, detail.title, detail.formats) })
+                                        }
                                 },
                         )
                     }
@@ -360,7 +364,7 @@ private fun DetailHeader(
             }
             Button(
                 onClick = { onPlayClick?.invoke() },
-                enabled = onPlayClick != null && detail !is MediaDetail.Book,
+                enabled = onPlayClick != null,
             ) {
                 Icon(
                     imageVector =
