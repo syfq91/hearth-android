@@ -372,6 +372,9 @@ private fun ComicPageReader(
                 .okHttpClient { okHttpClientProvider() }
                 .build()
         }
+    androidx.compose.runtime.DisposableEffect(imageLoader) {
+        onDispose { imageLoader.shutdown() }
+    }
     val initialIndex = (initialPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
 
     Box(

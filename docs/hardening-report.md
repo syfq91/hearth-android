@@ -14,3 +14,19 @@ Verification and hardening results for Phase 7.
 1. **Missing retry on `TvSearchScreen` error state**: Added a `Retry` button (`onSearchSubmitted`) when `SearchResultState.Error` is displayed.
 2. **Missing retry on `NowPlayingScreen` error state**: Added `NowPlayingViewModel.retryLastAlbum()` and a `Retry` button in `NowPlayingScreen` (wired in `MainActivity`).
 3. **Raw HTTP/socket exceptions across `core-api` repositories**: Wired `HearthNetworkErrorMapper` into `HearthBookRepository`, `HearthLibraryRepository`, `HearthLibraryItemsRepository`, `HearthHomeRepository`, `HearthDetailRepository`, `HearthSearchRepository`, `HearthMusicRepository`, and `HearthPlaybackRepository` so missing files (`404`), expired sessions (`401`), busy transcoding (`503`), TLS errors, cleartext blocks, and unreachable server errors surface clear user-facing messages.
+
+---
+
+## 7.2 Performance
+
+### Checks Run
+- **Cold startup (`M2101K7BG` / `MZO7IJ7LQO7LIFIR`, debug build):** `am start -W -n com.hearth.android/.MainActivity` reported `LaunchState: COLD`, `TotalTime: 3010 ms`, `WaitTime: 3014 ms`.
+- **Memory (`M2101K7BG`, debug build):** `dumpsys meminfo com.hearth.android` reported `TOTAL PSS: 147,017 KB` (`Java Heap: 32,032 KB`, `Native Heap: 9,436 KB`, `Code: 83,936 KB`).
+- **Scroll & image caching audit:** Checked all `LazyColumn`, `LazyRow`, and `LazyVerticalGrid` call sites across `feature-*` and `app-*` for stable `key` lambdas and verified `HearthImageLoaderModule` (`MemoryCache` + `DiskCache` caps).
+- **APK size & native libraries:** Inspected `app-mobile` and `app-tv` debug APKs (`libass.so`, `libasskt.so`, `libpdfium.cr.so`, `libpdfiumandroid.so`, `libc++_shared.so`, `libandroidx.graphics.path.so` across 4 ABIs).
+
+### Issues Found & Fixed
+1. **Un-split universal APKs:** Enabled `splits.abi` (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`, `isUniversalApk = true`) in `app-mobile/build.gradle.kts` and `app-tv/build.gradle.kts`:
+   - `app-mobile` debug: universal `62M` -> `arm64-v8a` `39M`, `armeabi-v7a` `36M`, `x86_64` `38M`, `x86` `38M`.
+   - `app-tv` debug: universal `42M` -> `arm64-v8a` `31M`, `armeabi-v7a` `29M`, `x86_64` `31M`, `x86` `31M`.
+2. **Comic reader `ImageLoader` disposal:** Added `DisposableEffect(imageLoader) { onDispose { imageLoader.shutdown() } }` in `ComicPageReader` (`BookReaderScreen.kt`) so its dedicated `ImageLoader` is released when leaving the reader.
