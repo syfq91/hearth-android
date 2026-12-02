@@ -2,6 +2,7 @@ package com.hearth.android.tv
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +30,7 @@ import com.hearth.android.feature.settings.AppSessionViewModel
 import com.hearth.android.feature.settings.LoginViewModel
 import com.hearth.android.feature.settings.ServerConnectionViewModel
 import com.hearth.android.feature.settings.SettingsViewModel
+import com.hearth.android.feature.video.VideoPlayerViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -102,39 +104,70 @@ class TvMainActivity : ComponentActivity() {
                             val detailState by detailVm.uiState.collectAsStateWithLifecycle()
                             val searchVm: SearchViewModel = hiltViewModel()
                             val searchState by searchVm.uiState.collectAsStateWithLifecycle()
+                            val playerVm: VideoPlayerViewModel = hiltViewModel()
+                            val playerState by playerVm.uiState.collectAsStateWithLifecycle()
                             var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
                             var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
-                            TvAppShell(
-                                settingsUiState = settingsState,
-                                onSignOutClicked = settingsVm::onSignOutClicked,
-                                onChangeServerClicked = settingsVm::onChangeServerClicked,
-                                homeUiState = homeState,
-                                libraryListUiState = libraryState,
-                                libraryItemsUiState = itemsState,
-                                itemDetailUiState = detailState,
-                                searchUiState = searchState,
-                                selectedLibraryId = selectedLibraryId,
-                                selectedItemId = selectedItemId,
-                                onLibraryClick = { library ->
-                                    selectedLibraryId = library.id
-                                    itemsVm.openLibrary(library)
-                                },
-                                onBackFromLibraryItems = { selectedLibraryId = null },
-                                onLoadMoreLibraryItems = itemsVm::loadNextPage,
-                                onRetryLibraryItemsClick = itemsVm::refresh,
-                                onItemClick = { item ->
-                                    selectedItemId = item.id
-                                    detailVm.load(item.id, item.type)
-                                },
-                                onBackFromDetail = { selectedItemId = null },
-                                onSeasonSelected = detailVm::selectSeason,
-                                onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
-                                onRetryDetailClick = detailVm::retry,
-                                onRetryLibrariesClick = libraryVm::refresh,
-                                onRetryHomeClick = homeVm::refresh,
-                                onSearchQueryChanged = searchVm::onQueryChanged,
-                                onSearchSubmitted = searchVm::onSearchSubmitted,
-                            )
+                            var playingItemId by rememberSaveable { mutableStateOf<String?>(null) }
+                            if (playingItemId != null) {
+                                BackHandler {
+                                    playerVm.releasePlayer()
+                                    playingItemId = null
+                                }
+                                TvVideoPlayerScreen(
+                                    uiState = playerState,
+                                    playerProvider = playerVm::acquirePlayer,
+                                    onBackClick = {
+                                        playerVm.releasePlayer()
+                                        playingItemId = null
+                                    },
+                                    onTogglePlayPause = playerVm::togglePlayPause,
+                                    onSeekTo = playerVm::seekTo,
+                                    onRetryClick = playerVm::retry,
+                                    onSelectAudioTrack = playerVm::selectAudioTrack,
+                                    onSelectSubtitleTrack = playerVm::selectSubtitleTrack,
+                                    onSelectQuality = playerVm::changeQuality,
+                                    onAttachSubtitleView = playerVm::attachSubtitleView,
+                                    onPlayNextEpisode = playerVm::playNextEpisode,
+                                    onDismissNextEpisode = playerVm::dismissNextEpisode,
+                                )
+                            } else {
+                                TvAppShell(
+                                    settingsUiState = settingsState,
+                                    onSignOutClicked = settingsVm::onSignOutClicked,
+                                    onChangeServerClicked = settingsVm::onChangeServerClicked,
+                                    homeUiState = homeState,
+                                    libraryListUiState = libraryState,
+                                    libraryItemsUiState = itemsState,
+                                    itemDetailUiState = detailState,
+                                    searchUiState = searchState,
+                                    selectedLibraryId = selectedLibraryId,
+                                    selectedItemId = selectedItemId,
+                                    onLibraryClick = { library ->
+                                        selectedLibraryId = library.id
+                                        itemsVm.openLibrary(library)
+                                    },
+                                    onBackFromLibraryItems = { selectedLibraryId = null },
+                                    onLoadMoreLibraryItems = itemsVm::loadNextPage,
+                                    onRetryLibraryItemsClick = itemsVm::refresh,
+                                    onItemClick = { item ->
+                                        selectedItemId = item.id
+                                        detailVm.load(item.id, item.type)
+                                    },
+                                    onBackFromDetail = { selectedItemId = null },
+                                    onSeasonSelected = detailVm::selectSeason,
+                                    onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
+                                    onPlayClick = { itemId, title ->
+                                        playingItemId = itemId
+                                        playerVm.openItem(itemId, title)
+                                    },
+                                    onRetryDetailClick = detailVm::retry,
+                                    onRetryLibrariesClick = libraryVm::refresh,
+                                    onRetryHomeClick = homeVm::refresh,
+                                    onSearchQueryChanged = searchVm::onQueryChanged,
+                                    onSearchSubmitted = searchVm::onSearchSubmitted,
+                                )
+                            }
                         }
                     }
                 }

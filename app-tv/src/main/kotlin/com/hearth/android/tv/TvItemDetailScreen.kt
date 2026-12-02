@@ -42,6 +42,7 @@ fun TvItemDetailScreen(
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleFavorite: (() -> Unit)? = null,
+    onPlayClick: ((itemId: String, title: String) -> Unit)? = null,
 ) {
     BackHandler(onBack = onBackClick)
 
@@ -54,6 +55,23 @@ fun TvItemDetailScreen(
                 Text(stringResource(LibraryR.string.library_items_back))
             }
             val detail = uiState.detail
+            if (detail != null && onPlayClick != null) {
+                when (detail) {
+                    is MediaDetail.Movie -> {
+                        Button(onClick = { onPlayClick(detail.id, detail.title) }) {
+                            Text(stringResource(LibraryR.string.detail_play_action))
+                        }
+                    }
+                    is MediaDetail.Series -> {
+                        uiState.episodes.firstOrNull()?.let { ep ->
+                            Button(onClick = { onPlayClick(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}") }) {
+                                Text(stringResource(LibraryR.string.detail_play_action))
+                            }
+                        }
+                    }
+                    else -> Unit
+                }
+            }
             if (detail != null && onToggleFavorite != null && detail !is MediaDetail.Book) {
                 OutlinedButton(onClick = onToggleFavorite) {
                     Text(
@@ -157,8 +175,10 @@ fun TvItemDetailScreen(
                             }
                         }
                         items(uiState.episodes, key = { it.id }) { ep ->
-                            Surface(
-                                shape = MaterialTheme.shapes.medium,
+                            androidx.tv.material3.Card(
+                                onClick = {
+                                    onPlayClick?.invoke(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}")
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
