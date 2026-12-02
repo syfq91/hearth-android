@@ -141,11 +141,19 @@ fun TvSearchScreen(
 
             is SearchResultState.Error -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(LibraryR.string.search_error_format, result.message),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Text(
+                            text = stringResource(LibraryR.string.search_error_format, result.message),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Button(onClick = onSearchSubmitted) {
+                            Text(stringResource(LibraryR.string.libraries_retry))
+                        }
+                    }
                 }
             }
 

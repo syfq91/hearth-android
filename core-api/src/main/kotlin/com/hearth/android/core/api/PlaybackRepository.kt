@@ -236,7 +236,7 @@ class HearthPlaybackRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
-                    PlaybackNegotiationResult.Error(e.localizedMessage ?: "Network error")
+                    PlaybackNegotiationResult.Error(HearthNetworkErrorMapper.toUserMessage(e))
                 }
             }
 

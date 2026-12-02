@@ -40,7 +40,7 @@ class HearthMusicRepository
                             ?: return@withContext Result.failure(IllegalStateException("No server configured."))
                     val response = api.getAlbumDetailApiV1AlbumsAlbumIdGet(albumId)
                     if (!response.isSuccessful) {
-                        return@withContext Result.failure(IOException("HTTP ${response.code()}"))
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
                     }
                     val album = response.body() ?: return@withContext Result.failure(IOException("Empty response"))
                     val artworkUrl =
@@ -62,7 +62,7 @@ class HearthMusicRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
-                    Result.failure(e)
+                    HearthNetworkErrorMapper.failure(e)
                 }
             }
 
@@ -77,7 +77,7 @@ class HearthMusicRepository
                             ?: return@withContext Result.failure(IllegalStateException("No server configured."))
                     val response = api.getTrackDetailApiV1TracksTrackIdGet(trackId)
                     if (!response.isSuccessful) {
-                        return@withContext Result.failure(IOException("HTTP ${response.code()}"))
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
                     }
                     val track = response.body() ?: return@withContext Result.failure(IOException("Empty response"))
                     val albumArtwork =
@@ -110,7 +110,7 @@ class HearthMusicRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
-                    Result.failure(e)
+                    HearthNetworkErrorMapper.failure(e)
                 }
             }
 

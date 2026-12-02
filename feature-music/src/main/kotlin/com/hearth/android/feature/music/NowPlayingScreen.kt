@@ -61,6 +61,7 @@ fun NowPlayingScreen(
     onCycleRepeat: () -> Unit,
     onMoveInQueue: (Int, Int) -> Unit,
     onRemoveFromQueue: (Int) -> Unit,
+    onRetryClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val playback = uiState.playback
@@ -92,11 +93,19 @@ fun NowPlayingScreen(
 
             uiState.errorMessage != null -> {
                 Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = uiState.errorMessage.orEmpty(),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = uiState.errorMessage.orEmpty(),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        androidx.compose.material3.Button(onClick = onRetryClick) {
+                            Text(stringResource(R.string.music_retry))
+                        }
+                    }
                 }
             }
 

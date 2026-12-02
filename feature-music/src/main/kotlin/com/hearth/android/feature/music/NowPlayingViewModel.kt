@@ -44,6 +44,8 @@ class NowPlayingViewModel
         private var progressSyncJob: Job? = null
         private var reportedTrackId: String? = null
         private var wasPlaying: Boolean = false
+        private var lastAlbumId: String? = null
+        private var lastStartTrackId: String? = null
 
         init {
             viewModelScope.launch {
@@ -87,6 +89,8 @@ class NowPlayingViewModel
             albumId: String,
             startTrackId: String? = null,
         ) {
+            lastAlbumId = albumId
+            lastStartTrackId = startTrackId
             isLoadingAlbum.value = true
             errorMessage.value = null
             viewModelScope.launch {
@@ -113,6 +117,11 @@ class NowPlayingViewModel
             val currentQueue = playerController.state.value.queue
             if (index !in currentQueue.items.indices) return
             playerController.playQueue(queue = currentQueue, startIndex = index)
+        }
+
+        fun retryLastAlbum() {
+            val id = lastAlbumId ?: return
+            playAlbum(id, lastStartTrackId)
         }
 
         fun togglePlayPause() = playerController.togglePlayPause()

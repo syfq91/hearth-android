@@ -67,7 +67,7 @@ class HearthDetailRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
-                    Result.failure(e)
+                    HearthNetworkErrorMapper.failure(e)
                 }
             }
 
@@ -79,7 +79,7 @@ class HearthDetailRepository
                             ?: return@withContext Result.failure(IllegalStateException("No server configured."))
                     val response = api.getSeasonDetailApiV1SeasonsSeasonIdGet(seasonId)
                     if (!response.isSuccessful) {
-                        return@withContext Result.failure(IOException("HTTP ${response.code()}"))
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
                     }
                     val episodes =
                         response.body()?.episodes.orEmpty().map { ep ->
@@ -96,7 +96,7 @@ class HearthDetailRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
-                    Result.failure(e)
+                    HearthNetworkErrorMapper.failure(e)
                 }
             }
 
@@ -115,13 +115,13 @@ class HearthDetailRepository
                             favoriteRequest = FavoriteRequest(favorite = favorite),
                         )
                     if (!response.isSuccessful) {
-                        return@withContext Result.failure(IOException("HTTP ${response.code()}"))
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
                     }
                     Result.success(response.body()?.favorite == true)
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
-                    Result.failure(e)
+                    HearthNetworkErrorMapper.failure(e)
                 }
             }
 
@@ -134,7 +134,7 @@ class HearthDetailRepository
                     ?: return Result.failure(IllegalStateException("No server configured."))
             val response = api.getItemApiV1ItemsItemIdGet(itemId)
             if (!response.isSuccessful) {
-                return Result.failure(IOException("HTTP ${response.code()}"))
+                return HearthNetworkErrorMapper.httpResult(response.code())
             }
             val item = response.body() ?: return Result.failure(IOException("Empty response"))
             return Result.success(
@@ -169,7 +169,7 @@ class HearthDetailRepository
                     ?: return Result.failure(IllegalStateException("No server configured."))
             val response = api.getSeriesDetail(seriesId)
             if (!response.isSuccessful) {
-                return Result.failure(IOException("HTTP ${response.code()}"))
+                return HearthNetworkErrorMapper.httpResult(response.code())
             }
             val series = response.body() ?: return Result.failure(IOException("Empty response"))
             val seasons =
@@ -217,7 +217,7 @@ class HearthDetailRepository
                     ?: return Result.failure(IllegalStateException("No server configured."))
             val response = api.getAlbumDetailApiV1AlbumsAlbumIdGet(albumId)
             if (!response.isSuccessful) {
-                return Result.failure(IOException("HTTP ${response.code()}"))
+                return HearthNetworkErrorMapper.httpResult(response.code())
             }
             val album = response.body() ?: return Result.failure(IOException("Empty response"))
             val tracks =
@@ -256,7 +256,7 @@ class HearthDetailRepository
                     ?: return Result.failure(IllegalStateException("No server configured."))
             val response = api.getBookDetailApiV1BooksBookIdGet(bookId)
             if (!response.isSuccessful) {
-                return Result.failure(IOException("HTTP ${response.code()}"))
+                return HearthNetworkErrorMapper.httpResult(response.code())
             }
             val book = response.body() ?: return Result.failure(IOException("Empty response"))
             return Result.success(

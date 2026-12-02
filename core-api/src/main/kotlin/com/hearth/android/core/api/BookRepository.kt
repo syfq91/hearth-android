@@ -70,7 +70,9 @@ class HearthBookRepository
                             ?: return@withContext Result.failure(IllegalStateException("No server configured"))
                     val response = api.getBookDetailApiV1BooksBookIdGet(bookId)
                     if (!response.isSuccessful) {
-                        return@withContext Result.failure(IOException("Failed to load book: HTTP ${response.code()}"))
+                        return@withContext Result.failure(
+                            HearthNetworkErrorMapper.httpFailure(response.code(), "Failed to load book: HTTP ${response.code()}"),
+                        )
                     }
                     val book = response.body() ?: return@withContext Result.failure(IOException("Empty book response"))
                     Result.success(
@@ -91,7 +93,7 @@ class HearthBookRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: Exception) {
-                    Result.failure(e)
+                    Result.failure(IOException(HearthNetworkErrorMapper.toUserMessage(e), e))
                 }
             }
 
@@ -111,7 +113,10 @@ class HearthBookRepository
                     val response = api.downloadBookFileApiV1BooksBookIdFileFormatGet(bookId, format)
                     if (!response.isSuccessful) {
                         return@withContext Result.failure(
-                            IOException("Failed to download book ($format): HTTP ${response.code()}"),
+                            HearthNetworkErrorMapper.httpFailure(
+                                response.code(),
+                                "Failed to download book ($format): HTTP ${response.code()}",
+                            ),
                         )
                     }
                     val body = response.body() ?: return@withContext Result.failure(IOException("Empty file body"))
@@ -130,7 +135,7 @@ class HearthBookRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: Exception) {
-                    Result.failure(e)
+                    Result.failure(IOException(HearthNetworkErrorMapper.toUserMessage(e), e))
                 }
             }
 
@@ -163,7 +168,7 @@ class HearthBookRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: Exception) {
-                    Result.failure(e)
+                    Result.failure(IOException(HearthNetworkErrorMapper.toUserMessage(e), e))
                 }
             }
 
@@ -211,7 +216,7 @@ class HearthBookRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: Exception) {
-                    Result.failure(e)
+                    Result.failure(IOException(HearthNetworkErrorMapper.toUserMessage(e), e))
                 }
             }
 

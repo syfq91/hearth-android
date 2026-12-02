@@ -34,8 +34,9 @@ class HearthLibraryRepository
                             ?: return@withContext Result.failure(IllegalStateException("No server configured."))
                     val response = api.listLibrariesApiV1LibrariesGet()
                     if (!response.isSuccessful) {
-                        return@withContext Result.failure(
-                            IOException("HTTP ${response.code()}: ${response.message()}"),
+                        return@withContext HearthNetworkErrorMapper.httpResult(
+                            response.code(),
+                            "HTTP ${response.code()}: ${response.message()}",
                         )
                     }
                     val libraries =
@@ -50,7 +51,7 @@ class HearthLibraryRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
-                    Result.failure(e)
+                    HearthNetworkErrorMapper.failure(e)
                 }
             }
     }

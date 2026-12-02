@@ -53,7 +53,7 @@ class HearthSearchRepository
                             limitPerType = limitPerType,
                         )
                     if (!response.isSuccessful) {
-                        return@withContext Result.failure(IOException("HTTP ${response.code()}"))
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
                     }
                     val body = response.body() ?: return@withContext Result.success(SearchResults())
                     Result.success(
@@ -76,7 +76,7 @@ class HearthSearchRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
-                    Result.failure(e)
+                    HearthNetworkErrorMapper.failure(e)
                 }
             }
         }

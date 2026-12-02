@@ -232,6 +232,7 @@ class MainActivity : FragmentActivity() {
                                     onCycleRepeat = nowPlayingVm::cycleRepeatMode,
                                     onMoveInQueue = { from, to -> nowPlayingVm.moveInQueue(from, to) },
                                     onRemoveFromQueue = nowPlayingVm::removeFromQueue,
+                                    onRetryClick = nowPlayingVm::retryLastAlbum,
                                 )
                             } else {
                                 HearthMobileShell(

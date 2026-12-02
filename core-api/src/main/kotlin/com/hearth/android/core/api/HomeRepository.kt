@@ -50,7 +50,7 @@ class HearthHomeRepository
 
                         val firstError = listOf(cw, cr, fav, rec).firstOrNull { !it.isSuccessful }
                         if (firstError != null && listOf(cw, cr, fav, rec).all { !it.isSuccessful }) {
-                            return@coroutineScope Result.failure(IOException("HTTP ${firstError.code()}"))
+                            return@coroutineScope HearthNetworkErrorMapper.httpResult(firstError.code())
                         }
 
                         Result.success(
@@ -73,7 +73,7 @@ class HearthHomeRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
-                    Result.failure(e)
+                    HearthNetworkErrorMapper.failure(e)
                 }
             }
     }

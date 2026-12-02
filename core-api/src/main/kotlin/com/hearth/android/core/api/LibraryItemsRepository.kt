@@ -60,8 +60,9 @@ class HearthLibraryItemsRepository
                                 offset = offset,
                             )
                         if (!response.isSuccessful) {
-                            return@withContext Result.failure(
-                                IOException("HTTP ${response.code()}: ${response.message()}"),
+                            return@withContext HearthNetworkErrorMapper.httpResult(
+                                response.code(),
+                                "HTTP ${response.code()}: ${response.message()}",
                             )
                         }
                         val body = response.body()
@@ -87,8 +88,9 @@ class HearthLibraryItemsRepository
                                 cursor = cursor,
                             )
                         if (!response.isSuccessful) {
-                            return@withContext Result.failure(
-                                IOException("HTTP ${response.code()}: ${response.message()}"),
+                            return@withContext HearthNetworkErrorMapper.httpResult(
+                                response.code(),
+                                "HTTP ${response.code()}: ${response.message()}",
                             )
                         }
                         val body = response.body()
@@ -105,7 +107,7 @@ class HearthLibraryItemsRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
-                    Result.failure(e)
+                    HearthNetworkErrorMapper.failure(e)
                 }
             }
     }
