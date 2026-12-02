@@ -108,8 +108,8 @@ Study of Hearth's REST API based on:
 | Audio transcode | `GET /api/v1/stream/audio/{track_id}/transcode` | Live audio transcoding (Opus, MP3, AAC). |
 | Discovery shelves | `GET /api/v1/music/most-played`, `GET /api/v1/music/random`, `GET /api/v1/music/recently-added` | For music home/browse. |
 | Playlists | `GET/POST /api/v1/playlists`, `GET/PATCH/DELETE /api/v1/playlists/{playlist_id}`, `POST .../items`, `PUT .../items/order`, `DELETE .../items/{item_id}` | User playlist management. |
-| Audio progress | `POST /api/v1/items/{item_id}/progress` | Server auto-queues a ListenBrainz scrobble past 50% or 4 minutes if user configured a token. |
-| ListenBrainz config | `GET/PUT/DELETE /api/v1/users/me/listenbrainz` | Exposes whether scrobbling is configured on the user's profile; no separate third-party integration needed in the app. |
+| Audio progress | `POST /api/v1/items/{item_id}/progress` | Tracks are addressable as items. Server auto-queues a ListenBrainz scrobble past 50% or 4 minutes if user configured a token. Verified 2026-12-02: reporting progress for a track id updates `watch_state.position_ms`/`play_count`/`last_played_at`. |
+| ListenBrainz config | `GET/PUT/DELETE /api/v1/users/me/listenbrainz` | Exposes whether scrobbling is configured on the user's profile; no separate third-party integration needed in the app. Phase 4.4 relies on this: the app only reports progress, and Hearth scrobbles server-side when the user has a token configured. |
 
 ---
 

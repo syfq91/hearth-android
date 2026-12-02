@@ -55,6 +55,23 @@ class HearthMusicRepositoryTest {
                 val byTrack = HearthMusicRepository(factory).getTrack(firstTrack.id).getOrThrow()
                 assertTrue(byTrack.id == firstTrack.id)
                 assertTrue(byTrack.streamUrl.contains("/api/v1/stream/audio/"))
+
+                // Tracks are addressable as items, so progress reporting works and drives the
+                // server-side ListenBrainz scrobble when the user has configured a token.
+                val progress =
+                    HearthPlaybackRepository(factory).reportProgress(
+                        itemId = firstTrack.id,
+                        positionMs = 1_000L,
+                        durationMs = firstTrack.durationMs.takeIf { it > 0L },
+                        state = com.hearth.android.core.model.PlaybackProgressState.PLAYING,
+                    )
+                assertTrue(progress.isSuccess)
+
+                val usersApi =
+                    factory.createAuthenticatedService(
+                        com.hearth.android.core.api.generated.apis.UsersApi::class.java,
+                    )!!
+                assertTrue(usersApi.getMyListenbrainzApiV1UsersMeListenbrainzGet().isSuccessful)
             }
 
             authRepo.logout()

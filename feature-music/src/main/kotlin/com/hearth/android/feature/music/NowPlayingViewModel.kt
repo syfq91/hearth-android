@@ -3,17 +3,22 @@ package com.hearth.android.feature.music
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.MusicRepository
+import com.hearth.android.core.api.PlaybackRepository
 import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicTrack
+import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.player.MusicPlayerController
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -30,10 +35,34 @@ class NowPlayingViewModel
     constructor(
         private val musicRepository: MusicRepository,
         private val playerController: MusicPlayerController,
+        private val playbackRepository: PlaybackRepository,
     ) : ViewModel() {
         private val album = MutableStateFlow<MusicAlbum?>(null)
         private val isLoadingAlbum = MutableStateFlow(false)
         private val errorMessage = MutableStateFlow<String?>(null)
+
+        private var progressSyncJob: Job? = null
+        private var reportedTrackId: String? = null
+        private var wasPlaying: Boolean = false
+
+        init {
+            viewModelScope.launch {
+                playerController.state.collect { playback ->
+                    val track = playback.currentTrack
+                    if (track != null && track.id != reportedTrackId) {
+                        reportedTrackId = track.id
+                        reportProgress(track, 0L, PlaybackProgressState.PLAYING)
+                    }
+                    if (playback.isPlaying && !wasPlaying) {
+                        startProgressSync()
+                    } else if (!playback.isPlaying && wasPlaying && track != null) {
+                        stopProgressSync()
+                        reportProgress(track, playback.positionMs, PlaybackProgressState.PAUSED)
+                    }
+                    wasPlaying = playback.isPlaying
+                }
+            }
+        }
 
         val uiState: StateFlow<NowPlayingUiState> =
             combine(
@@ -108,4 +137,63 @@ class NowPlayingViewModel
             from: Int,
             to: Int,
         ) = playerController.move(from, to)
+
+        override fun onCleared() {
+            stopProgressSync()
+            val track = playerController.state.value.currentTrack
+            val position = playerController.state.value.positionMs
+            if (track != null) {
+                val repo = playbackRepository
+                viewModelScope.launch { reportProgressWith(repo, track, position, PlaybackProgressState.STOPPED) }
+            }
+            super.onCleared()
+        }
+
+        private fun startProgressSync() {
+            if (progressSyncJob?.isActive == true) return
+            progressSyncJob =
+                viewModelScope.launch {
+                    while (isActive) {
+                        delay(PROGRESS_SYNC_INTERVAL_MS)
+                        val playback = playerController.state.value
+                        val track = playback.currentTrack ?: continue
+                        if (playback.isPlaying) {
+                            reportProgress(track, playback.positionMs, PlaybackProgressState.PLAYING)
+                        }
+                    }
+                }
+        }
+
+        private fun stopProgressSync() {
+            progressSyncJob?.cancel()
+            progressSyncJob = null
+        }
+
+        private fun reportProgress(
+            track: MusicTrack,
+            positionMs: Long,
+            state: PlaybackProgressState,
+        ) {
+            viewModelScope.launch {
+                reportProgressWith(playbackRepository, track, positionMs, state)
+            }
+        }
+
+        private suspend fun reportProgressWith(
+            repository: PlaybackRepository,
+            track: MusicTrack,
+            positionMs: Long,
+            state: PlaybackProgressState,
+        ) {
+            repository.reportProgress(
+                itemId = track.id,
+                positionMs = positionMs,
+                durationMs = track.durationMs.takeIf { it > 0L },
+                state = state,
+            )
+        }
+
+        private companion object {
+            const val PROGRESS_SYNC_INTERVAL_MS = 10_000L
+        }
     }
