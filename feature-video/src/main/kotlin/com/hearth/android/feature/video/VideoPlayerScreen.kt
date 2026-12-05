@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -198,6 +199,7 @@ fun VideoPlayerScreen(
                 modifier =
                     Modifier
                         .align(Alignment.BottomEnd)
+                        .safeDrawingPadding()
                         .padding(24.dp)
                         .background(Color.Black.copy(alpha = 0.85f), MaterialTheme.shapes.medium)
                         .padding(16.dp),
@@ -239,6 +241,7 @@ fun VideoPlayerScreen(
                     Modifier
                         .fillMaxSize()
                         .background(Color.Black.copy(alpha = 0.35f))
+                        .safeDrawingPadding()
                         .padding(16.dp),
             ) {
                 Row(

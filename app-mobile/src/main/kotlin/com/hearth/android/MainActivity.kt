@@ -1,6 +1,7 @@
 package com.hearth.android
 
 import android.app.PictureInPictureParams
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -15,6 +16,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +24,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -86,6 +91,24 @@ class MainActivity : FragmentActivity() {
         inPipMode = isInPictureInPictureMode
     }
 
+    private fun enterFullscreen() {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
+        if (requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+    }
+
+    private fun exitFullscreen() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.show(WindowInsetsCompat.Type.systemBars())
+        if (requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -94,7 +117,22 @@ class MainActivity : FragmentActivity() {
         setContent {
             val windowSizeClass = calculateWindowSizeClass(this)
             HearthTheme {
-                Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
+                DisposableEffect(isPlayerActive, inPipMode) {
+                    if (isPlayerActive && !inPipMode) {
+                        enterFullscreen()
+                    } else {
+                        exitFullscreen()
+                    }
+                    onDispose {
+                        exitFullscreen()
+                    }
+                }
+                Surface(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .then(if (isPlayerActive) Modifier else Modifier.safeDrawingPadding()),
+                ) {
                     val sessionViewModel: AppSessionViewModel = hiltViewModel()
                     val entryState by sessionViewModel.entryState.collectAsStateWithLifecycle()
 
@@ -161,8 +199,11 @@ class MainActivity : FragmentActivity() {
                             var showNowPlaying by rememberSaveable { mutableStateOf(false) }
                             var readingBookId by rememberSaveable { mutableStateOf<String?>(null) }
 
-                            LaunchedEffect(playingItemId) {
+                            DisposableEffect(playingItemId) {
                                 isPlayerActive = playingItemId != null
+                                onDispose {
+                                    isPlayerActive = false
+                                }
                             }
 
                             if (playingItemId != null) {
