@@ -21,9 +21,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -32,6 +35,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +45,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.hearth.android.core.model.DownloadStatus
+import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
@@ -60,6 +66,10 @@ fun ItemDetailScreen(
     onPlayClick: ((itemId: String, title: String) -> Unit)? = null,
     onPlayAlbum: ((albumId: String, startTrackId: String?) -> Unit)? = null,
     onReadBook: ((bookId: String, title: String, formats: List<String>) -> Unit)? = null,
+    onDownloadClick: (() -> Unit)? = null,
+    onDownloadEpisodeClick: ((EpisodeInfo) -> Unit)? = null,
+    onDeleteDownloadClick: ((itemId: String) -> Unit)? = null,
+    onRetryDownloadClick: ((itemId: String) -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -123,6 +133,12 @@ fun ItemDetailScreen(
                     item {
                         DetailHeader(
                             detail = detail,
+                            downloadItem = uiState.downloadItem,
+                            albumDownloads = uiState.downloadsByItemId,
+                            isEnqueuingDownload = uiState.isEnqueuingDownload,
+                            onDownloadClick = onDownloadClick,
+                            onDeleteDownloadClick = onDeleteDownloadClick,
+                            onRetryDownloadClick = onRetryDownloadClick,
                             onPlayClick =
                                 when (detail) {
                                     is MediaDetail.Movie -> onPlayClick?.let { cb -> ({ cb(detail.id, detail.title) }) }
@@ -212,6 +228,10 @@ fun ItemDetailScreen(
                                     items(uiState.episodes, key = { it.id }) { episode ->
                                         EpisodeRow(
                                             episode = episode,
+                                            downloadItem = uiState.downloadsByItemId[episode.id],
+                                            onDownloadClick = onDownloadEpisodeClick?.let { cb -> ({ cb(episode) }) },
+                                            onDeleteDownloadClick = onDeleteDownloadClick?.let { cb -> ({ cb(episode.id) }) },
+                                            onRetryDownloadClick = onRetryDownloadClick?.let { cb -> ({ cb(episode.id) }) },
                                             onClick =
                                                 onPlayClick?.let { callback ->
                                                     {
@@ -294,6 +314,12 @@ fun ItemDetailScreen(
 private fun DetailHeader(
     detail: MediaDetail,
     onPlayClick: (() -> Unit)? = null,
+    downloadItem: DownloadedItem? = null,
+    albumDownloads: Map<String, DownloadedItem> = emptyMap(),
+    isEnqueuingDownload: Boolean = false,
+    onDownloadClick: (() -> Unit)? = null,
+    onDeleteDownloadClick: ((String) -> Unit)? = null,
+    onRetryDownloadClick: ((String) -> Unit)? = null,
 ) {
     val imageUrl =
         when (detail) {
@@ -362,22 +388,70 @@ private fun DetailHeader(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Button(
-                onClick = { onPlayClick?.invoke() },
-                enabled = onPlayClick != null,
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    imageVector =
-                        if (detail is MediaDetail.Book) Icons.AutoMirrored.Filled.MenuBook else Icons.Filled.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    stringResource(
-                        if (detail is MediaDetail.Book) R.string.detail_read_action else R.string.detail_play_action,
-                    ),
-                )
+                Button(
+                    onClick = { onPlayClick?.invoke() },
+                    enabled = onPlayClick != null,
+                ) {
+                    Icon(
+                        imageVector =
+                            if (detail is MediaDetail.Book) Icons.AutoMirrored.Filled.MenuBook else Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        stringResource(
+                            if (detail is MediaDetail.Book) R.string.detail_read_action else R.string.detail_play_action,
+                        ),
+                    )
+                }
+                if (detail !is MediaDetail.Series && onDownloadClick != null) {
+                    val effectiveStatus =
+                        when (detail) {
+                            is MediaDetail.Album -> {
+                                val trackIds = detail.tracks.map { it.id }
+                                val items = trackIds.mapNotNull { albumDownloads[it] }
+                                when {
+                                    trackIds.isNotEmpty() && items.size == trackIds.size &&
+                                        items.all { it.status == DownloadStatus.COMPLETED } -> DownloadStatus.COMPLETED
+                                    items.any {
+                                        it.status == DownloadStatus.DOWNLOADING || it.status == DownloadStatus.QUEUED
+                                    } -> DownloadStatus.DOWNLOADING
+                                    items.any { it.status == DownloadStatus.FAILED } -> DownloadStatus.FAILED
+                                    else -> null
+                                }
+                            }
+                            else -> downloadItem?.status
+                        }
+                    val canDownloadBook =
+                        detail !is MediaDetail.Book ||
+                            detail.formats.any { it.lowercase() in listOf("epub", "cbz", "pdf") }
+                    if (canDownloadBook) {
+                        HeaderDownloadButton(
+                            status = effectiveStatus,
+                            isEnqueuing = isEnqueuingDownload,
+                            onDownloadClick = onDownloadClick,
+                            onDeleteClick = {
+                                if (detail is MediaDetail.Album) {
+                                    detail.tracks.forEach { track -> onDeleteDownloadClick?.invoke(track.id) }
+                                } else {
+                                    onDeleteDownloadClick?.invoke(detail.id)
+                                }
+                            },
+                            onRetryClick = {
+                                if (detail is MediaDetail.Album) {
+                                    detail.tracks.forEach { track -> onRetryDownloadClick?.invoke(track.id) }
+                                } else {
+                                    onRetryDownloadClick?.invoke(detail.id)
+                                }
+                            },
+                        )
+                    }
+                }
             }
         }
     }
@@ -397,8 +471,64 @@ private fun GenreChips(genres: List<String>) {
 }
 
 @Composable
+private fun HeaderDownloadButton(
+    status: DownloadStatus?,
+    isEnqueuing: Boolean,
+    onDownloadClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    onRetryClick: () -> Unit,
+) {
+    when {
+        isEnqueuing || status == DownloadStatus.QUEUED || status == DownloadStatus.DOWNLOADING -> {
+            OutlinedButton(onClick = onDeleteClick) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.detail_downloading_action))
+            }
+        }
+        status == DownloadStatus.COMPLETED -> {
+            OutlinedButton(onClick = onDeleteClick) {
+                Icon(
+                    imageVector = Icons.Filled.DownloadDone,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.detail_downloaded_action))
+            }
+        }
+        status == DownloadStatus.FAILED -> {
+            OutlinedButton(onClick = onRetryClick) {
+                Icon(
+                    imageVector = Icons.Filled.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.detail_download_retry))
+            }
+        }
+        else -> {
+            OutlinedButton(onClick = onDownloadClick) {
+                Icon(
+                    imageVector = Icons.Filled.Download,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.detail_download_action))
+            }
+        }
+    }
+}
+
+@Composable
 private fun EpisodeRow(
     episode: EpisodeInfo,
+    downloadItem: DownloadedItem? = null,
+    onDownloadClick: (() -> Unit)? = null,
+    onDeleteDownloadClick: (() -> Unit)? = null,
+    onRetryDownloadClick: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     Card(
@@ -406,20 +536,61 @@ private fun EpisodeRow(
         enabled = onClick != null,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = "${episode.episodeNumber}. ${episode.title}",
-                style = MaterialTheme.typography.titleSmall,
-            )
-            episode.overview?.let { overview ->
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
-                    text = overview,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = "${episode.episodeNumber}. ${episode.title}",
+                    style = MaterialTheme.typography.titleSmall,
                 )
+                episode.overview?.let { overview ->
+                    Text(
+                        text = overview,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (onDownloadClick != null) {
+                when (downloadItem?.status) {
+                    DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
+                        IconButton(onClick = { onDeleteDownloadClick?.invoke() }) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        }
+                    }
+                    DownloadStatus.COMPLETED -> {
+                        IconButton(onClick = { onDeleteDownloadClick?.invoke() }) {
+                            Icon(
+                                imageVector = Icons.Filled.DownloadDone,
+                                contentDescription = stringResource(R.string.detail_download_delete),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    DownloadStatus.FAILED -> {
+                        IconButton(onClick = { onRetryDownloadClick?.invoke() }) {
+                            Icon(
+                                imageVector = Icons.Filled.Refresh,
+                                contentDescription = stringResource(R.string.detail_download_retry),
+                                tint = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                    else -> {
+                        IconButton(onClick = onDownloadClick) {
+                            Icon(
+                                imageVector = Icons.Filled.Download,
+                                contentDescription = stringResource(R.string.detail_download_action),
+                            )
+                        }
+                    }
+                }
             }
         }
     }

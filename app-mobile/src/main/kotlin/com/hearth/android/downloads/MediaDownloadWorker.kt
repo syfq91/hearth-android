@@ -1,0 +1,258 @@
+package com.hearth.android.downloads
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.ServiceInfo
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
+import androidx.work.WorkerParameters
+import com.hearth.android.R
+import com.hearth.android.core.api.DownloadRepository
+import com.hearth.android.core.model.DownloadedSubtitle
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CancellationException
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+
+class MediaDownloadWorker(
+    appContext: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(appContext, params) {
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface WorkerEntryPoint {
+        fun downloadRepository(): DownloadRepository
+    }
+
+    private val downloadRepository: DownloadRepository by lazy {
+        EntryPointAccessors.fromApplication(
+            applicationContext,
+            WorkerEntryPoint::class.java,
+        ).downloadRepository()
+    }
+
+    override suspend fun doWork(): Result {
+        val itemId = inputData.getString(KEY_ITEM_ID) ?: return Result.failure()
+        val item = downloadRepository.getDownload(itemId) ?: return Result.success()
+        val okHttp = downloadRepository.authenticatedOkHttpClient()
+        val notificationId = itemId.hashCode() and 0x7fffffff
+        ensureNotificationChannel()
+        setForeground(createForegroundInfo(notificationId, item.title, 0))
+
+        return try {
+            val destFile = File(item.localFilePath)
+            destFile.parentFile?.mkdirs()
+            val totalBytes =
+                downloadFileWithResume(
+                    okHttp = okHttp,
+                    url = item.remoteUrl,
+                    destFile = destFile,
+                    onProgress = { downloaded, total ->
+                        downloadRepository.markDownloading(itemId, downloaded, total)
+                        val pct = if (total > 0L) ((downloaded * 100L) / total).toInt().coerceIn(0, 100) else -1
+                        setForeground(createForegroundInfo(notificationId, item.title, pct))
+                    },
+                )
+
+            val savedSubs = downloadSubtitles(okHttp, item.subtitles)
+            val savedArtwork = downloadArtwork(okHttp, itemId, item.remoteArtworkUrl)
+
+            downloadRepository.markCompleted(
+                itemId = itemId,
+                localArtworkPath = savedArtwork,
+                subtitles = savedSubs,
+                totalBytes = totalBytes,
+            )
+            Result.success()
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: IOException) {
+            val existingTmp = File("${item.localFilePath}.tmp")
+            val downloaded = if (existingTmp.exists()) existingTmp.length() else 0L
+            downloadRepository.markFailed(
+                itemId = itemId,
+                errorMessage = e.message ?: "Download failed",
+                bytesDownloaded = downloaded,
+                totalBytes = item.totalBytes,
+            )
+            if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
+        } catch (e: Exception) {
+            downloadRepository.markFailed(
+                itemId = itemId,
+                errorMessage = e.message ?: "Download failed",
+                bytesDownloaded = item.bytesDownloaded,
+                totalBytes = item.totalBytes,
+            )
+            Result.failure()
+        }
+    }
+
+    private suspend fun downloadFileWithResume(
+        okHttp: OkHttpClient,
+        url: String,
+        destFile: File,
+        onProgress: suspend (downloaded: Long, total: Long) -> Unit,
+    ): Long {
+        val tempFile = File("${destFile.absolutePath}.tmp")
+        val existingBytes = if (tempFile.exists()) tempFile.length() else 0L
+
+        val requestBuilder = Request.Builder().url(url)
+        if (existingBytes > 0L) {
+            requestBuilder.header("Range", "bytes=$existingBytes-")
+        }
+
+        okHttp.newCall(requestBuilder.build()).execute().use { response ->
+            if (!response.isSuccessful && response.code != 416) {
+                throw IOException("HTTP ${response.code}")
+            }
+            if (response.code == 416 && tempFile.exists() && tempFile.length() > 0L) {
+                moveTempToDest(tempFile, destFile)
+                return destFile.length()
+            }
+
+            val body = response.body ?: throw IOException("Empty response body")
+            val isAppend = response.code == 206 && existingBytes > 0L
+            val contentLength = body.contentLength()
+            val totalBytes =
+                when {
+                    isAppend && contentLength > 0L -> existingBytes + contentLength
+                    contentLength > 0L -> contentLength
+                    else -> -1L
+                }
+            var downloaded = if (isAppend) existingBytes else 0L
+            var lastReportMs = 0L
+
+            onProgress(downloaded, totalBytes.coerceAtLeast(0L))
+
+            body.byteStream().use { input ->
+                FileOutputStream(tempFile, isAppend).use { output ->
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        output.write(buffer, 0, read)
+                        downloaded += read
+                        val now = System.currentTimeMillis()
+                        if (now - lastReportMs >= PROGRESS_THROTTLE_MS) {
+                            lastReportMs = now
+                            onProgress(downloaded, totalBytes.coerceAtLeast(0L))
+                        }
+                    }
+                }
+            }
+            moveTempToDest(tempFile, destFile)
+            return destFile.length()
+        }
+    }
+
+    private fun moveTempToDest(
+        tempFile: File,
+        destFile: File,
+    ) {
+        if (!tempFile.renameTo(destFile)) {
+            tempFile.copyTo(destFile, overwrite = true)
+            tempFile.delete()
+        }
+    }
+
+    private fun downloadSubtitles(
+        okHttp: OkHttpClient,
+        subtitles: List<DownloadedSubtitle>,
+    ): List<DownloadedSubtitle> =
+        subtitles.map { sub ->
+            val targetPath = sub.localPath ?: return@map sub
+            val targetFile = File(targetPath)
+            targetFile.parentFile?.mkdirs()
+            val downloaded =
+                runCatching {
+                    val req = Request.Builder().url(sub.remoteUrl).build()
+                    okHttp.newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) return@use false
+                        val bytes = resp.body?.bytes() ?: return@use false
+                        targetFile.writeBytes(bytes)
+                        true
+                    }
+                }.getOrDefault(false)
+            if (downloaded) sub else sub.copy(localPath = null)
+        }
+
+    private fun downloadArtwork(
+        okHttp: OkHttpClient,
+        itemId: String,
+        artworkUrl: String?,
+    ): String? {
+        if (artworkUrl.isNullOrBlank()) return null
+        val artworkDir = File(applicationContext.filesDir, "downloads/artwork").apply { mkdirs() }
+        val targetFile = File(artworkDir, "$itemId.jpg")
+        return runCatching {
+            val req = Request.Builder().url(artworkUrl).build()
+            okHttp.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val bytes = resp.body?.bytes() ?: return@use null
+                targetFile.writeBytes(bytes)
+                targetFile.absolutePath
+            }
+        }.getOrNull()
+    }
+
+    private fun ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = applicationContext.getSystemService(NotificationManager::class.java) ?: return
+            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+                val channel =
+                    NotificationChannel(
+                        CHANNEL_ID,
+                        applicationContext.getString(R.string.downloads_notification_channel),
+                        NotificationManager.IMPORTANCE_LOW,
+                    )
+                manager.createNotificationChannel(channel)
+            }
+        }
+    }
+
+    private fun createForegroundInfo(
+        notificationId: Int,
+        title: String,
+        progressPercent: Int,
+    ): ForegroundInfo {
+        val builder =
+            NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setContentTitle(title)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+        if (progressPercent in 0..100) {
+            builder.setProgress(100, progressPercent, false)
+            builder.setContentText("$progressPercent%")
+        } else {
+            builder.setProgress(0, 0, true)
+        }
+        val notification = builder.build()
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(
+                notificationId,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+            )
+        } else {
+            ForegroundInfo(notificationId, notification)
+        }
+    }
+
+    companion object {
+        const val KEY_ITEM_ID = "item_id"
+        private const val CHANNEL_ID = "hearth_downloads"
+        private const val BUFFER_SIZE = 32 * 1024
+        private const val PROGRESS_THROTTLE_MS = 500L
+        private const val MAX_RETRIES = 3
+    }
+}

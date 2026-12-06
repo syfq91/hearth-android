@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,11 +13,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,13 +44,30 @@ fun HomeScreen(
     onItemClick: (MediaItemSummary) -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onDownloadsClick: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        Text(
-            text = stringResource(R.string.home_title),
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-        )
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.home_title),
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            if (onDownloadsClick != null) {
+                IconButton(onClick = onDownloadsClick) {
+                    Icon(
+                        imageVector = Icons.Filled.DownloadDone,
+                        contentDescription = stringResource(R.string.downloads_title),
+                    )
+                }
+            }
+        }
 
         when (uiState) {
             HomeUiState.Loading -> {
@@ -76,6 +99,11 @@ fun HomeScreen(
                         )
                         Button(onClick = onRetryClick) {
                             Text(stringResource(R.string.libraries_retry))
+                        }
+                        if (onDownloadsClick != null) {
+                            OutlinedButton(onClick = onDownloadsClick) {
+                                Text(stringResource(R.string.downloads_view_action))
+                            }
                         }
                     }
                 }

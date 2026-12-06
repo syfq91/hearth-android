@@ -42,4 +42,8 @@
     <string name="settings_security_https">HTTPS (encrypted)</string>
     <string name="settings_security_http">HTTP (cleartext opted in)</string>
     <string name="settings_change_server">Change server</string>
+    <string name="settings_downloads_section">Downloads</string>
+    <string name="settings_downloads_wifi_only">Wi-Fi only downloads</string>
+    <string name="settings_downloads_wifi_only_subtitle">Only download media over unmetered Wi-Fi connections</string>
+    <string name="settings_downloads_manage">View downloads</string>
 </resources>

@@ -1,12 +1,23 @@
 package com.hearth.android.feature.library
 
 import com.hearth.android.core.api.DetailRepository
+import com.hearth.android.core.api.DownloadRepository
+import com.hearth.android.core.model.DownloadMediaType
+import com.hearth.android.core.model.DownloadStatus
+import com.hearth.android.core.model.DownloadedItem
+import com.hearth.android.core.model.DownloadedSubtitle
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.MusicTrack
+import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.SeasonInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import okhttp3.OkHttpClient
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -54,6 +65,7 @@ class ItemDetailViewModelTest {
                         detail = series,
                         episodesBySeason = mapOf("season-1" to listOf(ep1), "season-2" to listOf(ep2)),
                     ),
+                    FakeDownloadRepo(),
                 )
             vm.load("s1", MediaItemType.SERIES)
             advanceUntilIdle()
@@ -81,6 +93,7 @@ class ItemDetailViewModelTest {
                             if (shouldFail) Result.failure(IllegalStateException("Network")) else Result.success(fav)
                         },
                     ),
+                    FakeDownloadRepo(),
                 )
             vm.load("m1", MediaItemType.MOVIE)
             advanceUntilIdle()
@@ -95,6 +108,114 @@ class ItemDetailViewModelTest {
             advanceUntilIdle()
             assertTrue(vm.uiState.value.detail?.isFavorite == true)
         }
+
+    @Test
+    fun `downloadDetail enqueues movie download and updates uiState`() =
+        runTest {
+            val movie = MediaDetail.Movie(id = "m1", title = "Spirited Away", year = 2001)
+            val downloadRepo = FakeDownloadRepo()
+            val vm =
+                ItemDetailViewModel(
+                    FakeDetailRepo(detail = movie, episodesBySeason = emptyMap()),
+                    downloadRepo,
+                )
+            vm.load("m1", MediaItemType.MOVIE)
+            advanceUntilIdle()
+
+            vm.downloadDetail()
+            advanceUntilIdle()
+
+            assertEquals(DownloadStatus.QUEUED, vm.uiState.value.downloadItem?.status)
+            assertEquals("Spirited Away", vm.uiState.value.downloadItem?.title)
+        }
+
+    private class FakeDownloadRepo : DownloadRepository {
+        private val items = MutableStateFlow<List<DownloadedItem>>(emptyList())
+
+        override fun observeAllDownloads(): Flow<List<DownloadedItem>> = items
+
+        override fun observeDownload(itemId: String): Flow<DownloadedItem?> =
+            items.map { list -> list.firstOrNull { it.itemId == itemId } }
+
+        override fun observeByParentId(parentId: String): Flow<List<DownloadedItem>> =
+            items.map { list -> list.filter { it.parentId == parentId } }
+
+        override suspend fun getDownload(itemId: String): DownloadedItem? =
+            items.value.firstOrNull { it.itemId == itemId }
+
+        override suspend fun getCompletedDownload(itemId: String): DownloadedItem? = null
+
+        override suspend fun enqueueVideoDownload(
+            itemId: String,
+            title: String,
+            subtitle: String?,
+            seriesTitle: String?,
+            seasonNumber: Int?,
+            episodeNumber: Int?,
+            parentId: String?,
+            artworkUrl: String?,
+        ): Result<Unit> {
+            items.value =
+                items.value +
+                DownloadedItem(
+                    itemId = itemId,
+                    mediaType = DownloadMediaType.VIDEO,
+                    title = title,
+                    subtitle = subtitle,
+                    remoteUrl = "http://localhost/stream/$itemId",
+                    localFilePath = "/tmp/$itemId.bin",
+                    status = DownloadStatus.QUEUED,
+                )
+            return Result.success(Unit)
+        }
+
+        override suspend fun enqueueMusicTrackDownload(
+            track: MusicTrack,
+            albumTitle: String?,
+            artworkUrl: String?,
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun enqueueAlbumDownload(album: MediaDetail.Album): Result<Unit> = Result.success(Unit)
+
+        override suspend fun enqueueBookDownload(
+            book: MediaDetail.Book,
+            format: String,
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun retryDownload(itemId: String) = Unit
+
+        override suspend fun cancelOrDeleteDownload(itemId: String) = Unit
+
+        override suspend fun clearAllDownloads() = Unit
+
+        override suspend fun totalBytesUsed(): Long = 0L
+
+        override suspend fun markDownloading(
+            itemId: String,
+            bytesDownloaded: Long,
+            totalBytes: Long,
+        ) = Unit
+
+        override suspend fun markCompleted(
+            itemId: String,
+            localArtworkPath: String?,
+            subtitles: List<DownloadedSubtitle>,
+            totalBytes: Long,
+        ) = Unit
+
+        override suspend fun markFailed(
+            itemId: String,
+            errorMessage: String,
+            bytesDownloaded: Long,
+            totalBytes: Long,
+        ) = Unit
+
+        override suspend fun queueOfflineProgress(sync: PendingProgressSync) = Unit
+
+        override suspend fun flushPendingProgress(): Result<Int> = Result.success(0)
+
+        override fun authenticatedOkHttpClient(): OkHttpClient = OkHttpClient()
+    }
 
     private class FakeDetailRepo(
         private val detail: MediaDetail,

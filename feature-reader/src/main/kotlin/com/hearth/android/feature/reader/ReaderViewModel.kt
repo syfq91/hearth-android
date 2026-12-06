@@ -4,8 +4,11 @@ import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.BookRepository
+import com.hearth.android.core.api.DownloadRepository
 import com.hearth.android.core.api.ReaderPreferencesStore
 import com.hearth.android.core.model.BookTocEntry
+import com.hearth.android.core.model.DownloadMediaType
+import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.ReaderFormat
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
@@ -16,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +29,7 @@ import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
+import java.io.File
 import javax.inject.Inject
 
 data class ReaderUiState(
@@ -56,6 +61,7 @@ class ReaderViewModel
         private val bookRepository: BookRepository,
         private val publicationLoader: PublicationLoader,
         private val preferencesStore: ReaderPreferencesStore,
+        private val downloadRepository: DownloadRepository? = null,
     ) : ViewModel() {
         private val _uiState =
             MutableStateFlow(
@@ -112,24 +118,33 @@ class ReaderViewModel
                 return
             }
 
-            when (selectedFormat) {
-                ReaderFormat.CBR -> {
-                    openServerStreamedComic(bookId, selectedFormat, backgroundDownload = false)
-                }
+            openJob =
+                viewModelScope.launch {
+                    val downloaded = downloadRepository?.getCompletedDownload(bookId)
+                    if (downloaded != null) {
+                        openLocalOrDownloadPublication(bookId, selectedFormat, File(downloaded.localFilePath))
+                        return@launch
+                    }
 
-                ReaderFormat.CBZ -> {
-                    val cachedFile = publicationLoader.cacheFileFor(bookId, selectedFormat.apiName)
-                    if (cachedFile.exists() && cachedFile.length() > 0L) {
-                        openDownloadedPublication(bookId, selectedFormat)
-                    } else {
-                        openServerStreamedComic(bookId, selectedFormat, backgroundDownload = true)
+                    when (selectedFormat) {
+                        ReaderFormat.CBR -> {
+                            openServerStreamedComic(bookId, selectedFormat, backgroundDownload = false)
+                        }
+
+                        ReaderFormat.CBZ -> {
+                            val cachedFile = publicationLoader.cacheFileFor(bookId, selectedFormat.apiName)
+                            if (cachedFile.exists() && cachedFile.length() > 0L) {
+                                openLocalOrDownloadPublication(bookId, selectedFormat)
+                            } else {
+                                openServerStreamedComic(bookId, selectedFormat, backgroundDownload = true)
+                            }
+                        }
+
+                        else -> {
+                            openLocalOrDownloadPublication(bookId, selectedFormat)
+                        }
                     }
                 }
-
-                else -> {
-                    openDownloadedPublication(bookId, selectedFormat)
-                }
-            }
         }
 
         private fun openDownloadedPublication(
@@ -138,51 +153,63 @@ class ReaderViewModel
         ) {
             openJob =
                 viewModelScope.launch {
-                    val progressDeferred = async { bookRepository.getReadingProgress(bookId).getOrNull() }
+                    openLocalOrDownloadPublication(bookId, selectedFormat)
+                }
+        }
+
+        private suspend fun openLocalOrDownloadPublication(
+            bookId: String,
+            selectedFormat: ReaderFormat,
+            localFileOverride: File? = null,
+        ) {
+            val progressDeferred = coroutineScope { async { bookRepository.getReadingProgress(bookId).getOrNull() } }
+            val file =
+                if (localFileOverride != null && localFileOverride.exists() && localFileOverride.length() > 0L) {
+                    localFileOverride
+                } else {
                     val destFile = publicationLoader.cacheFileFor(bookId, selectedFormat.apiName)
                     val downloadResult = bookRepository.downloadBookFile(bookId, selectedFormat.apiName, destFile)
-                    val file =
-                        downloadResult.getOrElse { error ->
-                            _uiState.update {
-                                it.copy(
-                                    isLoading = false,
-                                    errorMessage = error.message ?: "Failed to download book",
-                                )
-                            }
-                            return@launch
+                    downloadResult.getOrElse { error ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                errorMessage = error.message ?: "Failed to download book",
+                            )
                         }
+                        return
+                    }
+                }
 
-                    val pubResult = publicationLoader.openPublication(file)
-                    val publication =
-                        pubResult.getOrElse { error ->
-                            _uiState.update {
-                                it.copy(
-                                    isLoading = false,
-                                    errorMessage = error.message ?: "Failed to open ${selectedFormat.apiName.uppercase()}",
-                                )
-                            }
-                            return@launch
-                        }
-
-                    val savedProgress = progressDeferred.await()
-                    val positions = publicationLoader.getPositions(publication)
-                    val initialLocator = ReadingLocatorMapper.resolveInitialLocator(savedProgress, positions)
-                    val toc = ReadiumPublicationManager.extractToc(publication)
-                    latestLocator = savedProgress?.locator
-                    lastSyncedLocator = savedProgress?.locator
-                    latestPercentage = savedProgress?.percentage ?: 0.0
+            val pubResult = publicationLoader.openPublication(file)
+            val publication =
+                pubResult.getOrElse { error ->
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            publication = publication,
-                            initialLocator = initialLocator,
-                            totalPages = positions.size,
-                            currentPercentage = latestPercentage,
-                            toc = toc,
-                            errorMessage = null,
+                            errorMessage = error.message ?: "Failed to open ${selectedFormat.apiName.uppercase()}",
                         )
                     }
+                    return
                 }
+
+            val savedProgress = progressDeferred.await()
+            val positions = publicationLoader.getPositions(publication)
+            val initialLocator = ReadingLocatorMapper.resolveInitialLocator(savedProgress, positions)
+            val toc = ReadiumPublicationManager.extractToc(publication)
+            latestLocator = savedProgress?.locator
+            lastSyncedLocator = savedProgress?.locator
+            latestPercentage = savedProgress?.percentage ?: 0.0
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    publication = publication,
+                    initialLocator = initialLocator,
+                    totalPages = positions.size,
+                    currentPercentage = latestPercentage,
+                    toc = toc,
+                    errorMessage = null,
+                )
+            }
         }
 
         private fun openServerStreamedComic(
@@ -318,6 +345,20 @@ class ReaderViewModel
                 )
             if (result.isSuccess) {
                 lastSyncedLocator = locator
+            } else {
+                val repo = downloadRepository ?: return
+                if (repo.getCompletedDownload(bookId) != null) {
+                    repo.queueOfflineProgress(
+                        PendingProgressSync(
+                            itemId = bookId,
+                            mediaType = DownloadMediaType.BOOK,
+                            locator = locator,
+                            percentage = percentage,
+                            completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
+                            updatedAtMs = System.currentTimeMillis(),
+                        ),
+                    )
+                }
             }
         }
 

@@ -3,10 +3,13 @@ package com.hearth.android.feature.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.DetailRepository
+import com.hearth.android.core.api.DownloadRepository
+import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +23,9 @@ data class ItemDetailUiState(
     val selectedSeasonId: String? = null,
     val episodes: List<EpisodeInfo> = emptyList(),
     val isLoadingEpisodes: Boolean = false,
+    val downloadItem: DownloadedItem? = null,
+    val downloadsByItemId: Map<String, DownloadedItem> = emptyMap(),
+    val isEnqueuingDownload: Boolean = false,
     val errorMessage: String? = null,
 )
 
@@ -28,12 +34,14 @@ class ItemDetailViewModel
     @Inject
     constructor(
         private val detailRepository: DetailRepository,
+        private val downloadRepository: DownloadRepository,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(ItemDetailUiState())
         val uiState: StateFlow<ItemDetailUiState> = _uiState.asStateFlow()
 
         private var lastItemId: String? = null
         private var lastItemType: MediaItemType = MediaItemType.UNKNOWN
+        private var downloadObserveJob: Job? = null
 
         fun load(
             itemId: String,
@@ -42,28 +50,53 @@ class ItemDetailViewModel
             lastItemId = itemId
             lastItemType = type
             _uiState.value = ItemDetailUiState(isLoading = true)
+            observeDownloads(itemId, type)
             viewModelScope.launch {
                 detailRepository.getDetail(itemId, type)
                     .onSuccess { detail ->
                         val firstSeasonId = (detail as? MediaDetail.Series)?.seasons?.firstOrNull()?.id
-                        _uiState.value =
-                            ItemDetailUiState(
+                        _uiState.update { state ->
+                            state.copy(
                                 isLoading = false,
                                 detail = detail,
                                 selectedSeasonId = firstSeasonId,
+                                errorMessage = null,
                             )
+                        }
                         if (firstSeasonId != null) {
                             loadEpisodes(firstSeasonId)
                         }
                     }
                     .onFailure { error ->
-                        _uiState.value =
-                            ItemDetailUiState(
+                        _uiState.update { state ->
+                            state.copy(
                                 isLoading = false,
                                 errorMessage = error.localizedMessage ?: "Unknown error",
                             )
+                        }
                     }
             }
+        }
+
+        private fun observeDownloads(
+            itemId: String,
+            type: MediaItemType,
+        ) {
+            downloadObserveJob?.cancel()
+            downloadObserveJob =
+                viewModelScope.launch {
+                    if (type == MediaItemType.SERIES || type == MediaItemType.ALBUM) {
+                        downloadRepository.observeByParentId(itemId).collect { children ->
+                            _uiState.update { state ->
+                                state.copy(downloadsByItemId = children.associateBy { it.itemId })
+                            }
+                        }
+                    } else {
+                        downloadRepository.observeDownload(itemId).collect { item ->
+                            _uiState.update { state -> state.copy(downloadItem = item) }
+                        }
+                    }
+                }
         }
 
         fun retry() {
@@ -105,6 +138,68 @@ class ItemDetailViewModel
                 is MediaDetail.Album -> copy(isFavorite = favorite)
                 is MediaDetail.Book -> this
             }
+
+        fun downloadDetail() {
+            val detail = _uiState.value.detail ?: return
+            if (_uiState.value.isEnqueuingDownload) return
+            _uiState.update { it.copy(isEnqueuingDownload = true) }
+            viewModelScope.launch {
+                when (detail) {
+                    is MediaDetail.Movie ->
+                        downloadRepository.enqueueVideoDownload(
+                            itemId = detail.id,
+                            title = detail.title,
+                            subtitle = detail.year?.toString(),
+                            artworkUrl = detail.posterUrl,
+                        )
+
+                    is MediaDetail.Album -> downloadRepository.enqueueAlbumDownload(detail)
+
+                    is MediaDetail.Book -> {
+                        val format = selectDownloadableBookFormat(detail.formats)
+                        if (format != null) {
+                            downloadRepository.enqueueBookDownload(detail, format)
+                        }
+                    }
+
+                    is MediaDetail.Series -> Unit
+                }
+                _uiState.update { it.copy(isEnqueuingDownload = false) }
+            }
+        }
+
+        fun downloadEpisode(episode: EpisodeInfo) {
+            val series = _uiState.value.detail as? MediaDetail.Series ?: return
+            viewModelScope.launch {
+                downloadRepository.enqueueVideoDownload(
+                    itemId = episode.id,
+                    title = episode.title,
+                    subtitle = "E%02d".format(episode.episodeNumber),
+                    seriesTitle = series.title,
+                    seasonNumber = null,
+                    episodeNumber = episode.episodeNumber,
+                    parentId = series.id,
+                    artworkUrl = series.posterUrl,
+                )
+            }
+        }
+
+        fun deleteOrCancelDownload(itemId: String) {
+            viewModelScope.launch {
+                downloadRepository.cancelOrDeleteDownload(itemId)
+            }
+        }
+
+        fun retryDownload(itemId: String) {
+            viewModelScope.launch {
+                downloadRepository.retryDownload(itemId)
+            }
+        }
+
+        private fun selectDownloadableBookFormat(formats: List<String>): String? {
+            val normalized = formats.map { it.lowercase() }
+            return listOf("epub", "cbz", "pdf").firstOrNull { it in normalized }
+        }
 
         private fun loadEpisodes(seasonId: String) {
             _uiState.update { it.copy(isLoadingEpisodes = true) }

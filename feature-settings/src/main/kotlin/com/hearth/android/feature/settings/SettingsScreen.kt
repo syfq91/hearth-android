@@ -13,8 +13,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -27,6 +29,8 @@ fun SettingsScreen(
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
+    onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)? = null,
+    onOpenDownloadsClicked: (() -> Unit)? = null,
 ) {
     Column(
         modifier =
@@ -103,6 +107,51 @@ fun SettingsScreen(
                     enabled = !uiState.isSigningOut,
                 ) {
                     Text(stringResource(R.string.settings_change_server))
+                }
+            }
+        }
+
+        if (onWifiOnlyDownloadsChanged != null || onOpenDownloadsClicked != null) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_downloads_section),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    if (onWifiOnlyDownloadsChanged != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f).padding(end = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_downloads_wifi_only),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                Text(
+                                    text = stringResource(R.string.settings_downloads_wifi_only_subtitle),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = uiState.wifiOnlyDownloads,
+                                onCheckedChange = onWifiOnlyDownloadsChanged,
+                            )
+                        }
+                    }
+                    if (onOpenDownloadsClicked != null) {
+                        OutlinedButton(onClick = onOpenDownloadsClicked) {
+                            Text(stringResource(R.string.settings_downloads_manage))
+                        }
+                    }
                 }
             }
         }

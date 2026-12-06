@@ -6,5 +6,7 @@
     <string name="nav_libraries">Libraries</string>
     <string name="nav_search">Search</string>
     <string name="nav_settings">Settings</string>
+    <string name="nav_downloads">Downloads</string>
+    <string name="downloads_notification_channel">Media Downloads</string>
     <string name="placeholder_section_subtitle">Coming in Phase 2</string>
 </resources>

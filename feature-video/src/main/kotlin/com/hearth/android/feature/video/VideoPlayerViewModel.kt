@@ -6,12 +6,15 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.SubtitleView
+import com.hearth.android.core.api.DownloadRepository
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.api.PlaybackRepository
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.AutoPlayNextMode
 import com.hearth.android.core.model.ChapterInfo
+import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.NextEpisodeInfo
+import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
 import com.hearth.android.core.model.PlaybackProgressState
@@ -34,6 +37,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.io.File
 import javax.inject.Inject
 
 data class VideoPlayerUiState(
@@ -71,6 +75,7 @@ class VideoPlayerViewModel
         private val playerHolder: HearthPlayerHolder,
         private val playbackRepository: PlaybackRepository,
         private val playbackPreferencesStore: PlaybackPreferencesStore,
+        private val downloadRepository: DownloadRepository? = null,
     ) : ViewModel() {
         private val resolving = MutableStateFlow(false)
         private val resolveError = MutableStateFlow<String?>(null)
@@ -433,12 +438,31 @@ class VideoPlayerViewModel
             snapshot: PlaybackState,
             state: PlaybackProgressState,
         ) {
-            playbackRepository.reportProgress(
-                itemId = itemId,
-                positionMs = snapshot.positionMs,
-                durationMs = snapshot.durationMs.takeIf { it > 0L },
-                state = state,
-            )
+            val result =
+                runCatching {
+                    playbackRepository.reportProgress(
+                        itemId = itemId,
+                        positionMs = snapshot.positionMs,
+                        durationMs = snapshot.durationMs.takeIf { it > 0L },
+                        state = state,
+                    )
+                }.getOrNull()
+            if (result == null || result.isFailure) {
+                val repo = downloadRepository ?: return
+                if (repo.getCompletedDownload(itemId) != null) {
+                    val dur = snapshot.durationMs
+                    val completed = dur > 0L && snapshot.positionMs >= dur * 0.9
+                    repo.queueOfflineProgress(
+                        PendingProgressSync(
+                            itemId = itemId,
+                            mediaType = DownloadMediaType.VIDEO,
+                            positionMs = snapshot.positionMs,
+                            completed = completed,
+                            updatedAtMs = System.currentTimeMillis(),
+                        ),
+                    )
+                }
+            }
         }
 
         private fun resolveAndPlay(
@@ -452,6 +476,39 @@ class VideoPlayerViewModel
             resolving.value = true
             resolveError.value = null
             viewModelScope.launch {
+                val downloaded = downloadRepository?.getCompletedDownload(itemId)
+                if (downloaded != null) {
+                    val localUri = File(downloaded.localFilePath).toURI().toString()
+                    val localSubs =
+                        downloaded.subtitles.mapNotNull { sub ->
+                            val path = sub.localPath ?: return@mapNotNull null
+                            val file = File(path)
+                            if (!file.exists()) return@mapNotNull null
+                            SubtitleTrackOption(
+                                id = sub.id,
+                                streamIndex = null,
+                                label = sub.label,
+                                language = sub.language,
+                                format = sub.format ?: "vtt",
+                                isExternal = true,
+                                url = file.toURI().toString(),
+                            )
+                        }
+                    val offlineSession =
+                        PlaybackSession(
+                            itemId = itemId,
+                            fileId = downloaded.fileId ?: itemId,
+                            mode = PlaybackMode.DIRECT_PLAY,
+                            streamUrl = localUri,
+                            durationMs = downloaded.durationMs,
+                            startTimeOffsetMs = startPositionMs,
+                            subtitleTracks = localSubs,
+                            chapters = downloaded.chapters,
+                        )
+                    startResolvedSession(offlineSession, title, startPositionMs)
+                    return@launch
+                }
+
                 when (
                     val result =
                         playbackRepository.negotiatePlayback(
@@ -464,46 +521,7 @@ class VideoPlayerViewModel
                         )
                 ) {
                     is PlaybackNegotiationResult.Success -> {
-                        resolving.value = false
-                        val session = result.session
-                        currentSession.value = session
-                        val prefs = playbackPreferencesStore.get()
-                        val resolvedAudio =
-                            session.audioTracks.firstOrNull { it.index == selectedAudioIndex.value }
-                                ?: prefs.preferredAudioLanguage?.let { prefLang ->
-                                    session.audioTracks.firstOrNull {
-                                        it.language?.equals(prefLang, ignoreCase = true) == true
-                                    }
-                                }
-                                ?: session.audioTracks.firstOrNull()
-                        selectedAudioIndex.value = resolvedAudio?.index
-
-                        val resolvedSub =
-                            if (!prefs.subtitlesEnabled) {
-                                null
-                            } else {
-                                session.subtitleTracks.firstOrNull { it.id == selectedSubtitleId.value }
-                                    ?: prefs.preferredSubtitleLanguage?.let { prefLang ->
-                                        session.subtitleTracks.firstOrNull {
-                                            it.language?.equals(prefLang, ignoreCase = true) == true
-                                        }
-                                    }
-                            }
-                        selectedSubtitleId.value = resolvedSub?.id
-
-                        playerHolder.playSession(
-                            session = session,
-                            title = title,
-                            startPositionMs = startPositionMs,
-                            onHlsSeek = playbackRepository::seekHlsSession,
-                            onHlsStop = playbackRepository::stopHlsSession,
-                        )
-                        if (session.mode == PlaybackMode.DIRECT_PLAY && resolvedAudio?.language != null) {
-                            playerHolder.selectAudioLanguage(resolvedAudio.language)
-                        }
-                        if (!session.burnInSubtitles) {
-                            playerHolder.selectSubtitleTrack(resolvedSub)
-                        }
+                        startResolvedSession(result.session, title, startPositionMs)
                     }
 
                     is PlaybackNegotiationResult.CapacityExceeded -> {
@@ -517,6 +535,52 @@ class VideoPlayerViewModel
                         resolveError.value = result.message
                     }
                 }
+            }
+        }
+
+        private fun startResolvedSession(
+            session: PlaybackSession,
+            title: String,
+            startPositionMs: Long,
+        ) {
+            resolving.value = false
+            currentSession.value = session
+            val prefs = playbackPreferencesStore.get()
+            val resolvedAudio =
+                session.audioTracks.firstOrNull { it.index == selectedAudioIndex.value }
+                    ?: prefs.preferredAudioLanguage?.let { prefLang ->
+                        session.audioTracks.firstOrNull {
+                            it.language?.equals(prefLang, ignoreCase = true) == true
+                        }
+                    }
+                    ?: session.audioTracks.firstOrNull()
+            selectedAudioIndex.value = resolvedAudio?.index
+
+            val resolvedSub =
+                if (!prefs.subtitlesEnabled) {
+                    null
+                } else {
+                    session.subtitleTracks.firstOrNull { it.id == selectedSubtitleId.value }
+                        ?: prefs.preferredSubtitleLanguage?.let { prefLang ->
+                            session.subtitleTracks.firstOrNull {
+                                it.language?.equals(prefLang, ignoreCase = true) == true
+                            }
+                        }
+                }
+            selectedSubtitleId.value = resolvedSub?.id
+
+            playerHolder.playSession(
+                session = session,
+                title = title,
+                startPositionMs = startPositionMs,
+                onHlsSeek = playbackRepository::seekHlsSession,
+                onHlsStop = playbackRepository::stopHlsSession,
+            )
+            if (session.mode == PlaybackMode.DIRECT_PLAY && resolvedAudio?.language != null) {
+                playerHolder.selectAudioLanguage(resolvedAudio.language)
+            }
+            if (!session.burnInSubtitles) {
+                playerHolder.selectSubtitleTrack(resolvedSub)
             }
         }
 

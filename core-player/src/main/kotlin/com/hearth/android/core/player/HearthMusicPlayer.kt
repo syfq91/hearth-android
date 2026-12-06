@@ -11,6 +11,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -164,7 +165,11 @@ class HearthMusicPlayer
         @OptIn(UnstableApi::class)
         private fun createPlayer(): Player {
             val okHttpClient = serviceFactory.createAuthenticatedOkHttpClient()
-            val dataSourceFactory = OkHttpDataSource.Factory(okHttpClient)
+            val dataSourceFactory =
+                DefaultDataSource.Factory(
+                    context,
+                    OkHttpDataSource.Factory(okHttpClient),
+                )
             return ExoPlayer.Builder(context, DefaultRenderersFactory(context))
                 .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
                 .setAudioAttributes(

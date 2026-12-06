@@ -28,9 +28,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import com.hearth.android.core.model.DownloadedItem
+import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MusicPlaybackState
+import com.hearth.android.feature.library.DownloadsScreen
+import com.hearth.android.feature.library.DownloadsUiState
 import com.hearth.android.feature.library.FavoritesScreen
 import com.hearth.android.feature.library.HomeScreen
 import com.hearth.android.feature.library.HomeUiState
@@ -92,6 +96,17 @@ fun HearthMobileShell(
     onMiniPlayerToggle: () -> Unit = {},
     onMiniPlayerNext: () -> Unit = {},
     initialDestination: MobileDestination = MobileDestination.HOME,
+    downloadsUiState: DownloadsUiState = DownloadsUiState(),
+    showDownloads: Boolean = false,
+    onOpenDownloads: (() -> Unit)? = null,
+    onBackFromDownloads: () -> Unit = {},
+    onDownloadItemClick: (DownloadedItem) -> Unit = {},
+    onRetryDownload: (String) -> Unit = {},
+    onDeleteDownload: (String) -> Unit = {},
+    onClearAllDownloads: () -> Unit = {},
+    onDownloadDetail: (() -> Unit)? = null,
+    onDownloadEpisode: ((EpisodeInfo) -> Unit)? = null,
+    onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)? = null,
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(initialDestination) }
     val useNavigationRail = widthSizeClass != WindowWidthSizeClass.Compact
@@ -137,6 +152,17 @@ fun HearthMobileShell(
                 settingsUiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
                 onChangeServerClicked = onChangeServerClicked,
+                downloadsUiState = downloadsUiState,
+                showDownloads = showDownloads,
+                onOpenDownloads = onOpenDownloads,
+                onBackFromDownloads = onBackFromDownloads,
+                onDownloadItemClick = onDownloadItemClick,
+                onRetryDownload = onRetryDownload,
+                onDeleteDownload = onDeleteDownload,
+                onClearAllDownloads = onClearAllDownloads,
+                onDownloadDetail = onDownloadDetail,
+                onDownloadEpisode = onDownloadEpisode,
+                onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
                 modifier = Modifier.weight(1f).fillMaxSize(),
             )
             MiniPlayerFor(nowPlaying, onExpandNowPlaying, onMiniPlayerToggle, onMiniPlayerNext)
@@ -189,6 +215,17 @@ fun HearthMobileShell(
                 settingsUiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
                 onChangeServerClicked = onChangeServerClicked,
+                downloadsUiState = downloadsUiState,
+                showDownloads = showDownloads,
+                onOpenDownloads = onOpenDownloads,
+                onBackFromDownloads = onBackFromDownloads,
+                onDownloadItemClick = onDownloadItemClick,
+                onRetryDownload = onRetryDownload,
+                onDeleteDownload = onDeleteDownload,
+                onClearAllDownloads = onClearAllDownloads,
+                onDownloadDetail = onDownloadDetail,
+                onDownloadEpisode = onDownloadEpisode,
+                onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
                 modifier = Modifier.padding(innerPadding).fillMaxSize(),
             )
         }
@@ -240,8 +277,32 @@ private fun MobileDestinationContent(
     settingsUiState: SettingsUiState,
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
+    downloadsUiState: DownloadsUiState,
+    showDownloads: Boolean,
+    onOpenDownloads: (() -> Unit)?,
+    onBackFromDownloads: () -> Unit,
+    onDownloadItemClick: (DownloadedItem) -> Unit,
+    onRetryDownload: (String) -> Unit,
+    onDeleteDownload: (String) -> Unit,
+    onClearAllDownloads: () -> Unit,
+    onDownloadDetail: (() -> Unit)?,
+    onDownloadEpisode: ((EpisodeInfo) -> Unit)?,
+    onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    if (showDownloads) {
+        BackHandler(onBack = onBackFromDownloads)
+        DownloadsScreen(
+            uiState = downloadsUiState,
+            onBackClick = onBackFromDownloads,
+            onItemClick = onDownloadItemClick,
+            onRetryClick = onRetryDownload,
+            onDeleteClick = onDeleteDownload,
+            onClearAllClick = onClearAllDownloads,
+            modifier = modifier,
+        )
+        return
+    }
     if (selectedItemId != null) {
         BackHandler(onBack = onBackFromDetail)
         ItemDetailScreen(
@@ -253,6 +314,10 @@ private fun MobileDestinationContent(
             onPlayClick = onPlayClick,
             onPlayAlbum = onPlayAlbum,
             onReadBook = onReadBook,
+            onDownloadClick = onDownloadDetail,
+            onDownloadEpisodeClick = onDownloadEpisode,
+            onDeleteDownloadClick = onDeleteDownload,
+            onRetryDownloadClick = onRetryDownload,
             modifier = modifier,
         )
         return
@@ -263,6 +328,7 @@ private fun MobileDestinationContent(
                 uiState = homeUiState,
                 onItemClick = onItemClick,
                 onRetryClick = onRetryHomeClick,
+                onDownloadsClick = onOpenDownloads,
                 modifier = modifier,
             )
         }
@@ -300,6 +366,8 @@ private fun MobileDestinationContent(
                 uiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
                 onChangeServerClicked = onChangeServerClicked,
+                onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
+                onOpenDownloadsClicked = onOpenDownloads,
                 modifier = modifier,
             )
         }

@@ -1,5 +1,7 @@
 package com.hearth.android.core.model
 
+import kotlinx.serialization.Serializable
+
 enum class PlaybackMode {
     DIRECT_PLAY,
     REMUX_HLS,
@@ -44,6 +46,7 @@ data class FontAttachment(
     val url: String,
 )
 
+@Serializable
 data class ChapterInfo(
     val startMs: Long,
     val endMs: Long? = null,

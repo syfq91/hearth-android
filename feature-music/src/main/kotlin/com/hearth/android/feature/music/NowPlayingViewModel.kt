@@ -113,6 +113,21 @@ class NowPlayingViewModel
             }
         }
 
+        fun playOfflineTracks(
+            tracks: List<MusicTrack>,
+            startTrackId: String? = null,
+        ) {
+            if (tracks.isEmpty()) return
+            isLoadingAlbum.value = false
+            errorMessage.value = null
+            val startIndex =
+                startTrackId?.let { id -> tracks.indexOfFirst { it.id == id }.takeIf { it >= 0 } } ?: 0
+            playerController.playQueue(
+                queue = MusicQueue(items = tracks),
+                startIndex = startIndex,
+            )
+        }
+
         fun playTrackAt(index: Int) {
             val currentQueue = playerController.state.value.queue
             if (index !in currentQueue.items.indices) return

@@ -1,9 +1,14 @@
 package com.hearth.android.core.api
 
+import android.content.Context
+import androidx.room.Room
+import com.hearth.android.core.model.DownloadScheduler
 import dagger.Binds
+import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
 import javax.inject.Singleton
@@ -67,9 +72,34 @@ abstract class CoreApiModule {
     @Singleton
     abstract fun bindReaderPreferencesStore(impl: SharedPrefsReaderPreferencesStore): ReaderPreferencesStore
 
+    @Binds
+    @Singleton
+    abstract fun bindDownloadPreferencesStore(impl: SharedPrefsDownloadPreferencesStore): DownloadPreferencesStore
+
+    @Binds
+    @Singleton
+    abstract fun bindDownloadRepository(impl: HearthDownloadRepository): DownloadRepository
+
+    @BindsOptionalOf
+    abstract fun bindOptionalDownloadScheduler(): DownloadScheduler
+
     companion object {
         @Provides
         @Singleton
         fun provideBaseOkHttpClient(): OkHttpClient = OkHttpClient.Builder().build()
+
+        @Provides
+        @Singleton
+        fun provideDownloadDatabase(
+            @ApplicationContext context: Context,
+        ): DownloadDatabase =
+            Room.databaseBuilder(
+                context,
+                DownloadDatabase::class.java,
+                "hearth_downloads.db",
+            ).build()
+
+        @Provides
+        fun provideDownloadDao(db: DownloadDatabase): DownloadDao = db.downloadDao()
     }
 }

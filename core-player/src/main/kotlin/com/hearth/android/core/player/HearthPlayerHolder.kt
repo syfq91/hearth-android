@@ -9,6 +9,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -53,7 +54,11 @@ class HearthExoPlayerFactory
         @OptIn(UnstableApi::class)
         override fun create(): Player {
             val okHttpClient = serviceFactory.createAuthenticatedOkHttpClient()
-            val dataSourceFactory = OkHttpDataSource.Factory(okHttpClient)
+            val dataSourceFactory =
+                DefaultDataSource.Factory(
+                    context,
+                    OkHttpDataSource.Factory(okHttpClient),
+                )
             val renderersFactory = assSubtitleController.wrapRenderersFactory(DefaultRenderersFactory(context))
             val mediaSourceFactory =
                 buildMediaSourceFactoryWithAss(

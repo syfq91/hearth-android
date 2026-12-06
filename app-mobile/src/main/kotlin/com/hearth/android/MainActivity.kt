@@ -30,8 +30,11 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hearth.android.core.model.DownloadMediaType
+import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.ui.theme.HearthTheme
+import com.hearth.android.feature.library.DownloadsViewModel
 import com.hearth.android.feature.library.HomeViewModel
 import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel
@@ -193,8 +196,11 @@ class MainActivity : FragmentActivity() {
                             val nowPlayingState by nowPlayingVm.uiState.collectAsStateWithLifecycle()
                             val readerVm: ReaderViewModel = hiltViewModel()
                             val readerState by readerVm.uiState.collectAsStateWithLifecycle()
+                            val downloadsVm: DownloadsViewModel = hiltViewModel()
+                            val downloadsState by downloadsVm.uiState.collectAsStateWithLifecycle()
                             var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
                             var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
+                            var showDownloads by rememberSaveable { mutableStateOf(false) }
                             var playingItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             var showNowPlaying by rememberSaveable { mutableStateOf(false) }
                             var readingBookId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -328,6 +334,62 @@ class MainActivity : FragmentActivity() {
                                     onExpandNowPlaying = { showNowPlaying = true },
                                     onMiniPlayerToggle = nowPlayingVm::togglePlayPause,
                                     onMiniPlayerNext = nowPlayingVm::next,
+                                    downloadsUiState = downloadsState,
+                                    showDownloads = showDownloads,
+                                    onOpenDownloads = { showDownloads = true },
+                                    onBackFromDownloads = { showDownloads = false },
+                                    onDownloadItemClick = { downloaded ->
+                                        when (downloaded.mediaType) {
+                                            DownloadMediaType.VIDEO -> {
+                                                playingItemId = downloaded.itemId
+                                                playerVm.openItem(downloaded.itemId, downloaded.title)
+                                            }
+                                            DownloadMediaType.MUSIC_TRACK -> {
+                                                val tracks =
+                                                    downloadsState.musicTracks
+                                                        .filter { it.isCompleted }
+                                                        .map { item ->
+                                                            MusicTrack(
+                                                                id = item.itemId,
+                                                                title = item.title,
+                                                                artistName = item.subtitle,
+                                                                albumId = item.parentId.orEmpty(),
+                                                                albumTitle = item.subtitle,
+                                                                trackNumber = 1,
+                                                                durationMs = item.durationMs,
+                                                                streamUrl =
+                                                                    java.io.File(item.localFilePath).toURI().toString(),
+                                                                artworkUrl =
+                                                                    item.localArtworkPath?.let { path ->
+                                                                        java.io.File(path).toURI().toString()
+                                                                    },
+                                                            )
+                                                        }
+                                                nowPlayingVm.playOfflineTracks(tracks, downloaded.itemId)
+                                                showNowPlaying = true
+                                            }
+                                            DownloadMediaType.BOOK -> {
+                                                readingBookId = downloaded.itemId
+                                                readerVm.openBook(
+                                                    downloaded.itemId,
+                                                    downloaded.title,
+                                                    listOfNotNull(downloaded.format),
+                                                )
+                                            }
+                                        }
+                                    },
+                                    onRetryDownload = downloadsVm::retry,
+                                    onDeleteDownload = downloadsVm::delete,
+                                    onClearAllDownloads = downloadsVm::clearAll,
+                                    onDownloadDetail = {
+                                        requestNotificationPermissionIfNeeded()
+                                        detailVm.downloadDetail()
+                                    },
+                                    onDownloadEpisode = { episode ->
+                                        requestNotificationPermissionIfNeeded()
+                                        detailVm.downloadEpisode(episode)
+                                    },
+                                    onWifiOnlyDownloadsChanged = settingsVm::onWifiOnlyDownloadsChanged,
                                 )
                             }
                         }

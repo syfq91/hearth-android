@@ -3,6 +3,9 @@ package com.hearth.android.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.AuthRepository
+import com.hearth.android.core.api.DownloadPreferences
+import com.hearth.android.core.api.DownloadPreferencesStore
+import com.hearth.android.core.api.InMemoryDownloadPreferencesStore
 import com.hearth.android.core.api.ServerConfigStore
 import com.hearth.android.core.model.AuthState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,6 +23,7 @@ data class SettingsUiState(
     val serverUrl: String = "",
     val serverVersion: String? = null,
     val allowCleartext: Boolean = false,
+    val wifiOnlyDownloads: Boolean = true,
     val isSigningOut: Boolean = false,
 )
 
@@ -29,6 +33,7 @@ class SettingsViewModel
     constructor(
         private val authRepository: AuthRepository,
         private val serverConfigStore: ServerConfigStore,
+        private val downloadPreferencesStore: DownloadPreferencesStore = InMemoryDownloadPreferencesStore(),
     ) : ViewModel() {
         private val signingOut = MutableStateFlow(false)
 
@@ -36,8 +41,9 @@ class SettingsViewModel
             combine(
                 authRepository.authState,
                 serverConfigStore.serverConfig,
+                downloadPreferencesStore.preferences,
                 signingOut,
-            ) { authState, serverConfig, isSigningOut ->
+            ) { authState, serverConfig, downloadPrefs: DownloadPreferences, isSigningOut ->
                 val user = (authState as? AuthState.Authenticated)?.user
                 SettingsUiState(
                     username = user?.username.orEmpty(),
@@ -45,6 +51,7 @@ class SettingsViewModel
                     serverUrl = serverConfig?.baseUrl.orEmpty(),
                     serverVersion = serverConfig?.serverVersion,
                     allowCleartext = serverConfig?.allowCleartext == true,
+                    wifiOnlyDownloads = downloadPrefs.wifiOnly,
                     isSigningOut = isSigningOut,
                 )
             }.stateIn(
@@ -52,6 +59,10 @@ class SettingsViewModel
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = SettingsUiState(),
             )
+
+        fun onWifiOnlyDownloadsChanged(wifiOnly: Boolean) {
+            downloadPreferencesStore.setWifiOnly(wifiOnly)
+        }
 
         fun onSignOutClicked() {
             if (signingOut.value) return
