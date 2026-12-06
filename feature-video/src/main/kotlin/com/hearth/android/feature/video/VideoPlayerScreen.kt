@@ -19,8 +19,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -264,32 +268,36 @@ fun VideoPlayerScreen(
                         modifier = Modifier.weight(1f),
                     )
                     if (!uiState.session?.audioTracks.isNullOrEmpty()) {
-                        TextButton(onClick = { activePicker = PlayerPickerSheet.AUDIO }) {
-                            Text(
-                                text = stringResource(R.string.player_audio_tracks),
-                                color = Color.White,
+                        IconButton(onClick = { activePicker = PlayerPickerSheet.AUDIO }) {
+                            Icon(
+                                imageVector = Icons.Filled.Audiotrack,
+                                contentDescription = stringResource(R.string.player_audio_tracks),
+                                tint = Color.White,
                             )
                         }
                     }
                     if (!uiState.session?.subtitleTracks.isNullOrEmpty()) {
-                        TextButton(onClick = { activePicker = PlayerPickerSheet.SUBTITLE }) {
-                            Text(
-                                text = stringResource(R.string.player_subtitles),
-                                color = Color.White,
+                        IconButton(onClick = { activePicker = PlayerPickerSheet.SUBTITLE }) {
+                            Icon(
+                                imageVector = Icons.Filled.Subtitles,
+                                contentDescription = stringResource(R.string.player_subtitles),
+                                tint = Color.White,
                             )
                         }
                     }
-                    TextButton(onClick = { activePicker = PlayerPickerSheet.QUALITY }) {
-                        Text(
-                            text = stringResource(R.string.player_quality),
-                            color = Color.White,
+                    IconButton(onClick = { activePicker = PlayerPickerSheet.QUALITY }) {
+                        Icon(
+                            imageVector = Icons.Filled.HighQuality,
+                            contentDescription = stringResource(R.string.player_quality),
+                            tint = Color.White,
                         )
                     }
                     if (onEnterPictureInPicture != null) {
-                        TextButton(onClick = onEnterPictureInPicture) {
-                            Text(
-                                text = stringResource(R.string.player_pip),
-                                color = Color.White,
+                        IconButton(onClick = onEnterPictureInPicture) {
+                            Icon(
+                                imageVector = Icons.Filled.PictureInPictureAlt,
+                                contentDescription = stringResource(R.string.player_pip),
+                                tint = Color.White,
                             )
                         }
                     }
