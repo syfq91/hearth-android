@@ -88,6 +88,8 @@ fun VideoPlayerScreen(
     var activePicker by remember { mutableStateOf<PlayerPickerSheet?>(null) }
     var seekFeedbackText by remember { mutableStateOf<String?>(null) }
     val errorText = uiState.resolveError ?: uiState.playback.errorMessage
+    val shouldKeepScreenOn =
+        uiState.isResolvingStream || uiState.playback.isPlaying || uiState.playback.isBuffering
 
     LaunchedEffect(controlsVisible, uiState.playback.isPlaying, activePicker, isInPictureInPicture) {
         if (isInPictureInPicture) {
@@ -148,8 +150,10 @@ fun VideoPlayerScreen(
                 if (view.player !== expected) {
                     view.player = expected
                 }
+                view.keepScreenOn = shouldKeepScreenOn
             },
             onRelease = { view ->
+                view.keepScreenOn = false
                 view.player = null
             },
             modifier = Modifier.fillMaxSize(),

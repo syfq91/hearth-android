@@ -118,6 +118,7 @@ fun TvVideoPlayerScreen(
     val playback = uiState.playback
     val durationMs = playback.durationMs.coerceAtLeast(0L)
     val positionMs = playback.positionMs.coerceIn(0L, durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE)
+    val shouldKeepScreenOn = uiState.isResolvingStream || playback.isPlaying || playback.isBuffering
 
     Box(
         modifier =
@@ -197,6 +198,11 @@ fun TvVideoPlayerScreen(
                 if (view.player !== active) {
                     view.player = active
                 }
+                view.keepScreenOn = shouldKeepScreenOn
+            },
+            onRelease = { view ->
+                view.keepScreenOn = false
+                view.player = null
             },
             modifier = Modifier.fillMaxSize(),
         )
