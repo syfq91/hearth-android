@@ -1,6 +1,7 @@
 package com.hearth.android.feature.video
 
 import androidx.annotation.OptIn
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -20,10 +22,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -43,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -55,6 +61,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
 import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.ChapterInfo
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
 import kotlinx.coroutines.delay
@@ -81,6 +88,10 @@ fun VideoPlayerScreen(
     onAttachSubtitleView: (SubtitleView) -> Unit = {},
     onPlayNextEpisode: () -> Unit = {},
     onDismissNextEpisode: () -> Unit = {},
+    onSkipPreviousChapter: () -> Unit = {},
+    onSkipNextChapter: () -> Unit = {},
+    onSkipCredits: () -> Unit = {},
+    onDismissCredits: () -> Unit = {},
     isInPictureInPicture: Boolean = false,
     onEnterPictureInPicture: (() -> Unit)? = null,
 ) {
@@ -201,6 +212,32 @@ fun VideoPlayerScreen(
             )
         }
 
+        val activeCredits = uiState.activeCreditsChapter()
+        if (activeCredits != null && !uiState.playback.hasEnded && !isInPictureInPicture) {
+            Row(
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .safeDrawingPadding()
+                        .padding(horizontal = 24.dp, vertical = 72.dp)
+                        .background(Color.Black.copy(alpha = 0.8f), MaterialTheme.shapes.medium)
+                        .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Button(onClick = onSkipCredits) {
+                    Text(text = stringResource(R.string.player_skip_credits))
+                }
+                IconButton(onClick = onDismissCredits) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.player_dismiss),
+                        tint = Color.White,
+                    )
+                }
+            }
+        }
+
         val nextEpisode = uiState.nextEpisode
         if (nextEpisode != null && !uiState.nextEpisodeDismissed && uiState.playback.hasEnded && !isInPictureInPicture) {
             Column(
@@ -307,20 +344,52 @@ fun VideoPlayerScreen(
                     }
                 }
 
-                IconButton(
-                    onClick = onTogglePlayPause,
-                    modifier = Modifier.align(Alignment.Center).size(64.dp),
+                Row(
+                    modifier = Modifier.align(Alignment.Center),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
-                    Icon(
-                        imageVector =
-                            if (uiState.playback.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription =
-                            stringResource(
-                                if (uiState.playback.isPlaying) R.string.player_pause else R.string.player_play,
-                            ),
-                        tint = Color.White,
-                        modifier = Modifier.size(48.dp),
-                    )
+                    if (uiState.chapters.isNotEmpty()) {
+                        IconButton(
+                            onClick = onSkipPreviousChapter,
+                            modifier = Modifier.size(56.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.SkipPrevious,
+                                contentDescription = stringResource(R.string.player_previous_chapter),
+                                tint = Color.White,
+                                modifier = Modifier.size(36.dp),
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = onTogglePlayPause,
+                        modifier = Modifier.size(64.dp),
+                    ) {
+                        Icon(
+                            imageVector =
+                                if (uiState.playback.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription =
+                                stringResource(
+                                    if (uiState.playback.isPlaying) R.string.player_pause else R.string.player_play,
+                                ),
+                            tint = Color.White,
+                            modifier = Modifier.size(48.dp),
+                        )
+                    }
+                    if (uiState.chapters.isNotEmpty()) {
+                        IconButton(
+                            onClick = onSkipNextChapter,
+                            modifier = Modifier.size(56.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.SkipNext,
+                                contentDescription = stringResource(R.string.player_next_chapter),
+                                tint = Color.White,
+                                modifier = Modifier.size(36.dp),
+                            )
+                        }
+                    }
                 }
 
                 Column(
@@ -328,16 +397,37 @@ fun VideoPlayerScreen(
                 ) {
                     val duration = uiState.playback.durationMs.coerceAtLeast(0L)
                     val position = uiState.playback.positionMs.coerceIn(0L, duration.coerceAtLeast(1L))
-                    Slider(
-                        value = if (duration > 0L) position.toFloat() / duration.toFloat() else 0f,
-                        onValueChange = { fraction ->
-                            if (duration > 0L) {
-                                onSeekTo((fraction * duration).toLong())
-                            }
-                        },
-                        enabled = duration > 0L,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    val chapters = uiState.chapters
+                    val currentChapterTitle = uiState.currentChapter(position)?.title
+                    if (currentChapterTitle != null) {
+                        Text(
+                            text = currentChapterTitle,
+                            color = Color.White.copy(alpha = 0.85f),
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(bottom = 2.dp),
+                        )
+                    }
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Slider(
+                            value = if (duration > 0L) position.toFloat() / duration.toFloat() else 0f,
+                            onValueChange = { fraction ->
+                                if (duration > 0L) {
+                                    onSeekTo((fraction * duration).toLong())
+                                }
+                            },
+                            enabled = duration > 0L,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (duration > 0L && chapters.isNotEmpty()) {
+                            ChapterMarkersOverlay(
+                                chapters = chapters,
+                                durationMs = duration,
+                                modifier = Modifier.matchParentSize().padding(horizontal = 10.dp),
+                            )
+                        }
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -500,6 +590,31 @@ private fun TrackSelectionDialogPreview() {
             onSelectIndex = {},
             onDismiss = {},
         )
+    }
+}
+
+@Composable
+fun ChapterMarkersOverlay(
+    chapters: List<ChapterInfo>,
+    durationMs: Long,
+    modifier: Modifier = Modifier,
+) {
+    if (durationMs <= 0L || chapters.isEmpty()) return
+    Canvas(modifier = modifier) {
+        val centerY = size.height / 2f
+        val halfTick = 6.dp.toPx()
+        val strokeWidth = 2.dp.toPx()
+        chapters.forEach { chapter ->
+            if (chapter.startMs in 1L until durationMs) {
+                val x = (chapter.startMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) * size.width
+                drawLine(
+                    color = Color.White.copy(alpha = 0.85f),
+                    start = Offset(x, centerY - halfTick),
+                    end = Offset(x, centerY + halfTick),
+                    strokeWidth = strokeWidth,
+                )
+            }
+        }
     }
 }
 

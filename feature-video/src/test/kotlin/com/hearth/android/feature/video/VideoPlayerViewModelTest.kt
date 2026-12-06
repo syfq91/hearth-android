@@ -7,6 +7,7 @@ import com.hearth.android.core.api.DirectPlayStream
 import com.hearth.android.core.api.InMemoryPlaybackPreferencesStore
 import com.hearth.android.core.api.PlaybackRepository
 import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.ChapterInfo
 import com.hearth.android.core.model.NextEpisodeInfo
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
@@ -359,9 +360,7 @@ class VideoPlayerViewModelTest {
 
                     override suspend fun stopHlsSession(sessionId: String) = Unit
 
-                    override suspend fun getNextEpisodeForItem(itemId: String): NextEpisodeInfo? {
-                        return if (itemId == "ep-1") nextEp else null
-                    }
+                    override suspend fun getNextEpisodeForItem(itemId: String): NextEpisodeInfo? = if (itemId == "ep-1") nextEp else null
 
                     override suspend fun markWatched(
                         itemId: String,
@@ -389,6 +388,124 @@ class VideoPlayerViewModelTest {
 
             assertEquals(listOf("ep-1", "ep-2"), openedItems)
             assertNull(vm.uiState.value.nextEpisode)
+
+            collectJob.cancel()
+            vm.releasePlayer()
+        }
+
+    @Test
+    fun `chapter skip and credits skip seek to expected positions`() =
+        runTest {
+            val seekPositions = mutableListOf<Long>()
+            var currentPosition = 0L
+            val player =
+                Proxy.newProxyInstance(
+                    Player::class.java.classLoader,
+                    arrayOf(Player::class.java),
+                ) { _, method, args ->
+                    when (method.name) {
+                        "isPlaying" -> false
+                        "getDuration" -> 120_000L
+                        "getCurrentPosition" -> currentPosition
+                        "getPlaybackState" -> Player.STATE_READY
+                        "getPlayWhenReady" -> true
+                        "getTrackSelectionParameters" -> TrackSelectionParameters.DEFAULT
+                        "seekTo" -> {
+                            val pos = (args?.lastOrNull() as? Long) ?: 0L
+                            currentPosition = pos
+                            seekPositions += pos
+                            Unit
+                        }
+                        "hashCode" -> 0
+                        "equals" -> false
+                        "toString" -> "ChapterFakePlayer"
+                        else -> Unit
+                    }
+                } as Player
+
+            val testDispatcher = UnconfinedTestDispatcher(testScheduler)
+            val holder =
+                HearthPlayerHolder(
+                    playerFactory =
+                        object : HearthPlayerFactory {
+                            override fun create(): Player = player
+                        },
+                    mainDispatcher = testDispatcher,
+                    mediaItemFactory = { MediaItem.EMPTY },
+                    applyAudioTrackSelection = { _, _ -> },
+                    applySubtitleTrackSelection = { _, _, _ -> },
+                )
+            val chapters =
+                listOf(
+                    ChapterInfo(startMs = 0L, endMs = 30_000L, title = "Intro"),
+                    ChapterInfo(startMs = 30_000L, endMs = 90_000L, title = "Part 1"),
+                    ChapterInfo(startMs = 90_000L, endMs = 120_000L, title = "End Credits", isCredits = true),
+                )
+            val repo =
+                object : PlaybackRepository {
+                    override suspend fun getDirectPlayStream(itemId: String) =
+                        Result.success(DirectPlayStream("http://192.168.0.100:8009/stream"))
+
+                    override suspend fun negotiatePlayback(
+                        itemId: String,
+                        quality: PlaybackQuality,
+                        audioTrackIndex: Int?,
+                        subtitleTrackIndex: Int?,
+                        subtitleId: String?,
+                        startPositionMs: Long,
+                        forceBurnInSubtitles: Boolean,
+                        maxBitrateOverride: Int?,
+                    ) = PlaybackNegotiationResult.Success(
+                        PlaybackSession(
+                            itemId = itemId,
+                            fileId = "file-1",
+                            mode = PlaybackMode.DIRECT_PLAY,
+                            streamUrl = "http://192.168.0.100:8009/api/v1/stream/file-1",
+                            durationMs = 120_000L,
+                            chapters = chapters,
+                        ),
+                    )
+
+                    override suspend fun seekHlsSession(
+                        sessionId: String,
+                        positionSeconds: Double,
+                    ) = Unit
+
+                    override suspend fun stopHlsSession(sessionId: String) = Unit
+                }
+
+            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
+
+            vm.openItem("item-ch", "Movie")
+            advanceUntilIdle()
+
+            // Start at 0ms -> skip next goes to 30_000L
+            vm.skipToNextChapter()
+            assertEquals(30_000L, seekPositions.last())
+
+            // Within 3s of chapter start (31s) -> skip prev goes to 0L
+            vm.seekTo(31_000L)
+            vm.skipToPreviousChapter()
+            assertEquals(0L, seekPositions.last())
+
+            // More than 3s into chapter 2 (40s) -> skip prev restarts chapter 2 (30_000L)
+            vm.seekTo(40_000L)
+            vm.skipToPreviousChapter()
+            assertEquals(30_000L, seekPositions.last())
+
+            // Enter credits at 95s -> activeCreditsChapter is non-null, skipCredits seeks to 120_000L
+            vm.seekTo(95_000L)
+            advanceUntilIdle()
+            val activeCredits = vm.uiState.value.activeCreditsChapter()
+            assertEquals("End Credits", activeCredits?.title)
+
+            vm.dismissCreditsSkip()
+            advanceUntilIdle()
+            assertNull(vm.uiState.value.activeCreditsChapter())
+
+            vm.skipCredits()
+            assertEquals(120_000L, seekPositions.last())
 
             collectJob.cancel()
             vm.releasePlayer()

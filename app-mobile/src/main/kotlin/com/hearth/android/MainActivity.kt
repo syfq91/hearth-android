@@ -227,6 +227,10 @@ class MainActivity : FragmentActivity() {
                                     onAttachSubtitleView = playerVm::attachSubtitleView,
                                     onPlayNextEpisode = playerVm::playNextEpisode,
                                     onDismissNextEpisode = playerVm::dismissNextEpisode,
+                                    onSkipPreviousChapter = playerVm::skipToPreviousChapter,
+                                    onSkipNextChapter = playerVm::skipToNextChapter,
+                                    onSkipCredits = playerVm::skipCredits,
+                                    onDismissCredits = playerVm::dismissCreditsSkip,
                                     isInPictureInPicture = inPipMode,
                                     onEnterPictureInPicture =
                                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

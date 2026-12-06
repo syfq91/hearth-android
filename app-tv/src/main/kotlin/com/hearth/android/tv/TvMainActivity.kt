@@ -134,6 +134,10 @@ class TvMainActivity : ComponentActivity() {
                                     onAttachSubtitleView = playerVm::attachSubtitleView,
                                     onPlayNextEpisode = playerVm::playNextEpisode,
                                     onDismissNextEpisode = playerVm::dismissNextEpisode,
+                                    onSkipPreviousChapter = playerVm::skipToPreviousChapter,
+                                    onSkipNextChapter = playerVm::skipToNextChapter,
+                                    onSkipCredits = playerVm::skipCredits,
+                                    onDismissCredits = playerVm::dismissCreditsSkip,
                                 )
                             } else if (showNowPlaying) {
                                 TvNowPlayingScreen(

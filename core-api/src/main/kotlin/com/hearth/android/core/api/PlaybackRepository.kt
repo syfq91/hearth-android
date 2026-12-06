@@ -13,6 +13,7 @@ import com.hearth.android.core.api.generated.models.SessionStopRequest
 import com.hearth.android.core.api.generated.models.SubtitleProfile
 import com.hearth.android.core.api.generated.models.WatchedRequest
 import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.ChapterInfo
 import com.hearth.android.core.model.FontAttachment
 import com.hearth.android.core.model.NextEpisodeInfo
 import com.hearth.android.core.model.PlaybackMode
@@ -229,6 +230,7 @@ class HearthPlaybackRepository
                             audioTracks = audioTracks,
                             subtitleTracks = embeddedSubs + sidecarSubs,
                             attachments = attachments,
+                            chapters = mapChapters(body.chapters),
                             burnInSubtitles = body.burnInComplexSubtitles == true,
                             reasons = body.reasons.orEmpty(),
                         ),
@@ -439,4 +441,36 @@ internal fun resolveStreamUrl(
     val cleanBase = baseUrl.trimEnd('/')
     val cleanPath = if (urlOrPath.startsWith("/")) urlOrPath else "/$urlOrPath"
     return "$cleanBase$cleanPath"
+}
+
+private val CREDITS_TITLE_REGEX =
+    Regex("""\b(end[\s_-]*credits?|credits?|outro)\b""", RegexOption.IGNORE_CASE)
+
+internal fun mapChapters(rawChapters: List<Map<String, Any>>?): List<ChapterInfo> {
+    if (rawChapters.isNullOrEmpty()) return emptyList()
+    return rawChapters
+        .mapNotNull { raw ->
+            val startSeconds = (raw["start_seconds"] as? Number)?.toDouble() ?: return@mapNotNull null
+            if (!startSeconds.isFinite() || startSeconds < 0.0) return@mapNotNull null
+            val startMs = (startSeconds * 1000.0).toLong()
+            val endSeconds = (raw["end_seconds"] as? Number)?.toDouble()
+            val endMs =
+                if (endSeconds != null && endSeconds.isFinite() && endSeconds >= startSeconds) {
+                    (endSeconds * 1000.0).toLong()
+                } else {
+                    null
+                }
+            val title = (raw["title"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            val type = (raw["type"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            val isCredits =
+                type.equals("credits", ignoreCase = true) ||
+                    (title != null && CREDITS_TITLE_REGEX.containsMatchIn(title))
+            ChapterInfo(
+                startMs = startMs,
+                endMs = endMs,
+                title = title,
+                type = type,
+                isCredits = isCredits,
+            )
+        }.sortedBy { it.startMs }
 }

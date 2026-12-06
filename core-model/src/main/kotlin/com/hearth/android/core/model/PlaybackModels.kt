@@ -44,6 +44,14 @@ data class FontAttachment(
     val url: String,
 )
 
+data class ChapterInfo(
+    val startMs: Long,
+    val endMs: Long? = null,
+    val title: String? = null,
+    val type: String? = null,
+    val isCredits: Boolean = false,
+)
+
 data class PlaybackSession(
     val itemId: String,
     val fileId: String,
@@ -55,6 +63,7 @@ data class PlaybackSession(
     val audioTracks: List<AudioTrackOption> = emptyList(),
     val subtitleTracks: List<SubtitleTrackOption> = emptyList(),
     val attachments: List<FontAttachment> = emptyList(),
+    val chapters: List<ChapterInfo> = emptyList(),
     val burnInSubtitles: Boolean = false,
     val reasons: List<String> = emptyList(),
 )

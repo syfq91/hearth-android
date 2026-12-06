@@ -9,6 +9,7 @@ import androidx.media3.ui.SubtitleView
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.api.PlaybackRepository
 import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.ChapterInfo
 import com.hearth.android.core.model.NextEpisodeInfo
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
@@ -44,7 +45,21 @@ data class VideoPlayerUiState(
     val resolveError: String? = null,
     val nextEpisode: NextEpisodeInfo? = null,
     val nextEpisodeDismissed: Boolean = false,
-)
+    val creditsDismissed: Boolean = false,
+) {
+    val chapters: List<ChapterInfo>
+        get() = session?.chapters.orEmpty()
+
+    fun currentChapter(positionMs: Long = playback.positionMs): ChapterInfo? {
+        val list = chapters
+        if (list.isEmpty()) return null
+        val candidate = list.lastOrNull { it.startMs <= positionMs } ?: return null
+        val endMs = candidate.endMs
+        return if (endMs == null || positionMs < endMs) candidate else null
+    }
+
+    fun activeCreditsChapter(): ChapterInfo? = if (creditsDismissed) null else currentChapter()?.takeIf { it.isCredits }
+}
 
 @HiltViewModel
 class VideoPlayerViewModel
@@ -62,6 +77,7 @@ class VideoPlayerViewModel
         private val selectedSubtitleId = MutableStateFlow<String?>(null)
         private val nextEpisode = MutableStateFlow<NextEpisodeInfo?>(null)
         private val nextEpisodeDismissed = MutableStateFlow(false)
+        private val creditsDismissed = MutableStateFlow(false)
 
         val uiState: StateFlow<VideoPlayerUiState> =
             combine(
@@ -71,12 +87,12 @@ class VideoPlayerViewModel
                 combine(selectedAudioIndex, selectedSubtitleId) { audioIdx, subId ->
                     audioIdx to subId
                 },
-                combine(nextEpisode, nextEpisodeDismissed) { next, dismissed ->
-                    next to dismissed
+                combine(nextEpisode, nextEpisodeDismissed, creditsDismissed) { next, dismissed, creditsOff ->
+                    Triple(next, dismissed, creditsOff)
                 },
                 resolving,
                 resolveError,
-            ) { (playback, session, quality), (audioIdx, subId), (next, dismissed), isResolving, err ->
+            ) { (playback, session, quality), (audioIdx, subId), (next, dismissed, creditsOff), isResolving, err ->
                 VideoPlayerUiState(
                     playback = playback,
                     session = session,
@@ -87,6 +103,7 @@ class VideoPlayerViewModel
                     resolveError = err,
                     nextEpisode = next,
                     nextEpisodeDismissed = dismissed,
+                    creditsDismissed = creditsOff,
                 )
             }.stateIn(
                 scope = viewModelScope,
@@ -149,6 +166,7 @@ class VideoPlayerViewModel
             wasEnded = false
             nextEpisode.value = null
             nextEpisodeDismissed.value = false
+            creditsDismissed.value = false
             resolving.value = true
             resolveError.value = null
             viewModelScope.launch {
@@ -161,6 +179,7 @@ class VideoPlayerViewModel
             val next = nextEpisode.value ?: return
             nextEpisode.value = null
             nextEpisodeDismissed.value = false
+            creditsDismissed.value = false
             activeItemId = next.episodeId
             activeTitle = next.title
             wasPlaying = false
@@ -234,6 +253,55 @@ class VideoPlayerViewModel
             playerHolder.seekTo(positionMs)
         }
 
+        fun skipToPreviousChapter() {
+            val chapters = currentSession.value?.chapters.orEmpty()
+            if (chapters.isEmpty()) return
+            val posMs = playerHolder.state.value.positionMs
+            val currentIdx = chapters.indexOfLast { it.startMs <= posMs }
+            val targetMs =
+                when {
+                    currentIdx < 0 -> chapters.first().startMs
+                    posMs - chapters[currentIdx].startMs > CHAPTER_RESTART_THRESHOLD_MS -> chapters[currentIdx].startMs
+                    currentIdx > 0 -> chapters[currentIdx - 1].startMs
+                    else -> chapters.first().startMs
+                }
+            seekTo(targetMs)
+        }
+
+        fun skipToNextChapter() {
+            val chapters = currentSession.value?.chapters.orEmpty()
+            if (chapters.isEmpty()) return
+            val posMs = playerHolder.state.value.positionMs
+            val nextChapter = chapters.firstOrNull { it.startMs > posMs } ?: return
+            seekTo(nextChapter.startMs)
+        }
+
+        fun skipCredits() {
+            val snapshot = playerHolder.state.value
+            val credits =
+                currentSession.value
+                    ?.chapters
+                    ?.lastOrNull { it.startMs <= snapshot.positionMs }
+                    ?.takeIf {
+                        val endMs = it.endMs
+                        it.isCredits && (endMs == null || snapshot.positionMs < endMs)
+                    }
+                    ?: return
+            val endMs = credits.endMs
+            val durationMs = snapshot.durationMs
+            if (endMs != null && (durationMs <= 0L || endMs < durationMs - CREDITS_END_MARGIN_MS)) {
+                seekTo(endMs)
+            } else if (nextEpisode.value != null) {
+                playNextEpisode()
+            } else if (durationMs > 0L) {
+                seekTo(durationMs)
+            }
+        }
+
+        fun dismissCreditsSkip() {
+            creditsDismissed.value = true
+        }
+
         fun releasePlayer() {
             val itemId = activeItemId
             val snapshot = playerHolder.state.value
@@ -249,6 +317,7 @@ class VideoPlayerViewModel
             selectedSubtitleId.value = null
             nextEpisode.value = null
             nextEpisodeDismissed.value = false
+            creditsDismissed.value = false
             wasPlaying = false
             wasEnded = false
             playerHolder.release()
@@ -381,5 +450,7 @@ class VideoPlayerViewModel
 
         private companion object {
             const val PROGRESS_SYNC_INTERVAL_MS = 10_000L
+            const val CHAPTER_RESTART_THRESHOLD_MS = 3_000L
+            const val CREDITS_END_MARGIN_MS = 1_000L
         }
     }

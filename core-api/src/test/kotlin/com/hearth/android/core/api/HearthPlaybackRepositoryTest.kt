@@ -10,7 +10,9 @@ import com.hearth.android.core.model.ServerConfig
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -92,4 +94,46 @@ class HearthPlaybackRepositoryTest {
 
             authRepo.logout()
         }
+
+    @Test
+    fun `mapChapters parses valid chapters, sorts them, and detects credits`() {
+        val mapped =
+            mapChapters(
+                listOf(
+                    mapOf("start_seconds" to 120.5, "title" to "End Credits"),
+                    mapOf("start_seconds" to 0.0, "end_seconds" to 60.0, "title" to "Opening"),
+                    mapOf("start_seconds" to 60.0, "end_seconds" to 120.5, "title" to "Main", "type" to "chapter"),
+                    mapOf("start_seconds" to -5.0, "title" to "Invalid negative"),
+                    mapOf("title" to "Missing start"),
+                ),
+            )
+
+        assertEquals(3, mapped.size)
+        assertEquals(0L, mapped[0].startMs)
+        assertEquals(60_000L, mapped[0].endMs)
+        assertEquals("Opening", mapped[0].title)
+        assertFalse(mapped[0].isCredits)
+
+        assertEquals(60_000L, mapped[1].startMs)
+        assertEquals(120_500L, mapped[1].endMs)
+        assertEquals("chapter", mapped[1].type)
+        assertFalse(mapped[1].isCredits)
+
+        assertEquals(120_500L, mapped[2].startMs)
+        assertNull(mapped[2].endMs)
+        assertEquals("End Credits", mapped[2].title)
+        assertTrue(mapped[2].isCredits)
+    }
+
+    @Test
+    fun `mapChapters treats type credits as credits even without credits title`() {
+        val mapped =
+            mapChapters(
+                listOf(
+                    mapOf("start_seconds" to 500, "end_seconds" to 600, "title" to "Epilogue", "type" to "credits"),
+                ),
+            )
+        assertEquals(1, mapped.size)
+        assertTrue(mapped.single().isCredits)
+    }
 }

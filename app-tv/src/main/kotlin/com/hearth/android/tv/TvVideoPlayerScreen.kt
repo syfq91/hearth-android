@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
@@ -64,6 +66,7 @@ import androidx.tv.material3.Text
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
+import com.hearth.android.feature.video.ChapterMarkersOverlay
 import com.hearth.android.feature.video.VideoPlayerUiState
 import kotlinx.coroutines.delay
 import java.util.Date
@@ -90,6 +93,10 @@ fun TvVideoPlayerScreen(
     onAttachSubtitleView: (SubtitleView) -> Unit = {},
     onPlayNextEpisode: () -> Unit = {},
     onDismissNextEpisode: () -> Unit = {},
+    onSkipPreviousChapter: () -> Unit = {},
+    onSkipNextChapter: () -> Unit = {},
+    onSkipCredits: () -> Unit = {},
+    onDismissCredits: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
@@ -156,6 +163,16 @@ fun TvVideoPlayerScreen(
                         }
                         Key.MediaRewind, Key.MediaSkipBackward -> {
                             onSeekTo((positionMs - SEEK_STEP_MS).coerceAtLeast(0L))
+                            controlsVisible = true
+                            true
+                        }
+                        Key.MediaNext -> {
+                            onSkipNextChapter()
+                            controlsVisible = true
+                            true
+                        }
+                        Key.MediaPrevious -> {
+                            onSkipPreviousChapter()
                             controlsVisible = true
                             true
                         }
@@ -252,10 +269,32 @@ fun TvVideoPlayerScreen(
             onForward = {
                 onSeekTo((positionMs + SEEK_STEP_MS).coerceAtMost(durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE))
             },
+            onSkipPreviousChapter = onSkipPreviousChapter,
+            onSkipNextChapter = onSkipNextChapter,
             onOpenAudioMenu = { activeMenu = TvPlayerMenu.AUDIO },
             onOpenSubtitleMenu = { activeMenu = TvPlayerMenu.SUBTITLES },
             onOpenQualityMenu = { activeMenu = TvPlayerMenu.QUALITY },
         )
+
+        val activeCredits = uiState.activeCreditsChapter()
+        if (activeCredits != null && !playback.hasEnded && error == null) {
+            TvPlayerPill(
+                modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = 48.dp, vertical = 148.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Button(onClick = onSkipCredits) {
+                        Text(stringResource(R.string.tv_player_skip_credits))
+                    }
+                    OutlinedButton(onClick = onDismissCredits) {
+                        Text(stringResource(R.string.tv_player_dismiss))
+                    }
+                }
+            }
+        }
 
         val nextEp = uiState.nextEpisode
         if (nextEp != null && !uiState.nextEpisodeDismissed && error == null) {
@@ -319,6 +358,8 @@ fun TvPlayerControlsOverlay(
     onOpenAudioMenu: () -> Unit,
     onOpenSubtitleMenu: () -> Unit,
     onOpenQualityMenu: () -> Unit,
+    onSkipPreviousChapter: () -> Unit = {},
+    onSkipNextChapter: () -> Unit = {},
     playPauseFocusRequester: FocusRequester = remember { FocusRequester() },
     modifier: Modifier = Modifier,
 ) {
@@ -390,10 +431,19 @@ fun TvPlayerControlsOverlay(
                             style = MaterialTheme.typography.titleSmall,
                             color = Color.White,
                         )
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier.weight(1f).height(6.dp),
-                        )
+                        Box(modifier = Modifier.weight(1f)) {
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.fillMaxWidth().height(6.dp),
+                            )
+                            if (durationMs > 0L && uiState.chapters.isNotEmpty()) {
+                                ChapterMarkersOverlay(
+                                    chapters = uiState.chapters,
+                                    durationMs = durationMs,
+                                    modifier = Modifier.matchParentSize(),
+                                )
+                            }
+                        }
                         Text(
                             text = formatTvDuration(durationMs),
                             style = MaterialTheme.typography.titleSmall,
@@ -409,6 +459,14 @@ fun TvPlayerControlsOverlay(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
+                            if (uiState.chapters.isNotEmpty()) {
+                                OutlinedButton(onClick = onSkipPreviousChapter) {
+                                    Icon(
+                                        imageVector = Icons.Filled.SkipPrevious,
+                                        contentDescription = stringResource(R.string.tv_player_previous_chapter),
+                                    )
+                                }
+                            }
                             OutlinedButton(onClick = onRewind) {
                                 Icon(
                                     imageVector = Icons.Filled.Replay10,
@@ -432,6 +490,14 @@ fun TvPlayerControlsOverlay(
                                     imageVector = Icons.Filled.Forward10,
                                     contentDescription = stringResource(R.string.tv_player_forward),
                                 )
+                            }
+                            if (uiState.chapters.isNotEmpty()) {
+                                OutlinedButton(onClick = onSkipNextChapter) {
+                                    Icon(
+                                        imageVector = Icons.Filled.SkipNext,
+                                        contentDescription = stringResource(R.string.tv_player_next_chapter),
+                                    )
+                                }
                             }
                         }
                     }
