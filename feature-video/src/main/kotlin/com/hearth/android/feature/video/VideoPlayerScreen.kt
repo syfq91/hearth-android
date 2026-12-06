@@ -1,10 +1,15 @@
 package com.hearth.android.feature.video
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.media.AudioManager
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,16 +46,21 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -66,6 +76,7 @@ import com.hearth.android.core.model.ChapterInfo
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 private enum class PlayerPickerSheet {
     AUDIO,
@@ -100,9 +111,31 @@ fun VideoPlayerScreen(
     var controlsVisible by remember { mutableStateOf(true) }
     var activePicker by remember { mutableStateOf<PlayerPickerSheet?>(null) }
     var seekFeedbackText by remember { mutableStateOf<String?>(null) }
+    var videoScale by remember(uiState.playback.itemId) { mutableFloatStateOf(1f) }
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val audioManager = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
+    var brightnessFraction by remember {
+        val initial = activity?.window?.attributes?.screenBrightness
+        mutableFloatStateOf(if (initial != null && initial >= 0f) initial.coerceIn(0f, 1f) else 0.5f)
+    }
+    var swipeZone by remember { mutableStateOf(VerticalSwipeZone.CENTER) }
+    var volumeFraction by remember { mutableFloatStateOf(0.5f) }
     val errorText = uiState.resolveError ?: uiState.playback.errorMessage
     val shouldKeepScreenOn =
         uiState.isResolvingStream || uiState.playback.isPlaying || uiState.playback.isBuffering
+
+    DisposableEffect(activity) {
+        val window = activity?.window
+        val originalBrightness = window?.attributes?.screenBrightness
+        onDispose {
+            if (window != null && originalBrightness != null) {
+                val attrs = window.attributes
+                attrs.screenBrightness = originalBrightness
+                window.attributes = attrs
+            }
+        }
+    }
 
     LaunchedEffect(controlsVisible, uiState.playback.isPlaying, activePicker, isInPictureInPicture) {
         if (isInPictureInPicture) {
@@ -125,8 +158,72 @@ fun VideoPlayerScreen(
         modifier =
             modifier
                 .fillMaxSize()
+                .clipToBounds()
                 .background(Color.Black)
-                .pointerInput(uiState.playback.positionMs, uiState.playback.durationMs, isInPictureInPicture) {
+                .pointerInput(isInPictureInPicture) {
+                    detectPinchZoom { zoomFactor ->
+                        if (isInPictureInPicture) return@detectPinchZoom
+                        videoScale = applyPinchZoom(videoScale, zoomFactor)
+                        seekFeedbackText = context.getString(R.string.player_zoom_format, videoScale)
+                    }
+                }.pointerInput(isInPictureInPicture) {
+                    detectVerticalDragGestures(
+                        onDragStart = { offset ->
+                            if (isInPictureInPicture) {
+                                swipeZone = VerticalSwipeZone.CENTER
+                                return@detectVerticalDragGestures
+                            }
+                            swipeZone = classifySwipeZone(offset.x, size.width.toFloat())
+                            if (swipeZone == VerticalSwipeZone.RIGHT && audioManager != null) {
+                                val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                                val curVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                volumeFraction = curVol.toFloat() / maxVol.toFloat()
+                            }
+                        },
+                        onVerticalDrag = { _, dragAmount ->
+                            if (isInPictureInPicture) return@detectVerticalDragGestures
+                            when (swipeZone) {
+                                VerticalSwipeZone.LEFT -> {
+                                    brightnessFraction =
+                                        applyVerticalSwipeDelta(
+                                            current = brightnessFraction,
+                                            deltaY = dragAmount,
+                                            containerHeight = size.height.toFloat(),
+                                        )
+                                    activity?.window?.let { window ->
+                                        val attrs = window.attributes
+                                        attrs.screenBrightness = brightnessFraction.coerceAtLeast(0.01f)
+                                        window.attributes = attrs
+                                    }
+                                    seekFeedbackText =
+                                        context.getString(
+                                            R.string.player_brightness_format,
+                                            (brightnessFraction * 100f).roundToInt(),
+                                        )
+                                }
+                                VerticalSwipeZone.RIGHT -> {
+                                    if (audioManager != null) {
+                                        volumeFraction =
+                                            applyVerticalSwipeDelta(
+                                                current = volumeFraction,
+                                                deltaY = dragAmount,
+                                                containerHeight = size.height.toFloat(),
+                                            )
+                                        val maxVol =
+                                            audioManager
+                                                .getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                                                .coerceAtLeast(1)
+                                        val targetVol = (volumeFraction * maxVol).roundToInt().coerceIn(0, maxVol)
+                                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
+                                        val pct = (targetVol.toFloat() / maxVol.toFloat() * 100f).roundToInt()
+                                        seekFeedbackText = context.getString(R.string.player_volume_format, pct)
+                                    }
+                                }
+                                VerticalSwipeZone.CENTER -> Unit
+                            }
+                        },
+                    )
+                }.pointerInput(uiState.playback.positionMs, uiState.playback.durationMs, isInPictureInPicture) {
                     detectTapGestures(
                         onTap = {
                             if (!isInPictureInPicture) {
@@ -169,7 +266,13 @@ fun VideoPlayerScreen(
                 view.keepScreenOn = false
                 view.player = null
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = videoScale
+                        scaleY = videoScale
+                    },
         )
 
         if (uiState.isResolvingStream || uiState.playback.isBuffering) {
@@ -648,6 +751,13 @@ fun ChapterMarkersOverlay(
         }
     }
 }
+
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
 
 private fun formatDurationMs(ms: Long): String {
     val totalSeconds = (ms / 1000L).coerceAtLeast(0L)

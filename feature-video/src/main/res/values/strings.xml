@@ -23,4 +23,7 @@
     <string name="player_previous_chapter">Previous chapter</string>
     <string name="player_next_chapter">Next chapter</string>
     <string name="player_skip_credits">Skip credits</string>
+    <string name="player_brightness_format">Brightness %1$d%%</string>
+    <string name="player_volume_format">Volume %1$d%%</string>
+    <string name="player_zoom_format">Zoom %1$.1fx</string>
 </resources>
