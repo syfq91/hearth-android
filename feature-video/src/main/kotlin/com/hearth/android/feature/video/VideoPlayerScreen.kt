@@ -59,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -162,6 +163,9 @@ fun VideoPlayerScreen(
         }
     }
 
+    val latestPositionMs by rememberUpdatedState(uiState.playback.positionMs)
+    val latestDurationMs by rememberUpdatedState(uiState.playback.durationMs)
+
     Box(
         modifier =
             modifier
@@ -231,7 +235,7 @@ fun VideoPlayerScreen(
                             }
                         },
                     )
-                }.pointerInput(uiState.playback.positionMs, uiState.playback.durationMs, isInPictureInPicture) {
+                }.pointerInput(isInPictureInPicture) {
                     detectTapGestures(
                         onTap = {
                             if (!isInPictureInPicture) {
@@ -241,8 +245,8 @@ fun VideoPlayerScreen(
                         onDoubleTap = { offset ->
                             if (isInPictureInPicture) return@detectTapGestures
                             val seekStepMs = 10_000L
-                            val duration = uiState.playback.durationMs
-                            val current = uiState.playback.positionMs
+                            val duration = latestDurationMs
+                            val current = latestPositionMs
                             if (offset.x < size.width / 2f) {
                                 onSeekTo((current - seekStepMs).coerceAtLeast(0L))
                                 seekFeedbackText = "-10s"
