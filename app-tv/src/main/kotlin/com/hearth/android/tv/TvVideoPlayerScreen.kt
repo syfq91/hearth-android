@@ -1,5 +1,6 @@
 package com.hearth.android.tv
 
+import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Forward10
@@ -43,6 +45,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,6 +66,7 @@ import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.feature.video.VideoPlayerUiState
 import kotlinx.coroutines.delay
+import java.util.Date
 import com.hearth.android.feature.library.R as LibraryR
 
 private enum class TvPlayerMenu {
@@ -321,6 +325,16 @@ fun TvPlayerControlsOverlay(
     val playback = uiState.playback
     val durationMs = playback.durationMs.coerceAtLeast(0L)
     val positionMs = playback.positionMs.coerceIn(0L, durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE)
+    val context = LocalContext.current
+    val endAtTime =
+        if (durationMs > 0L) {
+            val remainingMs = (durationMs - positionMs).coerceAtLeast(0L)
+            remember(remainingMs / 60_000L, context) {
+                DateFormat.getTimeFormat(context).format(Date(System.currentTimeMillis() + remainingMs))
+            }
+        } else {
+            null
+        }
 
     AnimatedVisibility(
         visible = visible,
@@ -332,18 +346,15 @@ fun TvPlayerControlsOverlay(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
                     .padding(horizontal = 48.dp, vertical = 32.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().align(Alignment.TopStart),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            TvPlayerPill(
+                modifier = Modifier.align(Alignment.TopStart),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -357,87 +368,125 @@ fun TvPlayerControlsOverlay(
                         color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(end = 8.dp),
                     )
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (uiState.session?.audioTracks?.isNotEmpty() == true) {
-                        OutlinedButton(onClick = onOpenAudioMenu) {
-                            Text(stringResource(R.string.tv_player_audio))
-                        }
-                    }
-                    if (uiState.session?.subtitleTracks?.isNotEmpty() == true) {
-                        OutlinedButton(onClick = onOpenSubtitleMenu) {
-                            Text(stringResource(R.string.tv_player_subtitles))
-                        }
-                    }
-                    OutlinedButton(onClick = onOpenQualityMenu) {
-                        Text("${stringResource(R.string.tv_player_quality)}: ${uiState.quality.displayLabel()}")
-                    }
                 }
             }
 
             Column(
                 modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedButton(onClick = onRewind) {
-                        Icon(
-                            imageVector = Icons.Filled.Replay10,
-                            contentDescription = stringResource(R.string.tv_player_rewind),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(24.dp))
-                    Button(
-                        onClick = onTogglePlayPause,
-                        modifier = Modifier.focusRequester(playPauseFocusRequester),
+                val progress =
+                    if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+                TvPlayerPill(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Icon(
-                            imageVector = if (playback.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription =
-                                stringResource(
-                                    if (playback.isPlaying) R.string.tv_player_pause else R.string.tv_player_play,
-                                ),
+                        Text(
+                            text = formatTvDuration(positionMs),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Color.White,
                         )
-                    }
-                    Spacer(modifier = Modifier.width(24.dp))
-                    OutlinedButton(onClick = onForward) {
-                        Icon(
-                            imageVector = Icons.Filled.Forward10,
-                            contentDescription = stringResource(R.string.tv_player_forward),
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.weight(1f).height(6.dp),
+                        )
+                        Text(
+                            text = formatTvDuration(durationMs),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Color.White,
                         )
                     }
                 }
 
-                val progress =
-                    if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(6.dp),
-                )
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    TvPlayerPill(modifier = Modifier.align(Alignment.CenterStart)) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            OutlinedButton(onClick = onRewind) {
+                                Icon(
+                                    imageVector = Icons.Filled.Replay10,
+                                    contentDescription = stringResource(R.string.tv_player_rewind),
+                                )
+                            }
+                            Button(
+                                onClick = onTogglePlayPause,
+                                modifier = Modifier.focusRequester(playPauseFocusRequester),
+                            ) {
+                                Icon(
+                                    imageVector = if (playback.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                    contentDescription =
+                                        stringResource(
+                                            if (playback.isPlaying) R.string.tv_player_pause else R.string.tv_player_play,
+                                        ),
+                                )
+                            }
+                            OutlinedButton(onClick = onForward) {
+                                Icon(
+                                    imageVector = Icons.Filled.Forward10,
+                                    contentDescription = stringResource(R.string.tv_player_forward),
+                                )
+                            }
+                        }
+                    }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = formatTvDuration(positionMs),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = Color.White,
-                    )
-                    Text(
-                        text = formatTvDuration(durationMs),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = Color.White,
-                    )
+                    if (endAtTime != null) {
+                        TvPlayerPill(modifier = Modifier.align(Alignment.Center)) {
+                            Text(
+                                text = stringResource(R.string.tv_player_end_at, endAtTime),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                            )
+                        }
+                    }
+
+                    TvPlayerPill(modifier = Modifier.align(Alignment.CenterEnd)) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            if (uiState.session?.audioTracks?.isNotEmpty() == true) {
+                                OutlinedButton(onClick = onOpenAudioMenu) {
+                                    Text(stringResource(R.string.tv_player_audio))
+                                }
+                            }
+                            if (uiState.session?.subtitleTracks?.isNotEmpty() == true) {
+                                OutlinedButton(onClick = onOpenSubtitleMenu) {
+                                    Text(stringResource(R.string.tv_player_subtitles))
+                                }
+                            }
+                            OutlinedButton(onClick = onOpenQualityMenu) {
+                                Text("${stringResource(R.string.tv_player_quality)}: ${uiState.quality.displayLabel()}")
+                            }
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TvPlayerPill(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier =
+            modifier.background(
+                color = Color.Black.copy(alpha = 0.65f),
+                shape = RoundedCornerShape(50),
+            ),
+    ) {
+        content()
     }
 }
 
