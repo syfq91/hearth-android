@@ -83,45 +83,50 @@ fun HomeScreen(
 
             is HomeUiState.Loaded -> {
                 val shelves = uiState.shelves
-                LazyColumn(
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    if (shelves.continueWatching.isNotEmpty()) {
-                        item {
-                            HomeShelfRow(
-                                title = stringResource(R.string.home_continue_watching),
-                                items = shelves.continueWatching,
-                                onItemClick = onItemClick,
-                            )
-                        }
+                val hasHomeShelves =
+                    shelves.continueWatching.isNotEmpty() ||
+                        shelves.continueReading.isNotEmpty() ||
+                        shelves.recentlyAdded.isNotEmpty()
+                if (!hasHomeShelves) {
+                    Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = stringResource(R.string.home_empty),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    if (shelves.continueReading.isNotEmpty()) {
-                        item {
-                            HomeShelfRow(
-                                title = stringResource(R.string.home_continue_reading),
-                                items = shelves.continueReading,
-                                onItemClick = onItemClick,
-                            )
+                } else {
+                    LazyColumn(
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        if (shelves.continueWatching.isNotEmpty()) {
+                            item {
+                                HomeShelfRow(
+                                    title = stringResource(R.string.home_continue_watching),
+                                    items = shelves.continueWatching,
+                                    onItemClick = onItemClick,
+                                )
+                            }
                         }
-                    }
-                    if (shelves.favorites.isNotEmpty()) {
-                        item {
-                            HomeShelfRow(
-                                title = stringResource(R.string.home_favorites),
-                                items = shelves.favorites,
-                                onItemClick = onItemClick,
-                            )
+                        if (shelves.continueReading.isNotEmpty()) {
+                            item {
+                                HomeShelfRow(
+                                    title = stringResource(R.string.home_continue_reading),
+                                    items = shelves.continueReading,
+                                    onItemClick = onItemClick,
+                                )
+                            }
                         }
-                    }
-                    if (shelves.recentlyAdded.isNotEmpty()) {
-                        item {
-                            HomeShelfRow(
-                                title = stringResource(R.string.home_recently_added),
-                                items = shelves.recentlyAdded,
-                                onItemClick = onItemClick,
-                            )
+                        if (shelves.recentlyAdded.isNotEmpty()) {
+                            item {
+                                HomeShelfRow(
+                                    title = stringResource(R.string.home_recently_added),
+                                    items = shelves.recentlyAdded,
+                                    onItemClick = onItemClick,
+                                )
+                            }
                         }
                     }
                 }

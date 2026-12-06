@@ -30,6 +30,8 @@
     <string name="home_recently_added">Recently added</string>
     <string name="home_empty">Nothing here yet. Start watching or reading from your libraries.</string>
     <string name="home_error_format">Could not load home: %1$s</string>
+    <string name="favorites_title">Favorites</string>
+    <string name="favorites_empty">No favorites yet.</string>
     <string name="search_title">Search</string>
     <string name="search_placeholder">Search movies, shows, music, books, or cast</string>
     <string name="search_clear">Clear search</string>

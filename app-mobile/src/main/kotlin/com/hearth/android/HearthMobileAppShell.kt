@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -30,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MusicPlaybackState
+import com.hearth.android.feature.library.FavoritesScreen
 import com.hearth.android.feature.library.HomeScreen
 import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.ItemDetailScreen
@@ -49,6 +51,7 @@ enum class MobileDestination(
     val icon: ImageVector,
 ) {
     HOME(R.string.nav_home, Icons.Filled.Home),
+    FAVORITES(R.string.nav_favorites, Icons.Filled.Favorite),
     LIBRARIES(R.string.nav_libraries, Icons.Filled.VideoLibrary),
     SEARCH(R.string.nav_search, Icons.Filled.Search),
     SETTINGS(R.string.nav_settings, Icons.Filled.Settings),
@@ -257,6 +260,14 @@ private fun MobileDestinationContent(
     when (destination) {
         MobileDestination.HOME -> {
             HomeScreen(
+                uiState = homeUiState,
+                onItemClick = onItemClick,
+                onRetryClick = onRetryHomeClick,
+                modifier = modifier,
+            )
+        }
+        MobileDestination.FAVORITES -> {
+            FavoritesScreen(
                 uiState = homeUiState,
                 onItemClick = onItemClick,
                 onRetryClick = onRetryHomeClick,

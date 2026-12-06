@@ -2,6 +2,7 @@
     <string name="app_name">Hearth</string>
     <string name="placeholder_mobile_title">Hearth Mobile</string>
     <string name="nav_home">Home</string>
+    <string name="nav_favorites">Favorites</string>
     <string name="nav_libraries">Libraries</string>
     <string name="nav_search">Search</string>
     <string name="nav_settings">Settings</string>

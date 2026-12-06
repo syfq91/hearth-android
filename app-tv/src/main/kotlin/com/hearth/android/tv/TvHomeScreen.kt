@@ -82,45 +82,39 @@ fun TvHomeScreen(
         is HomeUiState.Loaded -> {
             val shelves = uiState.shelves
             val listState = rememberLazyListState()
-            val favorites = shelves.favorites.filter { it.type != MediaItemType.BOOK }
             val recentlyAdded = shelves.recentlyAdded.filter { it.type != MediaItemType.BOOK }
-            LazyColumn(
-                state = listState,
-                contentPadding = PaddingValues(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-                modifier = modifier.fillMaxSize(),
-            ) {
-                if (shelves.continueWatching.isNotEmpty()) {
-                    item(key = "continue_watching") {
-                        TvHomeShelfRow(
-                            title = stringResource(LibraryR.string.home_continue_watching),
-                            items = shelves.continueWatching,
-                            lastFocusedItemId = lastFocusedItemId,
-                            onItemFocused = onItemFocused,
-                            onItemClick = onItemClick,
-                        )
-                    }
+            if (shelves.continueWatching.isEmpty() && recentlyAdded.isEmpty()) {
+                Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(text = stringResource(LibraryR.string.home_empty), style = MaterialTheme.typography.bodyLarge)
                 }
-                if (favorites.isNotEmpty()) {
-                    item(key = "favorites") {
-                        TvHomeShelfRow(
-                            title = stringResource(LibraryR.string.home_favorites),
-                            items = favorites,
-                            lastFocusedItemId = lastFocusedItemId,
-                            onItemFocused = onItemFocused,
-                            onItemClick = onItemClick,
-                        )
+            } else {
+                LazyColumn(
+                    state = listState,
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                    modifier = modifier.fillMaxSize(),
+                ) {
+                    if (shelves.continueWatching.isNotEmpty()) {
+                        item(key = "continue_watching") {
+                            TvHomeShelfRow(
+                                title = stringResource(LibraryR.string.home_continue_watching),
+                                items = shelves.continueWatching,
+                                lastFocusedItemId = lastFocusedItemId,
+                                onItemFocused = onItemFocused,
+                                onItemClick = onItemClick,
+                            )
+                        }
                     }
-                }
-                if (recentlyAdded.isNotEmpty()) {
-                    item(key = "recently_added") {
-                        TvHomeShelfRow(
-                            title = stringResource(LibraryR.string.home_recently_added),
-                            items = recentlyAdded,
-                            lastFocusedItemId = lastFocusedItemId,
-                            onItemFocused = onItemFocused,
-                            onItemClick = onItemClick,
-                        )
+                    if (recentlyAdded.isNotEmpty()) {
+                        item(key = "recently_added") {
+                            TvHomeShelfRow(
+                                title = stringResource(LibraryR.string.home_recently_added),
+                                items = recentlyAdded,
+                                lastFocusedItemId = lastFocusedItemId,
+                                onItemFocused = onItemFocused,
+                                onItemClick = onItemClick,
+                            )
+                        }
                     }
                 }
             }

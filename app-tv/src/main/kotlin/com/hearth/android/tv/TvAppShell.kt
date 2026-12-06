@@ -32,6 +32,7 @@ import com.hearth.android.feature.settings.SettingsUiState
 
 enum class TvDestination(val labelRes: Int) {
     HOME(R.string.nav_home),
+    FAVORITES(R.string.nav_favorites),
     LIBRARIES(R.string.nav_libraries),
     SEARCH(R.string.nav_search),
     SETTINGS(R.string.nav_settings),
@@ -71,6 +72,7 @@ fun TvAppShell(
 ) {
     var selectedDestination by rememberSaveable { mutableStateOf(initialDestination) }
     var lastFocusedHomeItemId by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastFocusedFavoriteItemId by rememberSaveable { mutableStateOf<String?>(null) }
     var lastFocusedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
     var lastFocusedLibraryItemId by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedIndex = TvDestination.entries.indexOf(selectedDestination)
@@ -135,6 +137,20 @@ fun TvAppShell(
                     onRetryClick = onRetryHomeClick,
                     lastFocusedItemId = lastFocusedHomeItemId,
                     onItemFocused = { lastFocusedHomeItemId = it },
+                    modifier = Modifier.weight(1f).fillMaxSize(),
+                )
+            }
+
+            TvDestination.FAVORITES -> {
+                TvFavoritesScreen(
+                    uiState = homeUiState,
+                    onItemClick = { item ->
+                        lastFocusedFavoriteItemId = item.id
+                        onItemClick(item)
+                    },
+                    onRetryClick = onRetryHomeClick,
+                    lastFocusedItemId = lastFocusedFavoriteItemId,
+                    onItemFocused = { lastFocusedFavoriteItemId = it },
                     modifier = Modifier.weight(1f).fillMaxSize(),
                 )
             }
