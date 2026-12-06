@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -94,6 +96,7 @@ private enum class PlayerPickerSheet {
 }
 
 @OptIn(UnstableApi::class)
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoPlayerScreen(
     uiState: VideoPlayerUiState,
@@ -470,46 +473,88 @@ fun VideoPlayerScreen(
                         }
                     }
 
-                    PlayerPill(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        PlayerPill {
                             Text(
                                 text = formatDurationMs(position),
                                 color = Color.White,
                                 style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             )
-                            Box(modifier = Modifier.weight(1f)) {
-                                Slider(
-                                    value = if (duration > 0L) position.toFloat() / duration.toFloat() else 0f,
-                                    onValueChange = { fraction ->
-                                        if (duration > 0L) {
-                                            onSeekTo((fraction * duration).toLong())
-                                        }
-                                    },
-                                    enabled = duration > 0L,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                                if (duration > 0L && chapters.isNotEmpty()) {
-                                    ChapterMarkersOverlay(
-                                        chapters = chapters,
-                                        durationMs = duration,
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            val sliderFraction = if (duration > 0L) position.toFloat() / duration.toFloat() else 0f
+                            Slider(
+                                value = sliderFraction,
+                                onValueChange = { fraction ->
+                                    if (duration > 0L) {
+                                        onSeekTo((fraction * duration).toLong())
+                                    }
+                                },
+                                enabled = duration > 0L,
+                                thumb = {
+                                    Box(
                                         modifier =
                                             Modifier
-                                                .matchParentSize()
-                                                .padding(horizontal = 10.dp),
+                                                .size(14.dp)
+                                                .background(color = Color.White, shape = CircleShape),
                                     )
-                                }
+                                },
+                                track = { sliderState ->
+                                    val activeFraction =
+                                        if (sliderState.valueRange.endInclusive > sliderState.valueRange.start) {
+                                            (
+                                                (sliderState.value - sliderState.valueRange.start) /
+                                                    (sliderState.valueRange.endInclusive - sliderState.valueRange.start)
+                                            ).coerceIn(0f, 1f)
+                                        } else {
+                                            0f
+                                        }
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .height(4.dp)
+                                                .background(
+                                                    color = Color.White.copy(alpha = 0.35f),
+                                                    shape = RoundedCornerShape(50),
+                                                ),
+                                    ) {
+                                        Box(
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth(activeFraction)
+                                                    .height(4.dp)
+                                                    .background(
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        shape = RoundedCornerShape(50),
+                                                    ),
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            if (duration > 0L && chapters.isNotEmpty()) {
+                                ChapterMarkersOverlay(
+                                    chapters = chapters,
+                                    durationMs = duration,
+                                    modifier =
+                                        Modifier
+                                            .matchParentSize()
+                                            .padding(horizontal = 7.dp),
+                                )
                             }
+                        }
+                        PlayerPill {
                             Text(
                                 text = formatDurationMs(duration),
                                 color = Color.White,
                                 style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             )
                         }
                     }
