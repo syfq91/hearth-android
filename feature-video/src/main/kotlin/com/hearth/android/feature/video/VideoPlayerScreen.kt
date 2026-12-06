@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.media.AudioManager
+import android.text.format.DateFormat
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -12,6 +13,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,15 +25,20 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.NavigateBefore
+import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Subtitles
@@ -76,6 +83,7 @@ import com.hearth.android.core.model.ChapterInfo
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
 import kotlinx.coroutines.delay
+import java.util.Date
 import kotlin.math.roundToInt
 
 private enum class PlayerPickerSheet {
@@ -391,191 +399,196 @@ fun VideoPlayerScreen(
         }
 
         if (controlsVisible && !isInPictureInPicture) {
+            val duration = uiState.playback.durationMs.coerceAtLeast(0L)
+            val position = uiState.playback.positionMs.coerceIn(0L, duration.coerceAtLeast(1L))
+            val chapters = uiState.chapters
+            val currentChapterTitle = uiState.currentChapter(position)?.title
+            val endAtTime =
+                if (duration > 0L) {
+                    val remainingMs = (duration - position).coerceAtLeast(0L)
+                    remember(remainingMs / 60_000L, context) {
+                        DateFormat.getTimeFormat(context).format(Date(System.currentTimeMillis() + remainingMs))
+                    }
+                } else {
+                    null
+                }
+
             Box(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.35f))
                         .safeDrawingPadding()
                         .padding(16.dp),
             ) {
-                Row(
-                    modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                PlayerPill(
+                    modifier = Modifier.align(Alignment.TopStart),
                 ) {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.player_back),
-                            tint = Color.White,
-                        )
-                    }
-                    Text(
-                        text = uiState.playback.title,
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (!uiState.session?.audioTracks.isNullOrEmpty()) {
-                        IconButton(onClick = { activePicker = PlayerPickerSheet.AUDIO }) {
-                            Icon(
-                                imageVector = Icons.Filled.Audiotrack,
-                                contentDescription = stringResource(R.string.player_audio_tracks),
-                                tint = Color.White,
-                            )
-                        }
-                    }
-                    if (!uiState.session?.subtitleTracks.isNullOrEmpty()) {
-                        IconButton(onClick = { activePicker = PlayerPickerSheet.SUBTITLE }) {
-                            Icon(
-                                imageVector = Icons.Filled.Subtitles,
-                                contentDescription = stringResource(R.string.player_subtitles),
-                                tint = Color.White,
-                            )
-                        }
-                    }
-                    IconButton(onClick = { activePicker = PlayerPickerSheet.QUALITY }) {
-                        Icon(
-                            imageVector = Icons.Filled.HighQuality,
-                            contentDescription = stringResource(R.string.player_quality),
-                            tint = Color.White,
-                        )
-                    }
-                    if (onEnterPictureInPicture != null) {
-                        IconButton(onClick = onEnterPictureInPicture) {
-                            Icon(
-                                imageVector = Icons.Filled.PictureInPictureAlt,
-                                contentDescription = stringResource(R.string.player_pip),
-                                tint = Color.White,
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.align(Alignment.Center),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
-                ) {
-                    if (uiState.chapters.isNotEmpty()) {
-                        IconButton(
-                            onClick = onSkipPreviousChapter,
-                            modifier = Modifier.size(56.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.SkipPrevious,
-                                contentDescription = stringResource(R.string.player_previous_chapter),
-                                tint = Color.White,
-                                modifier = Modifier.size(36.dp),
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = onTogglePlayPause,
-                        modifier = Modifier.size(64.dp),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     ) {
-                        Icon(
-                            imageVector =
-                                if (uiState.playback.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription =
-                                stringResource(
-                                    if (uiState.playback.isPlaying) R.string.player_pause else R.string.player_play,
-                                ),
-                            tint = Color.White,
-                            modifier = Modifier.size(48.dp),
-                        )
-                    }
-                    if (uiState.chapters.isNotEmpty()) {
-                        IconButton(
-                            onClick = onSkipNextChapter,
-                            modifier = Modifier.size(56.dp),
-                        ) {
+                        IconButton(onClick = onBackClick) {
                             Icon(
-                                imageVector = Icons.Filled.SkipNext,
-                                contentDescription = stringResource(R.string.player_next_chapter),
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.player_back),
                                 tint = Color.White,
-                                modifier = Modifier.size(36.dp),
                             )
                         }
+                        Text(
+                            text = uiState.playback.title,
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(end = 12.dp),
+                        )
                     }
                 }
 
                 Column(
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    val duration = uiState.playback.durationMs.coerceAtLeast(0L)
-                    val position = uiState.playback.positionMs.coerceIn(0L, duration.coerceAtLeast(1L))
-                    val chapters = uiState.chapters
-                    val currentChapterTitle = uiState.currentChapter(position)?.title
-                    if (currentChapterTitle != null || uiState.previousEpisode != null || uiState.nextEpisode != null) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
+                    if (currentChapterTitle != null) {
+                        PlayerPill {
                             Text(
-                                text = currentChapterTitle.orEmpty(),
-                                color = Color.White.copy(alpha = 0.85f),
+                                text = currentChapterTitle,
+                                color = Color.White.copy(alpha = 0.9f),
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (uiState.previousEpisode != null) {
-                                    TextButton(onClick = onPlayPreviousEpisode) {
-                                        Text(
-                                            text = stringResource(R.string.player_previous_episode),
-                                            color = Color.White,
-                                        )
+                        }
+                    }
+
+                    PlayerPill(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = formatDurationMs(position),
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                            Box(modifier = Modifier.weight(1f)) {
+                                Slider(
+                                    value = if (duration > 0L) position.toFloat() / duration.toFloat() else 0f,
+                                    onValueChange = { fraction ->
+                                        if (duration > 0L) {
+                                            onSeekTo((fraction * duration).toLong())
+                                        }
+                                    },
+                                    enabled = duration > 0L,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                if (duration > 0L && chapters.isNotEmpty()) {
+                                    ChapterMarkersOverlay(
+                                        chapters = chapters,
+                                        durationMs = duration,
+                                        modifier =
+                                            Modifier
+                                                .matchParentSize()
+                                                .padding(horizontal = 10.dp),
+                                    )
+                                }
+                            }
+                            Text(
+                                text = formatDurationMs(duration),
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
+
+                    val seekStepMs = 10_000L
+                    val maxSeekPos = if (duration > 0L) duration else Long.MAX_VALUE
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        if (maxWidth >= 600.dp) {
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                TransportControlsPill(
+                                    isPlaying = uiState.playback.isPlaying,
+                                    hasChapters = chapters.isNotEmpty(),
+                                    onSkipPreviousChapter = onSkipPreviousChapter,
+                                    onRewind = { onSeekTo((position - seekStepMs).coerceAtLeast(0L)) },
+                                    onTogglePlayPause = onTogglePlayPause,
+                                    onForward = { onSeekTo((position + seekStepMs).coerceAtMost(maxSeekPos)) },
+                                    onSkipNextChapter = onSkipNextChapter,
+                                    modifier = Modifier.align(Alignment.CenterStart),
+                                )
+                                if (endAtTime != null) {
+                                    EndAtPill(
+                                        endAtTime = endAtTime,
+                                        modifier = Modifier.align(Alignment.Center),
+                                    )
+                                }
+                                ActionsControlsPill(
+                                    hasPreviousEpisode = uiState.previousEpisode != null,
+                                    hasNextEpisode = uiState.nextEpisode != null,
+                                    hasAudioTracks = !uiState.session?.audioTracks.isNullOrEmpty(),
+                                    hasSubtitleTracks = !uiState.session?.subtitleTracks.isNullOrEmpty(),
+                                    hasPip = onEnterPictureInPicture != null,
+                                    onPlayPreviousEpisode = onPlayPreviousEpisode,
+                                    onPlayNextEpisode = onPlayNextEpisode,
+                                    onOpenAudio = { activePicker = PlayerPickerSheet.AUDIO },
+                                    onOpenSubtitles = { activePicker = PlayerPickerSheet.SUBTITLE },
+                                    onOpenQuality = { activePicker = PlayerPickerSheet.QUALITY },
+                                    onEnterPictureInPicture = onEnterPictureInPicture ?: {},
+                                    modifier = Modifier.align(Alignment.CenterEnd),
+                                )
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    TransportControlsPill(
+                                        isPlaying = uiState.playback.isPlaying,
+                                        hasChapters = chapters.isNotEmpty(),
+                                        onSkipPreviousChapter = onSkipPreviousChapter,
+                                        onRewind = { onSeekTo((position - seekStepMs).coerceAtLeast(0L)) },
+                                        onTogglePlayPause = onTogglePlayPause,
+                                        onForward = { onSeekTo((position + seekStepMs).coerceAtMost(maxSeekPos)) },
+                                        onSkipNextChapter = onSkipNextChapter,
+                                    )
+                                    if (endAtTime != null) {
+                                        EndAtPill(endAtTime = endAtTime)
                                     }
                                 }
-                                if (uiState.nextEpisode != null) {
-                                    TextButton(onClick = onPlayNextEpisode) {
-                                        Text(
-                                            text = stringResource(R.string.player_play_next),
-                                            color = Color.White,
-                                        )
-                                    }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                ) {
+                                    ActionsControlsPill(
+                                        hasPreviousEpisode = uiState.previousEpisode != null,
+                                        hasNextEpisode = uiState.nextEpisode != null,
+                                        hasAudioTracks = !uiState.session?.audioTracks.isNullOrEmpty(),
+                                        hasSubtitleTracks = !uiState.session?.subtitleTracks.isNullOrEmpty(),
+                                        hasPip = onEnterPictureInPicture != null,
+                                        onPlayPreviousEpisode = onPlayPreviousEpisode,
+                                        onPlayNextEpisode = onPlayNextEpisode,
+                                        onOpenAudio = { activePicker = PlayerPickerSheet.AUDIO },
+                                        onOpenSubtitles = { activePicker = PlayerPickerSheet.SUBTITLE },
+                                        onOpenQuality = { activePicker = PlayerPickerSheet.QUALITY },
+                                        onEnterPictureInPicture = onEnterPictureInPicture ?: {},
+                                    )
                                 }
                             }
                         }
-                    }
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        Slider(
-                            value = if (duration > 0L) position.toFloat() / duration.toFloat() else 0f,
-                            onValueChange = { fraction ->
-                                if (duration > 0L) {
-                                    onSeekTo((fraction * duration).toLong())
-                                }
-                            },
-                            enabled = duration > 0L,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        if (duration > 0L && chapters.isNotEmpty()) {
-                            ChapterMarkersOverlay(
-                                chapters = chapters,
-                                durationMs = duration,
-                                modifier = Modifier.matchParentSize().padding(horizontal = 10.dp),
-                            )
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = formatDurationMs(position),
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                        Text(
-                            text = formatDurationMs(duration),
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
                     }
                 }
             }
@@ -747,6 +760,178 @@ fun ChapterMarkersOverlay(
                     end = Offset(x, centerY + halfTick),
                     strokeWidth = strokeWidth,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerPill(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier =
+            modifier.background(
+                color = Color.Black.copy(alpha = 0.65f),
+                shape = RoundedCornerShape(50),
+            ),
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun TransportControlsPill(
+    isPlaying: Boolean,
+    hasChapters: Boolean,
+    onSkipPreviousChapter: () -> Unit,
+    onRewind: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onForward: () -> Unit,
+    onSkipNextChapter: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    PlayerPill(modifier = modifier) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (hasChapters) {
+                IconButton(onClick = onSkipPreviousChapter) {
+                    Icon(
+                        imageVector = Icons.Filled.SkipPrevious,
+                        contentDescription = stringResource(R.string.player_previous_chapter),
+                        tint = Color.White,
+                    )
+                }
+            }
+            IconButton(onClick = onRewind) {
+                Icon(
+                    imageVector = Icons.Filled.Replay10,
+                    contentDescription = stringResource(R.string.player_rewind),
+                    tint = Color.White,
+                )
+            }
+            IconButton(onClick = onTogglePlayPause) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription =
+                        stringResource(
+                            if (isPlaying) R.string.player_pause else R.string.player_play,
+                        ),
+                    tint = Color.White,
+                    modifier = Modifier.size(32.dp),
+                )
+            }
+            IconButton(onClick = onForward) {
+                Icon(
+                    imageVector = Icons.Filled.Forward10,
+                    contentDescription = stringResource(R.string.player_forward),
+                    tint = Color.White,
+                )
+            }
+            if (hasChapters) {
+                IconButton(onClick = onSkipNextChapter) {
+                    Icon(
+                        imageVector = Icons.Filled.SkipNext,
+                        contentDescription = stringResource(R.string.player_next_chapter),
+                        tint = Color.White,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EndAtPill(
+    endAtTime: String,
+    modifier: Modifier = Modifier,
+) {
+    PlayerPill(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.player_end_at, endAtTime),
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun ActionsControlsPill(
+    hasPreviousEpisode: Boolean,
+    hasNextEpisode: Boolean,
+    hasAudioTracks: Boolean,
+    hasSubtitleTracks: Boolean,
+    hasPip: Boolean,
+    onPlayPreviousEpisode: () -> Unit,
+    onPlayNextEpisode: () -> Unit,
+    onOpenAudio: () -> Unit,
+    onOpenSubtitles: () -> Unit,
+    onOpenQuality: () -> Unit,
+    onEnterPictureInPicture: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    PlayerPill(modifier = modifier) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (hasPreviousEpisode) {
+                IconButton(onClick = onPlayPreviousEpisode) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
+                        contentDescription = stringResource(R.string.player_previous_episode),
+                        tint = Color.White,
+                    )
+                }
+            }
+            if (hasNextEpisode) {
+                IconButton(onClick = onPlayNextEpisode) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.NavigateNext,
+                        contentDescription = stringResource(R.string.player_next_episode),
+                        tint = Color.White,
+                    )
+                }
+            }
+            if (hasAudioTracks) {
+                IconButton(onClick = onOpenAudio) {
+                    Icon(
+                        imageVector = Icons.Filled.Audiotrack,
+                        contentDescription = stringResource(R.string.player_audio_tracks),
+                        tint = Color.White,
+                    )
+                }
+            }
+            if (hasSubtitleTracks) {
+                IconButton(onClick = onOpenSubtitles) {
+                    Icon(
+                        imageVector = Icons.Filled.Subtitles,
+                        contentDescription = stringResource(R.string.player_subtitles),
+                        tint = Color.White,
+                    )
+                }
+            }
+            IconButton(onClick = onOpenQuality) {
+                Icon(
+                    imageVector = Icons.Filled.HighQuality,
+                    contentDescription = stringResource(R.string.player_quality),
+                    tint = Color.White,
+                )
+            }
+            if (hasPip) {
+                IconButton(onClick = onEnterPictureInPicture) {
+                    Icon(
+                        imageVector = Icons.Filled.PictureInPictureAlt,
+                        contentDescription = stringResource(R.string.player_pip),
+                        tint = Color.White,
+                    )
+                }
             }
         }
     }
