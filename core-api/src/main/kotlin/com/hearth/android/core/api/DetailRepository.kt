@@ -7,6 +7,7 @@ import com.hearth.android.core.api.generated.apis.PlaybackApi
 import com.hearth.android.core.api.generated.apis.ShowsApi
 import com.hearth.android.core.api.generated.models.FavoriteRequest
 import com.hearth.android.core.api.generated.models.SeriesDetail
+import com.hearth.android.core.api.generated.models.WatchedRequest
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
@@ -38,6 +39,11 @@ interface DetailRepository {
         itemId: String,
         favorite: Boolean,
     ): Result<Boolean>
+
+    suspend fun setWatched(
+        itemId: String,
+        watched: Boolean,
+    ): Result<Boolean> = Result.success(watched)
 }
 
 @Singleton
@@ -90,6 +96,7 @@ class HearthDetailRepository
                                 overview = ep.overview,
                                 runtimeSeconds = ep.runtimeSeconds,
                                 watched = ep.watchState.watched == true,
+                                positionMs = (ep.watchState.positionMs ?: 0).toLong().coerceAtLeast(0L),
                             )
                         }
                     Result.success(episodes)
@@ -118,6 +125,31 @@ class HearthDetailRepository
                         return@withContext HearthNetworkErrorMapper.httpResult(response.code())
                     }
                     Result.success(response.body()?.favorite == true)
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    HearthNetworkErrorMapper.failure(e)
+                }
+            }
+
+        override suspend fun setWatched(
+            itemId: String,
+            watched: Boolean,
+        ): Result<Boolean> =
+            withContext(ioDispatcher) {
+                try {
+                    val api =
+                        serviceFactory.createAuthenticatedService(PlaybackApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val response =
+                        api.setWatchedApiV1ItemsItemIdWatchedPost(
+                            itemId = itemId,
+                            watchedRequest = WatchedRequest(watched = watched),
+                        )
+                    if (!response.isSuccessful) {
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
+                    }
+                    Result.success(response.body()?.watched ?: watched)
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
@@ -156,6 +188,7 @@ class HearthDetailRepository
                     cast = item.people.orEmpty().take(8).map { it.name },
                     isFavorite = item.watchState.favorite == true,
                     watched = item.watchState.watched == true,
+                    positionMs = (item.watchState.positionMs ?: 0).toLong().coerceAtLeast(0L),
                 ),
             )
         }
@@ -197,6 +230,7 @@ class HearthDetailRepository
                     seasons = seasons,
                     cast = series.people.orEmpty().take(8).map { it.name },
                     isFavorite = series.watchState.favorite == true,
+                    watched = series.watchState.watched == true,
                 ),
             )
         }

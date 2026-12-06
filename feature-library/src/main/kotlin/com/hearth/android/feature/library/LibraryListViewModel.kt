@@ -16,9 +16,13 @@ sealed interface LibraryListUiState {
 
     data object Empty : LibraryListUiState
 
-    data class Loaded(val libraries: List<Library>) : LibraryListUiState
+    data class Loaded(
+        val libraries: List<Library>,
+    ) : LibraryListUiState
 
-    data class Error(val message: String) : LibraryListUiState
+    data class Error(
+        val message: String,
+    ) : LibraryListUiState
 }
 
 @HiltViewModel
@@ -37,7 +41,8 @@ class LibraryListViewModel
         fun refresh() {
             _uiState.value = LibraryListUiState.Loading
             viewModelScope.launch {
-                libraryRepository.getLibraries()
+                libraryRepository
+                    .getLibraries()
                     .onSuccess { libraries ->
                         _uiState.value =
                             if (libraries.isEmpty()) {
@@ -45,8 +50,7 @@ class LibraryListViewModel
                             } else {
                                 LibraryListUiState.Loaded(libraries)
                             }
-                    }
-                    .onFailure { error ->
+                    }.onFailure { error ->
                         _uiState.value =
                             LibraryListUiState.Error(
                                 error.localizedMessage ?: "Unknown error",

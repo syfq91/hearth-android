@@ -14,6 +14,7 @@ data class EpisodeInfo(
     val overview: String? = null,
     val runtimeSeconds: Int? = null,
     val watched: Boolean = false,
+    val positionMs: Long = 0L,
 )
 
 data class TrackInfo(
@@ -42,6 +43,7 @@ sealed interface MediaDetail {
         val cast: List<String> = emptyList(),
         override val isFavorite: Boolean = false,
         val watched: Boolean = false,
+        val positionMs: Long = 0L,
     ) : MediaDetail
 
     data class Series(
@@ -55,6 +57,7 @@ sealed interface MediaDetail {
         val seasons: List<SeasonInfo> = emptyList(),
         val cast: List<String> = emptyList(),
         override val isFavorite: Boolean = false,
+        val watched: Boolean = false,
     ) : MediaDetail
 
     data class Album(

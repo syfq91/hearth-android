@@ -313,6 +313,7 @@ class MainActivity : FragmentActivity() {
                                     onBackFromDetail = { selectedItemId = null },
                                     onSeasonSelected = detailVm::selectSeason,
                                     onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
+                                    onToggleWatched = { detailVm.toggleWatched { homeVm.refresh() } },
                                     onPlayAlbum = { albumId, trackId ->
                                         nowPlayingVm.playAlbum(albumId, trackId)
                                         showNowPlaying = true
@@ -320,6 +321,10 @@ class MainActivity : FragmentActivity() {
                                     onPlayClick = { itemId, title ->
                                         playingItemId = itemId
                                         playerVm.openItem(itemId, title)
+                                    },
+                                    onPlayFromStartClick = { itemId, title ->
+                                        playingItemId = itemId
+                                        playerVm.openItem(itemId, title, startFromBeginning = true)
                                     },
                                     onReadBook = { bookId, title, formats ->
                                         readingBookId = bookId

@@ -198,6 +198,7 @@ class VideoPlayerViewModel
         fun openItem(
             itemId: String,
             title: String,
+            startFromBeginning: Boolean = false,
         ) {
             if (activeItemId == itemId && playerHolder.currentPlayerOrNull() != null) return
             activeItemId = itemId
@@ -212,7 +213,7 @@ class VideoPlayerViewModel
             resolving.value = true
             resolveError.value = null
             viewModelScope.launch {
-                val savedPos = playbackRepository.getSavedPositionMs(itemId)
+                val savedPos = if (startFromBeginning) 0L else playbackRepository.getSavedPositionMs(itemId)
                 resolveAndPlay(itemId = itemId, title = title, startPositionMs = savedPos)
                 loadEpisodeContext(itemId)
             }

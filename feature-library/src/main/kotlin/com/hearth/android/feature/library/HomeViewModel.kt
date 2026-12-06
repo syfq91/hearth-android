@@ -16,9 +16,13 @@ sealed interface HomeUiState {
 
     data object Empty : HomeUiState
 
-    data class Loaded(val shelves: HomeShelves) : HomeUiState
+    data class Loaded(
+        val shelves: HomeShelves,
+    ) : HomeUiState
 
-    data class Error(val message: String) : HomeUiState
+    data class Error(
+        val message: String,
+    ) : HomeUiState
 }
 
 @HiltViewModel
@@ -37,7 +41,8 @@ class HomeViewModel
         fun refresh() {
             _uiState.value = HomeUiState.Loading
             viewModelScope.launch {
-                homeRepository.getHomeShelves()
+                homeRepository
+                    .getHomeShelves()
                     .onSuccess { shelves ->
                         _uiState.value =
                             if (shelves.isEmpty) {
@@ -45,8 +50,7 @@ class HomeViewModel
                             } else {
                                 HomeUiState.Loaded(shelves)
                             }
-                    }
-                    .onFailure { error ->
+                    }.onFailure { error ->
                         _uiState.value = HomeUiState.Error(error.localizedMessage ?: "Unknown error")
                     }
             }

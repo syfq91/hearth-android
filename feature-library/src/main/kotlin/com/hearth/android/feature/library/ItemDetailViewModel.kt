@@ -52,7 +52,8 @@ class ItemDetailViewModel
             _uiState.value = ItemDetailUiState(isLoading = true)
             observeDownloads(itemId, type)
             viewModelScope.launch {
-                detailRepository.getDetail(itemId, type)
+                detailRepository
+                    .getDetail(itemId, type)
                     .onSuccess { detail ->
                         val firstSeasonId = (detail as? MediaDetail.Series)?.seasons?.firstOrNull()?.id
                         _uiState.update { state ->
@@ -66,8 +67,7 @@ class ItemDetailViewModel
                         if (firstSeasonId != null) {
                             loadEpisodes(firstSeasonId)
                         }
-                    }
-                    .onFailure { error ->
+                    }.onFailure { error ->
                         _uiState.update { state ->
                             state.copy(
                                 isLoading = false,
@@ -116,16 +116,42 @@ class ItemDetailViewModel
             val targetFavorite = !detail.isFavorite
             _uiState.update { it.copy(detail = detail.withFavorite(targetFavorite)) }
             viewModelScope.launch {
-                detailRepository.setFavorite(detail.id, targetFavorite)
+                detailRepository
+                    .setFavorite(detail.id, targetFavorite)
                     .onSuccess { confirmed ->
                         _uiState.update { state ->
                             state.copy(detail = state.detail?.withFavorite(confirmed))
                         }
                         onUpdated()
-                    }
-                    .onFailure {
+                    }.onFailure {
                         _uiState.update { state ->
                             state.copy(detail = state.detail?.withFavorite(!targetFavorite))
+                        }
+                    }
+            }
+        }
+
+        fun toggleWatched(onUpdated: () -> Unit = {}) {
+            val detail = _uiState.value.detail ?: return
+            val currentWatched =
+                when (detail) {
+                    is MediaDetail.Movie -> detail.watched
+                    is MediaDetail.Series -> detail.watched
+                    else -> return
+                }
+            val targetWatched = !currentWatched
+            _uiState.update { it.copy(detail = detail.withWatched(targetWatched)) }
+            viewModelScope.launch {
+                detailRepository
+                    .setWatched(detail.id, targetWatched)
+                    .onSuccess { confirmed ->
+                        _uiState.update { state ->
+                            state.copy(detail = state.detail?.withWatched(confirmed))
+                        }
+                        onUpdated()
+                    }.onFailure {
+                        _uiState.update { state ->
+                            state.copy(detail = state.detail?.withWatched(currentWatched))
                         }
                     }
             }
@@ -137,6 +163,13 @@ class ItemDetailViewModel
                 is MediaDetail.Series -> copy(isFavorite = favorite)
                 is MediaDetail.Album -> copy(isFavorite = favorite)
                 is MediaDetail.Book -> this
+            }
+
+        private fun MediaDetail.withWatched(watched: Boolean): MediaDetail =
+            when (this) {
+                is MediaDetail.Movie -> copy(watched = watched)
+                is MediaDetail.Series -> copy(watched = watched)
+                else -> this
             }
 
         fun downloadDetail() {
@@ -204,7 +237,8 @@ class ItemDetailViewModel
         private fun loadEpisodes(seasonId: String) {
             _uiState.update { it.copy(isLoadingEpisodes = true) }
             viewModelScope.launch {
-                detailRepository.getSeasonEpisodes(seasonId)
+                detailRepository
+                    .getSeasonEpisodes(seasonId)
                     .onSuccess { episodes ->
                         _uiState.update {
                             it.copy(
@@ -212,8 +246,7 @@ class ItemDetailViewModel
                                 episodes = episodes,
                             )
                         }
-                    }
-                    .onFailure {
+                    }.onFailure {
                         _uiState.update { it.copy(isLoadingEpisodes = false) }
                     }
             }

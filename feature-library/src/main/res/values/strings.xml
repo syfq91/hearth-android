@@ -14,7 +14,11 @@
     <string name="library_items_load_more">Load more</string>
     <string name="detail_error_format">Could not load details: %1$s</string>
     <string name="detail_play_action">Play</string>
+    <string name="detail_resume_action">Resume</string>
+    <string name="detail_restart_action">Start from beginning</string>
     <string name="detail_read_action">Read</string>
+    <string name="detail_mark_played">Mark as played</string>
+    <string name="detail_mark_unplayed">Mark as unplayed</string>
     <string name="detail_seasons_heading">Seasons</string>
     <string name="detail_episodes_heading">Episodes</string>
     <string name="detail_tracks_heading">Tracks</string>

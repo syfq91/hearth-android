@@ -53,35 +53,41 @@ class LibraryItemsViewModel
 
             _uiState.update { it.copy(isLoadingMore = true) }
             viewModelScope.launch {
-                repository.getItemsPage(
-                    library = library,
-                    cursor = current.nextCursor,
-                    offset = current.items.size,
-                ).onSuccess { page ->
-                    _uiState.update { state ->
-                        val existingIds = state.items.asSequence().map { it.id }.toHashSet()
-                        val merged = state.items + page.items.filterNot { it.id in existingIds }
-                        state.copy(
-                            items = merged,
-                            isLoadingMore = false,
-                            hasMore = page.hasMore,
-                            nextCursor = page.nextCursor,
-                        )
+                repository
+                    .getItemsPage(
+                        library = library,
+                        cursor = current.nextCursor,
+                        offset = current.items.size,
+                    ).onSuccess { page ->
+                        _uiState.update { state ->
+                            val existingIds =
+                                state.items
+                                    .asSequence()
+                                    .map { it.id }
+                                    .toHashSet()
+                            val merged = state.items + page.items.filterNot { it.id in existingIds }
+                            state.copy(
+                                items = merged,
+                                isLoadingMore = false,
+                                hasMore = page.hasMore,
+                                nextCursor = page.nextCursor,
+                            )
+                        }
+                    }.onFailure { error ->
+                        _uiState.update {
+                            it.copy(
+                                isLoadingMore = false,
+                                errorMessage = error.localizedMessage ?: "Failed to load more items",
+                            )
+                        }
                     }
-                }.onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoadingMore = false,
-                            errorMessage = error.localizedMessage ?: "Failed to load more items",
-                        )
-                    }
-                }
             }
         }
 
         private fun loadFirstPage(library: Library) {
             viewModelScope.launch {
-                repository.getItemsPage(library = library)
+                repository
+                    .getItemsPage(library = library)
                     .onSuccess { page ->
                         _uiState.update {
                             it.copy(
@@ -92,8 +98,7 @@ class LibraryItemsViewModel
                                 errorMessage = null,
                             )
                         }
-                    }
-                    .onFailure { error ->
+                    }.onFailure { error ->
                         _uiState.update {
                             it.copy(
                                 isLoading = false,

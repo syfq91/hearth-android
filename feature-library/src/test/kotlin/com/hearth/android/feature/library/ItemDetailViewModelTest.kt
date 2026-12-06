@@ -17,12 +17,12 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
-import okhttp3.OkHttpClient
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -97,16 +97,25 @@ class ItemDetailViewModelTest {
                 )
             vm.load("m1", MediaItemType.MOVIE)
             advanceUntilIdle()
-            assertFalse(vm.uiState.value.detail?.isFavorite == true)
+            assertFalse(
+                vm.uiState.value.detail
+                    ?.isFavorite == true,
+            )
 
             vm.toggleFavorite()
             advanceUntilIdle()
-            assertTrue(vm.uiState.value.detail?.isFavorite == true)
+            assertTrue(
+                vm.uiState.value.detail
+                    ?.isFavorite == true,
+            )
 
             shouldFail = true
             vm.toggleFavorite()
             advanceUntilIdle()
-            assertTrue(vm.uiState.value.detail?.isFavorite == true)
+            assertTrue(
+                vm.uiState.value.detail
+                    ?.isFavorite == true,
+            )
         }
 
     @Test
@@ -125,8 +134,34 @@ class ItemDetailViewModelTest {
             vm.downloadDetail()
             advanceUntilIdle()
 
-            assertEquals(DownloadStatus.QUEUED, vm.uiState.value.downloadItem?.status)
-            assertEquals("Spirited Away", vm.uiState.value.downloadItem?.title)
+            assertEquals(
+                DownloadStatus.QUEUED,
+                vm.uiState.value.downloadItem
+                    ?.status,
+            )
+            assertEquals(
+                "Spirited Away",
+                vm.uiState.value.downloadItem
+                    ?.title,
+            )
+        }
+
+    @Test
+    fun `toggleWatched updates movie watched state`() =
+        runTest {
+            val movie = MediaDetail.Movie(id = "m1", title = "Spirited Away", watched = false)
+            val vm =
+                ItemDetailViewModel(
+                    FakeDetailRepo(detail = movie, episodesBySeason = emptyMap()),
+                    FakeDownloadRepo(),
+                )
+            vm.load("m1", MediaItemType.MOVIE)
+            advanceUntilIdle()
+            assertFalse((vm.uiState.value.detail as? MediaDetail.Movie)?.watched == true)
+
+            vm.toggleWatched()
+            advanceUntilIdle()
+            assertTrue((vm.uiState.value.detail as? MediaDetail.Movie)?.watched == true)
         }
 
     private class FakeDownloadRepo : DownloadRepository {
@@ -134,14 +169,12 @@ class ItemDetailViewModelTest {
 
         override fun observeAllDownloads(): Flow<List<DownloadedItem>> = items
 
-        override fun observeDownload(itemId: String): Flow<DownloadedItem?> =
-            items.map { list -> list.firstOrNull { it.itemId == itemId } }
+        override fun observeDownload(itemId: String): Flow<DownloadedItem?> = items.map { list -> list.firstOrNull { it.itemId == itemId } }
 
         override fun observeByParentId(parentId: String): Flow<List<DownloadedItem>> =
             items.map { list -> list.filter { it.parentId == parentId } }
 
-        override suspend fun getDownload(itemId: String): DownloadedItem? =
-            items.value.firstOrNull { it.itemId == itemId }
+        override suspend fun getDownload(itemId: String): DownloadedItem? = items.value.firstOrNull { it.itemId == itemId }
 
         override suspend fun getCompletedDownload(itemId: String): DownloadedItem? = null
 

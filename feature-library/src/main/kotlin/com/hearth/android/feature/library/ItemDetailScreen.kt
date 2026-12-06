@@ -21,27 +21,31 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -63,7 +67,9 @@ fun ItemDetailScreen(
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleFavorite: (() -> Unit)? = null,
+    onToggleWatched: (() -> Unit)? = null,
     onPlayClick: ((itemId: String, title: String) -> Unit)? = null,
+    onPlayFromStartClick: ((itemId: String, title: String) -> Unit)? = null,
     onPlayAlbum: ((albumId: String, startTrackId: String?) -> Unit)? = null,
     onReadBook: ((bookId: String, title: String, formats: List<String>) -> Unit)? = null,
     onDownloadClick: (() -> Unit)? = null,
@@ -82,19 +88,6 @@ fun ItemDetailScreen(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.library_items_back),
                 )
-            }
-            val detail = uiState.detail
-            if (detail != null && onToggleFavorite != null && detail !is MediaDetail.Book) {
-                IconButton(onClick = onToggleFavorite) {
-                    Icon(
-                        imageVector = if (detail.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                        contentDescription =
-                            stringResource(
-                                if (detail.isFavorite) R.string.detail_favorite_remove else R.string.detail_favorite_add,
-                            ),
-                        tint = if (detail.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    )
-                }
             }
         }
 
@@ -133,12 +126,33 @@ fun ItemDetailScreen(
                     item {
                         DetailHeader(
                             detail = detail,
+                            hasOngoingProgress =
+                                when (detail) {
+                                    is MediaDetail.Movie -> detail.positionMs > 0L
+                                    is MediaDetail.Series -> (uiState.episodes.firstOrNull()?.positionMs ?: 0L) > 0L
+                                    is MediaDetail.Book -> (detail.progressPercent ?: 0.0) > 0.0
+                                    is MediaDetail.Album -> false
+                                },
                             downloadItem = uiState.downloadItem,
                             albumDownloads = uiState.downloadsByItemId,
                             isEnqueuingDownload = uiState.isEnqueuingDownload,
+                            onToggleFavorite = onToggleFavorite,
+                            onToggleWatched = onToggleWatched,
                             onDownloadClick = onDownloadClick,
                             onDeleteDownloadClick = onDeleteDownloadClick,
                             onRetryDownloadClick = onRetryDownloadClick,
+                            onPlayFromStartClick =
+                                when (detail) {
+                                    is MediaDetail.Movie ->
+                                        onPlayFromStartClick?.let { cb -> ({ cb(detail.id, detail.title) }) }
+                                    is MediaDetail.Series ->
+                                        onPlayFromStartClick?.let { cb ->
+                                            uiState.episodes.firstOrNull()?.let { ep ->
+                                                { cb(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}") }
+                                            }
+                                        }
+                                    else -> null
+                                },
                             onPlayClick =
                                 when (detail) {
                                     is MediaDetail.Movie -> onPlayClick?.let { cb -> ({ cb(detail.id, detail.title) }) }
@@ -314,9 +328,13 @@ fun ItemDetailScreen(
 private fun DetailHeader(
     detail: MediaDetail,
     onPlayClick: (() -> Unit)? = null,
+    onPlayFromStartClick: (() -> Unit)? = null,
+    hasOngoingProgress: Boolean = false,
     downloadItem: DownloadedItem? = null,
     albumDownloads: Map<String, DownloadedItem> = emptyMap(),
     isEnqueuingDownload: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
+    onToggleWatched: (() -> Unit)? = null,
     onDownloadClick: (() -> Unit)? = null,
     onDeleteDownloadClick: ((String) -> Unit)? = null,
     onRetryDownloadClick: ((String) -> Unit)? = null,
@@ -405,9 +423,51 @@ private fun DetailHeader(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         stringResource(
-                            if (detail is MediaDetail.Book) R.string.detail_read_action else R.string.detail_play_action,
+                            when {
+                                hasOngoingProgress -> R.string.detail_resume_action
+                                detail is MediaDetail.Book -> R.string.detail_read_action
+                                else -> R.string.detail_play_action
+                            },
                         ),
                     )
+                }
+                if (hasOngoingProgress && onPlayFromStartClick != null) {
+                    FilledTonalIconButton(onClick = onPlayFromStartClick) {
+                        Icon(
+                            imageVector = Icons.Filled.Replay,
+                            contentDescription = stringResource(R.string.detail_restart_action),
+                        )
+                    }
+                }
+                if ((detail is MediaDetail.Movie || detail is MediaDetail.Series) && onToggleWatched != null) {
+                    val isWatched =
+                        when (detail) {
+                            is MediaDetail.Movie -> detail.watched
+                            is MediaDetail.Series -> detail.watched
+                            else -> false
+                        }
+                    FilledTonalIconButton(onClick = onToggleWatched) {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription =
+                                stringResource(
+                                    if (isWatched) R.string.detail_mark_unplayed else R.string.detail_mark_played,
+                                ),
+                            tint = if (isWatched) Color.Red else LocalContentColor.current,
+                        )
+                    }
+                }
+                if (detail !is MediaDetail.Book && onToggleFavorite != null) {
+                    FilledTonalIconButton(onClick = onToggleFavorite) {
+                        Icon(
+                            imageVector = if (detail.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            contentDescription =
+                                stringResource(
+                                    if (detail.isFavorite) R.string.detail_favorite_remove else R.string.detail_favorite_add,
+                                ),
+                            tint = if (detail.isFavorite) Color.Red else LocalContentColor.current,
+                        )
+                    }
                 }
                 if (detail !is MediaDetail.Series && onDownloadClick != null) {
                     val effectiveStatus =
@@ -416,7 +476,8 @@ private fun DetailHeader(
                                 val trackIds = detail.tracks.map { it.id }
                                 val items = trackIds.mapNotNull { albumDownloads[it] }
                                 when {
-                                    trackIds.isNotEmpty() && items.size == trackIds.size &&
+                                    trackIds.isNotEmpty() &&
+                                        items.size == trackIds.size &&
                                         items.all { it.status == DownloadStatus.COMPLETED } -> DownloadStatus.COMPLETED
                                     items.any {
                                         it.status == DownloadStatus.DOWNLOADING || it.status == DownloadStatus.QUEUED
@@ -480,43 +541,34 @@ private fun HeaderDownloadButton(
 ) {
     when {
         isEnqueuing || status == DownloadStatus.QUEUED || status == DownloadStatus.DOWNLOADING -> {
-            OutlinedButton(onClick = onDeleteClick) {
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.detail_downloading_action))
+            FilledTonalIconButton(onClick = onDeleteClick) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             }
         }
         status == DownloadStatus.COMPLETED -> {
-            OutlinedButton(onClick = onDeleteClick) {
+            FilledTonalIconButton(onClick = onDeleteClick) {
                 Icon(
                     imageVector = Icons.Filled.DownloadDone,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    contentDescription = stringResource(R.string.detail_download_delete),
+                    tint = MaterialTheme.colorScheme.primary,
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.detail_downloaded_action))
             }
         }
         status == DownloadStatus.FAILED -> {
-            OutlinedButton(onClick = onRetryClick) {
+            FilledTonalIconButton(onClick = onRetryClick) {
                 Icon(
                     imageVector = Icons.Filled.Refresh,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    contentDescription = stringResource(R.string.detail_download_retry),
+                    tint = MaterialTheme.colorScheme.error,
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.detail_download_retry))
             }
         }
         else -> {
-            OutlinedButton(onClick = onDownloadClick) {
+            FilledTonalIconButton(onClick = onDownloadClick) {
                 Icon(
                     imageVector = Icons.Filled.Download,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    contentDescription = stringResource(R.string.detail_download_action),
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.detail_download_action))
             }
         }
     }

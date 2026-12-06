@@ -19,11 +19,17 @@ sealed interface SearchResultState {
 
     data object Loading : SearchResultState
 
-    data class Empty(val query: String) : SearchResultState
+    data class Empty(
+        val query: String,
+    ) : SearchResultState
 
-    data class Loaded(val results: SearchResults) : SearchResultState
+    data class Loaded(
+        val results: SearchResults,
+    ) : SearchResultState
 
-    data class Error(val message: String) : SearchResultState
+    data class Error(
+        val message: String,
+    ) : SearchResultState
 }
 
 data class SearchUiState(
@@ -72,7 +78,8 @@ class SearchViewModel
 
         private suspend fun executeSearch(query: String) {
             _uiState.update { it.copy(resultState = SearchResultState.Loading) }
-            searchRepository.search(query)
+            searchRepository
+                .search(query)
                 .onSuccess { results ->
                     _uiState.update {
                         it.copy(
@@ -84,8 +91,7 @@ class SearchViewModel
                                 },
                         )
                     }
-                }
-                .onFailure { error ->
+                }.onFailure { error ->
                     _uiState.update {
                         it.copy(
                             resultState = SearchResultState.Error(error.localizedMessage ?: "Unknown error"),
