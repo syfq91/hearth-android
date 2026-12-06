@@ -64,6 +64,7 @@ import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.AutoPlayNextMode
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.feature.video.ChapterMarkersOverlay
@@ -92,6 +93,7 @@ fun TvVideoPlayerScreen(
     onSelectQuality: (PlaybackQuality) -> Unit = {},
     onAttachSubtitleView: (SubtitleView) -> Unit = {},
     onPlayNextEpisode: () -> Unit = {},
+    onPlayPreviousEpisode: () -> Unit = {},
     onDismissNextEpisode: () -> Unit = {},
     onSkipPreviousChapter: () -> Unit = {},
     onSkipNextChapter: () -> Unit = {},
@@ -271,6 +273,8 @@ fun TvVideoPlayerScreen(
             },
             onSkipPreviousChapter = onSkipPreviousChapter,
             onSkipNextChapter = onSkipNextChapter,
+            onPlayPreviousEpisode = onPlayPreviousEpisode,
+            onPlayNextEpisode = onPlayNextEpisode,
             onOpenAudioMenu = { activeMenu = TvPlayerMenu.AUDIO },
             onOpenSubtitleMenu = { activeMenu = TvPlayerMenu.SUBTITLES },
             onOpenQualityMenu = { activeMenu = TvPlayerMenu.QUALITY },
@@ -297,7 +301,12 @@ fun TvVideoPlayerScreen(
         }
 
         val nextEp = uiState.nextEpisode
-        if (nextEp != null && !uiState.nextEpisodeDismissed && error == null) {
+        if (nextEp != null &&
+            !uiState.nextEpisodeDismissed &&
+            uiState.autoPlayNextMode != AutoPlayNextMode.NO &&
+            (playback.hasEnded || uiState.activeCreditsChapter() != null) &&
+            error == null
+        ) {
             Surface(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(48.dp),
             ) {
@@ -360,6 +369,8 @@ fun TvPlayerControlsOverlay(
     onOpenQualityMenu: () -> Unit,
     onSkipPreviousChapter: () -> Unit = {},
     onSkipNextChapter: () -> Unit = {},
+    onPlayPreviousEpisode: () -> Unit = {},
+    onPlayNextEpisode: () -> Unit = {},
     playPauseFocusRequester: FocusRequester = remember { FocusRequester() },
     modifier: Modifier = Modifier,
 ) {
@@ -519,6 +530,16 @@ fun TvPlayerControlsOverlay(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
+                            if (uiState.previousEpisode != null) {
+                                OutlinedButton(onClick = onPlayPreviousEpisode) {
+                                    Text(stringResource(R.string.tv_player_previous_episode))
+                                }
+                            }
+                            if (uiState.nextEpisode != null) {
+                                OutlinedButton(onClick = onPlayNextEpisode) {
+                                    Text(stringResource(R.string.tv_player_play_next))
+                                }
+                            }
                             if (uiState.session?.audioTracks?.isNotEmpty() == true) {
                                 OutlinedButton(onClick = onOpenAudioMenu) {
                                     Text(stringResource(R.string.tv_player_audio))

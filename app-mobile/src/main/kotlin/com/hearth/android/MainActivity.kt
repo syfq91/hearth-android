@@ -226,6 +226,7 @@ class MainActivity : FragmentActivity() {
                                     onSelectQuality = playerVm::changeQuality,
                                     onAttachSubtitleView = playerVm::attachSubtitleView,
                                     onPlayNextEpisode = playerVm::playNextEpisode,
+                                    onPlayPreviousEpisode = playerVm::playPreviousEpisode,
                                     onDismissNextEpisode = playerVm::dismissNextEpisode,
                                     onSkipPreviousChapter = playerVm::skipToPreviousChapter,
                                     onSkipNextChapter = playerVm::skipToNextChapter,

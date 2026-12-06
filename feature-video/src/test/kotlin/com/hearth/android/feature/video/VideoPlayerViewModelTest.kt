@@ -7,7 +7,9 @@ import com.hearth.android.core.api.DirectPlayStream
 import com.hearth.android.core.api.InMemoryPlaybackPreferencesStore
 import com.hearth.android.core.api.PlaybackRepository
 import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.AutoPlayNextMode
 import com.hearth.android.core.model.ChapterInfo
+import com.hearth.android.core.model.EpisodeQueue
 import com.hearth.android.core.model.NextEpisodeInfo
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
@@ -506,6 +508,117 @@ class VideoPlayerViewModelTest {
 
             vm.skipCredits()
             assertEquals(120_000L, seekPositions.last())
+
+            collectJob.cancel()
+            vm.releasePlayer()
+        }
+
+    @Test
+    fun `episode queue exposes previous and next, and autoPlayNext YES advances once on end`() =
+        runTest {
+            var capturedListener: Player.Listener? = null
+            val player =
+                Proxy.newProxyInstance(
+                    Player::class.java.classLoader,
+                    arrayOf(Player::class.java),
+                ) { _, method, args ->
+                    when (method.name) {
+                        "addListener" -> {
+                            capturedListener = args?.firstOrNull() as? Player.Listener
+                            Unit
+                        }
+                        "isPlaying" -> false
+                        "getDuration" -> 60_000L
+                        "getCurrentPosition" -> 0L
+                        "getPlaybackState" -> Player.STATE_READY
+                        "getPlayWhenReady" -> true
+                        "getTrackSelectionParameters" -> TrackSelectionParameters.DEFAULT
+                        "hashCode" -> 0
+                        "equals" -> false
+                        "toString" -> "QueueFakePlayer"
+                        else -> Unit
+                    }
+                } as Player
+
+            val testDispatcher = UnconfinedTestDispatcher(testScheduler)
+            val holder =
+                HearthPlayerHolder(
+                    playerFactory =
+                        object : HearthPlayerFactory {
+                            override fun create(): Player = player
+                        },
+                    mainDispatcher = testDispatcher,
+                    mediaItemFactory = { MediaItem.EMPTY },
+                    applyAudioTrackSelection = { _, _ -> },
+                    applySubtitleTrackSelection = { _, _, _ -> },
+                )
+            val openedItems = mutableListOf<String>()
+            val ep1 = NextEpisodeInfo("ep-1", "s1", "Ep 1", "Series", 1, 1)
+            val ep2 = NextEpisodeInfo("ep-2", "s1", "Ep 2", "Series", 1, 2)
+            val ep3 = NextEpisodeInfo("ep-3", "s1", "Ep 3", "Series", 1, 3)
+
+            val repo =
+                object : PlaybackRepository {
+                    override suspend fun getDirectPlayStream(itemId: String) =
+                        Result.success(DirectPlayStream("http://192.168.0.100:8009/stream"))
+
+                    override suspend fun negotiatePlayback(
+                        itemId: String,
+                        quality: PlaybackQuality,
+                        audioTrackIndex: Int?,
+                        subtitleTrackIndex: Int?,
+                        subtitleId: String?,
+                        startPositionMs: Long,
+                        forceBurnInSubtitles: Boolean,
+                        maxBitrateOverride: Int?,
+                    ): PlaybackNegotiationResult {
+                        openedItems += itemId
+                        return PlaybackNegotiationResult.Success(
+                            PlaybackSession(
+                                itemId = itemId,
+                                fileId = "file-$itemId",
+                                mode = PlaybackMode.DIRECT_PLAY,
+                                streamUrl = "http://192.168.0.100:8009/api/v1/stream/file-$itemId",
+                            ),
+                        )
+                    }
+
+                    override suspend fun seekHlsSession(
+                        sessionId: String,
+                        positionSeconds: Double,
+                    ) = Unit
+
+                    override suspend fun stopHlsSession(sessionId: String) = Unit
+
+                    override suspend fun getAutoPlayNextMode() = AutoPlayNextMode.YES
+
+                    override suspend fun getEpisodeQueueForItem(itemId: String): EpisodeQueue =
+                        when (itemId) {
+                            "ep-2" -> EpisodeQueue(previous = ep1, next = ep3)
+                            "ep-3" -> EpisodeQueue(previous = ep2, next = null)
+                            else -> EpisodeQueue(previous = null, next = ep2)
+                        }
+                }
+
+            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
+
+            vm.openItem("ep-2", "Ep 2")
+            advanceUntilIdle()
+
+            assertEquals(ep1, vm.uiState.value.previousEpisode)
+            assertEquals(ep3, vm.uiState.value.nextEpisode)
+            assertEquals(AutoPlayNextMode.YES, vm.uiState.value.autoPlayNextMode)
+
+            // Playback ends -> auto-advances to ep-3 once
+            capturedListener?.onPlaybackStateChanged(Player.STATE_ENDED)
+            advanceUntilIdle()
+            assertEquals(listOf("ep-2", "ep-3"), openedItems)
+
+            // Play previous -> goes back to ep-2
+            vm.playPreviousEpisode()
+            advanceUntilIdle()
+            assertEquals(listOf("ep-2", "ep-3", "ep-2"), openedItems)
 
             collectJob.cancel()
             vm.releasePlayer()

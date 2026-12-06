@@ -1,5 +1,6 @@
 package com.hearth.android.core.api
 
+import com.hearth.android.core.model.AutoPlayNextMode
 import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.LoginResult
 import com.hearth.android.core.model.PlaybackMode
@@ -135,5 +136,15 @@ class HearthPlaybackRepositoryTest {
             )
         assertEquals(1, mapped.size)
         assertTrue(mapped.single().isCredits)
+    }
+
+    @Test
+    fun `mapAutoPlayNextMode maps yes, no, and defaults to prompt`() {
+        assertEquals(AutoPlayNextMode.YES, mapAutoPlayNextMode("yes"))
+        assertEquals(AutoPlayNextMode.YES, mapAutoPlayNextMode(" YES "))
+        assertEquals(AutoPlayNextMode.NO, mapAutoPlayNextMode("no"))
+        assertEquals(AutoPlayNextMode.PROMPT, mapAutoPlayNextMode("prompt"))
+        assertEquals(AutoPlayNextMode.PROMPT, mapAutoPlayNextMode(null))
+        assertEquals(AutoPlayNextMode.PROMPT, mapAutoPlayNextMode("unknown"))
     }
 }

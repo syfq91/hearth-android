@@ -61,6 +61,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
 import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.AutoPlayNextMode
 import com.hearth.android.core.model.ChapterInfo
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
@@ -87,6 +88,7 @@ fun VideoPlayerScreen(
     onSelectQuality: (PlaybackQuality) -> Unit = {},
     onAttachSubtitleView: (SubtitleView) -> Unit = {},
     onPlayNextEpisode: () -> Unit = {},
+    onPlayPreviousEpisode: () -> Unit = {},
     onDismissNextEpisode: () -> Unit = {},
     onSkipPreviousChapter: () -> Unit = {},
     onSkipNextChapter: () -> Unit = {},
@@ -239,7 +241,12 @@ fun VideoPlayerScreen(
         }
 
         val nextEpisode = uiState.nextEpisode
-        if (nextEpisode != null && !uiState.nextEpisodeDismissed && uiState.playback.hasEnded && !isInPictureInPicture) {
+        if (nextEpisode != null &&
+            !uiState.nextEpisodeDismissed &&
+            uiState.playback.hasEnded &&
+            uiState.autoPlayNextMode != AutoPlayNextMode.NO &&
+            !isInPictureInPicture
+        ) {
             Column(
                 modifier =
                     Modifier
@@ -399,15 +406,39 @@ fun VideoPlayerScreen(
                     val position = uiState.playback.positionMs.coerceIn(0L, duration.coerceAtLeast(1L))
                     val chapters = uiState.chapters
                     val currentChapterTitle = uiState.currentChapter(position)?.title
-                    if (currentChapterTitle != null) {
-                        Text(
-                            text = currentChapterTitle,
-                            color = Color.White.copy(alpha = 0.85f),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(bottom = 2.dp),
-                        )
+                    if (currentChapterTitle != null || uiState.previousEpisode != null || uiState.nextEpisode != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = currentChapterTitle.orEmpty(),
+                                color = Color.White.copy(alpha = 0.85f),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (uiState.previousEpisode != null) {
+                                    TextButton(onClick = onPlayPreviousEpisode) {
+                                        Text(
+                                            text = stringResource(R.string.player_previous_episode),
+                                            color = Color.White,
+                                        )
+                                    }
+                                }
+                                if (uiState.nextEpisode != null) {
+                                    TextButton(onClick = onPlayNextEpisode) {
+                                        Text(
+                                            text = stringResource(R.string.player_play_next),
+                                            color = Color.White,
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                     Box(modifier = Modifier.fillMaxWidth()) {
                         Slider(

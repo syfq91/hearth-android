@@ -76,6 +76,17 @@ sealed interface PlaybackNegotiationResult {
     data class Error(val message: String) : PlaybackNegotiationResult
 }
 
+enum class AutoPlayNextMode {
+    YES,
+    NO,
+    PROMPT,
+}
+
+data class EpisodeQueue(
+    val previous: NextEpisodeInfo? = null,
+    val next: NextEpisodeInfo? = null,
+)
+
 data class NextEpisodeInfo(
     val episodeId: String,
     val seriesId: String,

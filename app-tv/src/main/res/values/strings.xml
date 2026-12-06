@@ -17,6 +17,7 @@
     <string name="tv_player_end_at">End at %1$s</string>
     <string name="tv_player_subtitles_off">Off</string>
     <string name="tv_player_next_episode">Next episode</string>
+    <string name="tv_player_previous_episode">Prev episode</string>
     <string name="tv_player_play_next">Play Next</string>
     <string name="tv_player_dismiss">Dismiss</string>
     <string name="tv_player_previous_chapter">Previous chapter</string>

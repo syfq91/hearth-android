@@ -4,6 +4,7 @@ import com.hearth.android.core.api.generated.apis.HlsApi
 import com.hearth.android.core.api.generated.apis.ItemsApi
 import com.hearth.android.core.api.generated.apis.PlaybackApi
 import com.hearth.android.core.api.generated.apis.ShowsApi
+import com.hearth.android.core.api.generated.apis.UsersApi
 import com.hearth.android.core.api.generated.models.ClientCapabilities
 import com.hearth.android.core.api.generated.models.PlaybackInfoRequest
 import com.hearth.android.core.api.generated.models.PlaybackInfoResponse
@@ -13,7 +14,9 @@ import com.hearth.android.core.api.generated.models.SessionStopRequest
 import com.hearth.android.core.api.generated.models.SubtitleProfile
 import com.hearth.android.core.api.generated.models.WatchedRequest
 import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.AutoPlayNextMode
 import com.hearth.android.core.model.ChapterInfo
+import com.hearth.android.core.model.EpisodeQueue
 import com.hearth.android.core.model.FontAttachment
 import com.hearth.android.core.model.NextEpisodeInfo
 import com.hearth.android.core.model.PlaybackMode
@@ -70,6 +73,11 @@ interface PlaybackRepository {
     ): Result<Boolean> = Result.success(false)
 
     suspend fun getNextEpisodeForItem(itemId: String): NextEpisodeInfo? = null
+
+    suspend fun getEpisodeQueueForItem(itemId: String): EpisodeQueue =
+        EpisodeQueue(next = getNextEpisodeForItem(itemId))
+
+    suspend fun getAutoPlayNextMode(): AutoPlayNextMode = AutoPlayNextMode.PROMPT
 
     suspend fun markWatched(
         itemId: String,
@@ -369,6 +377,78 @@ class HearthPlaybackRepository
                 }
             }
 
+        override suspend fun getEpisodeQueueForItem(itemId: String): EpisodeQueue =
+            withContext(ioDispatcher) {
+                try {
+                    val showsApi =
+                        serviceFactory.createAuthenticatedService(ShowsApi::class.java)
+                            ?: return@withContext EpisodeQueue()
+                    val detailRes = showsApi.getEpisodeDetailApiV1EpisodesEpisodeIdGet(episodeId = itemId)
+                    val detail = if (detailRes.isSuccessful) detailRes.body() else null
+                    val seasonId = detail?.seasonId
+                    if (detail == null || seasonId == null) {
+                        return@withContext EpisodeQueue(next = getNextEpisodeForItem(itemId))
+                    }
+                    val episodesRes =
+                        showsApi.listSeasonEpisodesApiV1SeasonsSeasonIdEpisodesGet(seasonId = seasonId)
+                    val episodes =
+                        if (episodesRes.isSuccessful) {
+                            episodesRes.body()
+                                .orEmpty()
+                                .sortedWith(compareBy({ it.seasonNumber ?: 0 }, { it.episodeNumber ?: 0 }))
+                        } else {
+                            emptyList()
+                        }
+                    val idx = episodes.indexOfFirst { it.id == itemId }
+                    if (idx < 0) {
+                        return@withContext EpisodeQueue(next = getNextEpisodeForItem(itemId))
+                    }
+                    val previous =
+                        episodes.getOrNull(idx - 1)?.let { prev ->
+                            NextEpisodeInfo(
+                                episodeId = prev.id,
+                                seriesId = prev.seriesId,
+                                title = prev.title,
+                                seriesTitle = detail.seriesTitle,
+                                seasonNumber = prev.seasonNumber,
+                                episodeNumber = prev.episodeNumber,
+                            )
+                        }
+                    val next =
+                        episodes.getOrNull(idx + 1)?.let { nxt ->
+                            NextEpisodeInfo(
+                                episodeId = nxt.id,
+                                seriesId = nxt.seriesId,
+                                title = nxt.title,
+                                seriesTitle = detail.seriesTitle,
+                                seasonNumber = nxt.seasonNumber,
+                                episodeNumber = nxt.episodeNumber,
+                            )
+                        } ?: getNextEpisodeForItem(itemId)
+                    EpisodeQueue(previous = previous, next = next)
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: IOException) {
+                    EpisodeQueue(next = getNextEpisodeForItem(itemId))
+                }
+            }
+
+        override suspend fun getAutoPlayNextMode(): AutoPlayNextMode =
+            withContext(ioDispatcher) {
+                try {
+                    val usersApi =
+                        serviceFactory.createAuthenticatedService(UsersApi::class.java)
+                            ?: return@withContext AutoPlayNextMode.PROMPT
+                    val response = usersApi.getMyPreferencesApiV1UsersMePreferencesGet()
+                    if (!response.isSuccessful) return@withContext AutoPlayNextMode.PROMPT
+                    mapAutoPlayNextMode(response.body()?.autoPlayNext)
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: IOException) {
+                    AutoPlayNextMode.PROMPT
+                }
+            }
+
         override suspend fun markWatched(
             itemId: String,
             watched: Boolean,
@@ -427,6 +507,13 @@ class HearthPlaybackRepository
             const val HTTP_SERVICE_UNAVAILABLE = 503
             const val DEFAULT_RETRY_AFTER_SECONDS = 5
         }
+    }
+
+internal fun mapAutoPlayNextMode(raw: String?): AutoPlayNextMode =
+    when (raw?.trim()?.lowercase()) {
+        "yes" -> AutoPlayNextMode.YES
+        "no" -> AutoPlayNextMode.NO
+        else -> AutoPlayNextMode.PROMPT
     }
 
 internal fun resolveStreamUrl(
