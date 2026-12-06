@@ -38,6 +38,7 @@ class ServerUrlValidatorTest {
         val valid = result as ServerUrlValidator.ValidationResult.Valid
         assertEquals("https://hearth.example.com", valid.normalizedUrl)
         assertFalse(valid.isCleartext)
+        assertFalse(valid.hasExplicitScheme)
     }
 
     @Test
@@ -47,5 +48,6 @@ class ServerUrlValidatorTest {
         val valid = result as ServerUrlValidator.ValidationResult.Valid
         assertEquals("http://192.168.0.100:8009", valid.normalizedUrl)
         assertTrue(valid.isCleartext)
+        assertTrue(valid.hasExplicitScheme)
     }
 }

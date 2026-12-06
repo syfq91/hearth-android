@@ -48,9 +48,24 @@ class HearthServerConnectionRepository
                 return ServerConnectionResult.CleartextNotAllowed
             }
 
-            return withContext(ioDispatcher) {
+            val primaryResult = probeServer(valid.normalizedUrl, allowCleartext)
+            if (!valid.hasExplicitScheme &&
+                primaryResult is ServerConnectionResult.Unreachable &&
+                allowCleartext
+            ) {
+                val httpUrl = "http://${valid.normalizedUrl.removePrefix("https://")}"
+                return probeServer(httpUrl, allowCleartext)
+            }
+            return primaryResult
+        }
+
+        private suspend fun probeServer(
+            baseUrl: String,
+            allowCleartext: Boolean,
+        ): ServerConnectionResult =
+            withContext(ioDispatcher) {
                 try {
-                    val probeConfig = ServerConfig(valid.normalizedUrl, allowCleartext)
+                    val probeConfig = ServerConfig(baseUrl, allowCleartext)
                     val probeClientBuilder =
                         baseOkHttpClient.newBuilder()
                             .connectTimeout(PROBE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -59,7 +74,7 @@ class HearthServerConnectionRepository
 
                     val systemApi =
                         ApiClient(
-                            baseUrl = valid.normalizedUrl,
+                            baseUrl = baseUrl,
                             okHttpClientBuilder = probeClientBuilder,
                         ).createService(SystemApi::class.java)
 
@@ -92,7 +107,7 @@ class HearthServerConnectionRepository
 
                     serverConfigStore.save(
                         ServerConfig(
-                            baseUrl = valid.normalizedUrl,
+                            baseUrl = baseUrl,
                             allowCleartext = allowCleartext,
                             serverVersion = serverVersion,
                         ),
@@ -100,7 +115,7 @@ class HearthServerConnectionRepository
 
                     ServerConnectionResult.Success(
                         ServerInfo(
-                            baseUrl = valid.normalizedUrl,
+                            baseUrl = baseUrl,
                             version = serverVersion,
                             apiVersion = apiVersion,
                         ),
@@ -115,7 +130,6 @@ class HearthServerConnectionRepository
                     )
                 }
             }
-        }
 
         private companion object {
             const val PROBE_TIMEOUT_SECONDS = 8L

@@ -11,6 +11,7 @@ object ServerUrlValidator {
         data class Valid(
             val normalizedUrl: String,
             val isCleartext: Boolean,
+            val hasExplicitScheme: Boolean = true,
         ) : ValidationResult
 
         data class Invalid(val error: UrlValidationError) : ValidationResult
@@ -56,6 +57,7 @@ object ServerUrlValidator {
         return ValidationResult.Valid(
             normalizedUrl = normalized,
             isCleartext = !parsed.isHttps,
+            hasExplicitScheme = schemeSeparator >= 0,
         )
     }
 }
