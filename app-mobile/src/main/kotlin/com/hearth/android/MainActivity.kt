@@ -267,6 +267,7 @@ class MainActivity : FragmentActivity() {
                                     onAdjustFontSize = readerVm::adjustFontSize,
                                     onPageTurnModeSelected = readerVm::setPageTurnMode,
                                     onLocationChanged = readerVm::onLocationChanged,
+                                    onImageFilterQualitySelected = readerVm::setImageFilterQuality,
                                     onComicPageChanged = readerVm::onComicPageChanged,
                                     comicPageUrlProvider = { id, page -> readerVm.comicPageUrl(id, page) },
                                     okHttpClientProvider = readerVm::authenticatedOkHttpClient,

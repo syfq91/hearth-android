@@ -10,6 +10,7 @@ import com.hearth.android.core.model.BookTocEntry
 import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.ReaderFormat
+import com.hearth.android.core.model.ReaderImageFilterQuality
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
 import com.hearth.android.core.model.ReaderTheme
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
@@ -39,6 +41,8 @@ data class ReaderUiState(
     val format: ReaderFormat = ReaderFormat.EPUB,
     val publication: Publication? = null,
     val initialLocator: Locator? = null,
+    val cbzArchivePath: String? = null,
+    val cbzEntries: List<String> = emptyList(),
     val totalPages: Int = 0,
     val currentPage: Int = 1,
     val currentPercentage: Double = 0.0,
@@ -97,6 +101,8 @@ class ReaderViewModel
                     format = selectedFormat,
                     publication = null,
                     initialLocator = null,
+                    cbzArchivePath = null,
+                    cbzEntries = emptyList(),
                     currentPercentage = 0.0,
                     currentChapterTitle = null,
                     toc = emptyList(),
@@ -121,6 +127,19 @@ class ReaderViewModel
             openJob =
                 viewModelScope.launch {
                     val downloaded = downloadRepository?.getCompletedDownload(bookId)
+                    if (selectedFormat == ReaderFormat.CBZ) {
+                        val localCbz =
+                            downloaded?.let { File(it.localFilePath) }
+                                ?: publicationLoader.cacheFileFor(bookId, selectedFormat.apiName)
+                                    .takeIf { it.exists() && it.length() > 0L }
+                        if (localCbz != null) {
+                            openLocalCbz(bookId, localCbz)
+                        } else {
+                            openServerStreamedComic(bookId, selectedFormat, backgroundDownload = true)
+                        }
+                        return@launch
+                    }
+
                     if (downloaded != null) {
                         openLocalOrDownloadPublication(bookId, selectedFormat, File(downloaded.localFilePath))
                         return@launch
@@ -131,20 +150,40 @@ class ReaderViewModel
                             openServerStreamedComic(bookId, selectedFormat, backgroundDownload = false)
                         }
 
-                        ReaderFormat.CBZ -> {
-                            val cachedFile = publicationLoader.cacheFileFor(bookId, selectedFormat.apiName)
-                            if (cachedFile.exists() && cachedFile.length() > 0L) {
-                                openLocalOrDownloadPublication(bookId, selectedFormat)
-                            } else {
-                                openServerStreamedComic(bookId, selectedFormat, backgroundDownload = true)
-                            }
-                        }
-
                         else -> {
                             openLocalOrDownloadPublication(bookId, selectedFormat)
                         }
                     }
                 }
+        }
+
+        private suspend fun openLocalCbz(
+            bookId: String,
+            cbzFile: File,
+        ) {
+            val entries = withContext(Dispatchers.IO) { CbzArchiveReader.listImageEntries(cbzFile) }
+            if (entries.isEmpty()) {
+                openServerStreamedComic(bookId, ReaderFormat.CBZ, backgroundDownload = false)
+                return
+            }
+            val savedProgress = bookRepository.getReadingProgress(bookId).getOrNull()
+            val totalPages = entries.size
+            val startPage = ReadingLocatorMapper.resolvePageNumber(savedProgress, totalPages)
+            val pct = (startPage.toDouble() / totalPages.toDouble()) * 100.0
+            latestLocator = ReadingLocatorMapper.formatPageLocator(startPage)
+            lastSyncedLocator = savedProgress?.locator
+            latestPercentage = pct
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    cbzArchivePath = cbzFile.absolutePath,
+                    cbzEntries = entries,
+                    totalPages = totalPages,
+                    currentPage = startPage,
+                    currentPercentage = pct,
+                    errorMessage = null,
+                )
+            }
         }
 
         private fun openDownloadedPublication(
@@ -388,6 +427,11 @@ class ReaderViewModel
         fun setPageTurnMode(mode: ReaderPageTurnMode) {
             preferencesStore.savePageTurnMode(mode)
             _uiState.update { it.copy(preferences = it.preferences.copy(pageTurnMode = mode)) }
+        }
+
+        fun setImageFilterQuality(quality: ReaderImageFilterQuality) {
+            preferencesStore.saveImageFilterQuality(quality)
+            _uiState.update { it.copy(preferences = it.preferences.copy(imageFilterQuality = quality)) }
         }
 
         fun closeBook() {

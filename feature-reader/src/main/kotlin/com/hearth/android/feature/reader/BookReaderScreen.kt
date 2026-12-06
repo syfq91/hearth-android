@@ -10,6 +10,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,6 +57,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -73,6 +76,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.hearth.android.core.model.BookTocEntry
 import com.hearth.android.core.model.ReaderFormat
+import com.hearth.android.core.model.ReaderImageFilterQuality
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
 import com.hearth.android.core.model.ReaderTheme
@@ -112,6 +116,7 @@ fun BookReaderScreen(
     onAdjustFontSize: (Int) -> Unit,
     onPageTurnModeSelected: (ReaderPageTurnMode) -> Unit,
     onLocationChanged: (locatorJson: String, percentage: Double, chapterTitle: String?) -> Unit,
+    onImageFilterQualitySelected: (ReaderImageFilterQuality) -> Unit = {},
     onComicPageChanged: (Int) -> Unit = {},
     comicPageUrlProvider: (bookId: String, pageNumber: Int) -> String? = { _, _ -> null },
     okHttpClientProvider: () -> OkHttpClient = { OkHttpClient() },
@@ -139,6 +144,9 @@ fun BookReaderScreen(
                     totalPages = uiState.totalPages,
                     initialPage = uiState.currentPage,
                     pageTurnMode = uiState.preferences.pageTurnMode,
+                    imageFilterQuality = uiState.preferences.imageFilterQuality,
+                    cbzArchivePath = uiState.cbzArchivePath,
+                    cbzEntries = uiState.cbzEntries,
                     comicPageUrlProvider = comicPageUrlProvider,
                     okHttpClientProvider = okHttpClientProvider,
                     onPageChanged = onComicPageChanged,
@@ -204,6 +212,7 @@ fun BookReaderScreen(
                 onThemeSelected = onThemeSelected,
                 onAdjustFontSize = onAdjustFontSize,
                 onPageTurnModeSelected = onPageTurnModeSelected,
+                onImageFilterQualitySelected = onImageFilterQualitySelected,
             )
         }
     }
@@ -240,18 +249,6 @@ private fun ReadiumNavigatorHost(
         val fm = activity.supportFragmentManager
         val fragment: Fragment =
             when (format) {
-                ReaderFormat.CBZ -> {
-                    val factory =
-                        ImageNavigatorFragment.createFactory(
-                            publication = publication,
-                            initialLocator = initialLocator,
-                        )
-                    factory.instantiate(
-                        activity.classLoader,
-                        ImageNavigatorFragment::class.java.name,
-                    )
-                }
-
                 ReaderFormat.PDF -> {
                     val factory =
                         PdfNavigatorFactory(
@@ -359,6 +356,9 @@ private fun ComicPageReader(
     totalPages: Int,
     initialPage: Int,
     pageTurnMode: ReaderPageTurnMode,
+    imageFilterQuality: ReaderImageFilterQuality,
+    cbzArchivePath: String?,
+    cbzEntries: List<String>,
     comicPageUrlProvider: (bookId: String, pageNumber: Int) -> String?,
     okHttpClientProvider: () -> OkHttpClient,
     onPageChanged: (Int) -> Unit,
@@ -370,12 +370,14 @@ private fun ComicPageReader(
         remember(context) {
             ImageLoader.Builder(context)
                 .okHttpClient { okHttpClientProvider() }
+                .components { add(CbzPageFetcherFactory()) }
                 .build()
         }
     androidx.compose.runtime.DisposableEffect(imageLoader) {
         onDispose { imageLoader.shutdown() }
     }
     val initialIndex = (initialPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+    val filterQuality = imageFilterQuality.toComposeFilterQuality()
 
     Box(
         modifier =
@@ -398,12 +400,18 @@ private fun ComicPageReader(
             ) {
                 items(totalPages) { index ->
                     val pageNumber = index + 1
-                    val url = comicPageUrlProvider(bookId, pageNumber)
+                    val modelData: Any? =
+                        if (cbzArchivePath != null && index in cbzEntries.indices) {
+                            CbzPageData(cbzArchivePath, cbzEntries[index])
+                        } else {
+                            comicPageUrlProvider(bookId, pageNumber)
+                        }
                     AsyncImage(
-                        model = ImageRequest.Builder(context).data(url).crossfade(true).build(),
+                        model = ImageRequest.Builder(context).data(modelData).crossfade(true).build(),
                         imageLoader = imageLoader,
                         contentDescription = stringResource(R.string.reader_page_of, pageNumber, totalPages),
                         contentScale = ContentScale.FillWidth,
+                        filterQuality = filterQuality,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -424,16 +432,22 @@ private fun ComicPageReader(
                 modifier = Modifier.fillMaxSize(),
             ) { index ->
                 val pageNumber = index + 1
-                val url = comicPageUrlProvider(bookId, pageNumber)
+                val modelData: Any? =
+                    if (cbzArchivePath != null && index in cbzEntries.indices) {
+                        CbzPageData(cbzArchivePath, cbzEntries[index])
+                    } else {
+                        comicPageUrlProvider(bookId, pageNumber)
+                    }
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
                     AsyncImage(
-                        model = ImageRequest.Builder(context).data(url).crossfade(true).build(),
+                        model = ImageRequest.Builder(context).data(modelData).crossfade(true).build(),
                         imageLoader = imageLoader,
                         contentDescription = stringResource(R.string.reader_page_of, pageNumber, totalPages),
                         contentScale = ContentScale.Fit,
+                        filterQuality = filterQuality,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -441,6 +455,14 @@ private fun ComicPageReader(
         }
     }
 }
+
+private fun ReaderImageFilterQuality.toComposeFilterQuality(): FilterQuality =
+    when (this) {
+        ReaderImageFilterQuality.LOW -> FilterQuality.Low
+        ReaderImageFilterQuality.MEDIUM -> FilterQuality.Medium
+        ReaderImageFilterQuality.HIGH -> FilterQuality.High
+        ReaderImageFilterQuality.NONE -> FilterQuality.None
+    }
 
 internal fun ReaderPreferences.toReadiumEpubPreferences(twoPageSpread: Boolean = false): EpubPreferences {
     val isPaginated = pageTurnMode == ReaderPageTurnMode.PAGINATED
@@ -674,7 +696,7 @@ private fun flattenToc(
         listOf(entry to depth) + flattenToc(entry.children, depth + 1)
     }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ReaderSettingsSheet(
     preferences: ReaderPreferences,
@@ -682,6 +704,7 @@ fun ReaderSettingsSheet(
     onThemeSelected: (ReaderTheme) -> Unit,
     onAdjustFontSize: (Int) -> Unit,
     onPageTurnModeSelected: (ReaderPageTurnMode) -> Unit,
+    onImageFilterQualitySelected: (ReaderImageFilterQuality) -> Unit = {},
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -767,6 +790,32 @@ fun ReaderSettingsSheet(
                         onClick = { onPageTurnModeSelected(ReaderPageTurnMode.SCROLL) },
                         label = { Text(stringResource(R.string.reader_page_turn_scroll)) },
                     )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.reader_image_scaling),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    ReaderImageFilterQuality.entries.forEach { quality ->
+                        val label =
+                            when (quality) {
+                                ReaderImageFilterQuality.LOW -> stringResource(R.string.reader_filter_low)
+                                ReaderImageFilterQuality.MEDIUM -> stringResource(R.string.reader_filter_medium)
+                                ReaderImageFilterQuality.HIGH -> stringResource(R.string.reader_filter_high)
+                                ReaderImageFilterQuality.NONE -> stringResource(R.string.reader_filter_none)
+                            }
+                        FilterChip(
+                            selected = preferences.imageFilterQuality == quality,
+                            onClick = { onImageFilterQualitySelected(quality) },
+                            label = { Text(label) },
+                        )
+                    }
                 }
             }
 

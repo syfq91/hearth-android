@@ -5,6 +5,7 @@ import com.hearth.android.core.api.InMemoryReaderPreferencesStore
 import com.hearth.android.core.model.BookReadingProgress
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.ReaderFormat
+import com.hearth.android.core.model.ReaderImageFilterQuality
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderTheme
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,8 @@ import org.junit.Test
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReaderViewModelTest {
@@ -73,6 +76,10 @@ class ReaderViewModelTest {
         vm.setPageTurnMode(ReaderPageTurnMode.SCROLL)
         assertEquals(ReaderPageTurnMode.SCROLL, vm.uiState.value.preferences.pageTurnMode)
         assertEquals(ReaderPageTurnMode.SCROLL, store.get().pageTurnMode)
+
+        vm.setImageFilterQuality(ReaderImageFilterQuality.HIGH)
+        assertEquals(ReaderImageFilterQuality.HIGH, vm.uiState.value.preferences.imageFilterQuality)
+        assertEquals(ReaderImageFilterQuality.HIGH, store.get().imageFilterQuality)
     }
 
     @Test
@@ -173,11 +180,18 @@ class ReaderViewModelTest {
         }
 
     @Test
-    fun `cbz opens from local cache without streaming when cached`() =
+    fun `cbz opens from local cache directly via zip without readium or streaming`() =
         runTest(testDispatcher) {
             val cacheFile =
                 File.createTempFile("cbz-cached", ".cbz").apply {
-                    writeText("cached cbz bytes")
+                    ZipOutputStream(outputStream()).use { zip ->
+                        zip.putNextEntry(ZipEntry("page10.jpg"))
+                        zip.write(byteArrayOf(1, 2, 3))
+                        zip.closeEntry()
+                        zip.putNextEntry(ZipEntry("page2.jpg"))
+                        zip.write(byteArrayOf(4, 5, 6))
+                        zip.closeEntry()
+                    }
                     deleteOnExit()
                 }
             val repo = FakeBookRepository()
@@ -190,11 +204,17 @@ class ReaderViewModelTest {
                 )
 
             vm.openBook("cbz-cached", "Cached CBZ", listOf("cbz"))
-            runCurrent()
+            repeat(50) {
+                runCurrent()
+                if (!vm.uiState.value.isLoading) return@repeat
+                Thread.sleep(20)
+            }
 
-            assertFalse(vm.uiState.value.isStreamedComic)
-            assertEquals(listOf("cbz-cached" to "cbz"), repo.downloadedRequests)
-            assertEquals(listOf(cacheFile), loader.openedFiles)
+            assertTrue(vm.uiState.value.isStreamedComic)
+            assertEquals(listOf("page2.jpg", "page10.jpg"), vm.uiState.value.cbzEntries)
+            assertEquals(2, vm.uiState.value.totalPages)
+            assertTrue(repo.downloadedRequests.isEmpty())
+            assertTrue(loader.openedFiles.isEmpty())
         }
 
     @Test

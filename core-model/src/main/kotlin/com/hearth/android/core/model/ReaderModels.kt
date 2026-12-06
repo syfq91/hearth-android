@@ -31,6 +31,13 @@ enum class ReaderPageTurnMode {
     SCROLL,
 }
 
+enum class ReaderImageFilterQuality {
+    LOW,
+    MEDIUM,
+    HIGH,
+    NONE,
+}
+
 data class BookTocEntry(
     val title: String,
     val href: String,
@@ -50,4 +57,5 @@ data class ReaderPreferences(
     val theme: ReaderTheme = ReaderTheme.LIGHT,
     val fontSizePercent: Int = 100,
     val pageTurnMode: ReaderPageTurnMode = ReaderPageTurnMode.PAGINATED,
+    val imageFilterQuality: ReaderImageFilterQuality = ReaderImageFilterQuality.LOW,
 )
