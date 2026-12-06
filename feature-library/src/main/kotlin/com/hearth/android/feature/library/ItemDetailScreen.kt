@@ -1,5 +1,6 @@
 package com.hearth.android.feature.library
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,9 +40,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +60,7 @@ import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.SeasonInfo
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.theme.HearthTheme
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -488,12 +492,29 @@ private fun DetailHeader(
                             }
                             else -> downloadItem?.status
                         }
+                    val effectiveProgress =
+                        when (detail) {
+                            is MediaDetail.Album -> {
+                                val trackIds = detail.tracks.map { it.id }
+                                if (trackIds.isEmpty()) {
+                                    null
+                                } else {
+                                    val sum =
+                                        trackIds.sumOf { id ->
+                                            albumDownloads[id]?.progressFraction?.toDouble() ?: 0.0
+                                        }
+                                    (sum / trackIds.size.toDouble()).toFloat().coerceIn(0f, 1f)
+                                }
+                            }
+                            else -> downloadItem?.progressFraction
+                        }
                     val canDownloadBook =
                         detail !is MediaDetail.Book ||
                             detail.formats.any { it.lowercase() in listOf("epub", "cbz", "pdf") }
                     if (canDownloadBook) {
                         HeaderDownloadButton(
                             status = effectiveStatus,
+                            progressFraction = effectiveProgress,
                             isEnqueuing = isEnqueuingDownload,
                             onDownloadClick = onDownloadClick,
                             onDeleteClick = {
@@ -534,6 +555,7 @@ private fun GenreChips(genres: List<String>) {
 @Composable
 private fun HeaderDownloadButton(
     status: DownloadStatus?,
+    progressFraction: Float?,
     isEnqueuing: Boolean,
     onDownloadClick: () -> Unit,
     onDeleteClick: () -> Unit,
@@ -542,7 +564,7 @@ private fun HeaderDownloadButton(
     when {
         isEnqueuing || status == DownloadStatus.QUEUED || status == DownloadStatus.DOWNLOADING -> {
             FilledTonalIconButton(onClick = onDeleteClick) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                DownloadProgressContent(progressFraction = progressFraction)
             }
         }
         status == DownloadStatus.COMPLETED -> {
@@ -570,6 +592,41 @@ private fun HeaderDownloadButton(
                     contentDescription = stringResource(R.string.detail_download_action),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun DownloadProgressContent(progressFraction: Float?) {
+    val contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+    if (progressFraction != null) {
+        val animatedProgress by
+            animateFloatAsState(
+                targetValue = progressFraction.coerceIn(0f, 1f),
+                animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+                label = "downloadProgress",
+            )
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(
+                progress = { animatedProgress },
+                modifier = Modifier.fillMaxSize(),
+                color = contentColor,
+                trackColor = contentColor.copy(alpha = 0.24f),
+                strokeWidth = 3.dp,
+            )
+            Text(
+                text = "${(animatedProgress * 100).roundToInt()}%",
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+    } else {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(
+                modifier = Modifier.fillMaxSize(),
+                color = contentColor,
+                trackColor = contentColor.copy(alpha = 0.24f),
+                strokeWidth = 3.dp,
+            )
         }
     }
 }
@@ -612,8 +669,8 @@ private fun EpisodeRow(
             if (onDownloadClick != null) {
                 when (downloadItem?.status) {
                     DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
-                        IconButton(onClick = { onDeleteDownloadClick?.invoke() }) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        FilledTonalIconButton(onClick = { onDeleteDownloadClick?.invoke() }) {
+                            DownloadProgressContent(progressFraction = downloadItem.progressFraction)
                         }
                     }
                     DownloadStatus.COMPLETED -> {
