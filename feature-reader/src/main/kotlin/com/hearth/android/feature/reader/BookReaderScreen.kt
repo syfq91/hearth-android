@@ -84,6 +84,7 @@ import androidx.fragment.app.commitNow
 import coil.ImageLoader
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import coil.size.Precision
 import com.hearth.android.core.model.BookTocEntry
 import com.hearth.android.core.model.ReaderFormat
 import com.hearth.android.core.model.ReaderImageFilterQuality
@@ -502,7 +503,13 @@ private fun ComicPageReader(
                             comicPageUrlProvider(bookId, pageNumber)
                         }
                     AsyncImage(
-                        model = ImageRequest.Builder(context).data(modelData).crossfade(true).build(),
+                        model =
+                            ImageRequest.Builder(context)
+                                .data(modelData)
+                                .size(4096, 4096)
+                                .precision(Precision.INEXACT)
+                                .crossfade(true)
+                                .build(),
                         imageLoader = imageLoader,
                         contentDescription = stringResource(R.string.reader_page_of, pageNumber, totalPages),
                         contentScale = ContentScale.FillWidth,
@@ -546,7 +553,13 @@ private fun ComicPageReader(
                     contentAlignment = Alignment.Center,
                 ) {
                     AsyncImage(
-                        model = ImageRequest.Builder(context).data(modelData).crossfade(true).build(),
+                        model =
+                            ImageRequest.Builder(context)
+                                .data(modelData)
+                                .size(4096, 4096)
+                                .precision(Precision.INEXACT)
+                                .crossfade(true)
+                                .build(),
                         imageLoader = imageLoader,
                         contentDescription = stringResource(R.string.reader_page_of, pageNumber, totalPages),
                         contentScale = ContentScale.Fit,
