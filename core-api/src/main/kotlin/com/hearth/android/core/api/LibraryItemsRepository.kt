@@ -118,9 +118,16 @@ internal fun ItemSummary.toMediaItemSummary(baseUrl: String): MediaItemSummary {
         ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster?.url)
             ?: ImageUrlResolver.fromImageId(baseUrl, poster?.id)
             ?: ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, seriesPoster?.url)
+    val titleText =
+        if (itemType == MediaItemType.EPISODE) {
+            seriesTitle?.takeIf { it.isNotBlank() } ?: title
+        } else {
+            title
+        }
     val subtitleText =
         when (itemType) {
             MediaItemType.SERIES -> episodeCount?.let { "$it episodes" } ?: year?.toString()
+            MediaItemType.EPISODE -> formatEpisodeSubtitle(seasonNumber, episodeNumber) ?: year?.toString()
             MediaItemType.ALBUM, MediaItemType.TRACK -> albumArtist ?: year?.toString()
             else -> year?.toString()
         }
@@ -134,7 +141,7 @@ internal fun ItemSummary.toMediaItemSummary(baseUrl: String): MediaItemSummary {
         }
     return MediaItemSummary(
         id = id,
-        title = title,
+        title = titleText,
         subtitle = subtitleText,
         type = itemType,
         year = year,
@@ -161,3 +168,13 @@ internal fun BookListItem.toMediaItemSummary(baseUrl: String): MediaItemSummary 
         progressFraction = progressFraction,
     )
 }
+
+private fun formatEpisodeSubtitle(
+    seasonNumber: Int?,
+    episodeNumber: Int?,
+): String? =
+    when {
+        seasonNumber != null && episodeNumber != null -> "S%02dE%02d".format(seasonNumber, episodeNumber)
+        episodeNumber != null -> "E%02d".format(episodeNumber)
+        else -> null
+    }

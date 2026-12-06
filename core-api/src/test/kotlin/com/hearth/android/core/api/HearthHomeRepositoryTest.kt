@@ -1,9 +1,13 @@
 package com.hearth.android.core.api
 
+import com.hearth.android.core.api.generated.models.ItemSummary
+import com.hearth.android.core.api.generated.models.WatchStateResponse
 import com.hearth.android.core.model.LoginResult
+import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.ServerConfig
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -40,4 +44,49 @@ class HearthHomeRepositoryTest {
 
             authRepo.logout()
         }
+
+    @Test
+    fun `episode item summary maps show title and SxxExx subtitle`() {
+        val item =
+            ItemSummary(
+                id = "ep-1",
+                title = "Episode Name",
+                sortTitle = "Episode Name",
+                addedAt = "2026-01-01T00:00:00Z",
+                matchState = "matched",
+                watchState = WatchStateResponse(),
+                type = "episode",
+                year = 2024,
+                seriesTitle = "Frieren",
+                seasonNumber = 1,
+                episodeNumber = 11,
+            )
+
+        val summary = item.toMediaItemSummary("http://localhost:8000")
+
+        assertEquals(MediaItemType.EPISODE, summary.type)
+        assertEquals("Frieren", summary.title)
+        assertEquals("S01E11", summary.subtitle)
+    }
+
+    @Test
+    fun `movie item summary maps title and year subtitle`() {
+        val item =
+            ItemSummary(
+                id = "mov-1",
+                title = "Spirited Away",
+                sortTitle = "Spirited Away",
+                addedAt = "2026-01-01T00:00:00Z",
+                matchState = "matched",
+                watchState = WatchStateResponse(),
+                type = "movie",
+                year = 2001,
+            )
+
+        val summary = item.toMediaItemSummary("http://localhost:8000")
+
+        assertEquals(MediaItemType.MOVIE, summary.type)
+        assertEquals("Spirited Away", summary.title)
+        assertEquals("2001", summary.subtitle)
+    }
 }
