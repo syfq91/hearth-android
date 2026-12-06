@@ -57,6 +57,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -91,6 +92,7 @@ import com.hearth.android.core.model.ReaderPreferences
 import com.hearth.android.core.model.ReaderTheme
 import com.hearth.android.core.ui.theme.HearthTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import org.readium.adapter.pdfium.navigator.PdfiumEngineProvider
 import org.readium.adapter.pdfium.navigator.PdfiumPreferences
@@ -387,6 +389,13 @@ private fun ComicPageReader(
     }
     val initialIndex = (initialPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
     val filterQuality = imageFilterQuality.toComposeFilterQuality()
+    val coroutineScope = rememberCoroutineScope()
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
+    val pagerState =
+        rememberPagerState(
+            initialPage = initialIndex,
+            pageCount = { totalPages },
+        )
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
 
@@ -395,9 +404,45 @@ private fun ComicPageReader(
             modifier
                 .clipToBounds()
                 .background(Color.Black)
-                .pointerInput(Unit) {
+                .pointerInput(pageTurnMode, totalPages) {
                     detectTapGestures(
-                        onTap = { onTap() },
+                        onTap = { tapOffset ->
+                            if (scale <= 1.01f && size.width > 0 && totalPages > 0) {
+                                when {
+                                    tapOffset.x < size.width * 0.25f -> {
+                                        coroutineScope.launch {
+                                            if (pageTurnMode == ReaderPageTurnMode.SCROLL) {
+                                                listState.animateScrollToItem(
+                                                    (listState.firstVisibleItemIndex - 1).coerceAtLeast(0),
+                                                )
+                                            } else {
+                                                pagerState.animateScrollToPage(
+                                                    (pagerState.currentPage - 1).coerceAtLeast(0),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    tapOffset.x > size.width * 0.75f -> {
+                                        coroutineScope.launch {
+                                            if (pageTurnMode == ReaderPageTurnMode.SCROLL) {
+                                                listState.animateScrollToItem(
+                                                    (listState.firstVisibleItemIndex + 1)
+                                                        .coerceAtMost(totalPages - 1),
+                                                )
+                                            } else {
+                                                pagerState.animateScrollToPage(
+                                                    (pagerState.currentPage + 1)
+                                                        .coerceAtMost(totalPages - 1),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    else -> onTap()
+                                }
+                            } else {
+                                onTap()
+                            }
+                        },
                         onDoubleTap = {
                             if (scale > 1.05f) {
                                 scale = 1f
@@ -430,7 +475,6 @@ private fun ComicPageReader(
                 },
     ) {
         if (pageTurnMode == ReaderPageTurnMode.SCROLL) {
-            val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
             LaunchedEffect(listState) {
                 snapshotFlow { listState.firstVisibleItemIndex + 1 }
                     .distinctUntilChanged()
@@ -468,11 +512,6 @@ private fun ComicPageReader(
                 }
             }
         } else {
-            val pagerState =
-                rememberPagerState(
-                    initialPage = initialIndex,
-                    pageCount = { totalPages },
-                )
             LaunchedEffect(pagerState) {
                 snapshotFlow { pagerState.currentPage + 1 }
                     .distinctUntilChanged()
