@@ -110,6 +110,17 @@ fun HearthMobileShell(
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(initialDestination) }
     val useNavigationRail = widthSizeClass != WindowWidthSizeClass.Compact
+    val onDestinationSelected: (MobileDestination) -> Unit = { destination ->
+        if (showDownloads) onBackFromDownloads()
+        if (selectedItemId != null) onBackFromDetail()
+        if (destination == MobileDestination.LIBRARIES &&
+            currentDestination == MobileDestination.LIBRARIES &&
+            selectedLibraryId != null
+        ) {
+            onBackFromLibraryItems()
+        }
+        currentDestination = destination
+    }
 
     if (useNavigationRail) {
         Row(modifier = modifier.fillMaxSize()) {
@@ -118,7 +129,7 @@ fun HearthMobileShell(
                     val label = stringResource(destination.labelRes)
                     NavigationRailItem(
                         selected = currentDestination == destination,
-                        onClick = { currentDestination = destination },
+                        onClick = { onDestinationSelected(destination) },
                         icon = { Icon(destination.icon, contentDescription = label) },
                         label = { Text(label) },
                     )
@@ -178,7 +189,7 @@ fun HearthMobileShell(
                             val label = stringResource(destination.labelRes)
                             NavigationBarItem(
                                 selected = currentDestination == destination,
-                                onClick = { currentDestination = destination },
+                                onClick = { onDestinationSelected(destination) },
                                 icon = { Icon(destination.icon, contentDescription = label) },
                                 label = { Text(label) },
                             )
