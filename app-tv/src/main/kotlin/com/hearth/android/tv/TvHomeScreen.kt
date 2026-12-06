@@ -37,6 +37,7 @@ import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.feature.library.HomeUiState
+import com.hearth.android.feature.library.groupRecentlyAddedByType
 import com.hearth.android.feature.library.R as LibraryR
 
 @Composable
@@ -105,16 +106,18 @@ fun TvHomeScreen(
                             )
                         }
                     }
-                    if (recentlyAdded.isNotEmpty()) {
-                        item(key = "recently_added") {
-                            TvHomeShelfRow(
-                                title = stringResource(LibraryR.string.home_recently_added),
-                                items = recentlyAdded,
-                                lastFocusedItemId = lastFocusedItemId,
-                                onItemFocused = onItemFocused,
-                                onItemClick = onItemClick,
-                            )
-                        }
+                    val recentlyAddedShelves = groupRecentlyAddedByType(recentlyAdded)
+                    items(
+                        items = recentlyAddedShelves,
+                        key = { "recently_added_${it.type.name}" },
+                    ) { shelf ->
+                        TvHomeShelfRow(
+                            title = stringResource(shelf.titleRes),
+                            items = shelf.items,
+                            lastFocusedItemId = lastFocusedItemId,
+                            onItemFocused = onItemFocused,
+                            onItemClick = onItemClick,
+                        )
                     }
                 }
             }

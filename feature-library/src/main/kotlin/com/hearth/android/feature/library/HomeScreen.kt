@@ -119,14 +119,16 @@ fun HomeScreen(
                                 )
                             }
                         }
-                        if (shelves.recentlyAdded.isNotEmpty()) {
-                            item {
-                                HomeShelfRow(
-                                    title = stringResource(R.string.home_recently_added),
-                                    items = shelves.recentlyAdded,
-                                    onItemClick = onItemClick,
-                                )
-                            }
+                        val recentlyAddedShelves = groupRecentlyAddedByType(shelves.recentlyAdded)
+                        items(
+                            items = recentlyAddedShelves,
+                            key = { "recently_added_${it.type.name}" },
+                        ) { shelf ->
+                            HomeShelfRow(
+                                title = stringResource(shelf.titleRes),
+                                items = shelf.items,
+                                onItemClick = onItemClick,
+                            )
                         }
                     }
                 }

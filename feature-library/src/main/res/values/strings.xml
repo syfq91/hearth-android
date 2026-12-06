@@ -28,6 +28,12 @@
     <string name="home_continue_reading">Continue reading</string>
     <string name="home_favorites">Favorites</string>
     <string name="home_recently_added">Recently added</string>
+    <string name="home_recently_added_movies">Recently added movies</string>
+    <string name="home_recently_added_series">Recently added shows</string>
+    <string name="home_recently_added_episodes">Recently added episodes</string>
+    <string name="home_recently_added_albums">Recently added albums</string>
+    <string name="home_recently_added_tracks">Recently added tracks</string>
+    <string name="home_recently_added_books">Recently added books</string>
     <string name="home_empty">Nothing here yet. Start watching or reading from your libraries.</string>
     <string name="home_error_format">Could not load home: %1$s</string>
     <string name="favorites_title">Favorites</string>
