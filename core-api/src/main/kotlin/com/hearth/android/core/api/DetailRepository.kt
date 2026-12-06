@@ -5,6 +5,7 @@ import com.hearth.android.core.api.generated.apis.ItemsApi
 import com.hearth.android.core.api.generated.apis.MusicApi
 import com.hearth.android.core.api.generated.apis.PlaybackApi
 import com.hearth.android.core.api.generated.apis.ShowsApi
+import com.hearth.android.core.api.generated.models.BookProgressRequest
 import com.hearth.android.core.api.generated.models.FavoriteRequest
 import com.hearth.android.core.api.generated.models.SeriesDetail
 import com.hearth.android.core.api.generated.models.WatchedRequest
@@ -21,6 +22,7 @@ import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Path
 import java.io.IOException
+import java.math.BigDecimal
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -44,6 +46,11 @@ interface DetailRepository {
         itemId: String,
         watched: Boolean,
     ): Result<Boolean> = Result.success(watched)
+
+    suspend fun setBookRead(
+        bookId: String,
+        read: Boolean,
+    ): Result<Boolean> = Result.success(read)
 }
 
 @Singleton
@@ -150,6 +157,36 @@ class HearthDetailRepository
                         return@withContext HearthNetworkErrorMapper.httpResult(response.code())
                     }
                     Result.success(response.body()?.watched ?: watched)
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    HearthNetworkErrorMapper.failure(e)
+                }
+            }
+
+        override suspend fun setBookRead(
+            bookId: String,
+            read: Boolean,
+        ): Result<Boolean> =
+            withContext(ioDispatcher) {
+                try {
+                    val api =
+                        serviceFactory.createAuthenticatedService(BooksApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val response =
+                        api.recordReadingProgressApiV1BooksBookIdProgressPut(
+                            bookId = bookId,
+                            bookProgressRequest =
+                                BookProgressRequest(
+                                    locator = "",
+                                    percentage = BigDecimal.valueOf(if (read) 100.0 else 0.0),
+                                    completed = read,
+                                ),
+                        )
+                    if (!response.isSuccessful) {
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
+                    }
+                    Result.success(response.body()?.completed ?: read)
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
@@ -307,6 +344,7 @@ class HearthDetailRepository
                     coverUrl = ImageUrlResolver.fromImageId(baseUrl, book.coverImageId),
                     progressPercent = book.progress?.percentage?.toDouble(),
                     isFavorite = false,
+                    watched = book.progress?.completed == true,
                 ),
             )
         }

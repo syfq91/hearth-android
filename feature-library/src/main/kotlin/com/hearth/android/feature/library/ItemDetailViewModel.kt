@@ -112,7 +112,6 @@ class ItemDetailViewModel
 
         fun toggleFavorite(onUpdated: () -> Unit = {}) {
             val detail = _uiState.value.detail ?: return
-            if (detail is MediaDetail.Book) return
             val targetFavorite = !detail.isFavorite
             _uiState.update { it.copy(detail = detail.withFavorite(targetFavorite)) }
             viewModelScope.launch {
@@ -137,13 +136,19 @@ class ItemDetailViewModel
                 when (detail) {
                     is MediaDetail.Movie -> detail.watched
                     is MediaDetail.Series -> detail.watched
-                    else -> return
+                    is MediaDetail.Book -> detail.watched
+                    is MediaDetail.Album -> return
                 }
             val targetWatched = !currentWatched
             _uiState.update { it.copy(detail = detail.withWatched(targetWatched)) }
             viewModelScope.launch {
-                detailRepository
-                    .setWatched(detail.id, targetWatched)
+                val result =
+                    if (detail is MediaDetail.Book) {
+                        detailRepository.setBookRead(detail.id, targetWatched)
+                    } else {
+                        detailRepository.setWatched(detail.id, targetWatched)
+                    }
+                result
                     .onSuccess { confirmed ->
                         _uiState.update { state ->
                             state.copy(detail = state.detail?.withWatched(confirmed))
@@ -162,14 +167,15 @@ class ItemDetailViewModel
                 is MediaDetail.Movie -> copy(isFavorite = favorite)
                 is MediaDetail.Series -> copy(isFavorite = favorite)
                 is MediaDetail.Album -> copy(isFavorite = favorite)
-                is MediaDetail.Book -> this
+                is MediaDetail.Book -> copy(isFavorite = favorite)
             }
 
         private fun MediaDetail.withWatched(watched: Boolean): MediaDetail =
             when (this) {
                 is MediaDetail.Movie -> copy(watched = watched)
                 is MediaDetail.Series -> copy(watched = watched)
-                else -> this
+                is MediaDetail.Book -> copy(watched = watched, progressPercent = if (watched) 100.0 else 0.0)
+                is MediaDetail.Album -> this
             }
 
         fun downloadDetail() {

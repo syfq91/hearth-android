@@ -84,5 +84,6 @@ sealed interface MediaDetail {
         val coverUrl: String? = null,
         val progressPercent: Double? = null,
         override val isFavorite: Boolean = false,
+        val watched: Boolean = false,
     ) : MediaDetail
 }

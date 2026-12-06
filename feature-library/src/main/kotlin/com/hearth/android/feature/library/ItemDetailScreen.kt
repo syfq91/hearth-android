@@ -443,12 +443,15 @@ private fun DetailHeader(
                         )
                     }
                 }
-                if ((detail is MediaDetail.Movie || detail is MediaDetail.Series) && onToggleWatched != null) {
+                if ((detail is MediaDetail.Movie || detail is MediaDetail.Series || detail is MediaDetail.Book) &&
+                    onToggleWatched != null
+                ) {
                     val isWatched =
                         when (detail) {
                             is MediaDetail.Movie -> detail.watched
                             is MediaDetail.Series -> detail.watched
-                            else -> false
+                            is MediaDetail.Book -> detail.watched
+                            is MediaDetail.Album -> false
                         }
                     FilledTonalIconButton(onClick = onToggleWatched) {
                         Icon(
@@ -461,7 +464,7 @@ private fun DetailHeader(
                         )
                     }
                 }
-                if (detail !is MediaDetail.Book && onToggleFavorite != null) {
+                if (onToggleFavorite != null) {
                     FilledTonalIconButton(onClick = onToggleFavorite) {
                         Icon(
                             imageVector = if (detail.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
