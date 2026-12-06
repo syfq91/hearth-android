@@ -103,7 +103,7 @@ class ReaderViewModelTest {
                     publicationLoader = FakePublicationLoader(),
                     preferencesStore = InMemoryReaderPreferencesStore(),
                 )
-            vm.openBook("book-42", "Sample", listOf("cbz"))
+            vm.openBook("book-42", "Sample", listOf("epub"))
             vm.onLocationChanged("""{"href":"ch2.xhtml"}""", 45.5, "Chapter 2")
             assertEquals(45.5, vm.uiState.value.currentPercentage, 0.01)
             assertEquals("Chapter 2", vm.uiState.value.currentChapterTitle)
@@ -146,10 +146,82 @@ class ReaderViewModelTest {
             assertEquals(1, repo.syncedUpdates.size)
             assertEquals("page:5", repo.syncedUpdates.first().locator)
             assertEquals(25.0, repo.syncedUpdates.first().percentage, 0.01)
+            assertTrue(repo.downloadedRequests.isEmpty())
         }
 
-    private class FakeBookRepository : BookRepository {
+    @Test
+    fun `cbz streams first when uncached and downloads in background`() =
+        runTest(testDispatcher) {
+            val cacheFile = File.createTempFile("cbz-uncached", ".cbz").apply { delete() }
+            val repo = FakeBookRepository()
+            val loader = FakePublicationLoader(cacheFileOverride = cacheFile)
+            val vm =
+                ReaderViewModel(
+                    bookRepository = repo,
+                    publicationLoader = loader,
+                    preferencesStore = InMemoryReaderPreferencesStore(),
+                )
+
+            vm.openBook("cbz-1", "Sample CBZ", listOf("cbz"))
+            runCurrent()
+
+            assertEquals(ReaderFormat.CBZ, vm.uiState.value.format)
+            assertTrue(vm.uiState.value.isStreamedComic)
+            assertEquals(20, vm.uiState.value.totalPages)
+            assertEquals(1, vm.uiState.value.currentPage)
+            assertEquals(listOf("cbz-1" to "cbz"), repo.downloadedRequests)
+        }
+
+    @Test
+    fun `cbz opens from local cache without streaming when cached`() =
+        runTest(testDispatcher) {
+            val cacheFile =
+                File.createTempFile("cbz-cached", ".cbz").apply {
+                    writeText("cached cbz bytes")
+                    deleteOnExit()
+                }
+            val repo = FakeBookRepository()
+            val loader = FakePublicationLoader(cacheFileOverride = cacheFile)
+            val vm =
+                ReaderViewModel(
+                    bookRepository = repo,
+                    publicationLoader = loader,
+                    preferencesStore = InMemoryReaderPreferencesStore(),
+                )
+
+            vm.openBook("cbz-cached", "Cached CBZ", listOf("cbz"))
+            runCurrent()
+
+            assertFalse(vm.uiState.value.isStreamedComic)
+            assertEquals(listOf("cbz-cached" to "cbz"), repo.downloadedRequests)
+            assertEquals(listOf(cacheFile), loader.openedFiles)
+        }
+
+    @Test
+    fun `cbz falls back to download when page count is missing`() =
+        runTest(testDispatcher) {
+            val cacheFile = File.createTempFile("cbz-fallback", ".cbz").apply { delete() }
+            val repo = FakeBookRepository(pageCountOverride = null)
+            val loader = FakePublicationLoader(cacheFileOverride = cacheFile)
+            val vm =
+                ReaderViewModel(
+                    bookRepository = repo,
+                    publicationLoader = loader,
+                    preferencesStore = InMemoryReaderPreferencesStore(),
+                )
+
+            vm.openBook("cbz-no-pages", "No Pages CBZ", listOf("cbz"))
+            runCurrent()
+
+            assertFalse(vm.uiState.value.isStreamedComic)
+            assertEquals(listOf("cbz-no-pages" to "cbz"), repo.downloadedRequests)
+        }
+
+    private class FakeBookRepository(
+        private val pageCountOverride: Int? = 20,
+    ) : BookRepository {
         val syncedUpdates = mutableListOf<BookReadingProgress>()
+        val downloadedRequests = mutableListOf<Pair<String, String>>()
 
         override suspend fun getBookDetail(bookId: String): Result<MediaDetail.Book> =
             Result.success(
@@ -157,7 +229,7 @@ class ReaderViewModelTest {
                     id = bookId,
                     title = "Sample Comic",
                     formats = listOf("cbr"),
-                    pageCount = 20,
+                    pageCount = pageCountOverride,
                 ),
             )
 
@@ -165,7 +237,13 @@ class ReaderViewModelTest {
             bookId: String,
             format: String,
             destFile: File,
-        ): Result<File> = Result.failure(UnsupportedOperationException())
+        ): Result<File> {
+            downloadedRequests += bookId to format
+            if (destFile.exists() && destFile.length() > 0L) {
+                return Result.success(destFile)
+            }
+            return Result.failure(UnsupportedOperationException())
+        }
 
         override suspend fun getReadingProgress(bookId: String): Result<BookReadingProgress?> = Result.success(null)
 
@@ -197,14 +275,21 @@ class ReaderViewModelTest {
         override fun authenticatedOkHttpClient(): OkHttpClient = OkHttpClient()
     }
 
-    private class FakePublicationLoader : PublicationLoader {
-        override suspend fun openPublication(file: File): Result<Publication> = Result.failure(UnsupportedOperationException())
+    private class FakePublicationLoader(
+        private val cacheFileOverride: File? = null,
+    ) : PublicationLoader {
+        val openedFiles = mutableListOf<File>()
+
+        override suspend fun openPublication(file: File): Result<Publication> {
+            openedFiles += file
+            return Result.failure(UnsupportedOperationException())
+        }
 
         override suspend fun getPositions(publication: Publication): List<Locator> = emptyList()
 
         override fun cacheFileFor(
             bookId: String,
             format: String,
-        ): File = File("/tmp/$bookId.$format")
+        ): File = cacheFileOverride ?: File("/tmp/$bookId.$format")
     }
 }

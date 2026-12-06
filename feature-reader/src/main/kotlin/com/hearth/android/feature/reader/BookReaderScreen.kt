@@ -133,7 +133,7 @@ fun BookReaderScreen(
                 )
             }
 
-            uiState.format == ReaderFormat.CBR && uiState.totalPages > 0 -> {
+            uiState.isStreamedComic -> {
                 ComicPageReader(
                     bookId = uiState.bookId,
                     totalPages = uiState.totalPages,
@@ -172,7 +172,7 @@ fun BookReaderScreen(
             visible = uiState.showControls && !uiState.isLoading && uiState.errorMessage == null,
             title = uiState.title,
             chapterTitle =
-                if (uiState.format == ReaderFormat.CBR && uiState.totalPages > 0) {
+                if (uiState.isStreamedComic) {
                     stringResource(R.string.reader_page_of, uiState.currentPage, uiState.totalPages)
                 } else {
                     uiState.currentChapterTitle

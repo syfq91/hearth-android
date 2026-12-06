@@ -44,7 +44,10 @@ data class ReaderUiState(
     val showToc: Boolean = false,
     val showSettings: Boolean = false,
     val errorMessage: String? = null,
-)
+) {
+    val isStreamedComic: Boolean
+        get() = publication == null && (format == ReaderFormat.CBR || format == ReaderFormat.CBZ) && totalPages > 0
+}
 
 @HiltViewModel
 class ReaderViewModel
@@ -61,6 +64,7 @@ class ReaderViewModel
         val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
 
         private var openJob: Job? = null
+        private var backgroundDownloadJob: Job? = null
         private var syncDebounceJob: Job? = null
         private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private var lastFormats: List<String> = emptyList()
@@ -74,6 +78,7 @@ class ReaderViewModel
             formats: List<String>,
         ) {
             openJob?.cancel()
+            backgroundDownloadJob?.cancel()
             closeCurrentPublication()
             lastFormats = formats
 
@@ -107,11 +112,30 @@ class ReaderViewModel
                 return
             }
 
-            if (selectedFormat == ReaderFormat.CBR) {
-                openServerStreamedComic(bookId)
-                return
-            }
+            when (selectedFormat) {
+                ReaderFormat.CBR -> {
+                    openServerStreamedComic(bookId, selectedFormat, backgroundDownload = false)
+                }
 
+                ReaderFormat.CBZ -> {
+                    val cachedFile = publicationLoader.cacheFileFor(bookId, selectedFormat.apiName)
+                    if (cachedFile.exists() && cachedFile.length() > 0L) {
+                        openDownloadedPublication(bookId, selectedFormat)
+                    } else {
+                        openServerStreamedComic(bookId, selectedFormat, backgroundDownload = true)
+                    }
+                }
+
+                else -> {
+                    openDownloadedPublication(bookId, selectedFormat)
+                }
+            }
+        }
+
+        private fun openDownloadedPublication(
+            bookId: String,
+            selectedFormat: ReaderFormat,
+        ) {
             openJob =
                 viewModelScope.launch {
                     val progressDeferred = async { bookRepository.getReadingProgress(bookId).getOrNull() }
@@ -161,28 +185,40 @@ class ReaderViewModel
                 }
         }
 
-        private fun openServerStreamedComic(bookId: String) {
+        private fun openServerStreamedComic(
+            bookId: String,
+            format: ReaderFormat,
+            backgroundDownload: Boolean,
+        ) {
             openJob =
                 viewModelScope.launch {
                     val detailDeferred = async { bookRepository.getBookDetail(bookId) }
                     val progressDeferred = async { bookRepository.getReadingProgress(bookId).getOrNull() }
                     val detail =
                         detailDeferred.await().getOrElse { error ->
-                            _uiState.update {
-                                it.copy(
-                                    isLoading = false,
-                                    errorMessage = error.message ?: "Failed to load comic details",
-                                )
+                            if (format == ReaderFormat.CBZ) {
+                                openDownloadedPublication(bookId, format)
+                            } else {
+                                _uiState.update {
+                                    it.copy(
+                                        isLoading = false,
+                                        errorMessage = error.message ?: "Failed to load comic details",
+                                    )
+                                }
                             }
                             return@launch
                         }
                     val totalPages = detail.pageCount ?: 0
                     if (totalPages <= 0) {
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                errorMessage = "Unsupported book format: CBR (missing page count)",
-                            )
+                        if (format == ReaderFormat.CBZ) {
+                            openDownloadedPublication(bookId, format)
+                        } else {
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    errorMessage = "Unsupported book format: ${format.apiName.uppercase()} (missing page count)",
+                                )
+                            }
                         }
                         return@launch
                     }
@@ -200,6 +236,13 @@ class ReaderViewModel
                             currentPercentage = pct,
                             errorMessage = null,
                         )
+                    }
+                    if (backgroundDownload) {
+                        val destFile = publicationLoader.cacheFileFor(bookId, format.apiName)
+                        backgroundDownloadJob =
+                            viewModelScope.launch {
+                                bookRepository.downloadBookFile(bookId, format.apiName, destFile)
+                            }
                     }
                 }
         }
@@ -324,6 +367,7 @@ class ReaderViewModel
                 }
             }
             openJob?.cancel()
+            backgroundDownloadJob?.cancel()
             closeCurrentPublication()
             latestLocator = null
             lastSyncedLocator = null
