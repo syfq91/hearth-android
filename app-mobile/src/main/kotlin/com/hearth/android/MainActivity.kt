@@ -30,6 +30,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hearth.android.core.api.PlaybackPreferences
+import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ServerConnectionResult
@@ -54,9 +56,13 @@ import com.hearth.android.feature.settings.SettingsViewModel
 import com.hearth.android.feature.video.VideoPlayerScreen
 import com.hearth.android.feature.video.VideoPlayerViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
+    @Inject
+    lateinit var playbackPreferencesStore: PlaybackPreferencesStore
+
     private var isPlayerActive by mutableStateOf(false)
     private var inPipMode by mutableStateOf(false)
 
@@ -94,13 +100,19 @@ class MainActivity : FragmentActivity() {
         inPipMode = isInPictureInPictureMode
     }
 
-    private fun enterFullscreen() {
+    private fun enterFullscreen(autoLandscape: Boolean) {
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())
         }
-        if (requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE) {
-            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        val targetOrientation =
+            if (autoLandscape) {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        if (requestedOrientation != targetOrientation) {
+            requestedOrientation = targetOrientation
         }
     }
 
@@ -119,10 +131,14 @@ class MainActivity : FragmentActivity() {
         requestNotificationPermissionIfNeeded()
         setContent {
             val windowSizeClass = calculateWindowSizeClass(this)
+            val playbackPrefs by playbackPreferencesStore.preferences.collectAsStateWithLifecycle(
+                initialValue = PlaybackPreferences(),
+            )
+            val autoLandscapeVideo = playbackPrefs.autoLandscapeVideo
             HearthTheme {
-                DisposableEffect(isPlayerActive, inPipMode) {
+                DisposableEffect(isPlayerActive, inPipMode, autoLandscapeVideo) {
                     if (isPlayerActive && !inPipMode) {
-                        enterFullscreen()
+                        enterFullscreen(autoLandscapeVideo)
                     } else {
                         exitFullscreen()
                     }
@@ -396,6 +412,7 @@ class MainActivity : FragmentActivity() {
                                         detailVm.downloadEpisode(episode)
                                     },
                                     onWifiOnlyDownloadsChanged = settingsVm::onWifiOnlyDownloadsChanged,
+                                    onAutoLandscapeVideoChanged = settingsVm::onAutoLandscapeVideoChanged,
                                 )
                             }
                         }

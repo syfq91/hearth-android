@@ -31,6 +31,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)? = null,
     onOpenDownloadsClicked: (() -> Unit)? = null,
+    onAutoLandscapeVideoChanged: ((Boolean) -> Unit)? = null,
 ) {
     Column(
         modifier =
@@ -151,6 +152,44 @@ fun SettingsScreen(
                         OutlinedButton(onClick = onOpenDownloadsClicked) {
                             Text(stringResource(R.string.settings_downloads_manage))
                         }
+                    }
+                }
+            }
+        }
+
+        if (onAutoLandscapeVideoChanged != null) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_playback_section),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f).padding(end = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_playback_auto_landscape),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_playback_auto_landscape_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = uiState.autoLandscapeVideo,
+                            onCheckedChange = onAutoLandscapeVideoChanged,
+                        )
                     }
                 }
             }

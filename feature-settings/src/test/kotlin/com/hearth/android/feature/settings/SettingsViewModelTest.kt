@@ -18,7 +18,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -74,7 +76,26 @@ class SettingsViewModelTest {
             assertNull(serverStore.get())
         }
 
-    private class FakeAuthRepo(initial: AuthState) : AuthRepository {
+    @Test
+    fun `autoLandscapeVideo defaults to true and updates on toggle`() =
+        runTest {
+            val serverStore = InMemoryServerConfigStore()
+            val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("1", "testuser", "user")))
+            val vm = SettingsViewModel(authRepo, serverStore)
+
+            vm.uiState.test {
+                advanceUntilIdle()
+                assertTrue(expectMostRecentItem().autoLandscapeVideo)
+
+                vm.onAutoLandscapeVideoChanged(false)
+                advanceUntilIdle()
+                assertFalse(expectMostRecentItem().autoLandscapeVideo)
+            }
+        }
+
+    private class FakeAuthRepo(
+        initial: AuthState,
+    ) : AuthRepository {
         private val state = MutableStateFlow(initial)
         override val authState: StateFlow<AuthState> = state
 

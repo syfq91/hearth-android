@@ -6,6 +6,9 @@ import com.hearth.android.core.api.AuthRepository
 import com.hearth.android.core.api.DownloadPreferences
 import com.hearth.android.core.api.DownloadPreferencesStore
 import com.hearth.android.core.api.InMemoryDownloadPreferencesStore
+import com.hearth.android.core.api.InMemoryPlaybackPreferencesStore
+import com.hearth.android.core.api.PlaybackPreferences
+import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.api.ServerConfigStore
 import com.hearth.android.core.model.AuthState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,6 +27,7 @@ data class SettingsUiState(
     val serverVersion: String? = null,
     val allowCleartext: Boolean = false,
     val wifiOnlyDownloads: Boolean = true,
+    val autoLandscapeVideo: Boolean = true,
     val isSigningOut: Boolean = false,
 )
 
@@ -34,6 +38,7 @@ class SettingsViewModel
         private val authRepository: AuthRepository,
         private val serverConfigStore: ServerConfigStore,
         private val downloadPreferencesStore: DownloadPreferencesStore = InMemoryDownloadPreferencesStore(),
+        private val playbackPreferencesStore: PlaybackPreferencesStore = InMemoryPlaybackPreferencesStore(),
     ) : ViewModel() {
         private val signingOut = MutableStateFlow(false)
 
@@ -42,8 +47,9 @@ class SettingsViewModel
                 authRepository.authState,
                 serverConfigStore.serverConfig,
                 downloadPreferencesStore.preferences,
+                playbackPreferencesStore.preferences,
                 signingOut,
-            ) { authState, serverConfig, downloadPrefs: DownloadPreferences, isSigningOut ->
+            ) { authState, serverConfig, downloadPrefs: DownloadPreferences, playbackPrefs: PlaybackPreferences, isSigningOut ->
                 val user = (authState as? AuthState.Authenticated)?.user
                 SettingsUiState(
                     username = user?.username.orEmpty(),
@@ -52,6 +58,7 @@ class SettingsViewModel
                     serverVersion = serverConfig?.serverVersion,
                     allowCleartext = serverConfig?.allowCleartext == true,
                     wifiOnlyDownloads = downloadPrefs.wifiOnly,
+                    autoLandscapeVideo = playbackPrefs.autoLandscapeVideo,
                     isSigningOut = isSigningOut,
                 )
             }.stateIn(
@@ -62,6 +69,10 @@ class SettingsViewModel
 
         fun onWifiOnlyDownloadsChanged(wifiOnly: Boolean) {
             downloadPreferencesStore.setWifiOnly(wifiOnly)
+        }
+
+        fun onAutoLandscapeVideoChanged(enabled: Boolean) {
+            playbackPreferencesStore.setAutoLandscapeVideo(enabled)
         }
 
         fun onSignOutClicked() {

@@ -64,7 +64,9 @@ class AppSessionViewModelTest {
             }
         }
 
-    private class FakeAuthRepo(initial: AuthState) : AuthRepository {
+    private class FakeAuthRepo(
+        initial: AuthState,
+    ) : AuthRepository {
         private val state = MutableStateFlow(initial)
         override val authState: StateFlow<AuthState> = state
 

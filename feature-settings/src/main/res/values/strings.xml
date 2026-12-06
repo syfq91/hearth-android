@@ -46,4 +46,7 @@
     <string name="settings_downloads_wifi_only">Wi-Fi only downloads</string>
     <string name="settings_downloads_wifi_only_subtitle">Only download media over unmetered Wi-Fi connections</string>
     <string name="settings_downloads_manage">View downloads</string>
+    <string name="settings_playback_section">Playback</string>
+    <string name="settings_playback_auto_landscape">Auto landscape for video</string>
+    <string name="settings_playback_auto_landscape_subtitle">Automatically rotate to landscape when playing video</string>
 </resources>

@@ -109,6 +109,7 @@ fun HearthMobileShell(
     onDownloadDetail: (() -> Unit)? = null,
     onDownloadEpisode: ((EpisodeInfo) -> Unit)? = null,
     onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)? = null,
+    onAutoLandscapeVideoChanged: ((Boolean) -> Unit)? = null,
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(initialDestination) }
     val useNavigationRail = widthSizeClass != WindowWidthSizeClass.Compact
@@ -178,6 +179,7 @@ fun HearthMobileShell(
                 onDownloadDetail = onDownloadDetail,
                 onDownloadEpisode = onDownloadEpisode,
                 onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
+                onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
                 modifier = Modifier.weight(1f).fillMaxSize(),
             )
             MiniPlayerFor(nowPlaying, onExpandNowPlaying, onMiniPlayerToggle, onMiniPlayerNext)
@@ -243,6 +245,7 @@ fun HearthMobileShell(
                 onDownloadDetail = onDownloadDetail,
                 onDownloadEpisode = onDownloadEpisode,
                 onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
+                onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
                 modifier = Modifier.padding(innerPadding).fillMaxSize(),
             )
         }
@@ -307,6 +310,7 @@ private fun MobileDestinationContent(
     onDownloadDetail: (() -> Unit)?,
     onDownloadEpisode: ((EpisodeInfo) -> Unit)?,
     onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)?,
+    onAutoLandscapeVideoChanged: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     if (showDownloads) {
@@ -389,6 +393,7 @@ private fun MobileDestinationContent(
                 onChangeServerClicked = onChangeServerClicked,
                 onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
                 onOpenDownloadsClicked = onOpenDownloads,
+                onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
                 modifier = modifier,
             )
         }
