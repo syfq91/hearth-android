@@ -33,6 +33,7 @@ import androidx.tv.material3.Button
 import androidx.tv.material3.Card
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
@@ -83,8 +84,10 @@ fun TvHomeScreen(
         is HomeUiState.Loaded -> {
             val shelves = uiState.shelves
             val listState = rememberLazyListState()
+            val recentlyAddedLibraries =
+                shelves.recentlyAddedByLibrary.filter { it.libraryType != LibraryType.BOOK }
             val recentlyAdded = shelves.recentlyAdded.filter { it.type != MediaItemType.BOOK }
-            if (shelves.continueWatching.isEmpty() && recentlyAdded.isEmpty()) {
+            if (shelves.continueWatching.isEmpty() && recentlyAddedLibraries.isEmpty() && recentlyAdded.isEmpty()) {
                 Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(text = stringResource(LibraryR.string.home_empty), style = MaterialTheme.typography.bodyLarge)
                 }
@@ -106,18 +109,37 @@ fun TvHomeScreen(
                             )
                         }
                     }
-                    val recentlyAddedShelves = groupRecentlyAddedByType(recentlyAdded)
-                    items(
-                        items = recentlyAddedShelves,
-                        key = { "recently_added_${it.type.name}" },
-                    ) { shelf ->
-                        TvHomeShelfRow(
-                            title = stringResource(shelf.titleRes),
-                            items = shelf.items,
-                            lastFocusedItemId = lastFocusedItemId,
-                            onItemFocused = onItemFocused,
-                            onItemClick = onItemClick,
-                        )
+                    if (recentlyAddedLibraries.isNotEmpty()) {
+                        items(
+                            items = recentlyAddedLibraries,
+                            key = { "recently_added_lib_${it.libraryId}" },
+                        ) { shelf ->
+                            TvHomeShelfRow(
+                                title =
+                                    stringResource(
+                                        LibraryR.string.home_recently_added_library,
+                                        shelf.libraryName,
+                                    ),
+                                items = shelf.items,
+                                lastFocusedItemId = lastFocusedItemId,
+                                onItemFocused = onItemFocused,
+                                onItemClick = onItemClick,
+                            )
+                        }
+                    } else {
+                        val recentlyAddedShelves = groupRecentlyAddedByType(recentlyAdded)
+                        items(
+                            items = recentlyAddedShelves,
+                            key = { "recently_added_${it.type.name}" },
+                        ) { shelf ->
+                            TvHomeShelfRow(
+                                title = stringResource(shelf.titleRes),
+                                items = shelf.items,
+                                lastFocusedItemId = lastFocusedItemId,
+                                onItemFocused = onItemFocused,
+                                onItemClick = onItemClick,
+                            )
+                        }
                     }
                 }
             }

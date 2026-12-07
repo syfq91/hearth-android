@@ -114,6 +114,7 @@ fun HomeScreen(
                 val hasHomeShelves =
                     shelves.continueWatching.isNotEmpty() ||
                         shelves.continueReading.isNotEmpty() ||
+                        shelves.recentlyAddedByLibrary.isNotEmpty() ||
                         shelves.recentlyAdded.isNotEmpty()
                 if (!hasHomeShelves) {
                     Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -147,16 +148,29 @@ fun HomeScreen(
                                 )
                             }
                         }
-                        val recentlyAddedShelves = groupRecentlyAddedByType(shelves.recentlyAdded)
-                        items(
-                            items = recentlyAddedShelves,
-                            key = { "recently_added_${it.type.name}" },
-                        ) { shelf ->
-                            HomeShelfRow(
-                                title = stringResource(shelf.titleRes),
-                                items = shelf.items,
-                                onItemClick = onItemClick,
-                            )
+                        if (shelves.recentlyAddedByLibrary.isNotEmpty()) {
+                            items(
+                                items = shelves.recentlyAddedByLibrary,
+                                key = { "recently_added_lib_${it.libraryId}" },
+                            ) { shelf ->
+                                HomeShelfRow(
+                                    title = stringResource(R.string.home_recently_added_library, shelf.libraryName),
+                                    items = shelf.items,
+                                    onItemClick = onItemClick,
+                                )
+                            }
+                        } else {
+                            val recentlyAddedShelves = groupRecentlyAddedByType(shelves.recentlyAdded)
+                            items(
+                                items = recentlyAddedShelves,
+                                key = { "recently_added_${it.type.name}" },
+                            ) { shelf ->
+                                HomeShelfRow(
+                                    title = stringResource(shelf.titleRes),
+                                    items = shelf.items,
+                                    onItemClick = onItemClick,
+                                )
+                            }
                         }
                     }
                 }

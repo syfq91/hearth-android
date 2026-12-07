@@ -32,6 +32,7 @@
     <string name="home_continue_reading">Continue reading</string>
     <string name="home_favorites">Favorites</string>
     <string name="home_recently_added">Recently added</string>
+    <string name="home_recently_added_library">Recently added in %1$s</string>
     <string name="home_recently_added_movies">Recently added movies</string>
     <string name="home_recently_added_series">Recently added shows</string>
     <string name="home_recently_added_episodes">Recently added episodes</string>
