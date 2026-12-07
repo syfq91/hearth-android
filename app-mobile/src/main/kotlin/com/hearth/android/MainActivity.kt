@@ -146,12 +146,7 @@ class MainActivity : FragmentActivity() {
                         exitFullscreen()
                     }
                 }
-                Surface(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .then(if (isPlayerActive) Modifier else Modifier.safeDrawingPadding()),
-                ) {
+                Surface(modifier = Modifier.fillMaxSize()) {
                     val sessionViewModel: AppSessionViewModel = hiltViewModel()
                     val entryState by sessionViewModel.entryState.collectAsStateWithLifecycle()
 
@@ -178,6 +173,7 @@ class MainActivity : FragmentActivity() {
                                 onUrlChanged = serverVm::onUrlChanged,
                                 onAllowCleartextChanged = serverVm::onAllowCleartextChanged,
                                 onConnectClicked = serverVm::onConnectClicked,
+                                modifier = Modifier.safeDrawingPadding(),
                             )
                         }
 
@@ -190,6 +186,7 @@ class MainActivity : FragmentActivity() {
                                 onPasswordChanged = loginVm::onPasswordChanged,
                                 onSignInClicked = loginVm::onSignInClicked,
                                 onChangeServerClicked = sessionViewModel::onChangeServerRequested,
+                                modifier = Modifier.safeDrawingPadding(),
                             )
                         }
 
@@ -287,6 +284,7 @@ class MainActivity : FragmentActivity() {
                                     onComicPageChanged = readerVm::onComicPageChanged,
                                     comicPageUrlProvider = { id, page -> readerVm.comicPageUrl(id, page) },
                                     okHttpClientProvider = readerVm::authenticatedOkHttpClient,
+                                    modifier = Modifier.safeDrawingPadding(),
                                 )
                             } else if (showNowPlaying) {
                                 BackHandler { showNowPlaying = false }
@@ -302,6 +300,7 @@ class MainActivity : FragmentActivity() {
                                     onMoveInQueue = { from, to -> nowPlayingVm.moveInQueue(from, to) },
                                     onRemoveFromQueue = nowPlayingVm::removeFromQueue,
                                     onRetryClick = nowPlayingVm::retryLastAlbum,
+                                    modifier = Modifier.safeDrawingPadding(),
                                 )
                             } else {
                                 HearthMobileShell(
