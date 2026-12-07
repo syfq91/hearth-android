@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
@@ -57,7 +56,6 @@ enum class MobileDestination(
     HOME(R.string.nav_home, Icons.Filled.Home),
     FAVORITES(R.string.nav_favorites, Icons.Filled.Favorite),
     LIBRARIES(R.string.nav_libraries, Icons.Filled.VideoLibrary),
-    SEARCH(R.string.nav_search, Icons.Filled.Search),
     SETTINGS(R.string.nav_settings, Icons.Filled.Settings),
 }
 
@@ -112,9 +110,11 @@ fun HearthMobileShell(
     onAutoLandscapeVideoChanged: ((Boolean) -> Unit)? = null,
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(initialDestination) }
+    var showSearch by rememberSaveable { mutableStateOf(false) }
     val useNavigationRail = widthSizeClass != WindowWidthSizeClass.Compact
     val onDestinationSelected: (MobileDestination) -> Unit = { destination ->
         if (showDownloads) onBackFromDownloads()
+        if (showSearch) showSearch = false
         if (selectedItemId != null) onBackFromDetail()
         if (destination == MobileDestination.LIBRARIES &&
             currentDestination == MobileDestination.LIBRARIES &&
@@ -172,6 +172,9 @@ fun HearthMobileShell(
                 showDownloads = showDownloads,
                 onOpenDownloads = onOpenDownloads,
                 onBackFromDownloads = onBackFromDownloads,
+                showSearch = showSearch,
+                onOpenSearch = { showSearch = true },
+                onBackFromSearch = { showSearch = false },
                 onDownloadItemClick = onDownloadItemClick,
                 onRetryDownload = onRetryDownload,
                 onDeleteDownload = onDeleteDownload,
@@ -238,6 +241,9 @@ fun HearthMobileShell(
                 showDownloads = showDownloads,
                 onOpenDownloads = onOpenDownloads,
                 onBackFromDownloads = onBackFromDownloads,
+                showSearch = showSearch,
+                onOpenSearch = { showSearch = true },
+                onBackFromSearch = { showSearch = false },
                 onDownloadItemClick = onDownloadItemClick,
                 onRetryDownload = onRetryDownload,
                 onDeleteDownload = onDeleteDownload,
@@ -303,6 +309,9 @@ private fun MobileDestinationContent(
     showDownloads: Boolean,
     onOpenDownloads: (() -> Unit)?,
     onBackFromDownloads: () -> Unit,
+    showSearch: Boolean,
+    onOpenSearch: () -> Unit,
+    onBackFromSearch: () -> Unit,
     onDownloadItemClick: (DownloadedItem) -> Unit,
     onRetryDownload: (String) -> Unit,
     onDeleteDownload: (String) -> Unit,
@@ -347,6 +356,18 @@ private fun MobileDestinationContent(
         )
         return
     }
+    if (showSearch) {
+        BackHandler(onBack = onBackFromSearch)
+        SearchScreen(
+            uiState = searchUiState,
+            onQueryChanged = onSearchQueryChanged,
+            onSearchSubmitted = onSearchSubmitted,
+            onItemClick = onItemClick,
+            onBackClick = onBackFromSearch,
+            modifier = modifier,
+        )
+        return
+    }
     when (destination) {
         MobileDestination.HOME -> {
             HomeScreen(
@@ -354,6 +375,7 @@ private fun MobileDestinationContent(
                 onItemClick = onItemClick,
                 onRetryClick = onRetryHomeClick,
                 onDownloadsClick = onOpenDownloads,
+                onSearchClick = onOpenSearch,
                 modifier = modifier,
             )
         }
@@ -394,16 +416,6 @@ private fun MobileDestinationContent(
                 onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
                 onOpenDownloadsClicked = onOpenDownloads,
                 onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
-                modifier = modifier,
-            )
-        }
-
-        MobileDestination.SEARCH -> {
-            SearchScreen(
-                uiState = searchUiState,
-                onQueryChanged = onSearchQueryChanged,
-                onSearchSubmitted = onSearchSubmitted,
-                onItemClick = onItemClick,
                 modifier = modifier,
             )
         }

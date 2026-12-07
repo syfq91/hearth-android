@@ -14,7 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
@@ -45,6 +46,7 @@ fun HomeScreen(
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
     onDownloadsClick: (() -> Unit)? = null,
+    onSearchClick: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -59,12 +61,27 @@ fun HomeScreen(
                 text = stringResource(R.string.home_title),
                 style = MaterialTheme.typography.headlineMedium,
             )
-            if (onDownloadsClick != null) {
-                IconButton(onClick = onDownloadsClick) {
-                    Icon(
-                        imageVector = Icons.Filled.DownloadDone,
-                        contentDescription = stringResource(R.string.downloads_title),
-                    )
+            if (onSearchClick != null || onDownloadsClick != null) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onSearchClick != null) {
+                        IconButton(onClick = onSearchClick) {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = stringResource(R.string.search_title),
+                            )
+                        }
+                    }
+                    if (onDownloadsClick != null) {
+                        IconButton(onClick = onDownloadsClick) {
+                            Icon(
+                                imageVector = Icons.Filled.Download,
+                                contentDescription = stringResource(R.string.downloads_title),
+                            )
+                        }
+                    }
                 }
             }
         }
