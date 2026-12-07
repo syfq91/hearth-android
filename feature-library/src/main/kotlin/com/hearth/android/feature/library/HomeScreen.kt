@@ -66,19 +66,19 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (onSearchClick != null) {
-                        IconButton(onClick = onSearchClick) {
-                            Icon(
-                                imageVector = Icons.Filled.Search,
-                                contentDescription = stringResource(R.string.search_title),
-                            )
-                        }
-                    }
                     if (onDownloadsClick != null) {
                         IconButton(onClick = onDownloadsClick) {
                             Icon(
                                 imageVector = Icons.Filled.Download,
                                 contentDescription = stringResource(R.string.downloads_title),
+                            )
+                        }
+                    }
+                    if (onSearchClick != null) {
+                        IconButton(onClick = onSearchClick) {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = stringResource(R.string.search_title),
                             )
                         }
                     }

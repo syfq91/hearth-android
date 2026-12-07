@@ -359,61 +359,68 @@ private fun DetailHeader(
         }
     val aspect = if (detail is MediaDetail.Album) 1f else 2f / 3f
 
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        HearthArtworkImage(
-            imageUrl = imageUrl,
-            contentDescription = detail.title,
-            itemType = itemType,
-            modifier =
-                Modifier
-                    .width(120.dp)
-                    .aspectRatio(aspect)
-                    .clip(MaterialTheme.shapes.medium),
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(text = detail.title, style = MaterialTheme.typography.headlineSmall)
-            val meta =
-                when (detail) {
-                    is MediaDetail.Movie ->
-                        listOfNotNull(
-                            detail.year?.toString(),
-                            detail.contentRating,
-                            detail.runtimeSeconds?.let { "${it / 60} min" },
-                        ).joinToString(" • ")
-
-                    is MediaDetail.Series ->
-                        listOfNotNull(
-                            detail.year?.toString(),
-                            "${detail.seasons.size} seasons",
-                        ).joinToString(" • ")
-
-                    is MediaDetail.Album ->
-                        listOfNotNull(detail.artistName, detail.year?.toString()).joinToString(" • ")
-
-                    is MediaDetail.Book ->
-                        listOfNotNull(
-                            detail.authorName,
-                            detail.year?.toString(),
-                            detail.pageCount?.let { "$it pages" },
-                        ).joinToString(" • ")
-                }
-            if (meta.isNotBlank()) {
-                Text(
-                    text = meta,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            HearthArtworkImage(
+                imageUrl = imageUrl,
+                contentDescription = detail.title,
+                itemType = itemType,
+                modifier =
+                    Modifier
+                        .width(120.dp)
+                        .aspectRatio(aspect)
+                        .clip(MaterialTheme.shapes.medium),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                Text(text = detail.title, style = MaterialTheme.typography.headlineSmall)
+                val meta =
+                    when (detail) {
+                        is MediaDetail.Movie ->
+                            listOfNotNull(
+                                detail.year?.toString(),
+                                detail.contentRating,
+                                detail.runtimeSeconds?.let { "${it / 60} min" },
+                            ).joinToString(" • ")
+
+                        is MediaDetail.Series ->
+                            listOfNotNull(
+                                detail.year?.toString(),
+                                "${detail.seasons.size} seasons",
+                            ).joinToString(" • ")
+
+                        is MediaDetail.Album ->
+                            listOfNotNull(detail.artistName, detail.year?.toString()).joinToString(" • ")
+
+                        is MediaDetail.Book ->
+                            listOfNotNull(
+                                detail.authorName,
+                                detail.year?.toString(),
+                                detail.pageCount?.let { "$it pages" },
+                            ).joinToString(" • ")
+                    }
+                if (meta.isNotBlank()) {
+                    Text(
+                        text = meta,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
                 Button(
                     onClick = { onPlayClick?.invoke() },
                     enabled = onPlayClick != null,
@@ -537,7 +544,6 @@ private fun DetailHeader(
                         )
                     }
                 }
-            }
         }
     }
 }
