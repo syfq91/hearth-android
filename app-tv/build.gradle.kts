@@ -26,7 +26,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.hearth.android"
+        applicationId = "com.hearth.android.tv"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
