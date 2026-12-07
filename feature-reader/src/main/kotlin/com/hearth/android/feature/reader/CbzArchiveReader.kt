@@ -1,11 +1,13 @@
 package com.hearth.android.feature.reader
 
 import coil.ImageLoader
+import coil.annotation.ExperimentalCoilApi
 import coil.decode.DataSource
 import coil.decode.ImageSource
 import coil.fetch.FetchResult
 import coil.fetch.Fetcher
 import coil.fetch.SourceResult
+import coil.key.Keyer
 import coil.request.Options
 import okio.buffer
 import okio.source
@@ -80,6 +82,16 @@ object CbzArchiveReader {
     }
 }
 
+class CbzPageKeyer : Keyer<CbzPageData> {
+    override fun key(
+        data: CbzPageData,
+        options: Options,
+    ): String = cbzCacheKey(data)
+}
+
+internal fun cbzCacheKey(data: CbzPageData): String = "cbz:${data.archivePath}:${data.entryName}"
+
+@OptIn(ExperimentalCoilApi::class)
 class CbzPageFetcherFactory : Fetcher.Factory<CbzPageData> {
     override fun create(
         data: CbzPageData,
@@ -87,29 +99,81 @@ class CbzPageFetcherFactory : Fetcher.Factory<CbzPageData> {
         imageLoader: ImageLoader,
     ): Fetcher =
         Fetcher {
-            val zip = ZipFile(data.archivePath)
-            val entry = zip.getEntry(data.entryName) ?: run {
-                zip.close()
-                throw IOException("Missing CBZ entry: ${data.entryName}")
+            val mimeType = mimeTypeForEntry(data.entryName)
+            val diskCache = imageLoader.diskCache
+            val cacheKey = cbzCacheKey(data)
+
+            if (diskCache != null && options.diskCachePolicy.readEnabled) {
+                diskCache.openSnapshot(cacheKey)?.let { snapshot ->
+                    return@Fetcher SourceResult(
+                        source =
+                            ImageSource(
+                                file = snapshot.data,
+                                fileSystem = diskCache.fileSystem,
+                                diskCacheKey = cacheKey,
+                                closeable = snapshot,
+                            ),
+                        mimeType = mimeType,
+                        dataSource = DataSource.DISK,
+                    )
+                }
             }
-            val bytes =
-                zip.use { archive ->
-                    archive.getInputStream(entry).use { it.readBytes() }
+
+            ZipFile(data.archivePath).use { archive ->
+                val entry =
+                    archive.getEntry(data.entryName)
+                        ?: throw IOException("Missing CBZ entry: ${data.entryName}")
+
+                if (diskCache != null && options.diskCachePolicy.writeEnabled) {
+                    val editor = diskCache.openEditor(cacheKey)
+                    if (editor != null) {
+                        var committed = false
+                        try {
+                            diskCache.fileSystem.write(editor.data) {
+                                archive.getInputStream(entry).source().use { source ->
+                                    writeAll(source)
+                                }
+                            }
+                            val snapshot = editor.commitAndOpenSnapshot()
+                            committed = true
+                            if (snapshot != null) {
+                                return@Fetcher SourceResult(
+                                    source =
+                                        ImageSource(
+                                            file = snapshot.data,
+                                            fileSystem = diskCache.fileSystem,
+                                            diskCacheKey = cacheKey,
+                                            closeable = snapshot,
+                                        ),
+                                    mimeType = mimeType,
+                                    dataSource = DataSource.DISK,
+                                )
+                            }
+                        } finally {
+                            if (!committed) {
+                                editor.abort()
+                            }
+                        }
+                    }
                 }
-            val buffer = okio.Buffer().write(bytes)
-            val mimeType =
-                when (data.entryName.substringAfterLast('.', "").lowercase()) {
-                    "png" -> "image/png"
-                    "webp" -> "image/webp"
-                    "gif" -> "image/gif"
-                    "avif" -> "image/avif"
-                    "bmp" -> "image/bmp"
-                    else -> "image/jpeg"
-                }
-            SourceResult(
-                source = ImageSource(buffer, options.context),
-                mimeType = mimeType,
-                dataSource = DataSource.DISK,
-            ) as FetchResult
+
+                val bytes = archive.getInputStream(entry).use { it.readBytes() }
+                val buffer = okio.Buffer().write(bytes)
+                SourceResult(
+                    source = ImageSource(buffer, options.context),
+                    mimeType = mimeType,
+                    dataSource = DataSource.DISK,
+                ) as FetchResult
+            }
+        }
+
+    private fun mimeTypeForEntry(entryName: String): String =
+        when (entryName.substringAfterLast('.', "").lowercase()) {
+            "png" -> "image/png"
+            "webp" -> "image/webp"
+            "gif" -> "image/gif"
+            "avif" -> "image/avif"
+            "bmp" -> "image/bmp"
+            else -> "image/jpeg"
         }
 }

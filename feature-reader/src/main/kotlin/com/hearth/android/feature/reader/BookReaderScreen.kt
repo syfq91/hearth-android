@@ -4,6 +4,7 @@ import android.view.View
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.SnapSpec
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -65,11 +66,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -82,9 +83,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.commitNow
 import coil.ImageLoader
-import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import coil.size.Precision
 import com.hearth.android.core.model.BookTocEntry
 import com.hearth.android.core.model.ReaderFormat
 import com.hearth.android.core.model.ReaderImageFilterQuality
@@ -94,6 +93,11 @@ import com.hearth.android.core.model.ReaderTheme
 import com.hearth.android.core.ui.theme.HearthTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import me.saket.telephoto.zoomable.DoubleClickToZoomListener
+import me.saket.telephoto.zoomable.ZoomSpec
+import me.saket.telephoto.zoomable.coil.ZoomableAsyncImage
+import me.saket.telephoto.zoomable.rememberZoomableImageState
+import me.saket.telephoto.zoomable.rememberZoomableState
 import okhttp3.OkHttpClient
 import org.readium.adapter.pdfium.navigator.PdfiumEngineProvider
 import org.readium.adapter.pdfium.navigator.PdfiumPreferences
@@ -156,7 +160,6 @@ fun BookReaderScreen(
                     totalPages = uiState.totalPages,
                     initialPage = uiState.currentPage,
                     pageTurnMode = uiState.preferences.pageTurnMode,
-                    imageFilterQuality = uiState.preferences.imageFilterQuality,
                     cbzArchivePath = uiState.cbzArchivePath,
                     cbzEntries = uiState.cbzEntries,
                     comicPageUrlProvider = comicPageUrlProvider,
@@ -368,7 +371,6 @@ private fun ComicPageReader(
     totalPages: Int,
     initialPage: Int,
     pageTurnMode: ReaderPageTurnMode,
-    imageFilterQuality: ReaderImageFilterQuality,
     cbzArchivePath: String?,
     cbzEntries: List<String>,
     comicPageUrlProvider: (bookId: String, pageNumber: Int) -> String?,
@@ -380,16 +382,18 @@ private fun ComicPageReader(
     val context = LocalContext.current
     val imageLoader =
         remember(context) {
-            ImageLoader.Builder(context)
+            ImageLoader
+                .Builder(context)
                 .okHttpClient { okHttpClientProvider() }
-                .components { add(CbzPageFetcherFactory()) }
-                .build()
+                .components {
+                    add(CbzPageKeyer())
+                    add(CbzPageFetcherFactory())
+                }.build()
         }
-    androidx.compose.runtime.DisposableEffect(imageLoader) {
+    DisposableEffect(imageLoader) {
         onDispose { imageLoader.shutdown() }
     }
     val initialIndex = (initialPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
-    val filterQuality = imageFilterQuality.toComposeFilterQuality()
     val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
     val pagerState =
@@ -397,90 +401,79 @@ private fun ComicPageReader(
             initialPage = initialIndex,
             pageCount = { totalPages },
         )
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
 
-    Box(
-        modifier =
-            modifier
-                .clipToBounds()
-                .background(Color.Black)
-                .pointerInput(pageTurnMode, totalPages) {
-                    detectTapGestures(
-                        onTap = { tapOffset ->
-                            if (scale <= 1.01f && size.width > 0 && totalPages > 0) {
-                                when {
-                                    tapOffset.x < size.width * 0.25f -> {
-                                        coroutineScope.launch {
-                                            if (pageTurnMode == ReaderPageTurnMode.SCROLL) {
+    if (pageTurnMode == ReaderPageTurnMode.SCROLL) {
+        var scale by remember { mutableFloatStateOf(1f) }
+        var offset by remember { mutableStateOf(Offset.Zero) }
+
+        LaunchedEffect(listState) {
+            snapshotFlow { listState.firstVisibleItemIndex + 1 }
+                .distinctUntilChanged()
+                .collect { page -> onPageChanged(page) }
+        }
+
+        Box(
+            modifier =
+                modifier
+                    .clipToBounds()
+                    .background(Color.Black)
+                    .pointerInput(totalPages) {
+                        detectTapGestures(
+                            onTap = { tapOffset ->
+                                if (scale <= 1.01f && size.width > 0 && totalPages > 0) {
+                                    when {
+                                        tapOffset.x < size.width * 0.25f -> {
+                                            coroutineScope.launch {
                                                 listState.animateScrollToItem(
                                                     (listState.firstVisibleItemIndex - 1).coerceAtLeast(0),
                                                 )
-                                            } else {
-                                                pagerState.animateScrollToPage(
-                                                    (pagerState.currentPage - 1).coerceAtLeast(0),
-                                                )
                                             }
                                         }
-                                    }
-                                    tapOffset.x > size.width * 0.75f -> {
-                                        coroutineScope.launch {
-                                            if (pageTurnMode == ReaderPageTurnMode.SCROLL) {
+                                        tapOffset.x > size.width * 0.75f -> {
+                                            coroutineScope.launch {
                                                 listState.animateScrollToItem(
                                                     (listState.firstVisibleItemIndex + 1)
                                                         .coerceAtMost(totalPages - 1),
                                                 )
-                                            } else {
-                                                pagerState.animateScrollToPage(
-                                                    (pagerState.currentPage + 1)
-                                                        .coerceAtMost(totalPages - 1),
-                                                )
                                             }
                                         }
+                                        else -> onTap()
                                     }
-                                    else -> onTap()
+                                } else {
+                                    onTap()
                                 }
-                            } else {
-                                onTap()
-                            }
-                        },
-                        onDoubleTap = {
-                            if (scale > 1.05f) {
-                                scale = 1f
-                                offset = Offset.Zero
-                            } else {
-                                scale = 2.5f
-                            }
-                        },
-                    )
-                }.pointerInput(Unit) {
-                    detectComicZoomAndPan(
-                        currentScale = { scale },
-                        onTransform = { zoom, pan ->
-                            val nextScale = (scale * zoom).coerceIn(1f, 5f)
-                            scale = nextScale
-                            if (nextScale <= 1.01f) {
-                                scale = 1f
-                                offset = Offset.Zero
-                            } else {
-                                val maxX = (size.width * (nextScale - 1f)) / 2f
-                                val maxY = (size.height * (nextScale - 1f)) / 2f
-                                offset =
-                                    Offset(
-                                        x = (offset.x + pan.x).coerceIn(-maxX, maxX),
-                                        y = (offset.y + pan.y).coerceIn(-maxY, maxY),
-                                    )
-                            }
-                        },
-                    )
-                },
-    ) {
-        if (pageTurnMode == ReaderPageTurnMode.SCROLL) {
-            LaunchedEffect(listState) {
-                snapshotFlow { listState.firstVisibleItemIndex + 1 }
-                    .distinctUntilChanged()
-                    .collect { page -> onPageChanged(page) }
-            }
+                            },
+                            onDoubleTap = {
+                                if (scale > 1.05f) {
+                                    scale = 1f
+                                    offset = Offset.Zero
+                                } else {
+                                    scale = 2.5f
+                                }
+                            },
+                        )
+                    }.pointerInput(Unit) {
+                        detectComicZoomAndPan(
+                            currentScale = { scale },
+                            onTransform = { zoom, pan ->
+                                val nextScale = (scale * zoom).coerceIn(1f, 5f)
+                                scale = nextScale
+                                if (nextScale <= 1.01f) {
+                                    scale = 1f
+                                    offset = Offset.Zero
+                                } else {
+                                    val maxX = (size.width * (nextScale - 1f)) / 2f
+                                    val maxY = (size.height * (nextScale - 1f)) / 2f
+                                    offset =
+                                        Offset(
+                                            x = (offset.x + pan.x).coerceIn(-maxX, maxX),
+                                            y = (offset.y + pan.y).coerceIn(-maxY, maxY),
+                                        )
+                                }
+                            },
+                        )
+                    },
+        ) {
             LazyColumn(
                 state = listState,
                 userScrollEnabled = scale <= 1.01f,
@@ -502,72 +495,96 @@ private fun ComicPageReader(
                         } else {
                             comicPageUrlProvider(bookId, pageNumber)
                         }
-                    AsyncImage(
+                    ZoomableAsyncImage(
                         model =
-                            ImageRequest.Builder(context)
+                            ImageRequest
+                                .Builder(context)
                                 .data(modelData)
-                                .size(4096, 4096)
-                                .precision(Precision.INEXACT)
                                 .crossfade(true)
                                 .build(),
+                        state = rememberZoomableImageState(),
                         imageLoader = imageLoader,
                         contentDescription = stringResource(R.string.reader_page_of, pageNumber, totalPages),
                         contentScale = ContentScale.FillWidth,
-                        filterQuality = filterQuality,
+                        gesturesEnabled = false,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
-        } else {
-            LaunchedEffect(pagerState) {
-                snapshotFlow { pagerState.currentPage + 1 }
-                    .distinctUntilChanged()
-                    .collect { page ->
-                        scale = 1f
-                        offset = Offset.Zero
-                        onPageChanged(page)
-                    }
-            }
-            HorizontalPager(
-                state = pagerState,
-                userScrollEnabled = scale <= 1.01f,
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                            translationX = offset.x
-                            translationY = offset.y
-                        },
-            ) { index ->
-                val pageNumber = index + 1
-                val modelData: Any? =
-                    if (cbzArchivePath != null && index in cbzEntries.indices) {
-                        CbzPageData(cbzArchivePath, cbzEntries[index])
-                    } else {
-                        comicPageUrlProvider(bookId, pageNumber)
-                    }
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AsyncImage(
-                        model =
-                            ImageRequest.Builder(context)
-                                .data(modelData)
-                                .size(4096, 4096)
-                                .precision(Precision.INEXACT)
-                                .crossfade(true)
-                                .build(),
-                        imageLoader = imageLoader,
-                        contentDescription = stringResource(R.string.reader_page_of, pageNumber, totalPages),
-                        contentScale = ContentScale.Fit,
-                        filterQuality = filterQuality,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+        }
+    } else {
+        var pagerWidthPx by remember { mutableIntStateOf(0) }
+
+        LaunchedEffect(pagerState) {
+            snapshotFlow { pagerState.currentPage + 1 }
+                .distinctUntilChanged()
+                .collect { page -> onPageChanged(page) }
+        }
+
+        HorizontalPager(
+            state = pagerState,
+            modifier =
+                modifier
+                    .clipToBounds()
+                    .background(Color.Black)
+                    .onSizeChanged { pagerWidthPx = it.width },
+        ) { index ->
+            val pageNumber = index + 1
+            val modelData: Any? =
+                if (cbzArchivePath != null && index in cbzEntries.indices) {
+                    CbzPageData(cbzArchivePath, cbzEntries[index])
+                } else {
+                    comicPageUrlProvider(bookId, pageNumber)
+                }
+            val zoomableState =
+                rememberZoomableImageState(
+                    rememberZoomableState(zoomSpec = ZoomSpec(maxZoomFactor = 5f)),
+                )
+
+            LaunchedEffect(pagerState.settledPage) {
+                if (pagerState.settledPage != index) {
+                    zoomableState.zoomableState.resetZoom(animationSpec = SnapSpec())
                 }
             }
+
+            ZoomableAsyncImage(
+                model =
+                    ImageRequest
+                        .Builder(context)
+                        .data(modelData)
+                        .crossfade(true)
+                        .build(),
+                state = zoomableState,
+                imageLoader = imageLoader,
+                contentDescription = stringResource(R.string.reader_page_of, pageNumber, totalPages),
+                contentScale = ContentScale.Fit,
+                onDoubleClick = DoubleClickToZoomListener.cycle(maxZoomFactor = 2.5f),
+                onClick = { tapOffset: Offset ->
+                    val isUnzoomed = (zoomableState.zoomableState.zoomFraction ?: 0f) <= 0.01f
+                    if (isUnzoomed && pagerWidthPx > 0 && totalPages > 0) {
+                        when {
+                            tapOffset.x < pagerWidthPx * 0.25f -> {
+                                coroutineScope.launch {
+                                    pagerState.animateScrollToPage(
+                                        (pagerState.currentPage - 1).coerceAtLeast(0),
+                                    )
+                                }
+                            }
+                            tapOffset.x > pagerWidthPx * 0.75f -> {
+                                coroutineScope.launch {
+                                    pagerState.animateScrollToPage(
+                                        (pagerState.currentPage + 1).coerceAtMost(totalPages - 1),
+                                    )
+                                }
+                            }
+                            else -> onTap()
+                        }
+                    } else {
+                        onTap()
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }
@@ -595,14 +612,6 @@ private suspend fun PointerInputScope.detectComicZoomAndPan(
         } while (event.changes.any { it.pressed })
     }
 }
-
-private fun ReaderImageFilterQuality.toComposeFilterQuality(): FilterQuality =
-    when (this) {
-        ReaderImageFilterQuality.LOW -> FilterQuality.Low
-        ReaderImageFilterQuality.MEDIUM -> FilterQuality.Medium
-        ReaderImageFilterQuality.HIGH -> FilterQuality.High
-        ReaderImageFilterQuality.NONE -> FilterQuality.None
-    }
 
 internal fun ReaderPreferences.toReadiumEpubPreferences(twoPageSpread: Boolean = false): EpubPreferences {
     val isPaginated = pageTurnMode == ReaderPageTurnMode.PAGINATED
