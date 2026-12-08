@@ -1,8 +1,10 @@
 package com.hearth.android.feature.library
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -359,191 +362,239 @@ private fun DetailHeader(
         }
     val aspect = if (detail is MediaDetail.Album) 1f else 2f / 3f
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            HearthArtworkImage(
-                imageUrl = imageUrl,
-                contentDescription = detail.title,
-                itemType = itemType,
-                modifier =
-                    Modifier
-                        .width(120.dp)
-                        .aspectRatio(aspect)
-                        .clip(MaterialTheme.shapes.medium),
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val showActionsBesidePoster = maxWidth >= 480.dp
+        val actions: @Composable () -> Unit = {
+            DetailActionButtons(
+                detail = detail,
+                onPlayClick = onPlayClick,
+                onPlayFromStartClick = onPlayFromStartClick,
+                hasOngoingProgress = hasOngoingProgress,
+                downloadItem = downloadItem,
+                albumDownloads = albumDownloads,
+                isEnqueuingDownload = isEnqueuingDownload,
+                onToggleFavorite = onToggleFavorite,
+                onToggleWatched = onToggleWatched,
+                onDownloadClick = onDownloadClick,
+                onDeleteDownloadClick = onDeleteDownloadClick,
+                onRetryDownloadClick = onRetryDownloadClick,
             )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+        }
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(text = detail.title, style = MaterialTheme.typography.headlineSmall)
-                val meta =
-                    when (detail) {
-                        is MediaDetail.Movie ->
-                            listOfNotNull(
-                                detail.year?.toString(),
-                                detail.contentRating,
-                                detail.runtimeSeconds?.let { "${it / 60} min" },
-                            ).joinToString(" • ")
+                HearthArtworkImage(
+                    imageUrl = imageUrl,
+                    contentDescription = detail.title,
+                    itemType = itemType,
+                    modifier =
+                        Modifier
+                            .width(120.dp)
+                            .aspectRatio(aspect)
+                            .clip(MaterialTheme.shapes.medium),
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(text = detail.title, style = MaterialTheme.typography.headlineSmall)
+                    val meta =
+                        when (detail) {
+                            is MediaDetail.Movie ->
+                                listOfNotNull(
+                                    detail.year?.toString(),
+                                    detail.contentRating,
+                                    detail.runtimeSeconds?.let { "${it / 60} min" },
+                                ).joinToString(" • ")
 
-                        is MediaDetail.Series ->
-                            listOfNotNull(
-                                detail.year?.toString(),
-                                "${detail.seasons.size} seasons",
-                            ).joinToString(" • ")
+                            is MediaDetail.Series ->
+                                listOfNotNull(
+                                    detail.year?.toString(),
+                                    "${detail.seasons.size} seasons",
+                                ).joinToString(" • ")
 
-                        is MediaDetail.Album ->
-                            listOfNotNull(detail.artistName, detail.year?.toString()).joinToString(" • ")
+                            is MediaDetail.Album ->
+                                listOfNotNull(detail.artistName, detail.year?.toString()).joinToString(" • ")
 
-                        is MediaDetail.Book ->
-                            listOfNotNull(
-                                detail.authorName,
-                                detail.year?.toString(),
-                                detail.pageCount?.let { "$it pages" },
-                            ).joinToString(" • ")
+                            is MediaDetail.Book ->
+                                listOfNotNull(
+                                    detail.authorName,
+                                    detail.year?.toString(),
+                                    detail.pageCount?.let { "$it pages" },
+                                ).joinToString(" • ")
+                        }
+                    if (meta.isNotBlank()) {
+                        Text(
+                            text = meta,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                if (meta.isNotBlank()) {
-                    Text(
-                        text = meta,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (showActionsBesidePoster) {
+                        actions()
+                    }
                 }
             }
+            if (!showActionsBesidePoster) {
+                actions()
+            }
         }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    }
+}
+
+@Composable
+private fun DetailActionButtons(
+    detail: MediaDetail,
+    onPlayClick: (() -> Unit)?,
+    onPlayFromStartClick: (() -> Unit)?,
+    hasOngoingProgress: Boolean,
+    downloadItem: DownloadedItem?,
+    albumDownloads: Map<String, DownloadedItem>,
+    isEnqueuingDownload: Boolean,
+    onToggleFavorite: (() -> Unit)?,
+    onToggleWatched: (() -> Unit)?,
+    onDownloadClick: (() -> Unit)?,
+    onDeleteDownloadClick: ((String) -> Unit)?,
+    onRetryDownloadClick: ((String) -> Unit)?,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Button(
+            onClick = { onPlayClick?.invoke() },
+            enabled = onPlayClick != null,
         ) {
-                Button(
-                    onClick = { onPlayClick?.invoke() },
-                    enabled = onPlayClick != null,
-                ) {
-                    Icon(
-                        imageVector =
-                            if (detail is MediaDetail.Book) Icons.AutoMirrored.Filled.MenuBook else Icons.Filled.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
+            Icon(
+                imageVector =
+                    if (detail is MediaDetail.Book) Icons.AutoMirrored.Filled.MenuBook else Icons.Filled.PlayArrow,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text =
+                    stringResource(
+                        when {
+                            hasOngoingProgress -> R.string.detail_resume_action
+                            detail is MediaDetail.Book -> R.string.detail_read_action
+                            else -> R.string.detail_play_action
+                        },
+                    ),
+                maxLines = 1,
+            )
+        }
+        if (hasOngoingProgress && onPlayFromStartClick != null) {
+            FilledTonalIconButton(onClick = onPlayFromStartClick) {
+                Icon(
+                    imageVector = Icons.Filled.Replay,
+                    contentDescription = stringResource(R.string.detail_restart_action),
+                )
+            }
+        }
+        if ((detail is MediaDetail.Movie || detail is MediaDetail.Series || detail is MediaDetail.Book) &&
+            onToggleWatched != null
+        ) {
+            val isWatched =
+                when (detail) {
+                    is MediaDetail.Movie -> detail.watched
+                    is MediaDetail.Series -> detail.watched
+                    is MediaDetail.Book -> detail.watched
+                    is MediaDetail.Album -> false
+                }
+            FilledTonalIconButton(onClick = onToggleWatched) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription =
                         stringResource(
-                            when {
-                                hasOngoingProgress -> R.string.detail_resume_action
-                                detail is MediaDetail.Book -> R.string.detail_read_action
-                                else -> R.string.detail_play_action
-                            },
+                            if (isWatched) R.string.detail_mark_unplayed else R.string.detail_mark_played,
                         ),
-                    )
-                }
-                if (hasOngoingProgress && onPlayFromStartClick != null) {
-                    FilledTonalIconButton(onClick = onPlayFromStartClick) {
-                        Icon(
-                            imageVector = Icons.Filled.Replay,
-                            contentDescription = stringResource(R.string.detail_restart_action),
-                        )
-                    }
-                }
-                if ((detail is MediaDetail.Movie || detail is MediaDetail.Series || detail is MediaDetail.Book) &&
-                    onToggleWatched != null
-                ) {
-                    val isWatched =
-                        when (detail) {
-                            is MediaDetail.Movie -> detail.watched
-                            is MediaDetail.Series -> detail.watched
-                            is MediaDetail.Book -> detail.watched
-                            is MediaDetail.Album -> false
+                    tint = if (isWatched) Color.Red else LocalContentColor.current,
+                )
+            }
+        }
+        if (onToggleFavorite != null) {
+            FilledTonalIconButton(onClick = onToggleFavorite) {
+                Icon(
+                    imageVector = if (detail.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    contentDescription =
+                        stringResource(
+                            if (detail.isFavorite) R.string.detail_favorite_remove else R.string.detail_favorite_add,
+                        ),
+                    tint = if (detail.isFavorite) Color.Red else LocalContentColor.current,
+                )
+            }
+        }
+        if (detail !is MediaDetail.Series && onDownloadClick != null) {
+            val effectiveStatus =
+                when (detail) {
+                    is MediaDetail.Album -> {
+                        val trackIds = detail.tracks.map { it.id }
+                        val items = trackIds.mapNotNull { albumDownloads[it] }
+                        when {
+                            trackIds.isNotEmpty() &&
+                                items.size == trackIds.size &&
+                                items.all { it.status == DownloadStatus.COMPLETED } -> DownloadStatus.COMPLETED
+                            items.any {
+                                it.status == DownloadStatus.DOWNLOADING || it.status == DownloadStatus.QUEUED
+                            } -> DownloadStatus.DOWNLOADING
+                            items.any { it.status == DownloadStatus.FAILED } -> DownloadStatus.FAILED
+                            else -> null
                         }
-                    FilledTonalIconButton(onClick = onToggleWatched) {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription =
-                                stringResource(
-                                    if (isWatched) R.string.detail_mark_unplayed else R.string.detail_mark_played,
-                                ),
-                            tint = if (isWatched) Color.Red else LocalContentColor.current,
-                        )
                     }
+                    else -> downloadItem?.status
                 }
-                if (onToggleFavorite != null) {
-                    FilledTonalIconButton(onClick = onToggleFavorite) {
-                        Icon(
-                            imageVector = if (detail.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription =
-                                stringResource(
-                                    if (detail.isFavorite) R.string.detail_favorite_remove else R.string.detail_favorite_add,
-                                ),
-                            tint = if (detail.isFavorite) Color.Red else LocalContentColor.current,
-                        )
-                    }
-                }
-                if (detail !is MediaDetail.Series && onDownloadClick != null) {
-                    val effectiveStatus =
-                        when (detail) {
-                            is MediaDetail.Album -> {
-                                val trackIds = detail.tracks.map { it.id }
-                                val items = trackIds.mapNotNull { albumDownloads[it] }
-                                when {
-                                    trackIds.isNotEmpty() &&
-                                        items.size == trackIds.size &&
-                                        items.all { it.status == DownloadStatus.COMPLETED } -> DownloadStatus.COMPLETED
-                                    items.any {
-                                        it.status == DownloadStatus.DOWNLOADING || it.status == DownloadStatus.QUEUED
-                                    } -> DownloadStatus.DOWNLOADING
-                                    items.any { it.status == DownloadStatus.FAILED } -> DownloadStatus.FAILED
-                                    else -> null
+            val effectiveProgress =
+                when (detail) {
+                    is MediaDetail.Album -> {
+                        val trackIds = detail.tracks.map { it.id }
+                        if (trackIds.isEmpty()) {
+                            null
+                        } else {
+                            val sum =
+                                trackIds.sumOf { id ->
+                                    albumDownloads[id]?.progressFraction?.toDouble() ?: 0.0
                                 }
-                            }
-                            else -> downloadItem?.status
+                            (sum / trackIds.size.toDouble()).toFloat().coerceIn(0f, 1f)
                         }
-                    val effectiveProgress =
-                        when (detail) {
-                            is MediaDetail.Album -> {
-                                val trackIds = detail.tracks.map { it.id }
-                                if (trackIds.isEmpty()) {
-                                    null
-                                } else {
-                                    val sum =
-                                        trackIds.sumOf { id ->
-                                            albumDownloads[id]?.progressFraction?.toDouble() ?: 0.0
-                                        }
-                                    (sum / trackIds.size.toDouble()).toFloat().coerceIn(0f, 1f)
-                                }
-                            }
-                            else -> downloadItem?.progressFraction
-                        }
-                    val canDownloadBook =
-                        detail !is MediaDetail.Book ||
-                            detail.formats.any { it.lowercase() in listOf("epub", "cbz", "pdf") }
-                    if (canDownloadBook) {
-                        HeaderDownloadButton(
-                            status = effectiveStatus,
-                            progressFraction = effectiveProgress,
-                            isEnqueuing = isEnqueuingDownload,
-                            onDownloadClick = onDownloadClick,
-                            onDeleteClick = {
-                                if (detail is MediaDetail.Album) {
-                                    detail.tracks.forEach { track -> onDeleteDownloadClick?.invoke(track.id) }
-                                } else {
-                                    onDeleteDownloadClick?.invoke(detail.id)
-                                }
-                            },
-                            onRetryClick = {
-                                if (detail is MediaDetail.Album) {
-                                    detail.tracks.forEach { track -> onRetryDownloadClick?.invoke(track.id) }
-                                } else {
-                                    onRetryDownloadClick?.invoke(detail.id)
-                                }
-                            },
-                        )
                     }
+                    else -> downloadItem?.progressFraction
                 }
+            val canDownloadBook =
+                detail !is MediaDetail.Book ||
+                    detail.formats.any { it.lowercase() in listOf("epub", "cbz", "pdf") }
+            if (canDownloadBook) {
+                HeaderDownloadButton(
+                    status = effectiveStatus,
+                    progressFraction = effectiveProgress,
+                    isEnqueuing = isEnqueuingDownload,
+                    onDownloadClick = onDownloadClick,
+                    onDeleteClick = {
+                        if (detail is MediaDetail.Album) {
+                            detail.tracks.forEach { track -> onDeleteDownloadClick?.invoke(track.id) }
+                        } else {
+                            onDeleteDownloadClick?.invoke(detail.id)
+                        }
+                    },
+                    onRetryClick = {
+                        if (detail is MediaDetail.Album) {
+                            detail.tracks.forEach { track -> onRetryDownloadClick?.invoke(track.id) }
+                        } else {
+                            onRetryDownloadClick?.invoke(detail.id)
+                        }
+                    },
+                )
+            }
         }
     }
 }
