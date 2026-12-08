@@ -149,6 +149,7 @@ internal fun ItemSummary.toMediaItemSummary(baseUrl: String): MediaItemSummary {
         isFavorite = watchState.favorite == true,
         watched = watchState.watched == true,
         progressFraction = progress,
+        albumId = albumId,
     )
 }
 

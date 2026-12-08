@@ -19,6 +19,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import androidx.tv.material3.darkColorScheme
+import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.feature.library.HomeViewModel
 import com.hearth.android.feature.library.ItemDetailViewModel
@@ -171,8 +172,14 @@ class TvMainActivity : ComponentActivity() {
                                     onLoadMoreLibraryItems = itemsVm::loadNextPage,
                                     onRetryLibraryItemsClick = itemsVm::refresh,
                                     onItemClick = { item ->
-                                        selectedItemId = item.id
-                                        detailVm.load(item.id, item.type)
+                                        val trackAlbumId = item.albumId
+                                        if (item.type == MediaItemType.TRACK && trackAlbumId != null) {
+                                            nowPlayingVm.playAlbum(trackAlbumId, item.id)
+                                            showNowPlaying = true
+                                        } else {
+                                            selectedItemId = item.id
+                                            detailVm.load(item.id, item.type)
+                                        }
                                     },
                                     onBackFromDetail = { selectedItemId = null },
                                     onSeasonSelected = detailVm::selectSeason,

@@ -89,4 +89,31 @@ class HearthHomeRepositoryTest {
         assertEquals("Spirited Away", summary.title)
         assertEquals("2001", summary.subtitle)
     }
+
+    @Test
+    fun `track item summary maps type and album id`() {
+        val item =
+            ItemSummary(
+                id = "track-1",
+                title = "Song One",
+                sortTitle = "Song One",
+                addedAt = "2026-01-01T00:00:00Z",
+                matchState = "matched",
+                watchState = WatchStateResponse(),
+                type = "track",
+                albumId = "album-1",
+                albumArtist = "The Artist",
+            )
+
+        val summary = item.toMediaItemSummary("http://localhost:8000")
+
+        assertEquals(MediaItemType.TRACK, summary.type)
+        assertEquals("album-1", summary.albumId)
+        assertEquals("The Artist", summary.subtitle)
+    }
+
+    @Test
+    fun `legacy music item type maps to album`() {
+        assertEquals(MediaItemType.ALBUM, MediaItemType.fromApi("music"))
+    }
 }

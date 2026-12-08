@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hearth.android.core.api.PlaybackPreferences
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.model.DownloadMediaType
+import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.ui.theme.HearthTheme
@@ -331,8 +332,14 @@ class MainActivity : FragmentActivity() {
                                     onLoadMoreLibraryItems = itemsVm::loadNextPage,
                                     onRetryLibraryItemsClick = itemsVm::refresh,
                                     onItemClick = { item ->
-                                        selectedItemId = item.id
-                                        detailVm.load(item.id, item.type)
+                                        val trackAlbumId = item.albumId
+                                        if (item.type == MediaItemType.TRACK && trackAlbumId != null) {
+                                            nowPlayingVm.playAlbum(trackAlbumId, item.id)
+                                            showNowPlaying = true
+                                        } else {
+                                            selectedItemId = item.id
+                                            detailVm.load(item.id, item.type)
+                                        }
                                     },
                                     onBackFromDetail = { selectedItemId = null },
                                     onSeasonSelected = detailVm::selectSeason,

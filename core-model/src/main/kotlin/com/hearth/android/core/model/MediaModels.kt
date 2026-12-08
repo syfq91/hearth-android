@@ -20,7 +20,7 @@ enum class MediaItemType {
                 "movie" -> MOVIE
                 "series", "show" -> SERIES
                 "episode" -> EPISODE
-                "album" -> ALBUM
+                "album", "music" -> ALBUM
                 "track" -> TRACK
                 "book" -> BOOK
                 "person" -> PERSON
@@ -42,6 +42,7 @@ data class MediaItemSummary(
     val isFavorite: Boolean = false,
     val watched: Boolean = false,
     val progressFraction: Float? = null,
+    val albumId: String? = null,
 )
 
 /**
