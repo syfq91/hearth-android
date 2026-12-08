@@ -85,6 +85,7 @@ import androidx.fragment.app.commitNow
 import coil.ImageLoader
 import coil.request.ImageRequest
 import com.hearth.android.core.model.BookTocEntry
+import com.hearth.android.core.model.ComicReadingDirection
 import com.hearth.android.core.model.ReaderFormat
 import com.hearth.android.core.model.ReaderImageFilterQuality
 import com.hearth.android.core.model.ReaderPageTurnMode
@@ -133,12 +134,23 @@ fun BookReaderScreen(
     onPageTurnModeSelected: (ReaderPageTurnMode) -> Unit,
     onLocationChanged: (locatorJson: String, percentage: Double, chapterTitle: String?) -> Unit,
     onImageFilterQualitySelected: (ReaderImageFilterQuality) -> Unit = {},
+    onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},
     onComicPageChanged: (Int) -> Unit = {},
     comicPageUrlProvider: (bookId: String, pageNumber: Int) -> String? = { _, _ -> null },
     okHttpClientProvider: () -> OkHttpClient = { OkHttpClient() },
     modifier: Modifier = Modifier,
 ) {
     var activeNavigator by remember { mutableStateOf<Navigator?>(null) }
+    val statusChapterTitle =
+        if (uiState.isStreamedComic) {
+            stringResource(R.string.reader_page_of, uiState.currentPage, uiState.totalPages)
+        } else {
+            uiState.currentChapterTitle
+        }
+    val hasActiveContent =
+        !uiState.isLoading &&
+            uiState.errorMessage == null &&
+            (uiState.isStreamedComic || uiState.publication != null)
 
     Box(modifier = modifier.fillMaxSize()) {
         when {
@@ -154,53 +166,61 @@ fun BookReaderScreen(
                 )
             }
 
-            uiState.isStreamedComic -> {
-                ComicPageReader(
-                    bookId = uiState.bookId,
-                    totalPages = uiState.totalPages,
-                    initialPage = uiState.currentPage,
-                    pageTurnMode = uiState.preferences.pageTurnMode,
-                    cbzArchivePath = uiState.cbzArchivePath,
-                    cbzEntries = uiState.cbzEntries,
-                    comicPageUrlProvider = comicPageUrlProvider,
-                    okHttpClientProvider = okHttpClientProvider,
-                    onPageChanged = onComicPageChanged,
-                    onTap = onToggleControls,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+            hasActiveContent -> {
+                val (statusBgColor, statusContentColor) = readerBackgroundColors(uiState)
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        if (uiState.isStreamedComic) {
+                            ComicPageReader(
+                                bookId = uiState.bookId,
+                                totalPages = uiState.totalPages,
+                                initialPage = uiState.currentPage,
+                                readingDirection = uiState.preferences.comicReadingDirection,
+                                cbzArchivePath = uiState.cbzArchivePath,
+                                cbzEntries = uiState.cbzEntries,
+                                comicPageUrlProvider = comicPageUrlProvider,
+                                okHttpClientProvider = okHttpClientProvider,
+                                onPageChanged = onComicPageChanged,
+                                onTap = onToggleControls,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else if (uiState.publication != null) {
+                            ReadiumNavigatorHost(
+                                format = uiState.format,
+                                publication = uiState.publication,
+                                initialLocator = uiState.initialLocator,
+                                preferences = uiState.preferences,
+                                onNavigatorReady = { activeNavigator = it },
+                                onTap = onToggleControls,
+                                onLocatorChanged = { locator ->
+                                    val pct = (locator.locations.totalProgression ?: 0.0) * 100.0
+                                    onLocationChanged(
+                                        locator.toJSON().toString(),
+                                        pct,
+                                        locator.title,
+                                    )
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
 
-            uiState.publication != null -> {
-                ReadiumNavigatorHost(
-                    format = uiState.format,
-                    publication = uiState.publication,
-                    initialLocator = uiState.initialLocator,
-                    preferences = uiState.preferences,
-                    onNavigatorReady = { activeNavigator = it },
-                    onTap = onToggleControls,
-                    onLocatorChanged = { locator ->
-                        val pct = (locator.locations.totalProgression ?: 0.0) * 100.0
-                        onLocationChanged(
-                            locator.toJSON().toString(),
-                            pct,
-                            locator.title,
-                        )
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                    ReaderStatusBar(
+                        chapterTitle = statusChapterTitle,
+                        percentage = uiState.currentPercentage,
+                        containerColor = statusBgColor,
+                        contentColor = statusContentColor,
+                    )
+                }
             }
         }
 
         ReaderControlsOverlay(
             visible = uiState.showControls && !uiState.isLoading && uiState.errorMessage == null,
             title = uiState.title,
-            chapterTitle =
-                if (uiState.isStreamedComic) {
-                    stringResource(R.string.reader_page_of, uiState.currentPage, uiState.totalPages)
-                } else {
-                    uiState.currentChapterTitle
-                },
+            chapterTitle = statusChapterTitle,
             percentage = uiState.currentPercentage,
+            showStatusBar = false,
             onBackClick = onBackClick,
             onTocClick = { onShowTocChange(true) },
             onSettingsClick = { onShowSettingsChange(true) },
@@ -223,11 +243,13 @@ fun BookReaderScreen(
         if (uiState.showSettings) {
             ReaderSettingsSheet(
                 preferences = uiState.preferences,
+                showComicReadingDirection = uiState.isStreamedComic,
                 onDismiss = { onShowSettingsChange(false) },
                 onThemeSelected = onThemeSelected,
                 onAdjustFontSize = onAdjustFontSize,
                 onPageTurnModeSelected = onPageTurnModeSelected,
                 onImageFilterQualitySelected = onImageFilterQualitySelected,
+                onComicReadingDirectionSelected = onComicReadingDirectionSelected,
             )
         }
     }
@@ -370,7 +392,7 @@ private fun ComicPageReader(
     bookId: String,
     totalPages: Int,
     initialPage: Int,
-    pageTurnMode: ReaderPageTurnMode,
+    readingDirection: ComicReadingDirection,
     cbzArchivePath: String?,
     cbzEntries: List<String>,
     comicPageUrlProvider: (bookId: String, pageNumber: Int) -> String?,
@@ -402,11 +424,15 @@ private fun ComicPageReader(
             pageCount = { totalPages },
         )
 
-    if (pageTurnMode == ReaderPageTurnMode.SCROLL) {
+    if (readingDirection == ComicReadingDirection.VERTICAL) {
         var scale by remember { mutableFloatStateOf(1f) }
         var offset by remember { mutableStateOf(Offset.Zero) }
 
-        LaunchedEffect(listState) {
+        LaunchedEffect(listState, readingDirection) {
+            val targetIndex = (initialPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+            if (listState.firstVisibleItemIndex != targetIndex) {
+                listState.scrollToItem(targetIndex)
+            }
             snapshotFlow { listState.firstVisibleItemIndex + 1 }
                 .distinctUntilChanged()
                 .collect { page -> onPageChanged(page) }
@@ -514,8 +540,13 @@ private fun ComicPageReader(
         }
     } else {
         var pagerWidthPx by remember { mutableIntStateOf(0) }
+        val isRtl = readingDirection == ComicReadingDirection.RIGHT_TO_LEFT
 
-        LaunchedEffect(pagerState) {
+        LaunchedEffect(pagerState, readingDirection) {
+            val targetIndex = (initialPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+            if (pagerState.currentPage != targetIndex) {
+                pagerState.scrollToPage(targetIndex)
+            }
             snapshotFlow { pagerState.currentPage + 1 }
                 .distinctUntilChanged()
                 .collect { page -> onPageChanged(page) }
@@ -523,6 +554,7 @@ private fun ComicPageReader(
 
         HorizontalPager(
             state = pagerState,
+            reverseLayout = isRtl,
             modifier =
                 modifier
                     .clipToBounds()
@@ -562,22 +594,20 @@ private fun ComicPageReader(
                 onClick = { tapOffset: Offset ->
                     val isUnzoomed = (zoomableState.zoomableState.zoomFraction ?: 0f) <= 0.01f
                     if (isUnzoomed && pagerWidthPx > 0 && totalPages > 0) {
-                        when {
-                            tapOffset.x < pagerWidthPx * 0.25f -> {
-                                coroutineScope.launch {
-                                    pagerState.animateScrollToPage(
-                                        (pagerState.currentPage - 1).coerceAtLeast(0),
-                                    )
-                                }
+                        val delta =
+                            when {
+                                tapOffset.x < pagerWidthPx * 0.25f -> if (isRtl) 1 else -1
+                                tapOffset.x > pagerWidthPx * 0.75f -> if (isRtl) -1 else 1
+                                else -> 0
                             }
-                            tapOffset.x > pagerWidthPx * 0.75f -> {
-                                coroutineScope.launch {
-                                    pagerState.animateScrollToPage(
-                                        (pagerState.currentPage + 1).coerceAtMost(totalPages - 1),
-                                    )
-                                }
+                        if (delta != 0) {
+                            coroutineScope.launch {
+                                pagerState.animateScrollToPage(
+                                    (pagerState.currentPage + delta).coerceIn(0, totalPages - 1),
+                                )
                             }
-                            else -> onTap()
+                        } else {
+                            onTap()
                         }
                     } else {
                         onTap()
@@ -697,6 +727,61 @@ private fun ReaderErrorState(
     }
 }
 
+@Composable
+private fun readerBackgroundColors(uiState: ReaderUiState): Pair<Color, Color> =
+    when {
+        uiState.isStreamedComic -> Color.Black to Color.White
+        uiState.format == ReaderFormat.EPUB ->
+            when (uiState.preferences.theme) {
+                ReaderTheme.LIGHT -> Color.White to Color(0xFF1E1B18)
+                ReaderTheme.DARK -> Color(0xFF121212) to Color(0xFFE6E1E5)
+                ReaderTheme.SEPIA -> Color(0xFFFAF4E8) to Color(0xFF3E3022)
+            }
+        else -> MaterialTheme.colorScheme.background to MaterialTheme.colorScheme.onBackground
+    }
+
+@Composable
+fun ReaderStatusBar(
+    chapterTitle: String?,
+    percentage: Double,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.background,
+    contentColor: Color = MaterialTheme.colorScheme.onBackground,
+) {
+    Surface(
+        color = containerColor,
+        contentColor = contentColor,
+        tonalElevation = 0.dp,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = chapterTitle.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = stringResource(R.string.reader_percentage_format, percentage),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            LinearProgressIndicator(
+                progress = { (percentage / 100.0).toFloat().coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReaderControlsOverlay(
@@ -708,6 +793,7 @@ fun ReaderControlsOverlay(
     onTocClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showStatusBar: Boolean = true,
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -753,36 +839,12 @@ fun ReaderControlsOverlay(
                 modifier = Modifier.align(Alignment.TopCenter),
             )
 
-            Surface(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                tonalElevation = 3.dp,
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = chapterTitle.orEmpty(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = stringResource(R.string.reader_percentage_format, percentage),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { (percentage / 100.0).toFloat().coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+            if (showStatusBar) {
+                ReaderStatusBar(
+                    chapterTitle = chapterTitle,
+                    percentage = percentage,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
         }
     }
@@ -854,6 +916,8 @@ fun ReaderSettingsSheet(
     onAdjustFontSize: (Int) -> Unit,
     onPageTurnModeSelected: (ReaderPageTurnMode) -> Unit,
     onImageFilterQualitySelected: (ReaderImageFilterQuality) -> Unit = {},
+    showComicReadingDirection: Boolean = false,
+    onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -939,6 +1003,36 @@ fun ReaderSettingsSheet(
                         onClick = { onPageTurnModeSelected(ReaderPageTurnMode.SCROLL) },
                         label = { Text(stringResource(R.string.reader_page_turn_scroll)) },
                     )
+                }
+            }
+
+            if (showComicReadingDirection) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.reader_reading_direction),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        ComicReadingDirection.entries.forEach { direction ->
+                            val label =
+                                when (direction) {
+                                    ComicReadingDirection.LEFT_TO_RIGHT ->
+                                        stringResource(R.string.reader_reading_direction_ltr)
+                                    ComicReadingDirection.RIGHT_TO_LEFT ->
+                                        stringResource(R.string.reader_reading_direction_rtl)
+                                    ComicReadingDirection.VERTICAL ->
+                                        stringResource(R.string.reader_reading_direction_vertical)
+                                }
+                            FilterChip(
+                                selected = preferences.comicReadingDirection == direction,
+                                onClick = { onComicReadingDirectionSelected(direction) },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
                 }
             }
 

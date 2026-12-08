@@ -3,6 +3,7 @@ package com.hearth.android.feature.reader
 import com.hearth.android.core.api.BookRepository
 import com.hearth.android.core.api.InMemoryReaderPreferencesStore
 import com.hearth.android.core.model.BookReadingProgress
+import com.hearth.android.core.model.ComicReadingDirection
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.ReaderFormat
 import com.hearth.android.core.model.ReaderImageFilterQuality
@@ -80,6 +81,20 @@ class ReaderViewModelTest {
         vm.setImageFilterQuality(ReaderImageFilterQuality.HIGH)
         assertEquals(ReaderImageFilterQuality.HIGH, vm.uiState.value.preferences.imageFilterQuality)
         assertEquals(ReaderImageFilterQuality.HIGH, store.get().imageFilterQuality)
+
+        vm.setComicReadingDirection(ComicReadingDirection.RIGHT_TO_LEFT)
+        assertEquals(
+            ComicReadingDirection.RIGHT_TO_LEFT,
+            vm.uiState.value.preferences.comicReadingDirection,
+        )
+        assertEquals(ComicReadingDirection.RIGHT_TO_LEFT, store.get().comicReadingDirection)
+
+        vm.setComicReadingDirection(ComicReadingDirection.VERTICAL)
+        assertEquals(
+            ComicReadingDirection.VERTICAL,
+            vm.uiState.value.preferences.comicReadingDirection,
+        )
+        assertEquals(ComicReadingDirection.VERTICAL, store.get().comicReadingDirection)
     }
 
     @Test

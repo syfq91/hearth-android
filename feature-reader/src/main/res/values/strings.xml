@@ -14,6 +14,10 @@
     <string name="reader_page_turn">Page turn</string>
     <string name="reader_page_turn_paginated">Paginated</string>
     <string name="reader_page_turn_scroll">Scroll</string>
+    <string name="reader_reading_direction">Reading direction</string>
+    <string name="reader_reading_direction_ltr">Left to right</string>
+    <string name="reader_reading_direction_rtl">Right to left</string>
+    <string name="reader_reading_direction_vertical">Vertical</string>
     <string name="reader_image_scaling">Image scaling</string>
     <string name="reader_filter_low">Bilinear</string>
     <string name="reader_filter_medium">Mipmaps</string>

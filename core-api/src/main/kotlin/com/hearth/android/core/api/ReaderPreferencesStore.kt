@@ -1,6 +1,7 @@
 package com.hearth.android.core.api
 
 import android.content.Context
+import com.hearth.android.core.model.ComicReadingDirection
 import com.hearth.android.core.model.ReaderImageFilterQuality
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
@@ -22,6 +23,8 @@ interface ReaderPreferencesStore {
     fun savePageTurnMode(mode: ReaderPageTurnMode)
 
     fun saveImageFilterQuality(quality: ReaderImageFilterQuality)
+
+    fun saveComicReadingDirection(direction: ComicReadingDirection)
 }
 
 class InMemoryReaderPreferencesStore(
@@ -45,6 +48,10 @@ class InMemoryReaderPreferencesStore(
 
     override fun saveImageFilterQuality(quality: ReaderImageFilterQuality) {
         prefs = prefs.copy(imageFilterQuality = quality)
+    }
+
+    override fun saveComicReadingDirection(direction: ComicReadingDirection) {
+        prefs = prefs.copy(comicReadingDirection = direction)
     }
 }
 
@@ -71,11 +78,17 @@ class SharedPrefsReaderPreferencesStore
             val filterQuality =
                 ReaderImageFilterQuality.entries.firstOrNull { it.name == qualityName }
                     ?: ReaderImageFilterQuality.LOW
+            val directionName =
+                prefs.getString(KEY_COMIC_READING_DIRECTION, ComicReadingDirection.LEFT_TO_RIGHT.name)
+            val comicReadingDirection =
+                ComicReadingDirection.entries.firstOrNull { it.name == directionName }
+                    ?: ComicReadingDirection.LEFT_TO_RIGHT
             return ReaderPreferences(
                 theme = theme,
                 fontSizePercent = fontSize,
                 pageTurnMode = mode,
                 imageFilterQuality = filterQuality,
+                comicReadingDirection = comicReadingDirection,
             )
         }
 
@@ -95,11 +108,16 @@ class SharedPrefsReaderPreferencesStore
             prefs.edit().putString(KEY_IMAGE_FILTER_QUALITY, quality.name).apply()
         }
 
+        override fun saveComicReadingDirection(direction: ComicReadingDirection) {
+            prefs.edit().putString(KEY_COMIC_READING_DIRECTION, direction.name).apply()
+        }
+
         private companion object {
             const val PREFS_NAME = "hearth_reader_prefs"
             const val KEY_THEME = "theme"
             const val KEY_FONT_SIZE = "font_size_percent"
             const val KEY_PAGE_TURN_MODE = "page_turn_mode"
             const val KEY_IMAGE_FILTER_QUALITY = "image_filter_quality"
+            const val KEY_COMIC_READING_DIRECTION = "comic_reading_direction"
         }
     }

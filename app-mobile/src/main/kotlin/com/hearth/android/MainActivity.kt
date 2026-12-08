@@ -64,6 +64,7 @@ class MainActivity : FragmentActivity() {
     lateinit var playbackPreferencesStore: PlaybackPreferencesStore
 
     private var isPlayerActive by mutableStateOf(false)
+    private var isReaderActive by mutableStateOf(false)
     private var inPipMode by mutableStateOf(false)
 
     private fun requestNotificationPermissionIfNeeded() {
@@ -136,11 +137,11 @@ class MainActivity : FragmentActivity() {
             )
             val autoLandscapeVideo = playbackPrefs.autoLandscapeVideo
             HearthTheme {
-                DisposableEffect(isPlayerActive, inPipMode, autoLandscapeVideo) {
-                    if (isPlayerActive && !inPipMode) {
-                        enterFullscreen(autoLandscapeVideo)
-                    } else {
-                        exitFullscreen()
+                DisposableEffect(isPlayerActive, isReaderActive, inPipMode, autoLandscapeVideo) {
+                    when {
+                        isPlayerActive && !inPipMode -> enterFullscreen(autoLandscapeVideo)
+                        isReaderActive -> enterFullscreen(autoLandscape = false)
+                        else -> exitFullscreen()
                     }
                     onDispose {
                         exitFullscreen()
@@ -225,6 +226,13 @@ class MainActivity : FragmentActivity() {
                                 }
                             }
 
+                            DisposableEffect(readingBookId) {
+                                isReaderActive = readingBookId != null
+                                onDispose {
+                                    isReaderActive = false
+                                }
+                            }
+
                             if (playingItemId != null) {
                                 BackHandler {
                                     playerVm.releasePlayer()
@@ -281,10 +289,10 @@ class MainActivity : FragmentActivity() {
                                     onPageTurnModeSelected = readerVm::setPageTurnMode,
                                     onLocationChanged = readerVm::onLocationChanged,
                                     onImageFilterQualitySelected = readerVm::setImageFilterQuality,
+                                    onComicReadingDirectionSelected = readerVm::setComicReadingDirection,
                                     onComicPageChanged = readerVm::onComicPageChanged,
                                     comicPageUrlProvider = { id, page -> readerVm.comicPageUrl(id, page) },
                                     okHttpClientProvider = readerVm::authenticatedOkHttpClient,
-                                    modifier = Modifier.safeDrawingPadding(),
                                 )
                             } else if (showNowPlaying) {
                                 BackHandler { showNowPlaying = false }

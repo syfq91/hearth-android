@@ -7,6 +7,7 @@ import com.hearth.android.core.api.BookRepository
 import com.hearth.android.core.api.DownloadRepository
 import com.hearth.android.core.api.ReaderPreferencesStore
 import com.hearth.android.core.model.BookTocEntry
+import com.hearth.android.core.model.ComicReadingDirection
 import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.ReaderFormat
@@ -432,6 +433,11 @@ class ReaderViewModel
         fun setImageFilterQuality(quality: ReaderImageFilterQuality) {
             preferencesStore.saveImageFilterQuality(quality)
             _uiState.update { it.copy(preferences = it.preferences.copy(imageFilterQuality = quality)) }
+        }
+
+        fun setComicReadingDirection(direction: ComicReadingDirection) {
+            preferencesStore.saveComicReadingDirection(direction)
+            _uiState.update { it.copy(preferences = it.preferences.copy(comicReadingDirection = direction)) }
         }
 
         fun closeBook() {
