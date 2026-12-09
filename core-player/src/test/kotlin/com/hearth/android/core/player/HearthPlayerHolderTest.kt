@@ -11,9 +11,11 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.lang.reflect.Proxy
@@ -30,6 +32,25 @@ class HearthPlayerHolderTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `isVideoDecoderError detects decoder failures only`() {
+        assertTrue(
+            isVideoDecoderError(
+                RuntimeException(
+                    "MediaCodecVideoRenderer error, format_supported=NO_EXCEEDS_CAPABILITIES",
+                    RuntimeException("Decoder failed: c2.mtk.hevc.decoder"),
+                ),
+            ),
+        )
+        assertTrue(
+            isVideoDecoderError(
+                RuntimeException("wrap", RuntimeException("Decoder failed: c2.mtk.hevc.decoder")),
+            ),
+        )
+        assertFalse(isVideoDecoderError(RuntimeException("network timeout")))
+        assertFalse(isVideoDecoderError(null))
     }
 
     @Test

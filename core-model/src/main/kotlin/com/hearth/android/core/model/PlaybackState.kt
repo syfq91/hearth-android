@@ -11,4 +11,5 @@ data class PlaybackState(
     val durationMs: Long = 0L,
     val hasEnded: Boolean = false,
     val errorMessage: String? = null,
+    val isDecoderError: Boolean = false,
 )

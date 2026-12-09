@@ -135,6 +135,7 @@ class HearthPlayerHolder(
                         isPlaying = false,
                         isBuffering = false,
                         errorMessage = error.localizedMessage ?: "Playback error",
+                        isDecoderError = isVideoDecoderError(error),
                     )
                 }
             }
@@ -355,6 +356,17 @@ class HearthPlayerHolder(
     private companion object {
         const val POSITION_POLL_MS = 500L
     }
+}
+
+internal fun isVideoDecoderError(error: Throwable?): Boolean {
+    var current = error
+    while (current != null) {
+        if (current.javaClass.name.contains("MediaCodecVideoDecoderException")) return true
+        val message = current.message.orEmpty()
+        if (message.contains("NO_EXCEEDS_CAPABILITIES") || message.contains("Decoder failed")) return true
+        current = current.cause
+    }
+    return false
 }
 
 private fun defaultApplyAudioTrackSelection(

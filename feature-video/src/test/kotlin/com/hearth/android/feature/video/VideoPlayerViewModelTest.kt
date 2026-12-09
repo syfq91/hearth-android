@@ -1,6 +1,7 @@
 package com.hearth.android.feature.video
 
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
 import com.hearth.android.core.api.DirectPlayStream
@@ -623,6 +624,155 @@ class VideoPlayerViewModelTest {
             collectJob.cancel()
             vm.releasePlayer()
         }
+
+    @Test
+    fun `decoder error on direct play renegotiates as HD transcode once`() =
+        runTest {
+            var capturedListener: Player.Listener? = null
+            val player =
+                Proxy.newProxyInstance(
+                    Player::class.java.classLoader,
+                    arrayOf(Player::class.java),
+                ) { _, method, args ->
+                    when (method.name) {
+                        "addListener" -> {
+                            capturedListener = args?.firstOrNull() as? Player.Listener
+                            Unit
+                        }
+                        "isPlaying" -> false
+                        "getDuration" -> 0L
+                        "getCurrentPosition" -> 0L
+                        "getPlaybackState" -> Player.STATE_IDLE
+                        "getPlayWhenReady" -> false
+                        "getTrackSelectionParameters" -> TrackSelectionParameters.DEFAULT
+                        "hashCode" -> 0
+                        "equals" -> false
+                        "toString" -> "DecoderFallbackFakePlayer"
+                        else -> Unit
+                    }
+                } as Player
+
+            val holder =
+                HearthPlayerHolder(
+                    playerFactory =
+                        object : HearthPlayerFactory {
+                            override fun create(): Player = player
+                        },
+                    mainDispatcher = testDispatcher,
+                    mediaItemFactory = { MediaItem.EMPTY },
+                    applyAudioTrackSelection = { _, _ -> },
+                    applySubtitleTrackSelection = { _, _, _ -> },
+                )
+            val negotiatedQualities = mutableListOf<PlaybackQuality>()
+            val repo =
+                object : PlaybackRepository {
+                    override suspend fun getDirectPlayStream(itemId: String) =
+                        Result.success(DirectPlayStream("http://192.168.0.100:8009/stream"))
+
+                    override suspend fun negotiatePlayback(
+                        itemId: String,
+                        quality: PlaybackQuality,
+                        audioTrackIndex: Int?,
+                        subtitleTrackIndex: Int?,
+                        subtitleId: String?,
+                        startPositionMs: Long,
+                        forceBurnInSubtitles: Boolean,
+                        maxBitrateOverride: Int?,
+                    ): PlaybackNegotiationResult {
+                        negotiatedQualities += quality
+                        return if (quality == PlaybackQuality.HD) {
+                            PlaybackNegotiationResult.Success(
+                                PlaybackSession(
+                                    itemId = itemId,
+                                    fileId = "file-1",
+                                    mode = PlaybackMode.TRANSCODE_HLS,
+                                    streamUrl = "http://192.168.0.100:8009/api/v1/hls/s1/master.m3u8",
+                                    sessionId = "s1",
+                                ),
+                            )
+                        } else {
+                            PlaybackNegotiationResult.Success(
+                                PlaybackSession(
+                                    itemId = itemId,
+                                    fileId = "file-1",
+                                    mode = PlaybackMode.DIRECT_PLAY,
+                                    streamUrl = "http://192.168.0.100:8009/api/v1/stream/file-1",
+                                ),
+                            )
+                        }
+                    }
+
+                    override suspend fun seekHlsSession(
+                        sessionId: String,
+                        positionSeconds: Double,
+                    ) = Unit
+
+                    override suspend fun stopHlsSession(sessionId: String) = Unit
+                }
+
+            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
+
+            vm.openItem("item-1", "Episode 22")
+            advanceUntilIdle()
+            assertEquals(listOf(PlaybackQuality.AUTO), negotiatedQualities)
+            assertEquals(
+                PlaybackMode.DIRECT_PLAY,
+                vm.uiState.value.session
+                    ?.mode,
+            )
+
+            capturedListener?.onPlayerError(decoderError())
+            advanceUntilIdle()
+
+            assertEquals(listOf(PlaybackQuality.AUTO, PlaybackQuality.HD), negotiatedQualities)
+            assertEquals(PlaybackQuality.HD, vm.uiState.value.quality)
+            assertEquals(
+                PlaybackMode.TRANSCODE_HLS,
+                vm.uiState.value.session
+                    ?.mode,
+            )
+
+            capturedListener?.onPlayerError(decoderError())
+            advanceUntilIdle()
+            assertEquals(2, negotiatedQualities.size)
+
+            collectJob.cancel()
+            vm.releasePlayer()
+        }
+
+    private fun decoderError(): PlaybackException {
+        // PlaybackException's constructor reads android.os.SystemClock, which
+        // is not mocked in host unit tests. Allocate without it and set the
+        // message directly; the NO_EXCEEDS_CAPABILITIES marker is what the
+        // decoder-error classifier keys on.
+        val unsafeClass = Class.forName("sun.misc.Unsafe")
+        val unsafeField = unsafeClass.getDeclaredField("theUnsafe")
+        unsafeField.isAccessible = true
+        val unsafe = unsafeField.get(null)
+        val error =
+            unsafeClass
+                .getMethod("allocateInstance", Class::class.java)
+                .invoke(unsafe, PlaybackException::class.java) as PlaybackException
+        val messageField = Throwable::class.java.getDeclaredField("detailMessage")
+        val messageOffset =
+            unsafeClass
+                .getMethod("objectFieldOffset", java.lang.reflect.Field::class.java)
+                .invoke(unsafe, messageField) as Long
+        unsafeClass
+            .getMethod(
+                "putObject",
+                Any::class.java,
+                java.lang.Long.TYPE,
+                Any::class.java,
+            ).invoke(
+                unsafe,
+                error,
+                messageOffset,
+                "MediaCodecVideoRenderer error, format_supported=NO_EXCEEDS_CAPABILITIES",
+            )
+        return error
+    }
 
     private fun fakePlayer(): Player =
         Proxy.newProxyInstance(

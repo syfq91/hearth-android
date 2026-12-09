@@ -136,12 +136,30 @@ class VideoPlayerViewModel
         private var wasPlaying: Boolean = false
         private var wasEnded: Boolean = false
         private var autoAdvancedForItemId: String? = null
+        private var decoderFallbackAttemptedForItemId: String? = null
 
         init {
             viewModelScope.launch {
                 playerHolder.state.collect { playback ->
                     val itemId = activeItemId
                     if (itemId != null && playback.itemId == itemId) {
+                        if (playback.isDecoderError &&
+                            decoderFallbackAttemptedForItemId != itemId &&
+                            currentSession.value?.mode == PlaybackMode.DIRECT_PLAY
+                        ) {
+                            // Decoder rejected direct-play media (e.g. HEVC
+                            // Main10 on unsupported hardware, including a
+                            // downloaded copy): renegotiate as a transcoded
+                            // server stream once instead of failing.
+                            decoderFallbackAttemptedForItemId = itemId
+                            currentQuality.value = PlaybackQuality.HD
+                            resolveAndPlay(
+                                itemId = itemId,
+                                title = activeTitle,
+                                startPositionMs = playback.positionMs,
+                                preferDownload = false,
+                            )
+                        }
                         if (playback.isPlaying && !wasPlaying) {
                             startPeriodicSync()
                         } else if (!playback.isPlaying && wasPlaying && !playback.hasEnded) {
@@ -213,6 +231,7 @@ class VideoPlayerViewModel
             wasPlaying = false
             wasEnded = false
             autoAdvancedForItemId = null
+            decoderFallbackAttemptedForItemId = null
             previousEpisode.value = null
             nextEpisode.value = null
             nextEpisodeDismissed.value = false
@@ -253,6 +272,7 @@ class VideoPlayerViewModel
             wasPlaying = false
             wasEnded = false
             autoAdvancedForItemId = null
+            decoderFallbackAttemptedForItemId = null
             resolving.value = true
             resolveError.value = null
             resolveAndPlay(itemId = target.episodeId, title = target.title, startPositionMs = 0L)
@@ -492,11 +512,13 @@ class VideoPlayerViewModel
             audioTrackIndex: Int? = selectedAudioIndex.value,
             subtitleTrackIndex: Int? = null,
             subtitleId: String? = selectedSubtitleId.value,
+            preferDownload: Boolean = true,
         ) {
             resolving.value = true
             resolveError.value = null
             viewModelScope.launch {
-                val downloaded = downloadRepository?.getCompletedDownload(itemId)
+                val downloaded =
+                    if (preferDownload) downloadRepository?.getCompletedDownload(itemId) else null
                 if (downloaded != null) {
                     val localUri = File(downloaded.localFilePath).toURI().toString()
                     val localSubs =

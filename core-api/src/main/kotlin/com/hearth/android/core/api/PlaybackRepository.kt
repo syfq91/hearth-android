@@ -98,6 +98,10 @@ class HearthPlaybackRepository
 
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
+        private val probedVideoCapabilities: ProbedVideoCapabilities by lazy {
+            probeDeviceVideoCapabilities()
+        }
+
         override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
             when (val result = negotiatePlayback(itemId = itemId)) {
                 is PlaybackNegotiationResult.Success -> Result.success(DirectPlayStream(url = result.session.streamUrl))
@@ -492,15 +496,17 @@ class HearthPlaybackRepository
                 }
             }
 
-        private fun defaultAndroidCapabilities(): ClientCapabilities =
-            ClientCapabilities(
+        private fun defaultAndroidCapabilities(): ClientCapabilities {
+            val probed = probedVideoCapabilities
+            return ClientCapabilities(
                 containers = listOf("mp4", "mkv", "matroska,webm", "webm"),
-                videoCodecs = listOf("h264", "hevc", "vp9", "av1"),
+                videoCodecs = probed.videoCodecs,
+                videoProfiles = probed.videoProfiles,
                 audioCodecs = listOf("aac", "opus", "flac", "mp3", "vorbis", "ac3", "eac3"),
-                videoTranscodeCodecs = listOf("h264", "hevc"),
+                videoTranscodeCodecs = probed.videoCodecs.filter { it == "h264" || it == "hevc" },
                 audioTranscodeCodecs = listOf("aac"),
-                maxWidth = 3840,
-                maxHeight = 2160,
+                maxWidth = probed.maxWidth,
+                maxHeight = probed.maxHeight,
                 maxAudioChannels = 6,
                 subtitleFormats = listOf("vtt", "ass", "srt"),
                 subtitleProfiles =
@@ -510,6 +516,7 @@ class HearthPlaybackRepository
                         SubtitleProfile(format = "srt", method = "external"),
                     ),
             )
+        }
 
         private fun PlaybackQuality.toApiQuality(): PlaybackInfoRequest.Quality =
             when (this) {
