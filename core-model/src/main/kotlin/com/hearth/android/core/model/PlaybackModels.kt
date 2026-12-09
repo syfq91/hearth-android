@@ -62,6 +62,28 @@ fun resolveAssSubtitleUrl(url: String): String {
     return if (queryStart >= 0) "$url&raw=true" else "$url?raw=true"
 }
 
+/** Classified time ranges (intro/outro/recap/preview/commercial) from chapter markers. */
+enum class MediaSegmentType {
+    INTRO,
+    OUTRO,
+    RECAP,
+    PREVIEW,
+    COMMERCIAL,
+}
+
+data class MediaSegmentInfo(
+    val type: MediaSegmentType,
+    val startMs: Long,
+    val endMs: Long,
+    val title: String? = null,
+)
+
+/** Hides within the final 0.5s so the skip affordance does not linger as the segment ends. */
+private const val SEGMENT_END_MARGIN_MS = 500L
+
+fun List<MediaSegmentInfo>.activeAt(positionMs: Long): MediaSegmentInfo? =
+    firstOrNull { positionMs >= it.startMs && positionMs < it.endMs - SEGMENT_END_MARGIN_MS }
+
 data class FontAttachment(
     val index: Int,
     val filename: String,
@@ -89,6 +111,7 @@ data class PlaybackSession(
     val subtitleTracks: List<SubtitleTrackOption> = emptyList(),
     val attachments: List<FontAttachment> = emptyList(),
     val chapters: List<ChapterInfo> = emptyList(),
+    val segments: List<MediaSegmentInfo> = emptyList(),
     val burnInSubtitles: Boolean = false,
     val reasons: List<String> = emptyList(),
 )

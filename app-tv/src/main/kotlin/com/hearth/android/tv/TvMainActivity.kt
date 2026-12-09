@@ -140,6 +140,7 @@ class TvMainActivity : ComponentActivity() {
                                     onSkipNextChapter = playerVm::skipToNextChapter,
                                     onSkipCredits = playerVm::skipCredits,
                                     onDismissCredits = playerVm::dismissCreditsSkip,
+                                    onSkipSegment = playerVm::skipActiveSegment,
                                 )
                             } else if (showNowPlaying) {
                                 TvNowPlayingScreen(

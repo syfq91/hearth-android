@@ -13,6 +13,8 @@ import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.AutoPlayNextMode
 import com.hearth.android.core.model.ChapterInfo
 import com.hearth.android.core.model.DownloadMediaType
+import com.hearth.android.core.model.MediaSegmentInfo
+import com.hearth.android.core.model.activeAt
 import com.hearth.android.core.model.NextEpisodeInfo
 import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.PlaybackMode
@@ -56,6 +58,11 @@ data class VideoPlayerUiState(
 ) {
     val chapters: List<ChapterInfo>
         get() = session?.chapters.orEmpty()
+
+    val segments: List<MediaSegmentInfo>
+        get() = session?.segments.orEmpty()
+
+    fun activeSegment(positionMs: Long = playback.positionMs): MediaSegmentInfo? = segments.activeAt(positionMs)
 
     fun currentChapter(positionMs: Long = playback.positionMs): ChapterInfo? {
         val list = chapters
@@ -376,6 +383,18 @@ class VideoPlayerViewModel
 
         fun dismissCreditsSkip() {
             creditsDismissed.value = true
+        }
+
+        fun skipActiveSegment() {
+            val snapshot = playerHolder.state.value
+            val segment = uiState.value.activeSegment(snapshot.positionMs) ?: return
+            val targetMs =
+                if (snapshot.durationMs > 0L) {
+                    minOf(segment.endMs, snapshot.durationMs)
+                } else {
+                    segment.endMs
+                }
+            seekTo(targetMs)
         }
 
         fun releasePlayer() {

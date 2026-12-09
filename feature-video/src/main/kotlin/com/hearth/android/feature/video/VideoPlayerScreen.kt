@@ -85,6 +85,7 @@ import androidx.media3.ui.SubtitleView
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.AutoPlayNextMode
 import com.hearth.android.core.model.ChapterInfo
+import com.hearth.android.core.model.MediaSegmentType
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
 import kotlinx.coroutines.delay
@@ -119,6 +120,7 @@ fun VideoPlayerScreen(
     onSkipNextChapter: () -> Unit = {},
     onSkipCredits: () -> Unit = {},
     onDismissCredits: () -> Unit = {},
+    onSkipSegment: () -> Unit = {},
     isInPictureInPicture: Boolean = false,
     onEnterPictureInPicture: (() -> Unit)? = null,
 ) {
@@ -335,6 +337,24 @@ fun VideoPlayerScreen(
         }
 
         val activeCredits = uiState.activeCreditsChapter()
+        val activeSegment = uiState.activeSegment()
+        if (activeSegment != null && activeCredits == null && !uiState.playback.hasEnded && !isInPictureInPicture) {
+            Row(
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .safeDrawingPadding()
+                        .padding(horizontal = 24.dp, vertical = 132.dp)
+                        .background(Color.Black.copy(alpha = 0.8f), MaterialTheme.shapes.medium)
+                        .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(onClick = onSkipSegment) {
+                    Text(text = stringResource(segmentSkipLabelRes(activeSegment.type)))
+                }
+            }
+        }
+
         if (activeCredits != null && !uiState.playback.hasEnded && !isInPictureInPicture) {
             Row(
                 modifier =
@@ -989,6 +1009,16 @@ private tailrec fun Context.findActivity(): Activity? =
         is Activity -> this
         is ContextWrapper -> baseContext.findActivity()
         else -> null
+    }
+
+@androidx.annotation.StringRes
+private fun segmentSkipLabelRes(type: MediaSegmentType): Int =
+    when (type) {
+        MediaSegmentType.INTRO -> R.string.player_skip_intro
+        MediaSegmentType.OUTRO -> R.string.player_skip_outro
+        MediaSegmentType.RECAP -> R.string.player_skip_recap
+        MediaSegmentType.PREVIEW -> R.string.player_skip_preview
+        MediaSegmentType.COMMERCIAL -> R.string.player_skip_ad
     }
 
 private fun formatDurationMs(ms: Long): String {

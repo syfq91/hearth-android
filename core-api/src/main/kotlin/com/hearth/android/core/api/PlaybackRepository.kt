@@ -6,6 +6,7 @@ import com.hearth.android.core.api.generated.apis.PlaybackApi
 import com.hearth.android.core.api.generated.apis.ShowsApi
 import com.hearth.android.core.api.generated.apis.UsersApi
 import com.hearth.android.core.api.generated.models.ClientCapabilities
+import com.hearth.android.core.api.generated.models.MediaSegmentResponse
 import com.hearth.android.core.api.generated.models.PlaybackInfoRequest
 import com.hearth.android.core.api.generated.models.PlaybackInfoResponse
 import com.hearth.android.core.api.generated.models.ProgressRequest
@@ -18,6 +19,8 @@ import com.hearth.android.core.model.AutoPlayNextMode
 import com.hearth.android.core.model.ChapterInfo
 import com.hearth.android.core.model.EpisodeQueue
 import com.hearth.android.core.model.FontAttachment
+import com.hearth.android.core.model.MediaSegmentInfo
+import com.hearth.android.core.model.MediaSegmentType
 import com.hearth.android.core.model.NextEpisodeInfo
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
@@ -242,6 +245,7 @@ class HearthPlaybackRepository
                             subtitleTracks = embeddedSubs + sidecarSubs,
                             attachments = attachments,
                             chapters = mapChapters(body.chapters),
+                            segments = mapMediaSegments(body.segments),
                             burnInSubtitles = body.burnInComplexSubtitles == true,
                             reasons = body.reasons.orEmpty(),
                         ),
@@ -565,6 +569,30 @@ internal fun mapChapters(rawChapters: List<Map<String, Any>>?): List<ChapterInfo
                 title = title,
                 type = type,
                 isCredits = isCredits,
+            )
+        }.sortedBy { it.startMs }
+}
+
+internal fun mapMediaSegments(rawSegments: List<MediaSegmentResponse>?): List<MediaSegmentInfo> {
+    if (rawSegments.isNullOrEmpty()) return emptyList()
+    return rawSegments
+        .mapNotNull { raw ->
+            val startMs = raw.startSeconds.toDouble().times(1000.0).toLong()
+            val endMs = raw.endSeconds.toDouble().times(1000.0).toLong()
+            if (startMs < 0 || endMs <= startMs) return@mapNotNull null
+            val type =
+                when (raw.type) {
+                    MediaSegmentResponse.Type.INTRO -> MediaSegmentType.INTRO
+                    MediaSegmentResponse.Type.OUTRO -> MediaSegmentType.OUTRO
+                    MediaSegmentResponse.Type.RECAP -> MediaSegmentType.RECAP
+                    MediaSegmentResponse.Type.PREVIEW -> MediaSegmentType.PREVIEW
+                    MediaSegmentResponse.Type.COMMERCIAL -> MediaSegmentType.COMMERCIAL
+                }
+            MediaSegmentInfo(
+                type = type,
+                startMs = startMs,
+                endMs = endMs,
+                title = raw.title?.trim()?.takeIf { it.isNotEmpty() },
             )
         }.sortedBy { it.startMs }
 }

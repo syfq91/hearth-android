@@ -65,6 +65,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.AutoPlayNextMode
+import com.hearth.android.core.model.MediaSegmentType
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.feature.video.ChapterMarkersOverlay
@@ -99,6 +100,7 @@ fun TvVideoPlayerScreen(
     onSkipNextChapter: () -> Unit = {},
     onSkipCredits: () -> Unit = {},
     onDismissCredits: () -> Unit = {},
+    onSkipSegment: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
@@ -281,6 +283,17 @@ fun TvVideoPlayerScreen(
         )
 
         val activeCredits = uiState.activeCreditsChapter()
+        val activeSegment = uiState.activeSegment()
+        if (activeSegment != null && activeCredits == null && !playback.hasEnded && error == null) {
+            TvPlayerPill(
+                modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = 48.dp, vertical = 208.dp),
+            ) {
+                Button(onClick = onSkipSegment) {
+                    Text(stringResource(tvSegmentSkipLabelRes(activeSegment.type)))
+                }
+            }
+        }
+
         if (activeCredits != null && !playback.hasEnded && error == null) {
             TvPlayerPill(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = 48.dp, vertical = 148.dp),
@@ -712,6 +725,16 @@ private fun PlaybackQuality.displayLabel(): String =
     when (this) {
         PlaybackQuality.UHD_4K -> "4K"
         else -> name
+    }
+
+@androidx.annotation.StringRes
+private fun tvSegmentSkipLabelRes(type: MediaSegmentType): Int =
+    when (type) {
+        MediaSegmentType.INTRO -> R.string.tv_player_skip_intro
+        MediaSegmentType.OUTRO -> R.string.tv_player_skip_outro
+        MediaSegmentType.RECAP -> R.string.tv_player_skip_recap
+        MediaSegmentType.PREVIEW -> R.string.tv_player_skip_preview
+        MediaSegmentType.COMMERCIAL -> R.string.tv_player_skip_ad
     }
 
 private fun formatTvDuration(ms: Long): String {

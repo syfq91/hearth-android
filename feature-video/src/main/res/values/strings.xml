@@ -26,6 +26,11 @@
     <string name="player_forward">Forward 10 seconds</string>
     <string name="player_end_at">Ends at %1$s</string>
     <string name="player_skip_credits">Skip credits</string>
+    <string name="player_skip_intro">Skip intro</string>
+    <string name="player_skip_outro">Skip credits</string>
+    <string name="player_skip_recap">Skip recap</string>
+    <string name="player_skip_preview">Skip preview</string>
+    <string name="player_skip_ad">Skip ad</string>
     <string name="player_brightness_format">Brightness %1$d%%</string>
     <string name="player_volume_format">Volume %1$d%%</string>
     <string name="player_zoom_format">Zoom %1$.1fx</string>

@@ -260,6 +260,7 @@ class MainActivity : FragmentActivity() {
                                     onSkipNextChapter = playerVm::skipToNextChapter,
                                     onSkipCredits = playerVm::skipCredits,
                                     onDismissCredits = playerVm::dismissCreditsSkip,
+                                    onSkipSegment = playerVm::skipActiveSegment,
                                     isInPictureInPicture = inPipMode,
                                     onEnterPictureInPicture =
                                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
