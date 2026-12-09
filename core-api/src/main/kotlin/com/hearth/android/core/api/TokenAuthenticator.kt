@@ -23,6 +23,9 @@ class TokenAuthenticator(
         response: Response,
     ): Request? {
         if (responseCount(response) >= MAX_RETRY_COUNT) {
+            // Retried request rejected again: refreshed credentials are dead too.
+            tokenStore.clear()
+            onSessionExpired()
             return null
         }
 

@@ -10,10 +10,13 @@ import com.hearth.android.core.model.LoginResult
 import com.hearth.android.core.model.UserSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.io.IOException
@@ -44,11 +47,24 @@ class HearthAuthRepository
         private val serverConfigStore: ServerConfigStore,
         private val tokenStore: TokenStore,
         private val baseOkHttpClient: OkHttpClient,
+        private val sessionExpiryBus: SessionExpiryBus = SessionExpiryBus(),
     ) : AuthRepository {
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
         private val _authState = MutableStateFlow<AuthState>(AuthState.Loading)
         override val authState: StateFlow<AuthState> = _authState.asStateFlow()
+
+        init {
+            // Singleton lives for the process lifetime. Expiry events from
+            // feature clients (via HearthServiceFactory's authenticator) land
+            // here so authState flips and the UI returns to the login screen.
+            CoroutineScope(SupervisorJob() + ioDispatcher).launch {
+                sessionExpiryBus.expired.collect {
+                    tokenStore.clear()
+                    _authState.value = AuthState.Unauthenticated
+                }
+            }
+        }
 
         override suspend fun restoreSession() {
             val serverConfig = serverConfigStore.get()
@@ -203,7 +219,7 @@ class HearthAuthRepository
                         serverConfigStore.get()?.let { createUnauthenticatedAuthApi(it.baseUrl) }
                     },
                     onSessionExpired = {
-                        _authState.value = AuthState.Unauthenticated
+                        sessionExpiryBus.notifyExpired()
                     },
                 )
             val clientBuilder =

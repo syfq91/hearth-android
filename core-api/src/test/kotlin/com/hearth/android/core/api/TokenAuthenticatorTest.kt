@@ -5,7 +5,9 @@ import com.hearth.android.core.api.generated.models.TokenPair
 import com.hearth.android.core.model.AuthTokens
 import okhttp3.Protocol
 import okhttp3.Request
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.Proxy
@@ -93,5 +95,88 @@ class TokenAuthenticatorTest {
         assertEquals(1, maxInFlight.get())
         assertTrue(results.all { it == "Bearer new-access" })
         assertEquals("new-refresh", tokenStore.getTokens()?.refreshToken)
+    }
+
+    @Test
+    fun `failed refresh clears tokens and notifies session expired`() {
+        val tokenStore =
+            InMemoryTokenStore(
+                AuthTokens(accessToken = "old-access", refreshToken = "old-refresh", expiresAtEpochMs = 0L),
+            )
+        val expiredCalls = AtomicInteger(0)
+        val fakeAuthApi =
+            Proxy.newProxyInstance(
+                AuthApi::class.java.classLoader,
+                arrayOf(AuthApi::class.java),
+            ) { _, method, _ ->
+                if (method.name.contains("Refresh", ignoreCase = true)) {
+                    RetrofitResponse.error<TokenPair>(401, "".toResponseBody(null))
+                } else {
+                    null
+                }
+            } as AuthApi
+        val authenticator =
+            TokenAuthenticator(
+                tokenStore = tokenStore,
+                refreshApiProvider = { fakeAuthApi },
+                onSessionExpired = { expiredCalls.incrementAndGet() },
+            )
+
+        val result = authenticator.authenticate(null, unauthorized("old-access"))
+
+        assertNull(result)
+        assertEquals(1, expiredCalls.get())
+        assertNull(tokenStore.getTokens())
+    }
+
+    @Test
+    fun `retry exhausted clears tokens and notifies session expired`() {
+        val tokenStore =
+            InMemoryTokenStore(
+                AuthTokens(accessToken = "new-access", refreshToken = "new-refresh", expiresAtEpochMs = 0L),
+            )
+        val expiredCalls = AtomicInteger(0)
+        val authenticator =
+            TokenAuthenticator(
+                tokenStore = tokenStore,
+                refreshApiProvider = { null },
+                onSessionExpired = { expiredCalls.incrementAndGet() },
+            )
+        val retried =
+            OkHttpResponse
+                .Builder()
+                .request(
+                    Request
+                        .Builder()
+                        .url("https://example.com/api/v1/items")
+                        .header("Authorization", "Bearer new-access")
+                        .build(),
+                ).protocol(Protocol.HTTP_1_1)
+                .code(401)
+                .message("Unauthorized")
+                .priorResponse(unauthorized("old-access"))
+                .build()
+
+        val result = authenticator.authenticate(null, retried)
+
+        assertNull(result)
+        assertEquals(1, expiredCalls.get())
+        assertNull(tokenStore.getTokens())
+    }
+
+    private fun unauthorized(accessToken: String): OkHttpResponse {
+        val request =
+            Request
+                .Builder()
+                .url("https://example.com/api/v1/items")
+                .header("Authorization", "Bearer $accessToken")
+                .build()
+        return OkHttpResponse
+            .Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(401)
+            .message("Unauthorized")
+            .build()
     }
 }

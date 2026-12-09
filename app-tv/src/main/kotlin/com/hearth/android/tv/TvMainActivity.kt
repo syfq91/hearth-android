@@ -54,6 +54,17 @@ class TvMainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val sessionViewModel: AppSessionViewModel = hiltViewModel()
                     val entryState by sessionViewModel.entryState.collectAsStateWithLifecycle()
+                    val playerVm: VideoPlayerViewModel = hiltViewModel()
+                    val nowPlayingVm: NowPlayingViewModel = hiltViewModel()
+
+                    // Leaving Ready (session expiry or sign-out) must stop
+                    // playback so buffered media does not continue over login.
+                    LaunchedEffect(entryState) {
+                        if (entryState !is AppEntryState.Ready) {
+                            playerVm.releasePlayer()
+                            nowPlayingVm.releasePlayer()
+                        }
+                    }
 
                     when (entryState) {
                         AppEntryState.Loading -> {
@@ -106,9 +117,7 @@ class TvMainActivity : ComponentActivity() {
                             val detailState by detailVm.uiState.collectAsStateWithLifecycle()
                             val searchVm: SearchViewModel = hiltViewModel()
                             val searchState by searchVm.uiState.collectAsStateWithLifecycle()
-                            val playerVm: VideoPlayerViewModel = hiltViewModel()
                             val playerState by playerVm.uiState.collectAsStateWithLifecycle()
-                            val nowPlayingVm: NowPlayingViewModel = hiltViewModel()
                             val nowPlayingState by nowPlayingVm.uiState.collectAsStateWithLifecycle()
                             var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
                             var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }

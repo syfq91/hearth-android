@@ -162,6 +162,14 @@ class NowPlayingViewModel
             to: Int,
         ) = playerController.move(from, to)
 
+        fun releasePlayer() {
+            stopProgressSync()
+            reportedTrackId = null
+            album.value = null
+            errorMessage.value = null
+            playerController.release()
+        }
+
         override fun onCleared() {
             stopProgressSync()
             val track = playerController.state.value.currentTrack

@@ -5,7 +5,10 @@ import com.hearth.android.core.model.AuthState
 import com.hearth.android.core.model.AuthTokens
 import com.hearth.android.core.model.LoginResult
 import com.hearth.android.core.model.ServerConfig
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -16,6 +19,32 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class HearthAuthRepositoryTest {
+    @Test
+    fun `session expiry event clears tokens and transitions to Unauthenticated`() =
+        runBlocking {
+            val bus = SessionExpiryBus()
+            val tokenStore =
+                InMemoryTokenStore(
+                    AuthTokens(accessToken = "access", refreshToken = "refresh", expiresAtEpochMs = 0L),
+                )
+            val repo =
+                HearthAuthRepository(
+                    serverConfigStore = InMemoryServerConfigStore(ServerConfig("https://example.com", false)),
+                    tokenStore = tokenStore,
+                    baseOkHttpClient = OkHttpClient(),
+                    sessionExpiryBus = bus,
+                )
+
+            // Collector subscribes asynchronously on IO; re-notify until it lands.
+            withTimeout(5_000) {
+                while (repo.authState.value != AuthState.Unauthenticated) {
+                    bus.notifyExpired()
+                    delay(25)
+                }
+            }
+            assertNull(tokenStore.getTokens())
+        }
+
     @Test
     fun `blank credentials return ValidationError`() =
         runTest {

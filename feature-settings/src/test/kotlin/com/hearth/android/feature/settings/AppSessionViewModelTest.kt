@@ -64,6 +64,25 @@ class AppSessionViewModelTest {
             }
         }
 
+    @Test
+    fun `session expiry after Ready emits NeedsAuth`() =
+        runTest {
+            val user = UserSession("1", "testuser", "user")
+            val authRepository = FakeAuthRepo(AuthState.Authenticated(user))
+            val vm =
+                AppSessionViewModel(
+                    serverConfigStore = InMemoryServerConfigStore(ServerConfig("http://192.168.0.100:8009", true)),
+                    authRepository = authRepository,
+                )
+            vm.entryState.test {
+                advanceUntilIdle()
+                assertEquals(AppEntryState.Ready(user), expectMostRecentItem())
+                authRepository.expireSession()
+                advanceUntilIdle()
+                assertEquals(AppEntryState.NeedsAuth, expectMostRecentItem())
+            }
+        }
+
     private class FakeAuthRepo(
         initial: AuthState,
     ) : AuthRepository {
@@ -78,6 +97,10 @@ class AppSessionViewModelTest {
         ): LoginResult = LoginResult.InvalidCredentials
 
         override suspend fun logout() {
+            state.value = AuthState.Unauthenticated
+        }
+
+        fun expireSession() {
             state.value = AuthState.Unauthenticated
         }
     }
