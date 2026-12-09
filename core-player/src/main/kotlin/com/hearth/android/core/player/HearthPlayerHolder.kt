@@ -232,9 +232,15 @@ class HearthPlayerHolder(
         val hlsId = session?.sessionId
         val seekCallback = onHlsSeek
         if (session != null && session.mode != PlaybackMode.DIRECT_PLAY && hlsId != null && seekCallback != null) {
+            // The server must restart ffmpeg at the seek target before the
+            // player requests segments there; seeking the player first can
+            // hit a not-yet-produced segment and surface a demux error.
             scope.launch {
                 seekCallback(hlsId, clamped / 1000.0)
+                active.seekTo(clamped)
+                _state.update { it.copy(positionMs = clamped) }
             }
+            return
         }
         active.seekTo(clamped)
         _state.update { it.copy(positionMs = clamped) }

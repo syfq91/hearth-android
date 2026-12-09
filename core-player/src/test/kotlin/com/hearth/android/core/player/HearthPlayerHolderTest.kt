@@ -2,6 +2,8 @@ package com.hearth.android.core.player
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import com.hearth.android.core.model.PlaybackMode
+import com.hearth.android.core.model.PlaybackSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -68,14 +70,56 @@ class HearthPlayerHolderTest {
         assertEquals(2, releaseCount)
     }
 
-    private fun fakePlayer(onRelease: () -> Unit): Player =
+    @Test
+    fun `hls seek posts to the server before seeking the player`() {
+        val events = mutableListOf<String>()
+        val holder =
+            HearthPlayerHolder(
+                playerFactory =
+                    object : HearthPlayerFactory {
+                        override fun create(): Player = fakePlayer(onSeek = { events += "player-seek:$it" })
+                    },
+                mainDispatcher = testDispatcher,
+                mediaItemFactory = { MediaItem.EMPTY },
+            )
+
+        holder.playSession(
+            session =
+                PlaybackSession(
+                    itemId = "item-1",
+                    fileId = "file-1",
+                    mode = PlaybackMode.TRANSCODE_HLS,
+                    streamUrl = "http://example.com/hls/s1/master.m3u8",
+                    sessionId = "s1",
+                ),
+            title = "Movie 1",
+            startPositionMs = 0L,
+            onHlsSeek = { sessionId, seconds -> events += "server-seek:$sessionId:$seconds" },
+        )
+
+        holder.seekTo(12_000L)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("server-seek:s1:12.0", "player-seek:12000"), events)
+        assertEquals(12_000L, holder.state.value.positionMs)
+        holder.release()
+    }
+
+    private fun fakePlayer(
+        onRelease: () -> Unit = {},
+        onSeek: (Long) -> Unit = {},
+    ): Player =
         Proxy.newProxyInstance(
             Player::class.java.classLoader,
             arrayOf(Player::class.java),
-        ) { _, method, _ ->
+        ) { _, method, args ->
             when (method.name) {
                 "release" -> {
                     onRelease()
+                    Unit
+                }
+                "seekTo" -> {
+                    onSeek((args?.firstOrNull() as? Long) ?: 0L)
                     Unit
                 }
                 "isPlaying" -> false
