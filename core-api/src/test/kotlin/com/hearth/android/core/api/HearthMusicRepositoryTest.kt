@@ -42,7 +42,12 @@ class HearthMusicRepositoryTest {
             // server rejects with 422. The server applies its own defaults when they are absent.
             val albums = musicApi.listAlbumsApiV1AlbumsGet(sort = null, order = null, limit = 1)
             assertTrue(albums.isSuccessful)
-            val albumId = albums.body()?.items?.firstOrNull()?.id
+            val albumId =
+                albums
+                    .body()
+                    ?.items
+                    ?.firstOrNull()
+                    ?.id
 
             if (albumId != null) {
                 val album = HearthMusicRepository(factory).getAlbum(albumId).getOrThrow()

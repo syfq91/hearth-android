@@ -1,6 +1,8 @@
 package com.hearth.android.core.model
 
-enum class ReaderFormat(val apiName: String) {
+enum class ReaderFormat(
+    val apiName: String,
+) {
     EPUB("epub"),
     PDF("pdf"),
     CBZ("cbz"),

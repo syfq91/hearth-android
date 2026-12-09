@@ -59,19 +59,20 @@ object HearthImageLoaderModule {
         @ApplicationContext context: Context,
         serviceFactory: HearthServiceFactory,
     ): ImageLoader =
-        ImageLoader.Builder(context)
+        ImageLoader
+            .Builder(context)
             .okHttpClient { serviceFactory.createAuthenticatedOkHttpClient() }
             .memoryCache {
-                MemoryCache.Builder(context)
+                MemoryCache
+                    .Builder(context)
                     .maxSizePercent(0.25)
                     .build()
-            }
-            .diskCache {
-                DiskCache.Builder()
+            }.diskCache {
+                DiskCache
+                    .Builder()
                     .directory(File(context.cacheDir, "hearth_image_cache"))
                     .maxSizeBytes(150L * 1024L * 1024L)
                     .build()
-            }
-            .respectCacheHeaders(false)
+            }.respectCacheHeaders(false)
             .build()
 }

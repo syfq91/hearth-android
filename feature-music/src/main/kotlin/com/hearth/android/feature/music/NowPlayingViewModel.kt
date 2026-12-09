@@ -94,7 +94,8 @@ class NowPlayingViewModel
             isLoadingAlbum.value = true
             errorMessage.value = null
             viewModelScope.launch {
-                musicRepository.getAlbum(albumId)
+                musicRepository
+                    .getAlbum(albumId)
                     .onSuccess { loaded ->
                         album.value = loaded
                         if (loaded.tracks.isEmpty()) {
@@ -105,8 +106,7 @@ class NowPlayingViewModel
                                 startIndex = MusicQueue.startIndexFor(loaded, startTrackId),
                             )
                         }
-                    }
-                    .onFailure { error ->
+                    }.onFailure { error ->
                         errorMessage.value = error.localizedMessage ?: "Could not load album."
                     }
                 isLoadingAlbum.value = false

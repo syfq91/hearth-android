@@ -12,10 +12,10 @@ import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
-import com.hearth.android.core.model.isAssFormat
-import com.hearth.android.core.model.resolveAssSubtitleUrl
 import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.model.PlaybackQuality
+import com.hearth.android.core.model.isAssFormat
+import com.hearth.android.core.model.resolveAssSubtitleUrl
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -121,11 +121,9 @@ class HearthDownloadRepository
         private val downloadsRoot: File
             get() = File(context.filesDir, "downloads")
 
-        override fun observeAllDownloads(): Flow<List<DownloadedItem>> =
-            dao.observeAll().map { entities -> entities.map { it.toDomain() } }
+        override fun observeAllDownloads(): Flow<List<DownloadedItem>> = dao.observeAll().map { entities -> entities.map { it.toDomain() } }
 
-        override fun observeDownload(itemId: String): Flow<DownloadedItem?> =
-            dao.observeById(itemId).map { it?.toDomain() }
+        override fun observeDownload(itemId: String): Flow<DownloadedItem?> = dao.observeById(itemId).map { it?.toDomain() }
 
         override fun observeByParentId(parentId: String): Flow<List<DownloadedItem>> =
             dao.observeByParentId(parentId).map { entities -> entities.map { it.toDomain() } }
@@ -195,14 +193,14 @@ class HearthDownloadRepository
                                 language = sub.language,
                                 format = sub.format,
                                 // ASS sidecars must download raw ASS bytes, not the
-                            // WebVTT conversion (older servers advertise them
-                            // with a .vtt URL; resolveAssSubtitleUrl adds raw=true).
-                            remoteUrl =
-                                if (sub.isAssFormat()) {
-                                    resolveAssSubtitleUrl(subUrl)
-                                } else {
-                                    subUrl
-                                },
+                                // WebVTT conversion (older servers advertise them
+                                // with a .vtt URL; resolveAssSubtitleUrl adds raw=true).
+                                remoteUrl =
+                                    if (sub.isAssFormat()) {
+                                        resolveAssSubtitleUrl(subUrl)
+                                    } else {
+                                        subUrl
+                                    },
                                 localPath = localSubPath,
                             )
                         }
@@ -458,26 +456,28 @@ class HearthDownloadRepository
                         val result =
                             when (entry.mediaType) {
                                 DownloadMediaType.VIDEO ->
-                                    playbackRepository.reportProgress(
-                                        itemId = entry.itemId,
-                                        positionMs = entry.positionMs,
-                                        durationMs = null,
-                                        state =
-                                            if (entry.completed) {
-                                                PlaybackProgressState.STOPPED
-                                            } else {
-                                                PlaybackProgressState.PAUSED
-                                            },
-                                    ).map { }
+                                    playbackRepository
+                                        .reportProgress(
+                                            itemId = entry.itemId,
+                                            positionMs = entry.positionMs,
+                                            durationMs = null,
+                                            state =
+                                                if (entry.completed) {
+                                                    PlaybackProgressState.STOPPED
+                                                } else {
+                                                    PlaybackProgressState.PAUSED
+                                                },
+                                        ).map { }
 
                                 DownloadMediaType.BOOK ->
-                                    bookRepository.updateReadingProgress(
-                                        bookId = entry.itemId,
-                                        locator = entry.locator ?: "",
-                                        percentage = entry.percentage,
-                                        completed = entry.completed,
-                                        deviceName = Build.MODEL,
-                                    ).map { }
+                                    bookRepository
+                                        .updateReadingProgress(
+                                            bookId = entry.itemId,
+                                            locator = entry.locator ?: "",
+                                            percentage = entry.percentage,
+                                            completed = entry.completed,
+                                            deviceName = Build.MODEL,
+                                        ).map { }
 
                                 DownloadMediaType.MUSIC_TRACK -> Result.success(Unit)
                             }

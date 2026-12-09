@@ -30,7 +30,9 @@ import com.hearth.android.feature.library.LibraryListUiState
 import com.hearth.android.feature.library.SearchUiState
 import com.hearth.android.feature.settings.SettingsUiState
 
-enum class TvDestination(val labelRes: Int) {
+enum class TvDestination(
+    val labelRes: Int,
+) {
     HOME(R.string.nav_home),
     FAVORITES(R.string.nav_favorites),
     LIBRARIES(R.string.nav_libraries),

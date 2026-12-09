@@ -131,7 +131,8 @@ class ReaderViewModel
                     if (selectedFormat == ReaderFormat.CBZ) {
                         val localCbz =
                             downloaded?.let { File(it.localFilePath) }
-                                ?: publicationLoader.cacheFileFor(bookId, selectedFormat.apiName)
+                                ?: publicationLoader
+                                    .cacheFileFor(bookId, selectedFormat.apiName)
                                     .takeIf { it.exists() && it.length() > 0L }
                         if (localCbz != null) {
                             openLocalCbz(bookId, localCbz)

@@ -14,7 +14,6 @@ import com.hearth.android.core.model.AutoPlayNextMode
 import com.hearth.android.core.model.ChapterInfo
 import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.MediaSegmentInfo
-import com.hearth.android.core.model.activeAt
 import com.hearth.android.core.model.NextEpisodeInfo
 import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.PlaybackMode
@@ -24,6 +23,7 @@ import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.PlaybackState
 import com.hearth.android.core.model.SubtitleTrackOption
+import com.hearth.android.core.model.activeAt
 import com.hearth.android.core.player.HearthPlayerHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope

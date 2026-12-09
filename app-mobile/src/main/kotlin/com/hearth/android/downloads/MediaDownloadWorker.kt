@@ -34,10 +34,11 @@ class MediaDownloadWorker(
     }
 
     private val downloadRepository: DownloadRepository by lazy {
-        EntryPointAccessors.fromApplication(
-            applicationContext,
-            WorkerEntryPoint::class.java,
-        ).downloadRepository()
+        EntryPointAccessors
+            .fromApplication(
+                applicationContext,
+                WorkerEntryPoint::class.java,
+            ).downloadRepository()
     }
 
     override suspend fun doWork(): Result {
@@ -225,7 +226,8 @@ class MediaDownloadWorker(
         progressPercent: Int,
     ): ForegroundInfo {
         val builder =
-            NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+            NotificationCompat
+                .Builder(applicationContext, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle(title)
                 .setOngoing(true)

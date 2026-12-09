@@ -96,16 +96,32 @@ class HearthHomeRepository
                         Result.success(
                             HomeShelves(
                                 continueWatching =
-                                    cw.takeIf { it.isSuccessful }?.body()?.items.orEmpty()
+                                    cw
+                                        .takeIf { it.isSuccessful }
+                                        ?.body()
+                                        ?.items
+                                        .orEmpty()
                                         .map { it.toMediaItemSummary(baseUrl) },
                                 continueReading =
-                                    cr.takeIf { it.isSuccessful }?.body()?.items.orEmpty()
+                                    cr
+                                        .takeIf { it.isSuccessful }
+                                        ?.body()
+                                        ?.items
+                                        .orEmpty()
                                         .map { it.toMediaItemSummary(baseUrl) },
                                 favorites =
-                                    fav.takeIf { it.isSuccessful }?.body()?.items.orEmpty()
+                                    fav
+                                        .takeIf { it.isSuccessful }
+                                        ?.body()
+                                        ?.items
+                                        .orEmpty()
                                         .map { it.toMediaItemSummary(baseUrl) },
                                 recentlyAdded =
-                                    rec.takeIf { it.isSuccessful }?.body()?.items.orEmpty()
+                                    rec
+                                        .takeIf { it.isSuccessful }
+                                        ?.body()
+                                        ?.items
+                                        .orEmpty()
                                         .map { it.toMediaItemSummary(baseUrl) },
                                 recentlyAddedByLibrary = recentlyAddedByLibrary,
                             ),

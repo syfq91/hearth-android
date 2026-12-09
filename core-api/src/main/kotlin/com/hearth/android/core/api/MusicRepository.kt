@@ -102,7 +102,11 @@ class HearthMusicRepository
                             artistName = track.artistName,
                             discNumber = track.discNumber,
                             trackNumber = track.trackNumber,
-                            durationMs = track.durationSeconds?.toDouble()?.times(1000.0)?.toLong() ?: 0L,
+                            durationMs =
+                                track.durationSeconds
+                                    ?.toDouble()
+                                    ?.times(1000.0)
+                                    ?.toLong() ?: 0L,
                             streamUrl = resolveStreamUrl(baseUrl, track.streamUrl),
                             artworkUrl = albumArtwork,
                         ),

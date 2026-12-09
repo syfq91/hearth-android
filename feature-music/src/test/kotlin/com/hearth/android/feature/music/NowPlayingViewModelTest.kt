@@ -243,7 +243,8 @@ class NowPlayingViewModelTest {
             startPositionMs: Long,
             forceBurnInSubtitles: Boolean,
             maxBitrateOverride: Int?,
-        ) = com.hearth.android.core.model.PlaybackNegotiationResult.Error("n/a")
+        ) = com.hearth.android.core.model.PlaybackNegotiationResult
+            .Error("n/a")
 
         override suspend fun seekHlsSession(
             sessionId: String,

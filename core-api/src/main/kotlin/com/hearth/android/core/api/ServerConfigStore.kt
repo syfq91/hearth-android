@@ -25,7 +25,9 @@ interface ServerConfigStore {
     fun clear()
 }
 
-class InMemoryServerConfigStore(initial: ServerConfig? = null) : ServerConfigStore {
+class InMemoryServerConfigStore(
+    initial: ServerConfig? = null,
+) : ServerConfigStore {
     private val state = MutableStateFlow(initial)
     override val serverConfig: StateFlow<ServerConfig?> = state.asStateFlow()
 
@@ -48,7 +50,8 @@ class EncryptedServerConfigStore
     ) : ServerConfigStore {
         private val prefs: SharedPreferences by lazy {
             val masterKey =
-                MasterKey.Builder(context)
+                MasterKey
+                    .Builder(context)
                     .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
                     .build()
             EncryptedSharedPreferences.create(
@@ -70,7 +73,8 @@ class EncryptedServerConfigStore
         override fun get(): ServerConfig? = state.value
 
         override fun save(config: ServerConfig) {
-            prefs.edit()
+            prefs
+                .edit()
                 .putString(KEY_BASE_URL, config.baseUrl)
                 .putBoolean(KEY_ALLOW_CLEARTEXT, config.allowCleartext)
                 .putString(KEY_SERVER_VERSION, config.serverVersion)

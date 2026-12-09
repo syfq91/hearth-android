@@ -8,7 +8,9 @@ import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
 @HiltAndroidApp
-class HearthMobileApp : Application(), ImageLoaderFactory {
+class HearthMobileApp :
+    Application(),
+    ImageLoaderFactory {
     @Inject
     lateinit var imageLoader: Lazy<ImageLoader>
 

@@ -36,12 +36,12 @@ class WorkManagerDownloadScheduler
                 OneTimeWorkRequestBuilder<MediaDownloadWorker>()
                     .setInputData(workDataOf(MediaDownloadWorker.KEY_ITEM_ID to itemId))
                     .setConstraints(
-                        Constraints.Builder()
+                        Constraints
+                            .Builder()
                             .setRequiredNetworkType(networkType)
                             .setRequiresStorageNotLow(true)
                             .build(),
-                    )
-                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
+                    ).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
                     .build()
 
             workManager.enqueueUniqueWork(
@@ -59,11 +59,11 @@ class WorkManagerDownloadScheduler
             val request =
                 OneTimeWorkRequestBuilder<OfflineProgressSyncWorker>()
                     .setConstraints(
-                        Constraints.Builder()
+                        Constraints
+                            .Builder()
                             .setRequiredNetworkType(NetworkType.CONNECTED)
                             .build(),
-                    )
-                    .build()
+                    ).build()
             workManager.enqueueUniqueWork(
                 SYNC_WORK_NAME,
                 ExistingWorkPolicy.REPLACE,

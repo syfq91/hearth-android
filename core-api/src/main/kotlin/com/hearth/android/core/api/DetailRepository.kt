@@ -256,7 +256,11 @@ class HearthDetailRepository
                     backdropUrl =
                         ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, item.backdrop?.url, width = 800)
                             ?: ImageUrlResolver.fromImageId(baseUrl, item.backdrop?.id, width = 800),
-                    cast = item.people.orEmpty().take(8).map { it.name },
+                    cast =
+                        item.people
+                            .orEmpty()
+                            .take(8)
+                            .map { it.name },
                     isFavorite = item.watchState.favorite == true,
                     watched = item.watchState.watched == true,
                     positionMs = (item.watchState.positionMs ?: 0).toLong().coerceAtLeast(0L),
@@ -300,7 +304,11 @@ class HearthDetailRepository
                         ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, series.backdrop?.url, width = 800)
                             ?: ImageUrlResolver.fromImageId(baseUrl, series.backdrop?.id, width = 800),
                     seasons = seasons,
-                    cast = series.people.orEmpty().take(8).map { it.name },
+                    cast =
+                        series.people
+                            .orEmpty()
+                            .take(8)
+                            .map { it.name },
                     isFavorite = series.watchState.favorite == true,
                     watched = series.watchState.watched == true,
                     userRating = series.watchState.rating,

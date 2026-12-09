@@ -88,7 +88,8 @@ class SharedPrefsPlaybackPreferencesStore
             language: String?,
             enabled: Boolean,
         ) {
-            prefs.edit()
+            prefs
+                .edit()
                 .putString(KEY_SUBTITLE_LANG, language)
                 .putBoolean(KEY_SUBTITLES_ENABLED, enabled)
                 .apply()

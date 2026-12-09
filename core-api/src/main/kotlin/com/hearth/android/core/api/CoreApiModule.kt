@@ -97,11 +97,12 @@ abstract class CoreApiModule {
         fun provideDownloadDatabase(
             @ApplicationContext context: Context,
         ): DownloadDatabase =
-            Room.databaseBuilder(
-                context,
-                DownloadDatabase::class.java,
-                "hearth_downloads.db",
-            ).build()
+            Room
+                .databaseBuilder(
+                    context,
+                    DownloadDatabase::class.java,
+                    "hearth_downloads.db",
+                ).build()
 
         @Provides
         fun provideDownloadDao(db: DownloadDatabase): DownloadDao = db.downloadDao()

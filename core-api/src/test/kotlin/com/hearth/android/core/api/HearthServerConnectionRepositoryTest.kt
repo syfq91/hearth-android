@@ -116,7 +116,8 @@ class HearthServerConnectionRepositoryTest {
         attemptedUrls: MutableList<String>,
         override: (String) -> Response?,
     ): OkHttpClient =
-        OkHttpClient.Builder()
+        OkHttpClient
+            .Builder()
             .addInterceptor { chain ->
                 val request = chain.request()
                 val url = request.url.toString()
@@ -139,15 +140,15 @@ class HearthServerConnectionRepositoryTest {
                             """{"name":"Hearth","version":"1.2.3","api_version":"1.0","python_version":"3.12"}"""
                         else -> "{}"
                     }
-                Response.Builder()
+                Response
+                    .Builder()
                     .request(request)
                     .protocol(Protocol.HTTP_1_1)
                     .code(200)
                     .message("OK")
                     .body(bodyJson.toResponseBody("application/json".toMediaType()))
                     .build()
-            }
-            .build()
+            }.build()
 
     @Test
     fun `live server connects and persists config`() =

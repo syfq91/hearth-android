@@ -78,13 +78,14 @@ class HearthBookRepositoryTest {
             }
 
             val updated =
-                repo.updateReadingProgress(
-                    bookId = bookId,
-                    locator = "epubcfi(/6/4!/4/2)",
-                    percentage = 12.34,
-                    completed = false,
-                    deviceName = "hearth-android-test",
-                ).getOrThrow()
+                repo
+                    .updateReadingProgress(
+                        bookId = bookId,
+                        locator = "epubcfi(/6/4!/4/2)",
+                        percentage = 12.34,
+                        completed = false,
+                        deviceName = "hearth-android-test",
+                    ).getOrThrow()
             assertEquals(bookId, updated.bookId)
             assertEquals("epubcfi(/6/4!/4/2)", updated.locator)
             assertEquals(12.34, updated.percentage, 0.01)
@@ -99,7 +100,11 @@ class HearthBookRepositoryTest {
                 assertTrue(cbzDetail.formats.contains("cbz"))
                 val pageUrl = repo.comicPageUrl(cbzBook.id, 1, width = 720)
                 assertNotNull(pageUrl)
-                val req = okhttp3.Request.Builder().url(pageUrl!!).build()
+                val req =
+                    okhttp3.Request
+                        .Builder()
+                        .url(pageUrl!!)
+                        .build()
                 repo.authenticatedOkHttpClient().newCall(req).execute().use { resp ->
                     assertTrue("Expected comic page 1 HTTP 200, got ${resp.code}", resp.isSuccessful)
                     assertTrue((resp.body?.bytes()?.size ?: 0) > 0)

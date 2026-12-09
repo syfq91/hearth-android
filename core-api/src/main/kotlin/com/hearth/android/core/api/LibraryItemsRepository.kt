@@ -156,7 +156,11 @@ internal fun ItemSummary.toMediaItemSummary(baseUrl: String): MediaItemSummary {
 internal fun BookListItem.toMediaItemSummary(baseUrl: String): MediaItemSummary {
     val subtitleText = author?.name ?: formats?.joinToString(", ")?.uppercase()?.ifBlank { null }
     val progressFraction =
-        progress?.percentage?.toFloat()?.div(100f)?.coerceIn(0f, 1f)
+        progress
+            ?.percentage
+            ?.toFloat()
+            ?.div(100f)
+            ?.coerceIn(0f, 1f)
     return MediaItemSummary(
         id = id,
         title = title,

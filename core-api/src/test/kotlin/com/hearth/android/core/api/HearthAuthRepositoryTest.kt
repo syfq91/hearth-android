@@ -97,7 +97,8 @@ class HearthAuthRepositoryTest {
                 ).createUnauthenticatedService(url.trimEnd('/'), AuthApi::class.java)
             val reuse =
                 refreshApi.refreshApiV1AuthRefreshPost(
-                    com.hearth.android.core.api.generated.models.RefreshRequest(refreshBeforeLogout),
+                    com.hearth.android.core.api.generated.models
+                        .RefreshRequest(refreshBeforeLogout),
                 )
             assertEquals(401, reuse.code())
         }

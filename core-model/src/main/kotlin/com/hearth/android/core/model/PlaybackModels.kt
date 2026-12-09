@@ -41,8 +41,7 @@ data class SubtitleTrackOption(
 )
 
 /** True for ASS/SSA tracks, which need a styled (libass) renderer. */
-fun SubtitleTrackOption.isAssFormat(): Boolean =
-    format.equals("ass", ignoreCase = true) || format.equals("ssa", ignoreCase = true)
+fun SubtitleTrackOption.isAssFormat(): Boolean = format.equals("ass", ignoreCase = true) || format.equals("ssa", ignoreCase = true)
 
 /**
  * Resolves the URL to fetch raw ASS bytes from for an external ASS/SSA track.
@@ -117,11 +116,17 @@ data class PlaybackSession(
 )
 
 sealed interface PlaybackNegotiationResult {
-    data class Success(val session: PlaybackSession) : PlaybackNegotiationResult
+    data class Success(
+        val session: PlaybackSession,
+    ) : PlaybackNegotiationResult
 
-    data class CapacityExceeded(val retryAfterSeconds: Int) : PlaybackNegotiationResult
+    data class CapacityExceeded(
+        val retryAfterSeconds: Int,
+    ) : PlaybackNegotiationResult
 
-    data class Error(val message: String) : PlaybackNegotiationResult
+    data class Error(
+        val message: String,
+    ) : PlaybackNegotiationResult
 }
 
 enum class AutoPlayNextMode {

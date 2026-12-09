@@ -42,7 +42,8 @@ class TokenAuthenticator(
             val requestAuth = response.request.header("Authorization")
             val currentAuth = "Bearer ${currentTokens.accessToken}"
             if (requestAuth != null && requestAuth != currentAuth) {
-                return response.request.newBuilder()
+                return response.request
+                    .newBuilder()
                     .header("Authorization", currentAuth)
                     .build()
             }
@@ -80,7 +81,8 @@ class TokenAuthenticator(
                 )
             tokenStore.saveTokens(newTokens)
 
-            return response.request.newBuilder()
+            return response.request
+                .newBuilder()
                 .header("Authorization", "Bearer ${newTokens.accessToken}")
                 .build()
         }

@@ -184,7 +184,8 @@ class HearthAuthRepository
 
         private fun createUnauthenticatedAuthApi(baseUrl: String): AuthApi {
             val clientBuilder =
-                baseOkHttpClient.newBuilder()
+                baseOkHttpClient
+                    .newBuilder()
                     .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
@@ -206,7 +207,8 @@ class HearthAuthRepository
                     },
                 )
             val clientBuilder =
-                baseOkHttpClient.newBuilder()
+                baseOkHttpClient
+                    .newBuilder()
                     .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })

@@ -17,7 +17,8 @@ class AuthInterceptor(
         }
         val token = tokenStore.getTokens()?.accessToken ?: return chain.proceed(original)
         val authenticated =
-            original.newBuilder()
+            original
+                .newBuilder()
                 .header("Authorization", "Bearer $token")
                 .build()
         return chain.proceed(authenticated)

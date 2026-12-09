@@ -80,7 +80,8 @@ class MainActivity : FragmentActivity() {
     private fun enterPip() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val params =
-                PictureInPictureParams.Builder()
+                PictureInPictureParams
+                    .Builder()
                     .setAspectRatio(Rational(16, 9))
                     .build()
             enterPictureInPictureMode(params)
@@ -396,10 +397,16 @@ class MainActivity : FragmentActivity() {
                                                                 trackNumber = 1,
                                                                 durationMs = item.durationMs,
                                                                 streamUrl =
-                                                                    java.io.File(item.localFilePath).toURI().toString(),
+                                                                    java.io
+                                                                        .File(item.localFilePath)
+                                                                        .toURI()
+                                                                        .toString(),
                                                                 artworkUrl =
                                                                     item.localArtworkPath?.let { path ->
-                                                                        java.io.File(path).toURI().toString()
+                                                                        java.io
+                                                                            .File(path)
+                                                                            .toURI()
+                                                                            .toString()
                                                                     },
                                                             )
                                                         }

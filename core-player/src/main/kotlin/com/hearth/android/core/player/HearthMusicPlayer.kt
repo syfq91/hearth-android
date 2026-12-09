@@ -170,17 +170,18 @@ class HearthMusicPlayer
                     context,
                     OkHttpDataSource.Factory(okHttpClient),
                 )
-            return ExoPlayer.Builder(context, DefaultRenderersFactory(context))
+            return ExoPlayer
+                .Builder(context, DefaultRenderersFactory(context))
                 .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
                 .setAudioAttributes(
-                    AudioAttributes.Builder()
+                    AudioAttributes
+                        .Builder()
                         .setUsage(C.USAGE_MEDIA)
                         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                         .build(),
                     // handleAudioFocus =
                     true,
-                )
-                .setHandleAudioBecomingNoisy(true)
+                ).setHandleAudioBecomingNoisy(true)
                 .build()
         }
 
@@ -344,22 +345,25 @@ class HearthMusicPlayer
         }
 
         private fun MusicTrack.toMediaItem(): MediaItem =
-            MediaItem.Builder()
+            MediaItem
+                .Builder()
                 .setMediaId(id)
                 .setUri(streamUrl)
                 .setMediaMetadata(
-                    MediaMetadata.Builder()
+                    MediaMetadata
+                        .Builder()
                         .setTitle(title)
                         .setArtist(artistName)
                         .setAlbumTitle(albumTitle)
                         .setArtworkUri(artworkUrl?.let(Uri::parse))
                         .build(),
-                )
-                .build()
+                ).build()
 
         private fun mediaItemDuration(mediaItem: MediaItem?): Long {
             val id = mediaItem?.mediaId ?: return 0L
-            return _state.value.queue.items.firstOrNull { it.id == id }?.durationMs ?: 0L
+            return _state.value.queue.items
+                .firstOrNull { it.id == id }
+                ?.durationMs ?: 0L
         }
 
         private fun Int.toModel(): MusicRepeatMode =

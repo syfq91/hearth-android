@@ -67,7 +67,8 @@ class HearthServerConnectionRepository
                 try {
                     val probeConfig = ServerConfig(baseUrl, allowCleartext)
                     val probeClientBuilder =
-                        baseOkHttpClient.newBuilder()
+                        baseOkHttpClient
+                            .newBuilder()
                             .connectTimeout(PROBE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                             .readTimeout(PROBE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                             .addInterceptor(CleartextPolicyInterceptor { probeConfig })

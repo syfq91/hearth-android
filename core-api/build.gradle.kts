@@ -33,7 +33,12 @@ android {
 
     sourceSets {
         getByName("main") {
-            kotlin.srcDir(layout.buildDirectory.dir("generated/openapi/src/main/kotlin").get().asFile)
+            kotlin.srcDir(
+                layout.buildDirectory
+                    .dir("generated/openapi/src/main/kotlin")
+                    .get()
+                    .asFile,
+            )
         }
     }
 }
@@ -41,8 +46,17 @@ android {
 openApiGenerate {
     generatorName.set("kotlin")
     library.set("jvm-retrofit2")
-    inputSpec.set(layout.projectDirectory.file("openapi/hearth-openapi.json").asFile.absolutePath)
-    outputDir.set(layout.buildDirectory.dir("generated/openapi").get().asFile.absolutePath)
+    inputSpec.set(
+        layout.projectDirectory
+            .file("openapi/hearth-openapi.json")
+            .asFile.absolutePath,
+    )
+    outputDir.set(
+        layout.buildDirectory
+            .dir("generated/openapi")
+            .get()
+            .asFile.absolutePath,
+    )
     packageName.set("com.hearth.android.core.api.generated")
     configOptions.set(
         mapOf(

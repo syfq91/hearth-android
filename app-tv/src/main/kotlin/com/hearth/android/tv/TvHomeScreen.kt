@@ -183,8 +183,7 @@ private fun TvHomeShelfRow(
                             } else {
                                 Modifier
                             },
-                        )
-                        .onFocusChanged { state ->
+                        ).onFocusChanged { state ->
                             if (state.isFocused) onItemFocused(item.id)
                         }
                 Card(

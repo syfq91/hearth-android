@@ -42,7 +42,12 @@ class HearthDetailRepositoryTest {
             val detailRepo = HearthDetailRepository(factory)
 
             libraries.firstOrNull { it.type == LibraryType.MOVIE }?.let { lib ->
-                val item = itemsRepo.getItemsPage(lib, limit = 1).getOrThrow().items.firstOrNull()
+                val item =
+                    itemsRepo
+                        .getItemsPage(lib, limit = 1)
+                        .getOrThrow()
+                        .items
+                        .firstOrNull()
                 if (item != null) {
                     val detail = detailRepo.getDetail(item.id, item.type).getOrThrow()
                     assertTrue(detail is MediaDetail.Movie)
@@ -68,7 +73,12 @@ class HearthDetailRepositoryTest {
             }
 
             libraries.firstOrNull { it.type == LibraryType.TV }?.let { lib ->
-                val item = itemsRepo.getItemsPage(lib, limit = 1).getOrThrow().items.firstOrNull()
+                val item =
+                    itemsRepo
+                        .getItemsPage(lib, limit = 1)
+                        .getOrThrow()
+                        .items
+                        .firstOrNull()
                 if (item != null) {
                     val detail = detailRepo.getDetail(item.id, MediaItemType.SERIES).getOrThrow()
                     assertTrue(detail is MediaDetail.Series)
@@ -81,7 +91,12 @@ class HearthDetailRepositoryTest {
             }
 
             libraries.firstOrNull { it.type == LibraryType.MUSIC }?.let { lib ->
-                val item = itemsRepo.getItemsPage(lib, limit = 1).getOrThrow().items.firstOrNull()
+                val item =
+                    itemsRepo
+                        .getItemsPage(lib, limit = 1)
+                        .getOrThrow()
+                        .items
+                        .firstOrNull()
                 if (item != null) {
                     val detail = detailRepo.getDetail(item.id, item.type).getOrThrow()
                     assertTrue(detail is MediaDetail.Album || detail is MediaDetail.Movie)
@@ -89,7 +104,12 @@ class HearthDetailRepositoryTest {
             }
 
             libraries.firstOrNull { it.type == LibraryType.BOOK }?.let { lib ->
-                val item = itemsRepo.getItemsPage(lib, limit = 1).getOrThrow().items.firstOrNull()
+                val item =
+                    itemsRepo
+                        .getItemsPage(lib, limit = 1)
+                        .getOrThrow()
+                        .items
+                        .firstOrNull()
                 if (item != null) {
                     val detail = detailRepo.getDetail(item.id, MediaItemType.BOOK).getOrThrow()
                     assertTrue(detail is MediaDetail.Book)

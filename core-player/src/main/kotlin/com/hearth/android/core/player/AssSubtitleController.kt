@@ -89,14 +89,10 @@ class AssMediaSubtitleController(
     private var bypassed: Boolean = false
     private val loadedFontUrls = mutableSetOf<String>()
 
-    private fun getOrCreateHandler(): AssHandler {
-        return handler ?: AssHandler(renderType = AssRenderType.OVERLAY_CANVAS).also { handler = it }
-    }
+    private fun getOrCreateHandler(): AssHandler = handler ?: AssHandler(renderType = AssRenderType.OVERLAY_CANVAS).also { handler = it }
 
     @OptIn(UnstableApi::class)
-    override fun wrapRenderersFactory(base: RenderersFactory): RenderersFactory {
-        return base.withAssSupport(getOrCreateHandler())
-    }
+    override fun wrapRenderersFactory(base: RenderersFactory): RenderersFactory = base.withAssSupport(getOrCreateHandler())
 
     @OptIn(UnstableApi::class)
     override fun wrapExtractorsFactory(base: ExtractorsFactory): ExtractorsFactory {

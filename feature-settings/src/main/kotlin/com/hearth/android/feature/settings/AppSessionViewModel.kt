@@ -22,7 +22,9 @@ sealed interface AppEntryState {
 
     data object NeedsAuth : AppEntryState
 
-    data class Ready(val user: UserSession) : AppEntryState
+    data class Ready(
+        val user: UserSession,
+    ) : AppEntryState
 }
 
 @HiltViewModel

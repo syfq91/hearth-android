@@ -47,7 +47,12 @@ class HearthPlaybackRepositoryTest {
             val libraries = HearthLibraryRepository(factory).getLibraries().getOrThrow()
             val movieLib = libraries.firstOrNull { it.type == LibraryType.MOVIE }
             if (movieLib != null) {
-                val item = HearthLibraryItemsRepository(factory).getItemsPage(movieLib, limit = 1).getOrThrow().items.firstOrNull()
+                val item =
+                    HearthLibraryItemsRepository(factory)
+                        .getItemsPage(movieLib, limit = 1)
+                        .getOrThrow()
+                        .items
+                        .firstOrNull()
                 if (item != null) {
                     val playbackRepo = HearthPlaybackRepository(factory)
 

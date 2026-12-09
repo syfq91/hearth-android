@@ -32,4 +32,6 @@ class CleartextPolicyInterceptor(
     }
 }
 
-class CleartextNotPermittedException(message: String) : IOException(message)
+class CleartextNotPermittedException(
+    message: String,
+) : IOException(message)

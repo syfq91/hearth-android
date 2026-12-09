@@ -25,15 +25,24 @@ data class ServerInfo(
  * Outcome of validating and probing a Hearth server address.
  */
 sealed interface ServerConnectionResult {
-    data class Success(val info: ServerInfo) : ServerConnectionResult
+    data class Success(
+        val info: ServerInfo,
+    ) : ServerConnectionResult
 
-    data class InvalidUrl(val reason: UrlValidationError) : ServerConnectionResult
+    data class InvalidUrl(
+        val reason: UrlValidationError,
+    ) : ServerConnectionResult
 
     data object CleartextNotAllowed : ServerConnectionResult
 
-    data class Unreachable(val message: String) : ServerConnectionResult
+    data class Unreachable(
+        val message: String,
+    ) : ServerConnectionResult
 
-    data class ServerError(val statusCode: Int, val message: String) : ServerConnectionResult
+    data class ServerError(
+        val statusCode: Int,
+        val message: String,
+    ) : ServerConnectionResult
 }
 
 enum class UrlValidationError {

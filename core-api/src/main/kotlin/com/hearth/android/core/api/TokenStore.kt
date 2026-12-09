@@ -20,7 +20,9 @@ interface TokenStore {
     fun clear()
 }
 
-class InMemoryTokenStore(initial: AuthTokens? = null) : TokenStore {
+class InMemoryTokenStore(
+    initial: AuthTokens? = null,
+) : TokenStore {
     @Volatile
     private var tokens: AuthTokens? = initial
 
@@ -43,7 +45,8 @@ class EncryptedTokenStore
     ) : TokenStore {
         private val prefs: SharedPreferences by lazy {
             val masterKey =
-                MasterKey.Builder(context)
+                MasterKey
+                    .Builder(context)
                     .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
                     .build()
             EncryptedSharedPreferences.create(
@@ -67,7 +70,8 @@ class EncryptedTokenStore
         }
 
         override fun saveTokens(tokens: AuthTokens) {
-            prefs.edit()
+            prefs
+                .edit()
                 .putString(KEY_ACCESS_TOKEN, tokens.accessToken)
                 .putString(KEY_REFRESH_TOKEN, tokens.refreshToken)
                 .putLong(KEY_EXPIRES_AT, tokens.expiresAtEpochMs)

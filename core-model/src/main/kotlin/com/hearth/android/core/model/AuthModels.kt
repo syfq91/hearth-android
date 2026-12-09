@@ -26,20 +26,31 @@ sealed interface AuthState {
 
     data object Unauthenticated : AuthState
 
-    data class Authenticated(val user: UserSession) : AuthState
+    data class Authenticated(
+        val user: UserSession,
+    ) : AuthState
 }
 
 /**
  * Outcome of a username/password sign-in attempt.
  */
 sealed interface LoginResult {
-    data class Success(val user: UserSession) : LoginResult
+    data class Success(
+        val user: UserSession,
+    ) : LoginResult
 
     data object InvalidCredentials : LoginResult
 
-    data class ValidationError(val message: String) : LoginResult
+    data class ValidationError(
+        val message: String,
+    ) : LoginResult
 
-    data class NetworkError(val message: String) : LoginResult
+    data class NetworkError(
+        val message: String,
+    ) : LoginResult
 
-    data class ServerError(val statusCode: Int, val message: String) : LoginResult
+    data class ServerError(
+        val statusCode: Int,
+        val message: String,
+    ) : LoginResult
 }

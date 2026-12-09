@@ -126,8 +126,7 @@ fun TvLibraryListScreen(
                                 } else {
                                     Modifier
                                 },
-                            )
-                            .onFocusChanged { state ->
+                            ).onFocusChanged { state ->
                                 if (state.isFocused) onLibraryFocused(library.id)
                             }
                     Card(

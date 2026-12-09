@@ -224,13 +224,19 @@ fun TvItemDetailScreen(
                                             listOfNotNull(
                                                 detail.year?.toString(),
                                                 detail.runtimeSeconds?.let { "${it / 60}m" },
-                                                detail.genres.take(3).joinToString(", ").takeIf { it.isNotBlank() },
+                                                detail.genres
+                                                    .take(3)
+                                                    .joinToString(", ")
+                                                    .takeIf { it.isNotBlank() },
                                             ).joinToString(" • ")
                                         is MediaDetail.Series ->
                                             listOfNotNull(
                                                 detail.year?.toString(),
                                                 "${detail.seasons.size} seasons",
-                                                detail.genres.take(3).joinToString(", ").takeIf { it.isNotBlank() },
+                                                detail.genres
+                                                    .take(3)
+                                                    .joinToString(", ")
+                                                    .takeIf { it.isNotBlank() },
                                             ).joinToString(" • ")
                                         is MediaDetail.Album ->
                                             listOfNotNull(detail.artistName, detail.year?.toString()).joinToString(" • ")

@@ -74,7 +74,8 @@ class GeneratedClientTest {
             Interceptor { chain ->
                 val request = chain.request()
                 val bodyJson = routeMap[request.url.encodedPath] ?: "{}"
-                Response.Builder()
+                Response
+                    .Builder()
                     .request(request)
                     .protocol(Protocol.HTTP_1_1)
                     .code(if (routeMap.containsKey(request.url.encodedPath)) 200 else 404)

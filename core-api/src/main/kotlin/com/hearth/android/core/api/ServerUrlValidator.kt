@@ -14,7 +14,9 @@ object ServerUrlValidator {
             val hasExplicitScheme: Boolean = true,
         ) : ValidationResult
 
-        data class Invalid(val error: UrlValidationError) : ValidationResult
+        data class Invalid(
+            val error: UrlValidationError,
+        ) : ValidationResult
     }
 
     fun validate(rawInput: String): ValidationResult {
@@ -47,7 +49,8 @@ object ServerUrlValidator {
         }
 
         val normalized =
-            parsed.newBuilder()
+            parsed
+                .newBuilder()
                 .query(null)
                 .fragment(null)
                 .build()

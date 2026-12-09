@@ -30,15 +30,15 @@ object CbzArchiveReader {
         if (!file.exists() || file.length() <= 0L) return emptyList()
         return runCatching {
             ZipFile(file).use { zip ->
-                zip.entries()
+                zip
+                    .entries()
                     .asSequence()
                     .filter { entry ->
                         !entry.isDirectory &&
                             !entry.name.startsWith("__MACOSX/") &&
                             !entry.name.substringAfterLast('/').startsWith(".") &&
                             entry.name.substringAfterLast('.', "").lowercase() in IMAGE_EXTENSIONS
-                    }
-                    .map { it.name }
+                    }.map { it.name }
                     .sortedWith(NATURAL_PATH_COMPARATOR)
                     .toList()
             }

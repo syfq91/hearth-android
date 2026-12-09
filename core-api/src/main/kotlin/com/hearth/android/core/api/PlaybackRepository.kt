@@ -77,8 +77,7 @@ interface PlaybackRepository {
 
     suspend fun getNextEpisodeForItem(itemId: String): NextEpisodeInfo? = null
 
-    suspend fun getEpisodeQueueForItem(itemId: String): EpisodeQueue =
-        EpisodeQueue(next = getNextEpisodeForItem(itemId))
+    suspend fun getEpisodeQueueForItem(itemId: String): EpisodeQueue = EpisodeQueue(next = getNextEpisodeForItem(itemId))
 
     suspend fun getAutoPlayNextMode(): AutoPlayNextMode = AutoPlayNextMode.PROMPT
 
@@ -228,9 +227,15 @@ class HearthPlaybackRepository
                         }
 
                     val durationMs =
-                        body.file.durationSeconds?.toDouble()?.times(1000.0)?.toLong() ?: 0L
+                        body.file.durationSeconds
+                            ?.toDouble()
+                            ?.times(1000.0)
+                            ?.toLong() ?: 0L
                     val startOffsetMs =
-                        body.startTimeSeconds?.toDouble()?.times(1000.0)?.toLong() ?: 0L
+                        body.startTimeSeconds
+                            ?.toDouble()
+                            ?.times(1000.0)
+                            ?.toLong() ?: 0L
 
                     PlaybackNegotiationResult.Success(
                         PlaybackSession(
@@ -404,7 +409,8 @@ class HearthPlaybackRepository
                         showsApi.listSeasonEpisodesApiV1SeasonsSeasonIdEpisodesGet(seasonId = seasonId)
                     val episodes =
                         if (episodesRes.isSuccessful) {
-                            episodesRes.body()
+                            episodesRes
+                                .body()
                                 .orEmpty()
                                 .sortedWith(compareBy({ it.seasonNumber ?: 0 }, { it.episodeNumber ?: 0 }))
                         } else {
@@ -577,8 +583,16 @@ internal fun mapMediaSegments(rawSegments: List<MediaSegmentResponse>?): List<Me
     if (rawSegments.isNullOrEmpty()) return emptyList()
     return rawSegments
         .mapNotNull { raw ->
-            val startMs = raw.startSeconds.toDouble().times(1000.0).toLong()
-            val endMs = raw.endSeconds.toDouble().times(1000.0).toLong()
+            val startMs =
+                raw.startSeconds
+                    .toDouble()
+                    .times(1000.0)
+                    .toLong()
+            val endMs =
+                raw.endSeconds
+                    .toDouble()
+                    .times(1000.0)
+                    .toLong()
             if (startMs < 0 || endMs <= startMs) return@mapNotNull null
             val type =
                 when (raw.type) {

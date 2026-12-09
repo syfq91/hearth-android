@@ -68,7 +68,8 @@ class HearthExoPlayerFactory
                     extractorsFactory = DefaultExtractorsFactory(),
                     assSubtitleController = assSubtitleController,
                 )
-            return ExoPlayer.Builder(context, renderersFactory)
+            return ExoPlayer
+                .Builder(context, renderersFactory)
                 .setMediaSourceFactory(mediaSourceFactory)
                 .build()
         }
@@ -282,7 +283,8 @@ class HearthPlayerHolder(
                     subUrl to mimeType
                 }
             val subConfig =
-                MediaItem.SubtitleConfiguration.Builder(Uri.parse(resolvedUrl))
+                MediaItem.SubtitleConfiguration
+                    .Builder(Uri.parse(resolvedUrl))
                     .setMimeType(mime)
                     .setLanguage(track.language)
                     .setLabel(track.label)

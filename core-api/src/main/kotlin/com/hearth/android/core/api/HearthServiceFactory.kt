@@ -51,7 +51,8 @@ class HearthServiceFactory
                         sessionExpiryBus.notifyExpired()
                     },
                 )
-            return baseOkHttpClient.newBuilder()
+            return baseOkHttpClient
+                .newBuilder()
                 .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
@@ -74,7 +75,8 @@ class HearthServiceFactory
             serviceClass: Class<S>,
         ): S {
             val clientBuilder =
-                baseOkHttpClient.newBuilder()
+                baseOkHttpClient
+                    .newBuilder()
                     .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })

@@ -66,11 +66,13 @@ class TokenAuthenticatorTest {
 
         fun unauthorized(): OkHttpResponse {
             val request =
-                Request.Builder()
+                Request
+                    .Builder()
                     .url("https://example.com/api/v1/items")
                     .header("Authorization", "Bearer old-access")
                     .build()
-            return OkHttpResponse.Builder()
+            return OkHttpResponse
+                .Builder()
                 .request(request)
                 .protocol(Protocol.HTTP_1_1)
                 .code(401)

@@ -21,10 +21,11 @@ class OfflineProgressSyncWorker(
 
     override suspend fun doWork(): Result {
         val repo =
-            EntryPointAccessors.fromApplication(
-                applicationContext,
-                WorkerEntryPoint::class.java,
-            ).downloadRepository()
+            EntryPointAccessors
+                .fromApplication(
+                    applicationContext,
+                    WorkerEntryPoint::class.java,
+                ).downloadRepository()
         val flushResult = repo.flushPendingProgress()
         return if (flushResult.isSuccess) Result.success() else Result.retry()
     }
