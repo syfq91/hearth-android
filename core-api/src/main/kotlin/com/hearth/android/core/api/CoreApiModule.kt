@@ -66,6 +66,10 @@ abstract class CoreApiModule {
 
     @Binds
     @Singleton
+    abstract fun bindDeviceIdentityStore(impl: SharedPrefsDeviceIdentityStore): DeviceIdentityStore
+
+    @Binds
+    @Singleton
     abstract fun bindPlaybackPreferencesStore(impl: SharedPrefsPlaybackPreferencesStore): PlaybackPreferencesStore
 
     @Binds

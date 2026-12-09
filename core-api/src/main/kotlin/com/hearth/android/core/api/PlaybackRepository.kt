@@ -90,7 +90,9 @@ class HearthPlaybackRepository
     @Inject
     constructor(
         private val serviceFactory: HearthServiceFactory,
+        private val deviceIdentityStore: DeviceIdentityStore,
     ) : PlaybackRepository {
+        constructor(serviceFactory: HearthServiceFactory) : this(serviceFactory, InMemoryDeviceIdentityStore())
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
         override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
@@ -323,6 +325,7 @@ class HearthPlaybackRepository
                             PlaybackProgressState.PAUSED -> ProgressRequest.State.PAUSED
                             PlaybackProgressState.STOPPED -> ProgressRequest.State.STOPPED
                         }
+                    val identity = deviceIdentityStore.get()
                     val response =
                         api.reportProgressApiV1ItemsItemIdProgressPost(
                             itemId = itemId,
@@ -331,6 +334,9 @@ class HearthPlaybackRepository
                                     positionMs = positionMs.coerceAtLeast(0L).toInt(),
                                     durationMs = durationMs?.takeIf { it > 0L }?.toInt(),
                                     state = apiState,
+                                    clientName = identity.clientName,
+                                    deviceId = identity.deviceId,
+                                    deviceName = identity.deviceName,
                                 ),
                         )
                     if (response.isSuccessful) {
