@@ -48,6 +48,8 @@ class AssSubtitleControllerTest {
 
                     override fun wrapExtractorsFactory(base: ExtractorsFactory): ExtractorsFactory = base
 
+                    override fun subtitleParserFactory() = null
+
                     override fun attachToPlayer(player: Player) = Unit
 
                     override fun attachToSubtitleView(subtitleView: SubtitleView) = Unit

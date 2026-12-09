@@ -20,6 +20,8 @@ import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.PlaybackState
 import com.hearth.android.core.model.SubtitleTrackOption
+import com.hearth.android.core.model.isAssFormat
+import com.hearth.android.core.model.resolveAssSubtitleUrl
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -251,20 +253,30 @@ class HearthPlayerHolder(
         }
         applySubtitleTrackSelection(active, track.language, false)
 
-        // If the track has an external VTT/SRT URL (e.g. sidecar or extracted VTT), attach it as a subtitle config.
+        // External tracks (sidecar files, extracted VTT, downloaded subs) are
+        // attached as subtitle configurations. Embedded ASS tracks are already
+        // in the container and render through ass-media via language selection,
+        // so they must not be attached again as external configurations.
         val subUrl = track.url
-        if (subUrl != null && !track.format.equals("ass", ignoreCase = true) &&
-            !track.format.equals("ssa", ignoreCase = true)
-        ) {
+        val isAss = track.isAssFormat()
+        if (subUrl != null && (!isAss || track.isExternal)) {
             val session = activeSession ?: return
             val currentPos = active.currentPosition.coerceAtLeast(0L)
-            val mime =
-                when (track.format.lowercase()) {
-                    "srt" -> MimeTypes.APPLICATION_SUBRIP
-                    else -> MimeTypes.TEXT_VTT
+            val (resolvedUrl, mime) =
+                if (isAss) {
+                    // Raw ASS bytes (dedicated .ass endpoint, or ?raw=true on
+                    // older servers) parsed by the ASS parser factory.
+                    resolveAssSubtitleUrl(subUrl) to MimeTypes.TEXT_SSA
+                } else {
+                    val mimeType =
+                        when (track.format.lowercase()) {
+                            "srt" -> MimeTypes.APPLICATION_SUBRIP
+                            else -> MimeTypes.TEXT_VTT
+                        }
+                    subUrl to mimeType
                 }
             val subConfig =
-                MediaItem.SubtitleConfiguration.Builder(Uri.parse(subUrl))
+                MediaItem.SubtitleConfiguration.Builder(Uri.parse(resolvedUrl))
                     .setMimeType(mime)
                     .setLanguage(track.language)
                     .setLabel(track.label)

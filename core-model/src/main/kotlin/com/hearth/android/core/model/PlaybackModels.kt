@@ -40,6 +40,28 @@ data class SubtitleTrackOption(
     val url: String? = null,
 )
 
+/** True for ASS/SSA tracks, which need a styled (libass) renderer. */
+fun SubtitleTrackOption.isAssFormat(): Boolean =
+    format.equals("ass", ignoreCase = true) || format.equals("ssa", ignoreCase = true)
+
+/**
+ * Resolves the URL to fetch raw ASS bytes from for an external ASS/SSA track.
+ *
+ * Current servers advertise a dedicated `.ass` endpoint, which is returned
+ * unchanged. Older servers advertise ASS sidecars with a `.vtt` URL; appending
+ * `raw=true` makes that same endpoint return the real ASS document instead of
+ * the WebVTT conversion. Local `file:` URLs (downloads) are unchanged.
+ */
+fun resolveAssSubtitleUrl(url: String): String {
+    val queryStart = url.indexOf('?')
+    val path = if (queryStart >= 0) url.substring(0, queryStart) else url
+    if (!path.endsWith(".vtt", ignoreCase = true)) return url
+    val query = if (queryStart >= 0) url.substring(queryStart + 1) else ""
+    val params = query.split('&').filter { it.isNotEmpty() }
+    if (params.any { it.startsWith("raw=") }) return url
+    return if (queryStart >= 0) "$url&raw=true" else "$url?raw=true"
+}
+
 data class FontAttachment(
     val index: Int,
     val filename: String,

@@ -7,6 +7,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.ExtractorsFactory
+import androidx.media3.extractor.text.SubtitleParser
 import androidx.media3.ui.SubtitleView
 import com.hearth.android.core.api.HearthServiceFactory
 import com.hearth.android.core.model.FontAttachment
@@ -33,6 +34,9 @@ interface AssSubtitleController {
     @OptIn(UnstableApi::class)
     fun wrapExtractorsFactory(base: ExtractorsFactory): ExtractorsFactory
 
+    /** Parser factory for external `text/x-ssa` subtitle configurations, if any. */
+    fun subtitleParserFactory(): SubtitleParser.Factory?
+
     fun attachToPlayer(player: Player)
 
     @OptIn(UnstableApi::class)
@@ -51,6 +55,8 @@ class NoOpAssSubtitleController : AssSubtitleController {
 
     @OptIn(UnstableApi::class)
     override fun wrapExtractorsFactory(base: ExtractorsFactory): ExtractorsFactory = base
+
+    override fun subtitleParserFactory(): SubtitleParser.Factory? = null
 
     override fun attachToPlayer(player: Player) = Unit
 
@@ -95,6 +101,8 @@ class AssMediaSubtitleController(
         val assHandler = getOrCreateHandler()
         return base.withAssMkvSupport(AssSubtitleParserFactory(assHandler), assHandler)
     }
+
+    override fun subtitleParserFactory(): SubtitleParser.Factory = AssSubtitleParserFactory(getOrCreateHandler())
 
     override fun attachToPlayer(player: Player) {
         if (player is ExoPlayer) {
@@ -147,8 +155,15 @@ internal fun buildMediaSourceFactoryWithAss(
     dataSourceFactory: androidx.media3.datasource.DataSource.Factory,
     extractorsFactory: ExtractorsFactory,
     assSubtitleController: AssSubtitleController,
-): DefaultMediaSourceFactory =
-    DefaultMediaSourceFactory(
-        dataSourceFactory,
-        assSubtitleController.wrapExtractorsFactory(extractorsFactory),
-    )
+): DefaultMediaSourceFactory {
+    val extractors = assSubtitleController.wrapExtractorsFactory(extractorsFactory)
+    val parserFactory = assSubtitleController.subtitleParserFactory()
+    // External TEXT_SSA subtitle configurations are only routed to the ASS
+    // parser when the media source factory is given the parser factory;
+    // without it they fall back to the default (unstyled) SSA parser.
+    return if (parserFactory != null) {
+        DefaultMediaSourceFactory(dataSourceFactory, extractors, parserFactory)
+    } else {
+        DefaultMediaSourceFactory(dataSourceFactory, extractors)
+    }
+}

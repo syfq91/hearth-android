@@ -12,6 +12,8 @@ import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
+import com.hearth.android.core.model.isAssFormat
+import com.hearth.android.core.model.resolveAssSubtitleUrl
 import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.model.PlaybackQuality
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -192,7 +194,15 @@ class HearthDownloadRepository
                                 label = sub.label,
                                 language = sub.language,
                                 format = sub.format,
-                                remoteUrl = subUrl,
+                                // ASS sidecars must download raw ASS bytes, not the
+                            // WebVTT conversion (older servers advertise them
+                            // with a .vtt URL; resolveAssSubtitleUrl adds raw=true).
+                            remoteUrl =
+                                if (sub.isAssFormat()) {
+                                    resolveAssSubtitleUrl(subUrl)
+                                } else {
+                                    subUrl
+                                },
                                 localPath = localSubPath,
                             )
                         }
