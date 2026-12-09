@@ -26,7 +26,13 @@ class TokenAuthenticator(
             return null
         }
 
-        synchronized(this) {
+        // Lock on a process-wide object, not `this`: callers create a new
+        // TokenAuthenticator per service/client, so an instance lock would not
+        // serialize refreshes across concurrent requests from different
+        // repositories. Two simultaneous refreshes would present the same
+        // single-use refresh token twice, which the server treats as reuse
+        // and revokes the whole token family.
+        synchronized(REFRESH_LOCK) {
             val currentTokens =
                 tokenStore.getTokens() ?: run {
                     onSessionExpired()
@@ -92,5 +98,7 @@ class TokenAuthenticator(
 
     private companion object {
         const val MAX_RETRY_COUNT = 2
+
+        val REFRESH_LOCK = Any()
     }
 }
