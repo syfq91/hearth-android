@@ -93,6 +93,7 @@ class HearthPlaybackRepository
         private val deviceIdentityStore: DeviceIdentityStore,
     ) : PlaybackRepository {
         constructor(serviceFactory: HearthServiceFactory) : this(serviceFactory, InMemoryDeviceIdentityStore())
+
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
         override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =

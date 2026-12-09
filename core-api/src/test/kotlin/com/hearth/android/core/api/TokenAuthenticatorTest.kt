@@ -5,16 +5,16 @@ import com.hearth.android.core.api.generated.models.TokenPair
 import com.hearth.android.core.model.AuthTokens
 import okhttp3.Protocol
 import okhttp3.Request
-import okhttp3.Response as OkHttpResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import retrofit2.Response as RetrofitResponse
 import java.lang.reflect.Proxy
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import okhttp3.Response as OkHttpResponse
+import retrofit2.Response as RetrofitResponse
 
 class TokenAuthenticatorTest {
     @Test
