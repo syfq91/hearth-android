@@ -4,10 +4,25 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#E07A5F"
-        android:pathData="M54,22 C39,43 32,56 32,67 C32,79 42,87 54,87 C66,87 76,79 76,67 C76,56 69,43 54,22 Z" />
-    <path
-        android:fillColor="#F4A261"
-        android:pathData="M54,48 C46,60 42,67 42,73 C42,80 47,84 54,84 C61,84 66,80 66,73 C66,67 62,60 54,48 Z" />
+    <!-- Official Hearth flame (web/static/icons/icon.svg), scaled into the adaptive-icon safe zone. -->
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.1771875"
+        android:scaleY="0.1771875"
+        android:translateX="-202"
+        android:translateY="-202">
+        <path
+            android:fillColor="#FF8A3D"
+            android:pathData="M256,70 c14,48 4,80 -18,108 -16,20 -34,36 -34,60 0,11 4,21 11,29 -25,-11 -42,-33 -45,-61 -25,31 -40,68 -40,106 0,84 56,144 126,144 s126,-60 126,-144 c0,-64 -31,-123 -80,-164 6,36 -2,60 -22,78 4,-50 -16,-98 -24,-156 Z" />
+        <group
+            android:scaleX="0.42"
+            android:scaleY="0.42"
+            android:translateX="148.48"
+            android:translateY="211.54">
+            <path
+                android:fillColor="#FFD2A0"
+                android:pathData="M256,70 c14,48 4,80 -18,108 -16,20 -34,36 -34,60 0,11 4,21 11,29 -25,-11 -42,-33 -45,-61 -25,31 -40,68 -40,106 0,84 56,144 126,144 s126,-60 126,-144 c0,-64 -31,-123 -80,-164 6,36 -2,60 -22,78 4,-50 -16,-98 -24,-156 Z" />
+        </group>
+    </group>
 </vector>
