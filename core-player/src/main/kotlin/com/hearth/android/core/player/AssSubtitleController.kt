@@ -35,6 +35,7 @@ interface AssSubtitleController {
     fun wrapExtractorsFactory(base: ExtractorsFactory): ExtractorsFactory
 
     /** Parser factory for external `text/x-ssa` subtitle configurations, if any. */
+    @OptIn(UnstableApi::class)
     fun subtitleParserFactory(): SubtitleParser.Factory?
 
     fun attachToPlayer(player: Player)
@@ -56,6 +57,7 @@ class NoOpAssSubtitleController : AssSubtitleController {
     @OptIn(UnstableApi::class)
     override fun wrapExtractorsFactory(base: ExtractorsFactory): ExtractorsFactory = base
 
+    @OptIn(UnstableApi::class)
     override fun subtitleParserFactory(): SubtitleParser.Factory? = null
 
     override fun attachToPlayer(player: Player) = Unit
@@ -102,6 +104,7 @@ class AssMediaSubtitleController(
         return base.withAssMkvSupport(AssSubtitleParserFactory(assHandler), assHandler)
     }
 
+    @OptIn(UnstableApi::class)
     override fun subtitleParserFactory(): SubtitleParser.Factory = AssSubtitleParserFactory(getOrCreateHandler())
 
     override fun attachToPlayer(player: Player) {
