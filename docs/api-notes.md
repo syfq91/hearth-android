@@ -39,7 +39,7 @@ Study of Hearth's REST API based on:
 | Logout | `POST /api/v1/auth/logout` | Revokes the refresh token family. |
 | Current user | `GET /api/v1/auth/me` | Bearer auth. Returns authenticated user profile & role (`admin` / `user`). |
 | User preferences | `GET /api/v1/users/me/preferences`, `PATCH /api/v1/users/me/preferences` | Per-user playback/UI preferences. |
-| Scoped media tokens | `POST /api/v1/auth/media-tokens` | Body: `{"item_id", "expires_in_seconds"}`. Returns short-lived HMAC token for `?token=` query param on stream/image/HLS URLs where headers cannot be attached. |
+| Scoped media tokens | `POST /api/v1/auth/media-tokens` | Body: `{"item_id"?}` only — clients cannot choose the lifetime (fixed by `HEARTH_MEDIA_TOKEN_SECONDS`, default 6h, reported as `expires_in`). Returns short-lived HMAC token for `?token=` query param on stream/image/HLS URLs where headers cannot be attached. The Android app does not mint these; it sends Bearer via OkHttp, which the server also accepts on stream/image/HLS/book routes. |
 
 ---
 
@@ -57,7 +57,7 @@ Study of Hearth's REST API based on:
 | Home screen shelves | `GET /api/v1/home` | Composite overview: `continue_watching`, `continue_reading`, `next_up`, `recent_libraries`, `recent_albums`. |
 | Individual home shelves | `GET /api/v1/home/continue-watching`, `GET /api/v1/home/continue-reading`, `GET /api/v1/home/recently-added`, `GET /api/v1/home/favorites`, `GET /api/v1/shows/next-up` | Each returns `{"items": [...], "has_more": bool}` (or `NextUpShelf`). |
 | Unified search | `GET /api/v1/search` | FTS5 search returning `movies`, `series`, `episodes`, `albums`, `tracks`, `books`, `people`, `total`. Dedicated `/api/v1/music/search` and `/api/v1/books/search` also exist. |
-| Favorites & ratings | `POST /api/v1/items/{item_id}/favorite` (`{"favorite": bool}`), `PUT /api/v1/items/{item_id}/rating` (`{"rating": 1..5}`) | Changes reflect immediately in `/api/v1/home/favorites`. |
+| Favorites & ratings | `POST /api/v1/items/{item_id}/favorite` (`{"favorite": bool}`), `PUT /api/v1/items/{item_id}/rating` (`{"rating": 1..10}` or `null` to clear) | Personal rating is `watch_state.rating` (distinct from the TMDB `rating` float on the item). Favorite changes reflect immediately in `/api/v1/home/favorites`. |
 
 ---
 
@@ -87,12 +87,13 @@ Study of Hearth's REST API based on:
   - `GET /api/v1/media/{file_id}/subtitles/{stream_index}.ass`
   - `GET /api/v1/media/{file_id}/subtitles/{stream_index}.vtt` (supports `?shift_ms=`)
   - Container font attachments: `GET /api/v1/media/{file_id}/attachments/{attachment_index}` (listed in `PlaybackInfoResponse.attachments`).
-- **Sidecar Subtitles**: `GET /api/v1/subtitles/{subtitle_id}.vtt` (supports `?shift_ms=`).
+- **Sidecar Subtitles**: `GET /api/v1/subtitles/{subtitle_id}.vtt` (supports `?shift_ms=`) and `GET /api/v1/subtitles/{subtitle_id}.ass` (raw ASS/SSA for styled rendering; 404 for non-ASS sidecars). ASS/SSA sidecars are advertised with the `.ass` URL; older servers advertise `.vtt` URLs for them, in which case `?raw=true` on the `.vtt` route returns the raw ASS document. Android renders external ASS via ass-media (`TEXT_SSA` subtitle configurations + `AssSubtitleParserFactory`).
+- **Media segments**: `PlaybackInfoResponse.segments` carries classified ranges (`intro`, `outro`, `recap`, `preview`, `commercial`) derived from chapter markers; Android shows a Skip button while the playhead is inside a segment.
 - **HLS Subtitles**: `GET /api/v1/hls/{session_id}/subtitles.m3u8` and `subtitles.vtt`.
 - **Fallback**: Re-POST `playback-info` with `force_burn_in_subtitles: true` if client-side ASS rendering fails.
 
 ### 4.4 Progress, Watch State & Next Episode
-- **Report progress**: `POST /api/v1/items/{item_id}/progress` with `{"position_ms": int, "duration_ms": int?, "state": "playing"|"paused"|"stopped"}`.
+- **Report progress**: `POST /api/v1/items/{item_id}/progress` with `{"position_ms": int, "duration_ms": int?, "state": "playing"|"paused"|"stopped", "client_name": str?, "device_id": str?, "device_name": str?}`. Android sends a persistent per-install `device_id` plus client/device names so admin session views can identify the device (otherwise the server falls back to User-Agent parsing).
   - Auto-marks `watched: true` at **90%** (`HEARTH_WATCHED_THRESHOLD`) or credits chapter.
 - **Manual watch toggle**: `POST /api/v1/items/{item_id}/watched`, `POST /api/v1/seasons/{season_id}/watched`, `POST /api/v1/series/{series_id}/watched`.
 - **Next episode**: `GET /api/v1/series/{series_id}/next-up`.
@@ -137,7 +138,7 @@ Study of Hearth's REST API based on:
 
 ## 7. Open Questions & Unclear Items
 
-1. **External (sidecar) `.ass` subtitle delivery**: Hearth `1.0.0` OpenAPI only exposes `GET /api/v1/subtitles/{subtitle_id}.vtt` (converted to WebVTT), whereas embedded ASS tracks have `GET /api/v1/media/{file_id}/subtitles/{stream_index}.ass`. **Update (2026-12-01):** User confirmed a raw sidecar `.ass` endpoint will be added to the Hearth server; regenerate the OpenAPI client once added.
+1. **External (sidecar) `.ass` subtitle delivery**: Resolved 2026-12-09 — the server now exposes `GET /api/v1/subtitles/{subtitle_id}.ass` (raw ASS/SSA) and advertises it for ASS/SSA sidecars; Android renders those via ass-media and derives `?raw=true` URLs for older servers that advertise `.vtt` URLs for ASS sidecars.
 2. **Readium Locator vs. EPUB CFI sync**: Readium Kotlin Toolkit uses JSON `Locator` objects (`href`, `locations.progression`, `locations.position`), whereas Hearth's web client (`foliate-js`) stores `epubcfi(...)` strings in `BookProgress.locator`. In Phase 5.2, we must verify whether Readium's `locations` or a CFI-compatible mapping/fallback (`percentage`) is needed for cross-device resume with the web UI.
 3. **`android_tv` capability preset**: `ClientCapabilities.preset` mentions `android_tv` in `api.md`. Need to verify the exact codec/container defaults Hearth assumes for `android_tv` vs sending explicit `MediaCodecList`-derived capabilities from Android.
 4. **Scoped Media Token usage in Media3/Coil**: Confirm whether Bearer `Authorization` headers work on `/api/v1/stream/*`, `/api/v1/images/*`, and `/api/v1/hls/*` for native Android HTTP clients (OkHttp/Media3/Coil), or if `?token=` media tokens are preferred/required for HLS child playlists.
