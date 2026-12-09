@@ -74,6 +74,7 @@ class EncryptedServerConfigStore
                 .putString(KEY_BASE_URL, config.baseUrl)
                 .putBoolean(KEY_ALLOW_CLEARTEXT, config.allowCleartext)
                 .putString(KEY_SERVER_VERSION, config.serverVersion)
+                .putString(KEY_API_VERSION, config.apiVersion)
                 .apply()
             state.value = config
         }
@@ -91,6 +92,7 @@ class EncryptedServerConfigStore
                 baseUrl = baseUrl,
                 allowCleartext = allowCleartext,
                 serverVersion = version,
+                apiVersion = prefs.getString(KEY_API_VERSION, null),
             )
         }
 
@@ -99,5 +101,6 @@ class EncryptedServerConfigStore
             const val KEY_BASE_URL = "base_url"
             const val KEY_ALLOW_CLEARTEXT = "allow_cleartext"
             const val KEY_SERVER_VERSION = "server_version"
+            const val KEY_API_VERSION = "api_version"
         }
     }

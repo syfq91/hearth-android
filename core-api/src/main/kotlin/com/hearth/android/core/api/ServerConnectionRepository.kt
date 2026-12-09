@@ -110,6 +110,7 @@ class HearthServerConnectionRepository
                             baseUrl = baseUrl,
                             allowCleartext = allowCleartext,
                             serverVersion = serverVersion,
+                            apiVersion = apiVersion.ifBlank { null },
                         ),
                     )
 
@@ -118,6 +119,7 @@ class HearthServerConnectionRepository
                             baseUrl = baseUrl,
                             version = serverVersion,
                             apiVersion = apiVersion,
+                            warning = ServerVersionWarning.evaluate(serverVersion, apiVersion),
                         ),
                     )
                 } catch (ce: CancellationException) {

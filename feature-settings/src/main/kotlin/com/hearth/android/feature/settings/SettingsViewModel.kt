@@ -10,6 +10,7 @@ import com.hearth.android.core.api.InMemoryPlaybackPreferencesStore
 import com.hearth.android.core.api.PlaybackPreferences
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.api.ServerConfigStore
+import com.hearth.android.core.api.ServerVersionWarning
 import com.hearth.android.core.model.AuthState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,7 @@ data class SettingsUiState(
     val role: String = "",
     val serverUrl: String = "",
     val serverVersion: String? = null,
+    val serverVersionWarning: String? = null,
     val allowCleartext: Boolean = false,
     val wifiOnlyDownloads: Boolean = true,
     val autoLandscapeVideo: Boolean = true,
@@ -56,6 +58,8 @@ class SettingsViewModel
                     role = user?.role.orEmpty(),
                     serverUrl = serverConfig?.baseUrl.orEmpty(),
                     serverVersion = serverConfig?.serverVersion,
+                    serverVersionWarning =
+                        ServerVersionWarning.evaluate(serverConfig?.serverVersion, serverConfig?.apiVersion),
                     allowCleartext = serverConfig?.allowCleartext == true,
                     wifiOnlyDownloads = downloadPrefs.wifiOnly,
                     autoLandscapeVideo = playbackPrefs.autoLandscapeVideo,

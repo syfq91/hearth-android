@@ -92,6 +92,13 @@ fun SettingsScreen(
                         value = version,
                     )
                 }
+                uiState.serverVersionWarning?.let { warning ->
+                    Text(
+                        text = warning,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 SettingsRow(
                     label = stringResource(R.string.settings_server_security_label),
                     value =

@@ -7,6 +7,7 @@ data class ServerConfig(
     val baseUrl: String,
     val allowCleartext: Boolean,
     val serverVersion: String? = null,
+    val apiVersion: String? = null,
 )
 
 /**
@@ -16,6 +17,8 @@ data class ServerInfo(
     val baseUrl: String,
     val version: String,
     val apiVersion: String,
+    /** Non-null when the server looks older/incompatible than tested; connection still succeeds. */
+    val warning: String? = null,
 )
 
 /**

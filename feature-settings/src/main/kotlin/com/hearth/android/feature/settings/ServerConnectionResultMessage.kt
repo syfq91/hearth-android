@@ -8,12 +8,15 @@ import com.hearth.android.core.model.UrlValidationError
 @Composable
 fun ServerConnectionResult.toDisplayMessage(): String =
     when (this) {
-        is ServerConnectionResult.Success ->
-            stringResource(
-                R.string.server_connected_format,
-                info.baseUrl,
-                info.version,
-            )
+        is ServerConnectionResult.Success -> {
+            val base =
+                stringResource(
+                    R.string.server_connected_format,
+                    info.baseUrl,
+                    info.version,
+                )
+            if (info.warning != null) "$base\n${info.warning}" else base
+        }
 
         is ServerConnectionResult.InvalidUrl ->
             when (reason) {
