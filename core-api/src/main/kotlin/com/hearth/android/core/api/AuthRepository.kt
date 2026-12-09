@@ -166,7 +166,10 @@ class HearthAuthRepository
             withContext(ioDispatcher) {
                 if (serverConfig != null && refreshToken != null) {
                     try {
-                        val api = createUnauthenticatedAuthApi(serverConfig.baseUrl)
+                        // Logout requires a Bearer access token (CurrentUser) in
+                        // addition to the refresh-token body; the unauthenticated
+                        // client gets a 401 and the token family is never revoked.
+                        val api = createAuthenticatedAuthApi(serverConfig.baseUrl)
                         api.logoutApiV1AuthLogoutPost(RefreshRequest(refreshToken = refreshToken))
                     } catch (ce: CancellationException) {
                         throw ce

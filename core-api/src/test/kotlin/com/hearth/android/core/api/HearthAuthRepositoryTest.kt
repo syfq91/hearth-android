@@ -1,5 +1,6 @@
 package com.hearth.android.core.api
 
+import com.hearth.android.core.api.generated.apis.AuthApi
 import com.hearth.android.core.model.AuthState
 import com.hearth.android.core.model.AuthTokens
 import com.hearth.android.core.model.LoginResult
@@ -80,9 +81,25 @@ class HearthAuthRepositoryTest {
             assertNotEquals(initialTokens.refreshToken, rotatedTokens?.refreshToken)
 
             // 4. Logout clears tokens and transitions to Unauthenticated
+            val refreshBeforeLogout = rotatedTokens!!.refreshToken
             restartedRepo.logout()
             assertNull(tokenStore.getTokens())
             assertEquals(AuthState.Unauthenticated, restartedRepo.authState.value)
+
+            // 5. Logout must also revoke the refresh-token family server-side:
+            // presenting the pre-logout refresh token can no longer mint tokens.
+            val refreshApi =
+                HearthServiceFactory(
+                    serverConfigStore = serverConfigStore,
+                    tokenStore = tokenStore,
+                    baseOkHttpClient = client,
+                    sessionExpiryBus = SessionExpiryBus(),
+                ).createUnauthenticatedService(url.trimEnd('/'), AuthApi::class.java)
+            val reuse =
+                refreshApi.refreshApiV1AuthRefreshPost(
+                    com.hearth.android.core.api.generated.models.RefreshRequest(refreshBeforeLogout),
+                )
+            assertEquals(401, reuse.code())
         }
 
     @Test
