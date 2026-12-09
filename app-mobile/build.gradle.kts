@@ -88,6 +88,12 @@ android {
     }
 }
 
+roborazzi {
+    // Keep recorded baselines in the source tree so verifyRoborazziDebug
+    // works from a clean checkout (the default build/outputs dir is wiped).
+    outputDir.set(project.layout.projectDirectory.dir("src/test/screenshots"))
+}
+
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(project(":core-model"))

@@ -11,3 +11,5 @@ local.properties
 keystore.properties
 .env
 .env.*
+**/screenshots/*_actual.png
+**/screenshots/*_compare.png
