@@ -33,10 +33,13 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -48,6 +51,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,6 +81,7 @@ fun ItemDetailScreen(
     modifier: Modifier = Modifier,
     onToggleFavorite: (() -> Unit)? = null,
     onToggleWatched: (() -> Unit)? = null,
+    onSetUserRating: ((Int?) -> Unit)? = null,
     onPlayClick: ((itemId: String, title: String) -> Unit)? = null,
     onPlayFromStartClick: ((itemId: String, title: String) -> Unit)? = null,
     onPlayAlbum: ((albumId: String, startTrackId: String?) -> Unit)? = null,
@@ -145,6 +152,7 @@ fun ItemDetailScreen(
                             isEnqueuingDownload = uiState.isEnqueuingDownload,
                             onToggleFavorite = onToggleFavorite,
                             onToggleWatched = onToggleWatched,
+                            onSetUserRating = onSetUserRating,
                             onDownloadClick = onDownloadClick,
                             onDeleteDownloadClick = onDeleteDownloadClick,
                             onRetryDownloadClick = onRetryDownloadClick,
@@ -342,6 +350,7 @@ private fun DetailHeader(
     isEnqueuingDownload: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null,
     onToggleWatched: (() -> Unit)? = null,
+    onSetUserRating: ((Int?) -> Unit)? = null,
     onDownloadClick: (() -> Unit)? = null,
     onDeleteDownloadClick: ((String) -> Unit)? = null,
     onRetryDownloadClick: ((String) -> Unit)? = null,
@@ -375,6 +384,7 @@ private fun DetailHeader(
                 isEnqueuingDownload = isEnqueuingDownload,
                 onToggleFavorite = onToggleFavorite,
                 onToggleWatched = onToggleWatched,
+                onSetUserRating = onSetUserRating,
                 onDownloadClick = onDownloadClick,
                 onDeleteDownloadClick = onDeleteDownloadClick,
                 onRetryDownloadClick = onRetryDownloadClick,
@@ -459,6 +469,7 @@ private fun DetailActionButtons(
     isEnqueuingDownload: Boolean,
     onToggleFavorite: (() -> Unit)?,
     onToggleWatched: (() -> Unit)?,
+    onSetUserRating: ((Int?) -> Unit)?,
     onDownloadClick: (() -> Unit)?,
     onDeleteDownloadClick: ((String) -> Unit)?,
     onRetryDownloadClick: ((String) -> Unit)?,
@@ -532,6 +543,34 @@ private fun DetailActionButtons(
                             if (detail.isFavorite) R.string.detail_favorite_remove else R.string.detail_favorite_add,
                         ),
                     tint = if (detail.isFavorite) Color.Red else LocalContentColor.current,
+                )
+            }
+        }
+        if (detail !is MediaDetail.Book && onSetUserRating != null) {
+            var showRatingPicker by remember(detail.id) { mutableStateOf(false) }
+            FilledTonalButton(onClick = { showRatingPicker = true }) {
+                Icon(
+                    imageVector = Icons.Filled.Star,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = if (detail.userRating != null) Color.Red else LocalContentColor.current,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text =
+                        detail.userRating?.let { "${stringResource(R.string.detail_your_rating_format, it)}" }
+                            ?: stringResource(R.string.detail_rate_action),
+                    maxLines = 1,
+                )
+            }
+            if (showRatingPicker) {
+                UserRatingDialog(
+                    currentRating = detail.userRating,
+                    onDismiss = { showRatingPicker = false },
+                    onSelect = { rating ->
+                        showRatingPicker = false
+                        onSetUserRating(rating)
+                    },
                 )
             }
         }
@@ -763,6 +802,59 @@ private fun EpisodeRow(
             }
         }
     }
+}
+
+@Composable
+private fun UserRatingDialog(
+    currentRating: Int?,
+    onDismiss: () -> Unit,
+    onSelect: (Int?) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.detail_rate_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                (1..10).chunked(5).forEach { rowRatings ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        rowRatings.forEach { rating ->
+                            FilledTonalButton(
+                                onClick = { onSelect(rating) },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(
+                                    text = rating.toString(),
+                                    color =
+                                        if (rating == currentRating) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            LocalContentColor.current
+                                        },
+                                )
+                            }
+                        }
+                    }
+                }
+                if (currentRating != null) {
+                    Button(
+                        onClick = { onSelect(null) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.detail_clear_rating))
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text(stringResource(R.string.library_items_back))
+            }
+        },
+    )
 }
 
 @Preview(showBackground = true)

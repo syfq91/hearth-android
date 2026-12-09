@@ -16,7 +16,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,11 +48,13 @@ fun TvItemDetailScreen(
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleFavorite: (() -> Unit)? = null,
+    onSetUserRating: ((Int?) -> Unit)? = null,
     onPlayClick: ((itemId: String, title: String) -> Unit)? = null,
     onPlayAlbum: ((albumId: String, startTrackId: String?) -> Unit)? = null,
 ) {
     BackHandler(onBack = onBackClick)
     val primaryActionRequester = remember { FocusRequester() }
+    var showRatingOptions by remember(uiState.detail?.id) { mutableStateOf(false) }
 
     LaunchedEffect(uiState.detail?.id) {
         if (uiState.detail != null) {
@@ -114,6 +119,41 @@ fun TvItemDetailScreen(
                             },
                         ),
                     )
+                }
+            }
+            if (detail != null && onSetUserRating != null && detail !is MediaDetail.Book) {
+                OutlinedButton(onClick = { showRatingOptions = !showRatingOptions }) {
+                    Text(
+                        text =
+                            detail.userRating?.let { stringResource(LibraryR.string.detail_your_rating_format, it) }
+                                ?: stringResource(LibraryR.string.detail_rate_action),
+                    )
+                }
+            }
+        }
+
+        val ratingDetail = uiState.detail
+        if (showRatingOptions && ratingDetail != null && onSetUserRating != null && ratingDetail !is MediaDetail.Book) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (1..10).forEach { rating ->
+                    OutlinedButton(
+                        onClick = {
+                            showRatingOptions = false
+                            onSetUserRating(rating)
+                        },
+                    ) {
+                        Text(rating.toString())
+                    }
+                }
+                if (ratingDetail.userRating != null) {
+                    OutlinedButton(
+                        onClick = {
+                            showRatingOptions = false
+                            onSetUserRating(null)
+                        },
+                    ) {
+                        Text(stringResource(LibraryR.string.detail_clear_rating))
+                    }
                 }
             }
         }

@@ -25,6 +25,10 @@
     <string name="detail_cast_heading">Cast</string>
     <string name="detail_formats_format">Formats: %1$s</string>
     <string name="detail_pages_format">%1$d pages</string>
+    <string name="detail_rate_action">Rate</string>
+    <string name="detail_your_rating_format">Your rating: %1$d/10</string>
+    <string name="detail_clear_rating">Clear rating</string>
+    <string name="detail_rate_title">Your rating</string>
     <string name="detail_favorite_add">Add to favorites</string>
     <string name="detail_favorite_remove">Remove from favorites</string>
     <string name="home_title">Home</string>

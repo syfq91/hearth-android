@@ -29,6 +29,10 @@ sealed interface MediaDetail {
     val title: String
     val isFavorite: Boolean
 
+    /** The caller's personal 1–10 rating (`watch_state.rating`), when item-backed. */
+    val userRating: Int?
+        get() = null
+
     data class Movie(
         override val id: String,
         override val title: String,
@@ -44,6 +48,7 @@ sealed interface MediaDetail {
         override val isFavorite: Boolean = false,
         val watched: Boolean = false,
         val positionMs: Long = 0L,
+        override val userRating: Int? = null,
     ) : MediaDetail
 
     data class Series(
@@ -58,6 +63,7 @@ sealed interface MediaDetail {
         val cast: List<String> = emptyList(),
         override val isFavorite: Boolean = false,
         val watched: Boolean = false,
+        override val userRating: Int? = null,
     ) : MediaDetail
 
     data class Album(
@@ -69,6 +75,7 @@ sealed interface MediaDetail {
         val posterUrl: String? = null,
         val tracks: List<TrackInfo> = emptyList(),
         override val isFavorite: Boolean = false,
+        override val userRating: Int? = null,
     ) : MediaDetail
 
     data class Book(

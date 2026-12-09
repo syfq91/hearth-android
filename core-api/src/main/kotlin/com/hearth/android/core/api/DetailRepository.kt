@@ -7,6 +7,7 @@ import com.hearth.android.core.api.generated.apis.PlaybackApi
 import com.hearth.android.core.api.generated.apis.ShowsApi
 import com.hearth.android.core.api.generated.models.BookProgressRequest
 import com.hearth.android.core.api.generated.models.FavoriteRequest
+import com.hearth.android.core.api.generated.models.RatingRequest
 import com.hearth.android.core.api.generated.models.SeriesDetail
 import com.hearth.android.core.api.generated.models.WatchedRequest
 import com.hearth.android.core.model.EpisodeInfo
@@ -51,6 +52,12 @@ interface DetailRepository {
         bookId: String,
         read: Boolean,
     ): Result<Boolean> = Result.success(read)
+
+    /** Sets (`rating` 1–10) or clears (`null`) the caller's personal rating. */
+    suspend fun setUserRating(
+        itemId: String,
+        rating: Int?,
+    ): Result<Int?> = Result.success(rating)
 }
 
 @Singleton
@@ -164,6 +171,33 @@ class HearthDetailRepository
                 }
             }
 
+        override suspend fun setUserRating(
+            itemId: String,
+            rating: Int?,
+        ): Result<Int?> =
+            withContext(ioDispatcher) {
+                try {
+                    val api =
+                        serviceFactory.createAuthenticatedService(PlaybackApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val response =
+                        api.setRatingApiV1ItemsItemIdRatingPut(
+                            itemId = itemId,
+                            ratingRequest = RatingRequest(rating = rating?.coerceIn(1, 10)),
+                        )
+                    if (!response.isSuccessful) {
+                        return@withContext Result.failure(
+                            IOException("Set rating failed (HTTP ${response.code()})."),
+                        )
+                    }
+                    Result.success(response.body()?.rating)
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    Result.failure(e)
+                }
+            }
+
         override suspend fun setBookRead(
             bookId: String,
             read: Boolean,
@@ -226,6 +260,7 @@ class HearthDetailRepository
                     isFavorite = item.watchState.favorite == true,
                     watched = item.watchState.watched == true,
                     positionMs = (item.watchState.positionMs ?: 0).toLong().coerceAtLeast(0L),
+                    userRating = item.watchState.rating,
                 ),
             )
         }
@@ -268,6 +303,7 @@ class HearthDetailRepository
                     cast = series.people.orEmpty().take(8).map { it.name },
                     isFavorite = series.watchState.favorite == true,
                     watched = series.watchState.watched == true,
+                    userRating = series.watchState.rating,
                 ),
             )
         }
@@ -314,6 +350,7 @@ class HearthDetailRepository
                             ?: ImageUrlResolver.fromImageId(baseUrl, album.poster?.id),
                     tracks = tracks,
                     isFavorite = album.watchState?.favorite == true,
+                    userRating = album.watchState?.rating,
                 ),
             )
         }

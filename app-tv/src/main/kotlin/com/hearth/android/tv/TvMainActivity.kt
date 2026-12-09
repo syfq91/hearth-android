@@ -185,6 +185,7 @@ class TvMainActivity : ComponentActivity() {
                                     onBackFromDetail = { selectedItemId = null },
                                     onSeasonSelected = detailVm::selectSeason,
                                     onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
+                                    onSetUserRating = { detailVm.setUserRating(it) },
                                     onPlayClick = { itemId, title ->
                                         playingItemId = itemId
                                         playerVm.openItem(itemId, title)
