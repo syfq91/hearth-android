@@ -21,14 +21,17 @@ import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.PlaybackState
 import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.feature.video.VideoPlayerUiState
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -36,6 +39,21 @@ import org.robolectric.annotation.GraphicsMode
 class TvVideoPlayerScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    // The "Ends at" pill renders wall-clock time; pin clock + timezone so
+    // screenshots are deterministic across runs and machines.
+    private var originalTimeZone: TimeZone? = null
+
+    @Before
+    fun setUp() {
+        originalTimeZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+    }
+
+    @After
+    fun tearDown() {
+        originalTimeZone?.let { TimeZone.setDefault(it) }
+    }
 
     private val sampleUiState =
         VideoPlayerUiState(
@@ -94,6 +112,7 @@ class TvVideoPlayerScreenshotTest {
                         onOpenAudioMenu = {},
                         onOpenSubtitleMenu = {},
                         onOpenQualityMenu = {},
+                        nowMs = FIXED_NOW_MS,
                     )
                 }
             }
@@ -128,5 +147,9 @@ class TvVideoPlayerScreenshotTest {
             pressKey(Key.MediaFastForward)
         }
         assertEquals(1_510_000L, seekedTo)
+    }
+
+    private companion object {
+        const val FIXED_NOW_MS = 1_767_225_600_000L // 2026-01-01T00:00:00Z
     }
 }

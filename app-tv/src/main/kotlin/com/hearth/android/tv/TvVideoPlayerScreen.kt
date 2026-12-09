@@ -385,6 +385,8 @@ fun TvPlayerControlsOverlay(
     onPlayNextEpisode: () -> Unit = {},
     playPauseFocusRequester: FocusRequester = remember { FocusRequester() },
     modifier: Modifier = Modifier,
+    // Injectable for deterministic screenshot tests; production uses wall clock.
+    nowMs: Long = System.currentTimeMillis(),
 ) {
     val playback = uiState.playback
     val durationMs = playback.durationMs.coerceAtLeast(0L)
@@ -394,7 +396,7 @@ fun TvPlayerControlsOverlay(
         if (durationMs > 0L) {
             val remainingMs = (durationMs - positionMs).coerceAtLeast(0L)
             remember(remainingMs / 60_000L, context) {
-                DateFormat.getTimeFormat(context).format(Date(System.currentTimeMillis() + remainingMs))
+                DateFormat.getTimeFormat(context).format(Date(nowMs + remainingMs))
             }
         } else {
             null

@@ -123,6 +123,8 @@ fun VideoPlayerScreen(
     onSkipSegment: () -> Unit = {},
     isInPictureInPicture: Boolean = false,
     onEnterPictureInPicture: (() -> Unit)? = null,
+    // Injectable for deterministic screenshot tests; production uses wall clock.
+    nowMs: Long = System.currentTimeMillis(),
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
     var activePicker by remember { mutableStateOf<PlayerPickerSheet?>(null) }
@@ -436,7 +438,7 @@ fun VideoPlayerScreen(
                 if (duration > 0L) {
                     val remainingMs = (duration - position).coerceAtLeast(0L)
                     remember(remainingMs / 60_000L, context) {
-                        DateFormat.getTimeFormat(context).format(Date(System.currentTimeMillis() + remainingMs))
+                        DateFormat.getTimeFormat(context).format(Date(nowMs + remainingMs))
                     }
                 } else {
                     null
