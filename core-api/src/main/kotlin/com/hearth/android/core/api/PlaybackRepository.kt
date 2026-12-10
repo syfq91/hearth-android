@@ -93,14 +93,15 @@ class HearthPlaybackRepository
     constructor(
         private val serviceFactory: HearthServiceFactory,
         private val deviceIdentityStore: DeviceIdentityStore,
+        private val capabilitiesProvider: DevicePlaybackCapabilitiesProvider,
     ) : PlaybackRepository {
-        constructor(serviceFactory: HearthServiceFactory) : this(serviceFactory, InMemoryDeviceIdentityStore())
+        constructor(serviceFactory: HearthServiceFactory) : this(
+            serviceFactory,
+            InMemoryDeviceIdentityStore(),
+            DevicePlaybackCapabilitiesProvider.withoutContext(),
+        )
 
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
-        private val probedVideoCapabilities: ProbedVideoCapabilities by lazy {
-            probeDeviceVideoCapabilities()
-        }
 
         override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
             when (val result = negotiatePlayback(itemId = itemId)) {
@@ -497,17 +498,21 @@ class HearthPlaybackRepository
             }
 
         private fun defaultAndroidCapabilities(): ClientCapabilities {
-            val probed = probedVideoCapabilities
+            val probed = capabilitiesProvider.capabilities
+            val audio = probed.audio
             return ClientCapabilities(
                 containers = listOf("mp4", "mkv", "matroska,webm", "webm"),
-                videoCodecs = probed.videoCodecs,
-                videoProfiles = probed.videoProfiles,
-                audioCodecs = listOf("aac", "opus", "flac", "mp3", "vorbis", "ac3", "eac3"),
-                videoTranscodeCodecs = probed.videoCodecs.filter { it == "h264" || it == "hevc" },
-                audioTranscodeCodecs = listOf("aac"),
-                maxWidth = probed.maxWidth,
-                maxHeight = probed.maxHeight,
-                maxAudioChannels = 6,
+                videoCodecs = probed.video.videoCodecs,
+                videoProfiles = probed.video.videoProfiles,
+                audioCodecs = audio.audioCodecs,
+                videoTranscodeCodecs =
+                    probed.video.videoCodecs.filter { it == "h264" || it == "hevc" },
+                audioTranscodeCodecs = listOf(preferredAudioTranscodeFormat(audio.audioCodecs)),
+                maxWidth = probed.video.maxWidth,
+                maxHeight = probed.video.maxHeight,
+                maxAudioChannels = audio.maxChannels,
+                maxAudioSampleRate = audio.maxSampleRate,
+                hdr = probed.hdrClaim,
                 subtitleFormats = listOf("vtt", "ass", "srt"),
                 subtitleProfiles =
                     listOf(

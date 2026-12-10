@@ -106,5 +106,11 @@ abstract class CoreApiModule {
 
         @Provides
         fun provideDownloadDao(db: DownloadDatabase): DownloadDao = db.downloadDao()
+
+        @Provides
+        @Singleton
+        fun provideDevicePlaybackCapabilitiesProvider(
+            @ApplicationContext context: Context,
+        ): DevicePlaybackCapabilitiesProvider = DevicePlaybackCapabilitiesProvider(context.applicationContext)
     }
 }

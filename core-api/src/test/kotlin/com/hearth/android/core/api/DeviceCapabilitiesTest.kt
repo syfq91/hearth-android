@@ -80,9 +80,97 @@ class DeviceCapabilitiesTest {
 
     @Test
     fun `probe on host environment stays conservative`() {
-        val caps = probeDeviceVideoCapabilities()
+        val caps = probeDevicePlaybackCapabilities(null)
 
-        assertEquals(listOf("h264"), caps.videoCodecs)
-        assertFalse(caps.videoProfiles.contains("main 10"))
+        assertEquals(listOf("h264"), caps.video.videoCodecs)
+        assertFalse(caps.video.videoProfiles.contains("main 10"))
+        assertEquals(listOf("aac"), caps.audio.audioCodecs)
+        assertEquals(2, caps.audio.maxChannels)
+        assertEquals(48_000, caps.audio.maxSampleRate)
+        assertFalse(caps.hdrClaim)
+    }
+
+    @Test
+    fun `audio codecs are claimed in preference order from probed decoders`() {
+        val caps =
+            decideAudioCapabilities(
+                presentCodecs = setOf("eac3", "flac", "aac", "opus"),
+                maxChannels = 6,
+                maxSampleRate = 96_000,
+            )
+
+        assertEquals(listOf("aac", "opus", "flac", "eac3"), caps.audioCodecs)
+        assertEquals(6, caps.maxChannels)
+        assertEquals(96_000, caps.maxSampleRate)
+    }
+
+    @Test
+    fun `missing audio decoders fall back to aac stereo 48k`() {
+        val caps =
+            decideAudioCapabilities(
+                presentCodecs = emptySet(),
+                maxChannels = 0,
+                maxSampleRate = 0,
+            )
+
+        assertEquals(listOf("aac"), caps.audioCodecs)
+        assertEquals(2, caps.maxChannels)
+        assertEquals(48_000, caps.maxSampleRate)
+    }
+
+    @Test
+    fun `audio channels and sample rate claims are capped`() {
+        val caps =
+            decideAudioCapabilities(
+                presentCodecs = setOf("aac"),
+                maxChannels = 32,
+                maxSampleRate = 768_000,
+            )
+
+        assertEquals(8, caps.maxChannels)
+        assertEquals(192_000, caps.maxSampleRate)
+    }
+
+    @Test
+    fun `hdr claim requires both hdr display and main10 decoder`() {
+        val main10Video =
+            decideVideoCapabilities(
+                hasAvc = true,
+                hasHevc = true,
+                hevcMain10 = true,
+                hasVp9 = false,
+                hasAv1 = false,
+                maxWidth = 3840,
+                maxHeight = 2160,
+            )
+        val sdrVideo =
+            decideVideoCapabilities(
+                hasAvc = true,
+                hasHevc = true,
+                hevcMain10 = false,
+                hasVp9 = false,
+                hasAv1 = false,
+                maxWidth = 1920,
+                maxHeight = 1080,
+            )
+        val audio = decideAudioCapabilities(setOf("aac"), 2, 48_000)
+
+        assertTrue(
+            DevicePlaybackCapabilities(main10Video, audio, hdrDisplaySupported = true).hdrClaim,
+        )
+        assertFalse(
+            DevicePlaybackCapabilities(main10Video, audio, hdrDisplaySupported = false).hdrClaim,
+        )
+        assertFalse(
+            DevicePlaybackCapabilities(sdrVideo, audio, hdrDisplaySupported = true).hdrClaim,
+        )
+    }
+
+    @Test
+    fun `preferred audio transcode format follows decodable preference`() {
+        assertEquals("aac", preferredAudioTranscodeFormat(listOf("opus", "aac")))
+        assertEquals("opus", preferredAudioTranscodeFormat(listOf("flac", "opus")))
+        assertEquals("flac", preferredAudioTranscodeFormat(listOf("flac")))
+        assertEquals("aac", preferredAudioTranscodeFormat(emptyList()))
     }
 }
