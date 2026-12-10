@@ -118,6 +118,7 @@ class HearthMusicPlayer
                             currentIndex = index,
                             positionMs = 0L,
                             durationMs = mediaItemDuration(mediaItem),
+                            isDecoderError = false,
                         )
                     }
                 }
@@ -148,6 +149,7 @@ class HearthMusicPlayer
                             isPlaying = false,
                             isBuffering = false,
                             errorMessage = error.localizedMessage ?: "Playback error",
+                            isDecoderError = isAudioDecoderError(error),
                         )
                     }
                 }
@@ -206,6 +208,7 @@ class HearthMusicPlayer
                     positionMs = 0L,
                     durationMs = queue.items.getOrNull(index)?.durationMs ?: 0L,
                     errorMessage = null,
+                    isDecoderError = false,
                 )
             }
         }
@@ -378,3 +381,20 @@ class HearthMusicPlayer
             const val PREVIOUS_RESTART_THRESHOLD_MS = 3_000L
         }
     }
+
+/**
+ * Mirrors [isVideoDecoderError]: true when the failure is a decoder that
+ * cannot handle the stream (unsupported codec/profile), as opposed to a
+ * network or server error — the case where retrying with a server-transcoded
+ * stream can actually help.
+ */
+internal fun isAudioDecoderError(error: Throwable?): Boolean {
+    var current = error
+    while (current != null) {
+        if (current.javaClass.name.contains("MediaCodecAudioDecoderException")) return true
+        val message = current.message.orEmpty()
+        if (message.contains("NO_EXCEEDS_CAPABILITIES") || message.contains("Decoder failed")) return true
+        current = current.cause
+    }
+    return false
+}

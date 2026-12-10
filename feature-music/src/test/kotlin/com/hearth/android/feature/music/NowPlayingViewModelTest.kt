@@ -143,6 +143,94 @@ class NowPlayingViewModelTest {
         }
 
     @Test
+    fun `decoder error retries the current track once with its transcode stream`() =
+        runTest {
+            val transcodeUrl = "http://localhost/a/transcode?format=aac&bitrate=192"
+            val failing =
+                track("a").copy(transcodeStreamUrl = transcodeUrl)
+            val queue = MusicQueue(listOf(failing, track("b")))
+            val controller = FakeMusicPlayerController()
+            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
+            backgroundScope.launch { vm.uiState.collect {} }
+
+            controller.mutableState.value =
+                MusicPlaybackState(
+                    queue = queue,
+                    currentIndex = 0,
+                    positionMs = 5_000L,
+                    errorMessage = "decoder failed",
+                    isDecoderError = true,
+                )
+            runCurrent()
+
+            assertEquals(1, controller.playQueueCalls)
+            assertEquals(
+                transcodeUrl,
+                controller.lastQueue
+                    ?.items
+                    ?.firstOrNull()
+                    ?.streamUrl,
+            )
+            assertEquals(
+                "b",
+                controller.lastQueue
+                    ?.items
+                    ?.getOrNull(1)
+                    ?.id,
+            )
+            assertEquals(0, controller.lastStartIndex)
+            assertEquals(5_000L, controller.lastSeek)
+
+            // A decoder error on the transcoded stream must not loop a retry.
+            controller.mutableState.value =
+                controller.mutableState.value.copy(isDecoderError = true)
+            runCurrent()
+
+            assertEquals(1, controller.playQueueCalls)
+        }
+
+    @Test
+    fun `decoder error on a local file track is not retried`() =
+        runTest {
+            val local =
+                track("a").copy(
+                    streamUrl = "file:///music/a.flac",
+                    transcodeStreamUrl = "http://localhost/a/transcode?format=aac&bitrate=192",
+                )
+            val controller = FakeMusicPlayerController()
+            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
+            backgroundScope.launch { vm.uiState.collect {} }
+
+            controller.mutableState.value =
+                MusicPlaybackState(
+                    queue = MusicQueue(listOf(local)),
+                    currentIndex = 0,
+                    isDecoderError = true,
+                )
+            runCurrent()
+
+            assertEquals(0, controller.playQueueCalls)
+        }
+
+    @Test
+    fun `decoder error without a transcode stream is not retried`() =
+        runTest {
+            val controller = FakeMusicPlayerController()
+            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
+            backgroundScope.launch { vm.uiState.collect {} }
+
+            controller.mutableState.value =
+                MusicPlaybackState(
+                    queue = MusicQueue(listOf(track("a"))),
+                    currentIndex = 0,
+                    isDecoderError = true,
+                )
+            runCurrent()
+
+            assertEquals(0, controller.playQueueCalls)
+        }
+
+    @Test
     fun `playTrackAt restarts the queue at the given index`() =
         runTest {
             val queue = MusicQueue(listOf(track("a"), track("b"), track("c")))
@@ -169,6 +257,7 @@ class NowPlayingViewModelTest {
 
         var lastQueue: MusicQueue? = null
         var lastStartIndex: Int = -1
+        var playQueueCalls = 0
         var toggleCalls = 0
         var nextCalls = 0
         var previousCalls = 0
@@ -181,6 +270,7 @@ class NowPlayingViewModelTest {
             startIndex: Int,
             autoplay: Boolean,
         ) {
+            playQueueCalls++
             lastQueue = queue
             lastStartIndex = startIndex
             mutableState.value = mutableState.value.copy(queue = queue, currentIndex = startIndex)

@@ -15,6 +15,16 @@ data class MusicTrack(
     val durationMs: Long = 0L,
     val streamUrl: String,
     val artworkUrl: String? = null,
+    /**
+     * Server-transcoded variant of this track (see
+     * `GET /api/v1/stream/audio/{id}/transcode`), requested in a format this
+     * device can decode. Used when the original stream cannot be decoded or
+     * exceeds the device's channel/sample-rate capabilities; null when no
+     * transcoded variant is available (e.g. downloaded files).
+     */
+    val transcodeStreamUrl: String? = null,
+    val channels: Int? = null,
+    val sampleRate: Int? = null,
 )
 
 /**
@@ -101,6 +111,8 @@ data class MusicPlaybackState(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val errorMessage: String? = null,
+    /** True when playback failed because no decoder could handle the stream. */
+    val isDecoderError: Boolean = false,
 ) {
     val currentTrack: MusicTrack? = queue.items.getOrNull(currentIndex)
 }

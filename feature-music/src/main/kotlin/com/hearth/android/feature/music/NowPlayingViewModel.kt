@@ -46,10 +46,14 @@ class NowPlayingViewModel
         private var wasPlaying: Boolean = false
         private var lastAlbumId: String? = null
         private var lastStartTrackId: String? = null
+        private val transcodeRetryTrackIds = mutableSetOf<String>()
 
         init {
             viewModelScope.launch {
                 playerController.state.collect { playback ->
+                    if (playback.isDecoderError) {
+                        maybeRetryCurrentTrackWithTranscode(playback)
+                    }
                     val track = playback.currentTrack
                     if (track != null && track.id != reportedTrackId) {
                         reportedTrackId = track.id
@@ -89,6 +93,7 @@ class NowPlayingViewModel
             albumId: String,
             startTrackId: String? = null,
         ) {
+            transcodeRetryTrackIds.clear()
             lastAlbumId = albumId
             lastStartTrackId = startTrackId
             isLoadingAlbum.value = true
@@ -118,6 +123,7 @@ class NowPlayingViewModel
             startTrackId: String? = null,
         ) {
             if (tracks.isEmpty()) return
+            transcodeRetryTrackIds.clear()
             isLoadingAlbum.value = false
             errorMessage.value = null
             val startIndex =
@@ -165,9 +171,42 @@ class NowPlayingViewModel
         fun releasePlayer() {
             stopProgressSync()
             reportedTrackId = null
+            transcodeRetryTrackIds.clear()
             album.value = null
             errorMessage.value = null
             playerController.release()
+        }
+
+        /**
+         * The device decoder rejected the current stream (e.g. a codec the
+         * probed capabilities did not cover): restart the current track once
+         * from its server-transcoded variant instead of failing. Local
+         * (downloaded) files and tracks already on their transcode URL are
+         * never retried, and each track gets at most one retry per queue.
+         */
+        private fun maybeRetryCurrentTrackWithTranscode(playback: MusicPlaybackState) {
+            val track = playback.currentTrack ?: return
+            val transcodeUrl = track.transcodeStreamUrl ?: return
+            if (transcodeUrl == track.streamUrl) return
+            if (track.streamUrl.startsWith("file:")) return
+            if (track.id in transcodeRetryTrackIds) return
+            transcodeRetryTrackIds += track.id
+
+            val retryQueue =
+                MusicQueue(
+                    items =
+                        playback.queue.items.mapIndexed { index, item ->
+                            if (index == playback.currentIndex) {
+                                item.copy(streamUrl = transcodeUrl)
+                            } else {
+                                item
+                            }
+                        },
+                )
+            playerController.playQueue(queue = retryQueue, startIndex = playback.currentIndex)
+            if (playback.positionMs > 0L) {
+                playerController.seekTo(playback.positionMs)
+            }
         }
 
         override fun onCleared() {

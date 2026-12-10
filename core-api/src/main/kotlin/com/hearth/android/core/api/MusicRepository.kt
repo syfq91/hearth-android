@@ -1,6 +1,7 @@
 package com.hearth.android.core.api
 
 import com.hearth.android.core.api.generated.apis.MusicApi
+import com.hearth.android.core.api.generated.models.TrackDetail
 import com.hearth.android.core.api.generated.models.TrackSummary
 import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicTrack
@@ -9,6 +10,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.math.BigDecimal
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -26,7 +28,13 @@ class HearthMusicRepository
     @Inject
     constructor(
         private val serviceFactory: HearthServiceFactory,
+        private val capabilitiesProvider: DevicePlaybackCapabilitiesProvider,
     ) : MusicRepository {
+        constructor(serviceFactory: HearthServiceFactory) : this(
+            serviceFactory,
+            DevicePlaybackCapabilitiesProvider.withoutContext(),
+        )
+
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
         override suspend fun getAlbum(albumId: String): Result<MusicAlbum> =
@@ -92,25 +100,7 @@ class HearthMusicRepository
                                 null
                             }
                         }
-                    Result.success(
-                        MusicTrack(
-                            id = track.id,
-                            title = track.title,
-                            albumId = track.albumId,
-                            albumTitle = track.albumTitle,
-                            artistId = track.artistId,
-                            artistName = track.artistName,
-                            discNumber = track.discNumber,
-                            trackNumber = track.trackNumber,
-                            durationMs =
-                                track.durationSeconds
-                                    ?.toDouble()
-                                    ?.times(1000.0)
-                                    ?.toLong() ?: 0L,
-                            streamUrl = resolveStreamUrl(baseUrl, track.streamUrl),
-                            artworkUrl = albumArtwork,
-                        ),
-                    )
+                    Result.success(track.toMusicTrack(baseUrl, albumArtwork))
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
@@ -122,7 +112,71 @@ class HearthMusicRepository
             baseUrl: String,
             artworkUrl: String?,
         ): MusicTrack =
-            MusicTrack(
+            buildMusicTrack(
+                id = id,
+                title = title,
+                albumId = albumId,
+                albumTitle = albumTitle,
+                artistId = artistId,
+                artistName = artistName,
+                discNumber = discNumber,
+                trackNumber = trackNumber,
+                durationSeconds = durationSeconds,
+                streamUrl = streamUrl,
+                channels = channels,
+                sampleRate = sampleRate,
+                baseUrl = baseUrl,
+                artworkUrl = artworkUrl,
+            )
+
+        private fun TrackDetail.toMusicTrack(
+            baseUrl: String,
+            artworkUrl: String?,
+        ): MusicTrack =
+            buildMusicTrack(
+                id = id,
+                title = title,
+                albumId = albumId,
+                albumTitle = albumTitle,
+                artistId = artistId,
+                artistName = artistName,
+                discNumber = discNumber,
+                trackNumber = trackNumber,
+                durationSeconds = durationSeconds,
+                streamUrl = streamUrl,
+                channels = channels,
+                sampleRate = sampleRate,
+                baseUrl = baseUrl,
+                artworkUrl = artworkUrl,
+            )
+
+        private fun buildMusicTrack(
+            id: String,
+            title: String,
+            albumId: String?,
+            albumTitle: String?,
+            artistId: String?,
+            artistName: String?,
+            discNumber: Int?,
+            trackNumber: Int?,
+            durationSeconds: BigDecimal?,
+            streamUrl: String,
+            channels: Int?,
+            sampleRate: Int?,
+            baseUrl: String,
+            artworkUrl: String?,
+        ): MusicTrack {
+            val audio = capabilitiesProvider.capabilities.audio
+            val transcodeUrl =
+                transcodeAudioUrl(baseUrl, id, preferredAudioTranscodeFormat(audio.audioCodecs))
+            // The server reports no codec for a track, so the proactive check
+            // available here is its channel count / sample rate against what
+            // this device's decoders accept. Codec mismatches are handled
+            // reactively by the player retrying with transcodeStreamUrl.
+            val exceedsDeviceCaps =
+                (channels != null && channels > audio.maxChannels) ||
+                    (sampleRate != null && sampleRate > audio.maxSampleRate)
+            return MusicTrack(
                 id = id,
                 title = title,
                 albumId = albumId,
@@ -132,7 +186,18 @@ class HearthMusicRepository
                 discNumber = discNumber,
                 trackNumber = trackNumber,
                 durationMs = durationSeconds?.toDouble()?.times(1000.0)?.toLong() ?: 0L,
-                streamUrl = resolveStreamUrl(baseUrl, streamUrl),
+                streamUrl = if (exceedsDeviceCaps) transcodeUrl else resolveStreamUrl(baseUrl, streamUrl),
                 artworkUrl = artworkUrl,
+                transcodeStreamUrl = transcodeUrl,
+                channels = channels,
+                sampleRate = sampleRate,
             )
+        }
     }
+
+/** Server-transcoded variant of a track, in a format the device can decode. */
+internal fun transcodeAudioUrl(
+    baseUrl: String,
+    trackId: String,
+    format: String,
+): String = "${baseUrl.trimEnd('/')}/api/v1/stream/audio/$trackId/transcode?format=$format&bitrate=192"
