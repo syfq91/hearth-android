@@ -19,11 +19,16 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -168,7 +173,18 @@ fun BookReaderScreen(
 
             hasActiveContent -> {
                 val (statusBgColor, statusContentColor) = readerBackgroundColors(uiState)
-                Column(modifier = Modifier.fillMaxSize()) {
+                // Keep page content clear of system bars and any display cutout
+                // (e.g. a punch-hole camera); the background still fills the
+                // inset strips so the page colour extends edge to edge. The
+                // reader runs immersive, where the system-bars inset is zero,
+                // so safeDrawing is what keeps text off the cutout.
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(statusBgColor)
+                            .windowInsetsPadding(WindowInsets.safeDrawing),
+                ) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                         if (uiState.isStreamedComic) {
                             ComicPageReader(
@@ -695,8 +711,16 @@ private fun ReaderErrorState(
     onRetryClick: () -> Unit,
 ) {
     Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
+                // The default TopAppBar insets only cover system bars, which
+                // are zero while the reader is immersive; safeDrawing also
+                // covers the display cutout so the back button stays clear.
+                windowInsets =
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Horizontal + WindowInsetsSides.Top,
+                    ),
                 title = {},
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
@@ -754,7 +778,16 @@ fun ReaderStatusBar(
         tonalElevation = 0.dp,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                        ),
+                    ),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -836,6 +869,13 @@ fun ReaderControlsOverlay(
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                     ),
+                // safeDrawing (not the system-bars default) keeps the title
+                // and actions clear of a punch-hole cutout while immersive,
+                // when the system-bars inset collapses to zero.
+                windowInsets =
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Horizontal + WindowInsetsSides.Top,
+                    ),
                 modifier = Modifier.align(Alignment.TopCenter),
             )
 
@@ -858,7 +898,10 @@ fun ReaderTocSheet(
     onSelectEntry: (BookTocEntry) -> Unit,
 ) {
     val flattened = remember(toc) { flattenToc(toc) }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        contentWindowInsets = { WindowInsets.safeDrawing },
+    ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             Text(
                 text = stringResource(R.string.reader_toc),
@@ -919,7 +962,10 @@ fun ReaderSettingsSheet(
     showComicReadingDirection: Boolean = false,
     onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        contentWindowInsets = { WindowInsets.safeDrawing },
+    ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

@@ -133,7 +133,16 @@ fun HearthMobileShell(
 
     if (useNavigationRail) {
         Row(modifier = modifier.fillMaxSize()) {
-            NavigationRail(modifier = Modifier.fillMaxHeight()) {
+            NavigationRail(
+                // The default rail insets cover system bars only; safeDrawing
+                // also covers a display cutout, so rail destinations stay
+                // clear of a punch-hole camera on the start (landscape) edge.
+                windowInsets =
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Vertical + WindowInsetsSides.Start,
+                    ),
+                modifier = Modifier.fillMaxHeight(),
+            ) {
                 MobileDestination.entries.forEach { destination ->
                     val label = stringResource(destination.labelRes)
                     NavigationRailItem(
@@ -200,7 +209,18 @@ fun HearthMobileShell(
                             ),
                         ),
             )
-            MiniPlayerFor(nowPlaying, onExpandNowPlaying, onMiniPlayerToggle, onMiniPlayerNext)
+            MiniPlayerFor(
+                nowPlaying,
+                onExpandNowPlaying,
+                onMiniPlayerToggle,
+                onMiniPlayerNext,
+                modifier =
+                    Modifier.windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            WindowInsetsSides.Top + WindowInsetsSides.End,
+                        ),
+                    ),
+            )
         }
     } else {
         Scaffold(
@@ -209,7 +229,14 @@ fun HearthMobileShell(
             bottomBar = {
                 Column {
                     MiniPlayerFor(nowPlaying, onExpandNowPlaying, onMiniPlayerToggle, onMiniPlayerNext)
-                    NavigationBar {
+                    NavigationBar(
+                        // safeDrawing, unlike the system-bars default, also
+                        // clears any display cutout at the bottom/side edges.
+                        windowInsets =
+                            WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                            ),
+                    ) {
                         MobileDestination.entries.forEach { destination ->
                             val label = stringResource(destination.labelRes)
                             NavigationBarItem(
@@ -281,6 +308,7 @@ private fun MiniPlayerFor(
     onExpand: () -> Unit,
     onToggle: () -> Unit,
     onNext: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     if (nowPlaying == null || nowPlaying.currentTrack == null) return
     MiniPlayer(
@@ -288,6 +316,7 @@ private fun MiniPlayerFor(
         onExpand = onExpand,
         onTogglePlayPause = onToggle,
         onNext = onNext,
+        modifier = modifier,
     )
 }
 
