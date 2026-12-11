@@ -13,6 +13,7 @@ import com.hearth.android.core.model.ComicReadingDirection
 import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.LocalReadingProgress
 import com.hearth.android.core.model.PendingProgressSync
+import com.hearth.android.core.model.ReaderFontFamily
 import com.hearth.android.core.model.ReaderFormat
 import com.hearth.android.core.model.ReaderImageFilterQuality
 import com.hearth.android.core.model.ReaderPageTurnMode
@@ -459,6 +460,11 @@ class ReaderViewModel
         fun setTheme(theme: ReaderTheme) {
             preferencesStore.saveTheme(theme)
             _uiState.update { it.copy(preferences = it.preferences.copy(theme = theme)) }
+        }
+
+        fun setFontFamily(fontFamily: ReaderFontFamily) {
+            preferencesStore.saveFontFamily(fontFamily)
+            _uiState.update { it.copy(preferences = it.preferences.copy(fontFamily = fontFamily)) }
         }
 
         fun adjustFontSize(deltaPercent: Int) {

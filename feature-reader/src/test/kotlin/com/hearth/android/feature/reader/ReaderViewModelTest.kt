@@ -12,6 +12,7 @@ import com.hearth.android.core.model.LocalReadingProgress
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.PendingProgressSync
+import com.hearth.android.core.model.ReaderFontFamily
 import com.hearth.android.core.model.ReaderFormat
 import com.hearth.android.core.model.ReaderImageFilterQuality
 import com.hearth.android.core.model.ReaderPageTurnMode
@@ -76,6 +77,10 @@ class ReaderViewModelTest {
         vm.setTheme(ReaderTheme.SEPIA)
         assertEquals(ReaderTheme.SEPIA, vm.uiState.value.preferences.theme)
         assertEquals(ReaderTheme.SEPIA, store.get().theme)
+
+        vm.setFontFamily(ReaderFontFamily.OPEN_DYSLEXIC)
+        assertEquals(ReaderFontFamily.OPEN_DYSLEXIC, vm.uiState.value.preferences.fontFamily)
+        assertEquals(ReaderFontFamily.OPEN_DYSLEXIC, store.get().fontFamily)
 
         vm.adjustFontSize(30)
         assertEquals(130, vm.uiState.value.preferences.fontSizePercent)

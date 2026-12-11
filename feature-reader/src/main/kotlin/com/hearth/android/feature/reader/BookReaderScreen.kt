@@ -1,6 +1,8 @@
 package com.hearth.android.feature.reader
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import android.view.View
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
@@ -93,6 +95,7 @@ import coil.ImageLoader
 import coil.request.ImageRequest
 import com.hearth.android.core.model.BookTocEntry
 import com.hearth.android.core.model.ComicReadingDirection
+import com.hearth.android.core.model.ReaderFontFamily
 import com.hearth.android.core.model.ReaderFormat
 import com.hearth.android.core.model.ReaderImageFilterQuality
 import com.hearth.android.core.model.ReaderPageTurnMode
@@ -126,7 +129,9 @@ import org.readium.r2.navigator.preferences.Theme
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
+import org.readium.r2.shared.util.AbsoluteUrl
 import org.readium.r2.shared.util.Url
+import org.readium.r2.navigator.preferences.FontFamily as ReadiumFontFamily
 
 @Composable
 fun BookReaderScreen(
@@ -142,6 +147,7 @@ fun BookReaderScreen(
     onLocationChanged: (locatorJson: String, percentage: Double, chapterTitle: String?) -> Unit,
     onImageFilterQualitySelected: (ReaderImageFilterQuality) -> Unit = {},
     onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},
+    onFontFamilySelected: (ReaderFontFamily) -> Unit = {},
     onComicPageChanged: (Int) -> Unit = {},
     comicPageUrlProvider: (bookId: String, pageNumber: Int) -> String? = { _, _ -> null },
     okHttpClientProvider: () -> OkHttpClient = { OkHttpClient() },
@@ -269,12 +275,14 @@ fun BookReaderScreen(
             ReaderSettingsSheet(
                 preferences = uiState.preferences,
                 showComicReadingDirection = uiState.isStreamedComic,
+                showFontFamily = !uiState.isStreamedComic && uiState.format != ReaderFormat.PDF,
                 onDismiss = { onShowSettingsChange(false) },
                 onThemeSelected = onThemeSelected,
                 onAdjustFontSize = onAdjustFontSize,
                 onPageTurnModeSelected = onPageTurnModeSelected,
                 onImageFilterQualitySelected = onImageFilterQualitySelected,
                 onComicReadingDirectionSelected = onComicReadingDirectionSelected,
+                onFontFamilySelected = onFontFamilySelected,
             )
         }
     }
@@ -331,6 +339,12 @@ private fun ReadiumNavigatorHost(
                         EpubNavigatorFactory(publication).createFragmentFactory(
                             initialLocator = initialLocator,
                             initialPreferences = preferences.toReadiumEpubPreferences(twoPageSpread),
+                            listener =
+                                object : EpubNavigatorFragment.Listener {
+                                    override fun onExternalLinkActivated(url: AbsoluteUrl) {
+                                        openExternalLink(activity, url)
+                                    }
+                                },
                         )
                     factory.instantiate(
                         activity.classLoader,
@@ -677,11 +691,36 @@ internal fun ReaderPreferences.toReadiumEpubPreferences(twoPageSpread: Boolean =
                 ReaderTheme.DARK -> Theme.DARK
                 ReaderTheme.SEPIA -> Theme.SEPIA
             },
+        fontFamily =
+            when (fontFamily) {
+                ReaderFontFamily.DEFAULT -> null
+                ReaderFontFamily.SANS_SERIF -> ReadiumFontFamily.SANS_SERIF
+                ReaderFontFamily.SERIF -> ReadiumFontFamily.SERIF
+                ReaderFontFamily.OPEN_DYSLEXIC -> ReadiumFontFamily.OPEN_DYSLEXIC
+            },
         fontSize = fontSizePercent / 100.0,
         scroll = !isPaginated,
         columnCount = if (twoPageSpread && isPaginated) ColumnCount.TWO else ColumnCount.ONE,
         spread = if (twoPageSpread && isPaginated) Spread.ALWAYS else Spread.NEVER,
     )
+}
+
+internal fun isOpenableExternalUrl(url: String): Boolean {
+    val scheme = url.substringBefore("://", "").lowercase()
+    return scheme == "http" || scheme == "https"
+}
+
+internal fun openExternalLink(
+    context: android.content.Context,
+    url: AbsoluteUrl,
+) {
+    val urlString = url.toString()
+    if (!isOpenableExternalUrl(urlString)) return
+    val intent =
+        Intent(Intent.ACTION_VIEW, Uri.parse(urlString)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    runCatching { context.startActivity(intent) }
 }
 
 internal fun ReaderPreferences.toReadiumPdfPreferences(): PdfiumPreferences =
@@ -970,6 +1009,8 @@ fun ReaderSettingsSheet(
     onImageFilterQualitySelected: (ReaderImageFilterQuality) -> Unit = {},
     showComicReadingDirection: Boolean = false,
     onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},
+    showFontFamily: Boolean = false,
+    onFontFamilySelected: (ReaderFontFamily) -> Unit = {},
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1038,6 +1079,34 @@ fun ReaderSettingsSheet(
                             imageVector = Icons.Filled.Add,
                             contentDescription = stringResource(R.string.reader_font_size_increase),
                         )
+                    }
+                }
+            }
+
+            if (showFontFamily) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.reader_font_family),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        ReaderFontFamily.entries.forEach { family ->
+                            val label =
+                                when (family) {
+                                    ReaderFontFamily.DEFAULT -> stringResource(R.string.reader_font_default)
+                                    ReaderFontFamily.SANS_SERIF -> stringResource(R.string.reader_font_sans)
+                                    ReaderFontFamily.SERIF -> stringResource(R.string.reader_font_serif)
+                                    ReaderFontFamily.OPEN_DYSLEXIC -> stringResource(R.string.reader_font_opendyslexic)
+                                }
+                            FilterChip(
+                                selected = preferences.fontFamily == family,
+                                onClick = { onFontFamilySelected(family) },
+                                label = { Text(label) },
+                            )
+                        }
                     }
                 }
             }

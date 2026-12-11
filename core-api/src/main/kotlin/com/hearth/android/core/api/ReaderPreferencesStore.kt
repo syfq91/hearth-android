@@ -2,6 +2,7 @@ package com.hearth.android.core.api
 
 import android.content.Context
 import com.hearth.android.core.model.ComicReadingDirection
+import com.hearth.android.core.model.ReaderFontFamily
 import com.hearth.android.core.model.ReaderImageFilterQuality
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
@@ -17,6 +18,8 @@ interface ReaderPreferencesStore {
     fun get(): ReaderPreferences
 
     fun saveTheme(theme: ReaderTheme)
+
+    fun saveFontFamily(fontFamily: ReaderFontFamily)
 
     fun saveFontSizePercent(percent: Int)
 
@@ -36,6 +39,10 @@ class InMemoryReaderPreferencesStore(
 
     override fun saveTheme(theme: ReaderTheme) {
         prefs = prefs.copy(theme = theme)
+    }
+
+    override fun saveFontFamily(fontFamily: ReaderFontFamily) {
+        prefs = prefs.copy(fontFamily = fontFamily)
     }
 
     override fun saveFontSizePercent(percent: Int) {
@@ -69,6 +76,9 @@ class SharedPrefsReaderPreferencesStore
             val themeName = prefs.getString(KEY_THEME, ReaderTheme.LIGHT.name)
             val theme =
                 ReaderTheme.entries.firstOrNull { it.name == themeName } ?: ReaderTheme.LIGHT
+            val fontFamilyName = prefs.getString(KEY_FONT_FAMILY, ReaderFontFamily.DEFAULT.name)
+            val fontFamily =
+                ReaderFontFamily.entries.firstOrNull { it.name == fontFamilyName } ?: ReaderFontFamily.DEFAULT
             val fontSize = prefs.getInt(KEY_FONT_SIZE, 100).coerceIn(75, 200)
             val modeName = prefs.getString(KEY_PAGE_TURN_MODE, ReaderPageTurnMode.PAGINATED.name)
             val mode =
@@ -85,6 +95,7 @@ class SharedPrefsReaderPreferencesStore
                     ?: ComicReadingDirection.LEFT_TO_RIGHT
             return ReaderPreferences(
                 theme = theme,
+                fontFamily = fontFamily,
                 fontSizePercent = fontSize,
                 pageTurnMode = mode,
                 imageFilterQuality = filterQuality,
@@ -94,6 +105,10 @@ class SharedPrefsReaderPreferencesStore
 
         override fun saveTheme(theme: ReaderTheme) {
             prefs.edit().putString(KEY_THEME, theme.name).apply()
+        }
+
+        override fun saveFontFamily(fontFamily: ReaderFontFamily) {
+            prefs.edit().putString(KEY_FONT_FAMILY, fontFamily.name).apply()
         }
 
         override fun saveFontSizePercent(percent: Int) {
@@ -115,6 +130,7 @@ class SharedPrefsReaderPreferencesStore
         private companion object {
             const val PREFS_NAME = "hearth_reader_prefs"
             const val KEY_THEME = "theme"
+            const val KEY_FONT_FAMILY = "font_family"
             const val KEY_FONT_SIZE = "font_size_percent"
             const val KEY_PAGE_TURN_MODE = "page_turn_mode"
             const val KEY_IMAGE_FILTER_QUALITY = "image_filter_quality"

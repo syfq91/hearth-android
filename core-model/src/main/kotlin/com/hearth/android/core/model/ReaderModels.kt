@@ -30,6 +30,13 @@ enum class ReaderTheme {
     SEPIA,
 }
 
+enum class ReaderFontFamily {
+    DEFAULT,
+    SANS_SERIF,
+    SERIF,
+    OPEN_DYSLEXIC,
+}
+
 enum class ReaderPageTurnMode {
     PAGINATED,
     SCROLL,
@@ -92,6 +99,7 @@ data class LocalReadingProgress(
 
 data class ReaderPreferences(
     val theme: ReaderTheme = ReaderTheme.LIGHT,
+    val fontFamily: ReaderFontFamily = ReaderFontFamily.DEFAULT,
     val fontSizePercent: Int = 100,
     val pageTurnMode: ReaderPageTurnMode = ReaderPageTurnMode.PAGINATED,
     val imageFilterQuality: ReaderImageFilterQuality = ReaderImageFilterQuality.LOW,

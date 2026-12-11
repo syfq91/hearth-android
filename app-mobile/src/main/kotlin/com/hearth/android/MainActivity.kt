@@ -303,6 +303,7 @@ class MainActivity : FragmentActivity() {
                                     onLocationChanged = readerVm::onLocationChanged,
                                     onImageFilterQualitySelected = readerVm::setImageFilterQuality,
                                     onComicReadingDirectionSelected = readerVm::setComicReadingDirection,
+                                    onFontFamilySelected = readerVm::setFontFamily,
                                     onComicPageChanged = readerVm::onComicPageChanged,
                                     comicPageUrlProvider = { id, page -> readerVm.comicPageUrl(id, page) },
                                     okHttpClientProvider = readerVm::authenticatedOkHttpClient,
