@@ -1,16 +1,25 @@
 package com.hearth.android.feature.reader
 
 import com.hearth.android.core.api.BookRepository
+import com.hearth.android.core.api.DownloadRepository
+import com.hearth.android.core.api.InMemoryLocalReadingProgressStore
 import com.hearth.android.core.api.InMemoryReaderPreferencesStore
 import com.hearth.android.core.model.BookReadingProgress
 import com.hearth.android.core.model.ComicReadingDirection
+import com.hearth.android.core.model.DownloadedItem
+import com.hearth.android.core.model.DownloadedSubtitle
+import com.hearth.android.core.model.LocalReadingProgress
 import com.hearth.android.core.model.MediaDetail
+import com.hearth.android.core.model.MusicTrack
+import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.ReaderFormat
 import com.hearth.android.core.model.ReaderImageFilterQuality
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -27,6 +36,7 @@ import org.junit.Test
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import java.io.File
+import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -252,8 +262,204 @@ class ReaderViewModelTest {
             assertEquals(listOf("cbz-no-pages" to "cbz"), repo.downloadedRequests)
         }
 
+    @Test
+    fun `location changes persist locally before server sync`() {
+        val store = InMemoryLocalReadingProgressStore()
+        val vm =
+            ReaderViewModel(
+                bookRepository = FakeBookRepository(),
+                publicationLoader = FakePublicationLoader(),
+                preferencesStore = InMemoryReaderPreferencesStore(),
+                localProgressStore = store,
+            )
+
+        vm.openBook("book-42", "Sample", listOf("epub"))
+        vm.onLocationChanged("""{"href":"ch3.xhtml"}""", 61.0, "Chapter 3")
+
+        val local = store.get("book-42")
+        assertEquals("""{"href":"ch3.xhtml"}""", local?.locator)
+        assertEquals(61.0, local?.percentage ?: -1.0, 0.01)
+        assertEquals(null, local?.lastSyncedLocator)
+    }
+
+    @Test
+    fun `failed sync queues offline progress without completed download`() =
+        runTest(testDispatcher) {
+            val downloads = FakeDownloadRepository()
+            val store = InMemoryLocalReadingProgressStore()
+            val vm =
+                ReaderViewModel(
+                    bookRepository = FakeBookRepository(updateFails = true),
+                    publicationLoader = FakePublicationLoader(),
+                    preferencesStore = InMemoryReaderPreferencesStore(),
+                    downloadRepository = downloads,
+                    localProgressStore = store,
+                )
+
+            vm.openBook("book-9", "Sample", listOf("epub"))
+            vm.onLocationChanged("""{"href":"ch1.xhtml"}""", 10.0, "Chapter 1")
+            advanceTimeBy(2_100L)
+            runCurrent()
+
+            assertEquals(1, downloads.queued.size)
+            assertEquals("book-9", downloads.queued.first().itemId)
+            assertEquals("""{"href":"ch1.xhtml"}""", downloads.queued.first().locator)
+            assertEquals(null, store.get("book-9")?.lastSyncedLocator)
+        }
+
+    @Test
+    fun `unsynced local progress wins over server progress on open`() =
+        runTest(testDispatcher) {
+            val store = InMemoryLocalReadingProgressStore()
+            store.save(
+                LocalReadingProgress(
+                    bookId = "cbr-1",
+                    locator = "page:7",
+                    percentage = 35.0,
+                    savedAtMs = 1_000L,
+                    lastSyncedLocator = "page:3",
+                ),
+            )
+            val repo =
+                FakeBookRepository(
+                    serverProgress =
+                        BookReadingProgress(
+                            bookId = "cbr-1",
+                            locator = "page:3",
+                            percentage = 15.0,
+                            completed = false,
+                        ),
+                )
+            val vm =
+                ReaderViewModel(
+                    bookRepository = repo,
+                    publicationLoader = FakePublicationLoader(),
+                    preferencesStore = InMemoryReaderPreferencesStore(),
+                    localProgressStore = store,
+                )
+
+            vm.openBook("cbr-1", "Sample Comic", listOf("cbr"))
+            runCurrent()
+
+            assertEquals(7, vm.uiState.value.currentPage)
+            assertEquals(35.0, vm.uiState.value.currentPercentage, 0.01)
+        }
+
+    @Test
+    fun `synced local progress does not override server progress on open`() =
+        runTest(testDispatcher) {
+            val store = InMemoryLocalReadingProgressStore()
+            store.save(
+                LocalReadingProgress(
+                    bookId = "cbr-1",
+                    locator = "page:7",
+                    percentage = 35.0,
+                    savedAtMs = 1_000L,
+                    lastSyncedLocator = "page:7",
+                ),
+            )
+            val repo =
+                FakeBookRepository(
+                    serverProgress =
+                        BookReadingProgress(
+                            bookId = "cbr-1",
+                            locator = "page:3",
+                            percentage = 15.0,
+                            completed = false,
+                        ),
+                )
+            val vm =
+                ReaderViewModel(
+                    bookRepository = repo,
+                    publicationLoader = FakePublicationLoader(),
+                    preferencesStore = InMemoryReaderPreferencesStore(),
+                    localProgressStore = store,
+                )
+
+            vm.openBook("cbr-1", "Sample Comic", listOf("cbr"))
+            runCurrent()
+
+            assertEquals(3, vm.uiState.value.currentPage)
+        }
+
+    private class FakeDownloadRepository : DownloadRepository {
+        val queued = mutableListOf<PendingProgressSync>()
+
+        override fun observeAllDownloads(): Flow<List<DownloadedItem>> = emptyFlow()
+
+        override fun observeDownload(itemId: String): Flow<DownloadedItem?> = emptyFlow()
+
+        override fun observeByParentId(parentId: String): Flow<List<DownloadedItem>> = emptyFlow()
+
+        override suspend fun getDownload(itemId: String): DownloadedItem? = null
+
+        override suspend fun getCompletedDownload(itemId: String): DownloadedItem? = null
+
+        override suspend fun enqueueVideoDownload(
+            itemId: String,
+            title: String,
+            subtitle: String?,
+            seriesTitle: String?,
+            seasonNumber: Int?,
+            episodeNumber: Int?,
+            parentId: String?,
+            artworkUrl: String?,
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun enqueueMusicTrackDownload(
+            track: MusicTrack,
+            albumTitle: String?,
+            artworkUrl: String?,
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun enqueueAlbumDownload(album: MediaDetail.Album): Result<Unit> = Result.success(Unit)
+
+        override suspend fun enqueueBookDownload(
+            book: MediaDetail.Book,
+            format: String,
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun retryDownload(itemId: String) = Unit
+
+        override suspend fun cancelOrDeleteDownload(itemId: String) = Unit
+
+        override suspend fun clearAllDownloads() = Unit
+
+        override suspend fun totalBytesUsed(): Long = 0L
+
+        override suspend fun markDownloading(
+            itemId: String,
+            bytesDownloaded: Long,
+            totalBytes: Long,
+        ) = Unit
+
+        override suspend fun markCompleted(
+            itemId: String,
+            localArtworkPath: String?,
+            subtitles: List<DownloadedSubtitle>,
+            totalBytes: Long,
+        ) = Unit
+
+        override suspend fun markFailed(
+            itemId: String,
+            errorMessage: String,
+            bytesDownloaded: Long,
+            totalBytes: Long,
+        ) = Unit
+
+        override suspend fun queueOfflineProgress(sync: PendingProgressSync) {
+            queued += sync
+        }
+
+        override suspend fun flushPendingProgress(): Result<Int> = Result.success(0)
+
+        override fun authenticatedOkHttpClient(): OkHttpClient = OkHttpClient()
+    }
+
     private class FakeBookRepository(
         private val pageCountOverride: Int? = 20,
+        private val serverProgress: BookReadingProgress? = null,
+        private val updateFails: Boolean = false,
     ) : BookRepository {
         val syncedUpdates = mutableListOf<BookReadingProgress>()
         val downloadedRequests = mutableListOf<Pair<String, String>>()
@@ -280,7 +486,7 @@ class ReaderViewModelTest {
             return Result.failure(UnsupportedOperationException())
         }
 
-        override suspend fun getReadingProgress(bookId: String): Result<BookReadingProgress?> = Result.success(null)
+        override suspend fun getReadingProgress(bookId: String): Result<BookReadingProgress?> = Result.success(serverProgress)
 
         override suspend fun updateReadingProgress(
             bookId: String,
@@ -289,6 +495,7 @@ class ReaderViewModelTest {
             completed: Boolean,
             deviceName: String?,
         ): Result<BookReadingProgress> {
+            if (updateFails) return Result.failure(IOException("offline"))
             val progress =
                 BookReadingProgress(
                     bookId = bookId,

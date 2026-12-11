@@ -20,6 +20,8 @@ Readium Kotlin Toolkit represents positions as JSON `Locator` objects (`href`, `
 - **Saving from Android**:
   - Android serializes the Readium `Locator` via `locator.toJSON().toString()` into `BookProgressRequest.locator`, and `locations.totalProgression * 100.0` into `BookProgressRequest.percentage`.
   - Syncs are debounced (~2s after navigation) and flushed immediately when closing the reader.
+  - Every position change is also persisted on-device first (`LocalReadingProgressStore`: locator, percentage, save time, last server-acknowledged locator). A failed sync queues the position in Room (`PendingProgressSync`, replayed by `OfflineProgressSyncWorker`) regardless of whether the book was explicitly downloaded.
+  - On open, unsynced local progress (local locator differs from the last server-acknowledged locator) wins over the server copy and pairs with that older acknowledged locator as the sync baseline, so it is pushed on the next sync/flush. Fully synced local progress defers to the server copy, letting other devices advance the position.
 - **Resuming on Android**:
   - `ReadingLocatorMapper.resolveInitialLocator(progress, positions)` checks `progress.locator`:
     1. If it starts with `{`, it parses the Readium JSON `Locator` directly (`Locator.fromJSON(...)`) for exact intra-chapter resume.

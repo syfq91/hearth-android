@@ -5,10 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.BookRepository
 import com.hearth.android.core.api.DownloadRepository
+import com.hearth.android.core.api.LocalReadingProgressStore
 import com.hearth.android.core.api.ReaderPreferencesStore
+import com.hearth.android.core.model.BookReadingProgress
 import com.hearth.android.core.model.BookTocEntry
 import com.hearth.android.core.model.ComicReadingDirection
 import com.hearth.android.core.model.DownloadMediaType
+import com.hearth.android.core.model.LocalReadingProgress
 import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.ReaderFormat
 import com.hearth.android.core.model.ReaderImageFilterQuality
@@ -67,6 +70,7 @@ class ReaderViewModel
         private val publicationLoader: PublicationLoader,
         private val preferencesStore: ReaderPreferencesStore,
         private val downloadRepository: DownloadRepository? = null,
+        private val localProgressStore: LocalReadingProgressStore? = null,
     ) : ViewModel() {
         private val _uiState =
             MutableStateFlow(
@@ -168,12 +172,13 @@ class ReaderViewModel
                 openServerStreamedComic(bookId, ReaderFormat.CBZ, backgroundDownload = false)
                 return
             }
-            val savedProgress = bookRepository.getReadingProgress(bookId).getOrNull()
+            val (savedProgress, syncedBaseline) =
+                resolveSavedProgress(bookId, bookRepository.getReadingProgress(bookId).getOrNull())
             val totalPages = entries.size
             val startPage = ReadingLocatorMapper.resolvePageNumber(savedProgress, totalPages)
             val pct = (startPage.toDouble() / totalPages.toDouble()) * 100.0
             latestLocator = ReadingLocatorMapper.formatPageLocator(startPage)
-            lastSyncedLocator = savedProgress?.locator
+            lastSyncedLocator = syncedBaseline
             latestPercentage = pct
             _uiState.update {
                 it.copy(
@@ -233,12 +238,12 @@ class ReaderViewModel
                     return
                 }
 
-            val savedProgress = progressDeferred.await()
+            val (savedProgress, syncedBaseline) = resolveSavedProgress(bookId, progressDeferred.await())
             val positions = publicationLoader.getPositions(publication)
             val initialLocator = ReadingLocatorMapper.resolveInitialLocator(savedProgress, positions)
             val toc = ReadiumPublicationManager.extractToc(publication)
             latestLocator = savedProgress?.locator
-            lastSyncedLocator = savedProgress?.locator
+            lastSyncedLocator = syncedBaseline
             latestPercentage = savedProgress?.percentage ?: 0.0
             _uiState.update {
                 it.copy(
@@ -290,11 +295,11 @@ class ReaderViewModel
                         }
                         return@launch
                     }
-                    val savedProgress = progressDeferred.await()
+                    val (savedProgress, syncedBaseline) = resolveSavedProgress(bookId, progressDeferred.await())
                     val startPage = ReadingLocatorMapper.resolvePageNumber(savedProgress, totalPages)
                     val pct = (startPage.toDouble() / totalPages.toDouble()) * 100.0
                     latestLocator = ReadingLocatorMapper.formatPageLocator(startPage)
-                    lastSyncedLocator = savedProgress?.locator
+                    lastSyncedLocator = syncedBaseline
                     latestPercentage = pct
                     _uiState.update {
                         it.copy(
@@ -327,8 +332,10 @@ class ReaderViewModel
             val total = _uiState.value.totalPages.coerceAtLeast(1)
             val clampedPage = pageNumber.coerceIn(1, total)
             val pct = (clampedPage.toDouble() / total.toDouble()) * 100.0
-            latestLocator = ReadingLocatorMapper.formatPageLocator(clampedPage)
+            val pageLocator = ReadingLocatorMapper.formatPageLocator(clampedPage)
+            latestLocator = pageLocator
             latestPercentage = pct
+            persistLocalProgress(_uiState.value.bookId, pageLocator, pct)
             _uiState.update {
                 it.copy(
                     currentPage = clampedPage,
@@ -353,6 +360,7 @@ class ReaderViewModel
             val clamped = percentage.coerceIn(0.0, 100.0)
             latestLocator = locatorJson
             latestPercentage = clamped
+            persistLocalProgress(_uiState.value.bookId, locatorJson, clamped)
             _uiState.update {
                 it.copy(
                     currentPercentage = clamped,
@@ -386,21 +394,53 @@ class ReaderViewModel
                 )
             if (result.isSuccess) {
                 lastSyncedLocator = locator
+                localProgressStore?.markSynced(bookId, locator)
             } else {
-                val repo = downloadRepository ?: return
-                if (repo.getCompletedDownload(bookId) != null) {
-                    repo.queueOfflineProgress(
-                        PendingProgressSync(
-                            itemId = bookId,
-                            mediaType = DownloadMediaType.BOOK,
-                            locator = locator,
-                            percentage = percentage,
-                            completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
-                            updatedAtMs = System.currentTimeMillis(),
-                        ),
-                    )
-                }
+                downloadRepository?.queueOfflineProgress(
+                    PendingProgressSync(
+                        itemId = bookId,
+                        mediaType = DownloadMediaType.BOOK,
+                        locator = locator,
+                        percentage = percentage,
+                        completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
+                        updatedAtMs = System.currentTimeMillis(),
+                    ),
+                )
             }
+        }
+
+        private fun persistLocalProgress(
+            bookId: String,
+            locator: String,
+            percentage: Double,
+        ) {
+            if (bookId.isBlank()) return
+            localProgressStore?.save(
+                LocalReadingProgress(
+                    bookId = bookId,
+                    locator = locator,
+                    percentage = percentage,
+                    savedAtMs = System.currentTimeMillis(),
+                ),
+            )
+        }
+
+        /**
+         * Chooses the progress to resume from and the locator baseline the
+         * server has acknowledged. Unsynced local progress (never pushed, or
+         * queued after a failed sync) wins over the server copy; synced local
+         * progress defers to the server so other devices can advance it.
+         */
+        private fun resolveSavedProgress(
+            bookId: String,
+            serverProgress: BookReadingProgress?,
+        ): Pair<BookReadingProgress?, String?> {
+            val local = localProgressStore?.get(bookId)
+            if (local == null) return serverProgress to serverProgress?.locator
+            if (serverProgress == null || local.hasUnsyncedChanges) {
+                return local.toBookReadingProgress() to local.lastSyncedLocator
+            }
+            return serverProgress to serverProgress.locator
         }
 
         fun toggleControls() {
@@ -449,13 +489,28 @@ class ReaderViewModel
             if (bookId.isNotBlank() && locator != null && locator != lastSyncedLocator) {
                 lastSyncedLocator = locator
                 syncScope.launch {
-                    bookRepository.updateReadingProgress(
-                        bookId = bookId,
-                        locator = locator,
-                        percentage = percentage,
-                        completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
-                        deviceName = Build.MODEL,
-                    )
+                    val result =
+                        bookRepository.updateReadingProgress(
+                            bookId = bookId,
+                            locator = locator,
+                            percentage = percentage,
+                            completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
+                            deviceName = Build.MODEL,
+                        )
+                    if (result.isSuccess) {
+                        localProgressStore?.markSynced(bookId, locator)
+                    } else {
+                        downloadRepository?.queueOfflineProgress(
+                            PendingProgressSync(
+                                itemId = bookId,
+                                mediaType = DownloadMediaType.BOOK,
+                                locator = locator,
+                                percentage = percentage,
+                                completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
+                                updatedAtMs = System.currentTimeMillis(),
+                            ),
+                        )
+                    }
                 }
             }
             openJob?.cancel()

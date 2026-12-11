@@ -1,6 +1,8 @@
 package com.hearth.android.feature.reader
 
+import android.app.Activity
 import android.view.View
+import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.SnapSpec
 import androidx.compose.animation.fadeIn
@@ -145,6 +147,13 @@ fun BookReaderScreen(
     okHttpClientProvider: () -> OkHttpClient = { OkHttpClient() },
     modifier: Modifier = Modifier,
 ) {
+    val readerContext = LocalContext.current
+    DisposableEffect(Unit) {
+        val window = (readerContext as? Activity)?.window
+        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+
     var activeNavigator by remember { mutableStateOf<Navigator?>(null) }
     val statusChapterTitle =
         if (uiState.isStreamedComic) {
