@@ -11,6 +11,12 @@ Hearth stores per-user, per-book reading progress on `GET/PUT /api/v1/books/{boo
 | `completed` | `boolean` | Set `true` when `percentage >= 99.0` |
 | `device_name` | `string?` | Optional device identifier (max 100 chars) |
 
+## Book File Cache
+
+Reader downloads live in `filesDir/books/{bookId}.{format}` (persistent, not `cacheDir`). On reader open, `PublicationLoader.prepareCache()` copies any files left in the legacy `cacheDir/books` location forward once (existing destination files win, partial `.tmp` downloads skipped), deletes `.tmp` files older than 24h, and deletes cached books untouched for 30 days together with their `.meta` validator sidecar. Explicit user downloads live under `filesDir/downloads/books` and are never pruned.
+
+`BookRepository.downloadBookFile` validates an existing cached file with a conditional `HEAD /api/v1/books/{id}/file/{format}` request (`If-None-Match` / `If-Modified-Since` from the `.meta` sidecar written at download time): 304 or matching ETag/content-length keeps the cache, any mismatch re-downloads, and any transport failure also keeps the cache so offline reading continues.
+
 ## Locator Mapping
 
 ### 1. EPUB (Readium `Locator` <-> Hearth `BookProgress`)

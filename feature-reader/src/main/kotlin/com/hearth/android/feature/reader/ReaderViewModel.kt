@@ -131,6 +131,7 @@ class ReaderViewModel
 
             openJob =
                 viewModelScope.launch {
+                    publicationLoader.prepareCache()
                     val downloaded = downloadRepository?.getCompletedDownload(bookId)
                     if (selectedFormat == ReaderFormat.CBZ) {
                         val localCbz =

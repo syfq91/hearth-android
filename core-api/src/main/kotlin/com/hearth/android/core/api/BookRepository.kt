@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
 import java.io.IOException
 import java.math.BigDecimal
@@ -105,7 +106,10 @@ class HearthBookRepository
             withContext(ioDispatcher) {
                 try {
                     if (destFile.exists() && destFile.length() > 0L) {
-                        return@withContext Result.success(destFile)
+                        val meta = BookFileMeta.read(destFile)
+                        if (meta == null || isCachedBookFresh(bookId, format, meta)) {
+                            return@withContext Result.success(destFile)
+                        }
                     }
                     val api =
                         serviceFactory.createAuthenticatedService(BooksApi::class.java)
@@ -130,6 +134,13 @@ class HearthBookRepository
                     if (!tempFile.renameTo(destFile)) {
                         tempFile.copyTo(destFile, overwrite = true)
                         tempFile.delete()
+                    }
+                    runCatching {
+                        BookFileMeta(
+                            eTag = response.headers().get("ETag"),
+                            lastModified = response.headers().get("Last-Modified"),
+                            contentLength = destFile.length(),
+                        ).writeTo(destFile)
                     }
                     Result.success(destFile)
                 } catch (ce: CancellationException) {
@@ -231,4 +242,40 @@ class HearthBookRepository
         }
 
         override fun authenticatedOkHttpClient(): OkHttpClient = serviceFactory.createAuthenticatedOkHttpClient()
+
+        /**
+         * Revalidates a cached book file with a conditional HEAD request. Any
+         * failure (offline, no server configured, transport error) keeps the
+         * cached copy so reading can continue without connectivity.
+         */
+        private fun isCachedBookFresh(
+            bookId: String,
+            format: String,
+            meta: BookFileMeta,
+        ): Boolean {
+            val baseUrl = serviceFactory.activeBaseUrl()?.trimEnd('/') ?: return true
+            val request =
+                Request
+                    .Builder()
+                    .url("$baseUrl/api/v1/books/$bookId/file/$format")
+                    .head()
+                    .apply {
+                        meta.eTag?.let { header("If-None-Match", it) }
+                        meta.lastModified?.let { header("If-Modified-Since", it) }
+                    }.build()
+            return try {
+                serviceFactory.createAuthenticatedOkHttpClient().newCall(request).execute().use { response ->
+                    BookFileMeta.isFresh(
+                        meta = meta,
+                        headETag = response.header("ETag"),
+                        headContentLength = response.header("Content-Length")?.toLongOrNull() ?: -1L,
+                        headStatusCode = response.code,
+                    )
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                true
+            }
+        }
     }
