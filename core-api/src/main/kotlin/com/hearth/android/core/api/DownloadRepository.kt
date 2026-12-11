@@ -16,6 +16,7 @@ import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.isAssFormat
 import com.hearth.android.core.model.resolveAssSubtitleUrl
+import com.hearth.android.core.model.toLrcText
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -112,6 +113,7 @@ class HearthDownloadRepository
         private val dao: DownloadDao,
         private val serviceFactory: HearthServiceFactory,
         private val playbackRepository: PlaybackRepository,
+        private val musicRepository: MusicRepository,
         private val bookRepository: BookRepository,
         private val preferencesStore: DownloadPreferencesStore,
         private val schedulerOptional: Optional<DownloadScheduler>,
@@ -281,6 +283,11 @@ class HearthDownloadRepository
                     return@withContext Result.failure(IllegalStateException("Album has no tracks"))
                 }
                 for (track in album.tracks) {
+                    val lyricsText =
+                        musicRepository
+                            .getLyrics(track.id)
+                            .getOrNull()
+                            ?.toLrcText()
                     val musicTrack =
                         MusicTrack(
                             id = track.id,
@@ -292,7 +299,7 @@ class HearthDownloadRepository
                             durationMs = (track.durationSeconds ?: 0) * 1000L,
                             streamUrl = "$baseUrl/api/v1/stream/audio/${track.id}",
                             artworkUrl = album.posterUrl,
-                            lyrics = track.lyrics,
+                            lyrics = lyricsText,
                         )
                     enqueueMusicTrackDownload(
                         track = musicTrack,

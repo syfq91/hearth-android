@@ -26,9 +26,10 @@ data class MusicTrack(
     val channels: Int? = null,
     val sampleRate: Int? = null,
     /**
-     * Embedded lyrics tag text from the audio file, as reported by the
-     * server. May carry LRC timestamps; null when the file is untagged.
-     * Parse with [LyricsParser] for display.
+     * Lyrics snapshot captured at download time (raw LRC or plain text),
+     * for offline playback. Streamed tracks leave this null; their lyrics
+     * are fetched from the server lyrics endpoint on demand. Parse with
+     * [LyricsParser] for display.
      */
     val lyrics: String? = null,
 )

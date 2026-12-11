@@ -2,6 +2,7 @@ package com.hearth.android.feature.music
 
 import com.hearth.android.core.api.MusicRepository
 import com.hearth.android.core.api.PlaybackRepository
+import com.hearth.android.core.model.LyricLine
 import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.core.model.MusicQueue
@@ -260,6 +261,39 @@ class NowPlayingViewModelTest {
         }
 
     @Test
+    fun `uiState fetches lyrics from the repository for streamed tracks`() =
+        runTest {
+            val fetched =
+                ParsedLyrics.Synced(
+                    listOf(
+                        LyricLine(10_000L, "Fetched line"),
+                    ),
+                )
+            val queue = MusicQueue(listOf(track("a"), track("b")))
+            val controller = FakeMusicPlayerController()
+            val repo =
+                FakeMusicRepository(
+                    Result.failure(Exception()),
+                    lyricsByTrackId = mapOf("a" to fetched),
+                )
+            val vm = NowPlayingViewModel(repo, controller, FakePlaybackRepository())
+            backgroundScope.launch { vm.uiState.collect {} }
+
+            controller.mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 0)
+            runCurrent()
+            advanceUntilIdle()
+
+            assertEquals(fetched, vm.uiState.value.lyrics)
+            assertEquals(false, vm.uiState.value.showLyrics)
+
+            // A track the server has no lyrics for stays null.
+            controller.mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 1)
+            runCurrent()
+            advanceUntilIdle()
+            assertEquals(null, vm.uiState.value.lyrics)
+        }
+
+    @Test
     fun `playTrackAt restarts the queue at the given index`() =
         runTest {
             val queue = MusicQueue(listOf(track("a"), track("b"), track("c")))
@@ -274,10 +308,13 @@ class NowPlayingViewModelTest {
 
     private class FakeMusicRepository(
         private val album: Result<MusicAlbum>,
+        private val lyricsByTrackId: Map<String, ParsedLyrics?> = emptyMap(),
     ) : MusicRepository {
         override suspend fun getAlbum(albumId: String): Result<MusicAlbum> = album
 
         override suspend fun getTrack(trackId: String): Result<MusicTrack> = Result.failure(UnsupportedOperationException())
+
+        override suspend fun getLyrics(trackId: String): Result<ParsedLyrics?> = Result.success(lyricsByTrackId[trackId])
     }
 
     private class FakeMusicPlayerController : MusicPlayerController {

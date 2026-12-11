@@ -2,9 +2,12 @@ package com.hearth.android.core.api
 
 import com.hearth.android.core.api.generated.apis.MusicApi
 import com.hearth.android.core.api.generated.models.TrackDetail
+import com.hearth.android.core.api.generated.models.TrackLyricsResponse
 import com.hearth.android.core.api.generated.models.TrackSummary
+import com.hearth.android.core.model.LyricLine
 import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicTrack
+import com.hearth.android.core.model.ParsedLyrics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +16,7 @@ import java.io.IOException
 import java.math.BigDecimal
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.roundToLong
 
 /**
  * Resolves albums and tracks into playable [MusicTrack] models with absolute stream URLs.
@@ -21,6 +25,13 @@ interface MusicRepository {
     suspend fun getAlbum(albumId: String): Result<MusicAlbum>
 
     suspend fun getTrack(trackId: String): Result<MusicTrack>
+
+    /**
+     * Lyrics for a track from `GET /api/v1/tracks/{id}/lyrics` (same-stem
+     * `.lrc` sidecar preferred over embedded tags by the server). A 404 —
+     * including servers without the endpoint — yields `success(null)`.
+     */
+    suspend fun getLyrics(trackId: String): Result<ParsedLyrics?>
 }
 
 @Singleton
@@ -108,6 +119,28 @@ class HearthMusicRepository
                 }
             }
 
+        override suspend fun getLyrics(trackId: String): Result<ParsedLyrics?> =
+            withContext(ioDispatcher) {
+                try {
+                    val api =
+                        serviceFactory.createAuthenticatedService(MusicApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val response = api.getTrackLyricsApiV1TracksTrackIdLyricsGet(trackId)
+                    if (response.code() == 404) {
+                        return@withContext Result.success(null)
+                    }
+                    if (!response.isSuccessful) {
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
+                    }
+                    val body = response.body() ?: return@withContext Result.success(null)
+                    Result.success(body.toParsedLyrics())
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    HearthNetworkErrorMapper.failure(e)
+                }
+            }
+
         private fun TrackSummary.toMusicTrack(
             baseUrl: String,
             artworkUrl: String?,
@@ -125,7 +158,6 @@ class HearthMusicRepository
                 streamUrl = streamUrl,
                 channels = channels,
                 sampleRate = sampleRate,
-                lyrics = lyrics,
                 baseUrl = baseUrl,
                 artworkUrl = artworkUrl,
             )
@@ -147,7 +179,6 @@ class HearthMusicRepository
                 streamUrl = streamUrl,
                 channels = channels,
                 sampleRate = sampleRate,
-                lyrics = lyrics,
                 baseUrl = baseUrl,
                 artworkUrl = artworkUrl,
             )
@@ -165,7 +196,6 @@ class HearthMusicRepository
             streamUrl: String,
             channels: Int?,
             sampleRate: Int?,
-            lyrics: String?,
             baseUrl: String,
             artworkUrl: String?,
         ): MusicTrack {
@@ -194,10 +224,30 @@ class HearthMusicRepository
                 transcodeStreamUrl = transcodeUrl,
                 channels = channels,
                 sampleRate = sampleRate,
-                lyrics = lyrics,
             )
         }
     }
+
+/**
+ * Maps the server's parsed lyrics response to the display model. Synced
+ * responses keep only timestamped lines (untimestamped interleave lines are
+ * dropped); unsynced responses become plain text lines.
+ */
+internal fun TrackLyricsResponse.toParsedLyrics(): ParsedLyrics? {
+    if (lines.isEmpty()) return null
+    return if (synced) {
+        val syncedLines =
+            lines
+                .mapNotNull { line ->
+                    val seconds = line.timeSeconds ?: return@mapNotNull null
+                    LyricLine(startMs = (seconds.toDouble() * 1000.0).roundToLong().coerceAtLeast(0L), text = line.text)
+                }.sortedBy { it.startMs }
+        if (syncedLines.isEmpty()) null else ParsedLyrics.Synced(syncedLines)
+    } else {
+        val plain = lines.map { it.text }
+        if (plain.all { it.isBlank() }) null else ParsedLyrics.Plain(plain)
+    }
+}
 
 /** Server-transcoded variant of a track, in a format the device can decode. */
 internal fun transcodeAudioUrl(

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -47,9 +48,11 @@ class NowPlayingViewModel
         private val isLoadingAlbum = MutableStateFlow(false)
         private val errorMessage = MutableStateFlow<String?>(null)
         private val showLyrics = MutableStateFlow(false)
+        private val fetchedLyrics = MutableStateFlow<Map<String, ParsedLyrics?>>(emptyMap())
         private var cachedLyricsTrackId: String? = null
         private var cachedLyricsRaw: String? = null
         private var cachedLyrics: ParsedLyrics? = null
+        private var lastLyricsTrackId: String? = null
 
         private var progressSyncJob: Job? = null
         private var reportedTrackId: String? = null
@@ -65,6 +68,10 @@ class NowPlayingViewModel
                         maybeRetryCurrentTrackWithTranscode(playback)
                     }
                     val track = playback.currentTrack
+                    if (track != null && track.id != lastLyricsTrackId) {
+                        lastLyricsTrackId = track.id
+                        maybeFetchLyrics(track)
+                    }
                     if (track != null && track.id != reportedTrackId) {
                         reportedTrackId = track.id
                         reportProgress(track, 0L, PlaybackProgressState.PLAYING)
@@ -82,20 +89,24 @@ class NowPlayingViewModel
 
         val uiState: StateFlow<NowPlayingUiState> =
             combine(
-                album,
-                playerController.state,
-                isLoadingAlbum,
-                errorMessage,
-                showLyrics,
-            ) { album, playback, isLoading, error, showLyrics ->
-                NowPlayingUiState(
-                    album = album,
-                    playback = playback,
-                    isLoadingAlbum = isLoading,
-                    errorMessage = error,
-                    lyrics = parsedLyricsFor(playback.currentTrack),
-                    showLyrics = showLyrics,
-                )
+                combine(
+                    album,
+                    playerController.state,
+                    isLoadingAlbum,
+                    errorMessage,
+                    showLyrics,
+                ) { album, playback, isLoading, error, showLyrics ->
+                    NowPlayingUiState(
+                        album = album,
+                        playback = playback,
+                        isLoadingAlbum = isLoading,
+                        errorMessage = error,
+                        showLyrics = showLyrics,
+                    )
+                },
+                fetchedLyrics,
+            ) { base, fetched ->
+                base.copy(lyrics = resolveLyrics(base.playback.currentTrack, fetched))
             }.stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
@@ -170,14 +181,46 @@ class NowPlayingViewModel
             showLyrics.value = !showLyrics.value
         }
 
+        /**
+         * Lyrics for [track]: the offline snapshot parsed locally when the
+         * track carries one, otherwise the lyrics fetched from the server
+         * lyrics endpoint (see [maybeFetchLyrics]).
+         */
+        private fun resolveLyrics(
+            track: MusicTrack?,
+            fetched: Map<String, ParsedLyrics?>,
+        ): ParsedLyrics? {
+            if (track == null) return null
+            if (track.lyrics != null) return parsedLocalLyrics(track)
+            return fetched[track.id]
+        }
+
         /** Re-parses only when the current track or its raw lyrics change. */
-        private fun parsedLyricsFor(track: MusicTrack?): ParsedLyrics? {
-            val raw = track?.lyrics
-            if (track?.id == cachedLyricsTrackId && raw == cachedLyricsRaw) return cachedLyrics
-            cachedLyricsTrackId = track?.id
-            cachedLyricsRaw = raw
-            cachedLyrics = LyricsParser.parse(raw)
+        private fun parsedLocalLyrics(track: MusicTrack): ParsedLyrics? {
+            if (track.id == cachedLyricsTrackId && track.lyrics == cachedLyricsRaw) return cachedLyrics
+            cachedLyricsTrackId = track.id
+            cachedLyricsRaw = track.lyrics
+            cachedLyrics = LyricsParser.parse(track.lyrics)
             return cachedLyrics
+        }
+
+        private fun maybeFetchLyrics(track: MusicTrack) {
+            if (track.lyrics != null) return
+            if (track.streamUrl.startsWith("file:")) return
+            if (track.id in fetchedLyrics.value) return
+            viewModelScope.launch {
+                val parsed =
+                    try {
+                        musicRepository.getLyrics(track.id).getOrNull()
+                    } catch (ce: kotlinx.coroutines.CancellationException) {
+                        throw ce
+                    } catch (e: Exception) {
+                        null
+                    }
+                fetchedLyrics.update { current ->
+                    if (track.id in current) current else current + (track.id to parsed)
+                }
+            }
         }
 
         fun toggleShuffle() = playerController.toggleShuffle()
@@ -202,6 +245,8 @@ class NowPlayingViewModel
             album.value = null
             errorMessage.value = null
             showLyrics.value = false
+            fetchedLyrics.value = emptyMap()
+            lastLyricsTrackId = null
             playerController.release()
         }
 

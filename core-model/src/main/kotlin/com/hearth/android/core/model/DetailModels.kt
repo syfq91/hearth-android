@@ -22,18 +22,12 @@ data class TrackInfo(
     val trackNumber: Int,
     val title: String,
     val durationSeconds: Int? = null,
-    /** Embedded lyrics tag text (may carry LRC timestamps); null when untagged. */
-    val lyrics: String? = null,
 )
 
 sealed interface MediaDetail {
     val id: String
     val title: String
     val isFavorite: Boolean
-
-    /** The caller's personal 1–10 rating (`watch_state.rating`), when item-backed. */
-    val userRating: Int?
-        get() = null
 
     data class Movie(
         override val id: String,
@@ -50,7 +44,6 @@ sealed interface MediaDetail {
         override val isFavorite: Boolean = false,
         val watched: Boolean = false,
         val positionMs: Long = 0L,
-        override val userRating: Int? = null,
     ) : MediaDetail
 
     data class Series(
@@ -65,7 +58,6 @@ sealed interface MediaDetail {
         val cast: List<String> = emptyList(),
         override val isFavorite: Boolean = false,
         val watched: Boolean = false,
-        override val userRating: Int? = null,
     ) : MediaDetail
 
     data class Album(
@@ -77,7 +69,6 @@ sealed interface MediaDetail {
         val posterUrl: String? = null,
         val tracks: List<TrackInfo> = emptyList(),
         override val isFavorite: Boolean = false,
-        override val userRating: Int? = null,
     ) : MediaDetail
 
     data class Book(

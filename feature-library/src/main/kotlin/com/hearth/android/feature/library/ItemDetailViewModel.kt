@@ -130,26 +130,6 @@ class ItemDetailViewModel
             }
         }
 
-        fun setUserRating(rating: Int?) {
-            val detail = _uiState.value.detail ?: return
-            val target = rating?.coerceIn(1, 10)
-            val previous = detail.userRating
-            _uiState.update { it.copy(detail = detail.withUserRating(target)) }
-            viewModelScope.launch {
-                detailRepository
-                    .setUserRating(detail.id, target)
-                    .onSuccess { confirmed ->
-                        _uiState.update { state ->
-                            state.copy(detail = state.detail?.withUserRating(confirmed))
-                        }
-                    }.onFailure {
-                        _uiState.update { state ->
-                            state.copy(detail = state.detail?.withUserRating(previous))
-                        }
-                    }
-            }
-        }
-
         fun toggleWatched(onUpdated: () -> Unit = {}) {
             val detail = _uiState.value.detail ?: return
             val currentWatched =
@@ -188,14 +168,6 @@ class ItemDetailViewModel
                 is MediaDetail.Series -> copy(isFavorite = favorite)
                 is MediaDetail.Album -> copy(isFavorite = favorite)
                 is MediaDetail.Book -> copy(isFavorite = favorite)
-            }
-
-        private fun MediaDetail.withUserRating(userRating: Int?): MediaDetail =
-            when (this) {
-                is MediaDetail.Movie -> copy(userRating = userRating)
-                is MediaDetail.Series -> copy(userRating = userRating)
-                is MediaDetail.Album -> copy(userRating = userRating)
-                is MediaDetail.Book -> this
             }
 
         private fun MediaDetail.withWatched(watched: Boolean): MediaDetail =

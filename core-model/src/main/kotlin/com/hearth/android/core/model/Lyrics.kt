@@ -43,7 +43,26 @@ sealed interface ParsedLyrics {
 }
 
 /**
- * Parses raw embedded lyric tag text into [ParsedLyrics].
+ * Renders parsed lyrics back to storable raw text: LRC with timestamps for
+ * synced lyrics, plain lines joined by newlines otherwise. Re-parsing the
+ * result with [LyricsParser] reproduces the same display model, which lets
+ * offline downloads persist lyrics fetched from the server lyrics endpoint.
+ */
+fun ParsedLyrics.toLrcText(): String =
+    when (this) {
+        is ParsedLyrics.Synced ->
+            lines.joinToString("\n") { line ->
+                val totalMs = line.startMs.coerceAtLeast(0L)
+                val minutes = totalMs / 60_000L
+                val seconds = (totalMs / 1_000L) % 60L
+                val centiseconds = (totalMs % 1_000L) / 10L
+                "[%02d:%02d.%02d]%s".format(minutes, seconds, centiseconds, line.text)
+            }
+        is ParsedLyrics.Plain -> lines.joinToString("\n")
+    }
+
+/**
+ * Parses raw lyric text into [ParsedLyrics].
  *
  * Synced input is LRC: leading `[mm:ss(.xx)]` timestamps (several per line
  * allowed for repeated choruses), `[offset:±ms]` metadata shifting all

@@ -60,15 +60,6 @@ class HearthDetailRepositoryTest {
 
                     // Restore original favorite state
                     detailRepo.setFavorite(detail.id, originalFav).getOrThrow()
-
-                    // Personal rating round-trip (and restore afterwards)
-                    val originalRating = detail.userRating
-                    val rated = detailRepo.setUserRating(detail.id, 7).getOrThrow()
-                    assertTrue(rated == 7)
-                    val ratedDetail = detailRepo.getDetail(item.id, item.type).getOrThrow()
-                    assertTrue(ratedDetail.userRating == 7)
-                    val cleared = detailRepo.setUserRating(detail.id, originalRating).getOrThrow()
-                    assertTrue(cleared == originalRating)
                 }
             }
 
