@@ -356,7 +356,6 @@ class MainActivity : FragmentActivity() {
                                     onBackFromDetail = { selectedItemId = null },
                                     onSeasonSelected = detailVm::selectSeason,
                                     onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
-                                    onSetUserRating = { detailVm.setUserRating(it) },
                                     onToggleWatched = { detailVm.toggleWatched { homeVm.refresh() } },
                                     onPlayAlbum = { albumId, trackId ->
                                         nowPlayingVm.playAlbum(albumId, trackId)
