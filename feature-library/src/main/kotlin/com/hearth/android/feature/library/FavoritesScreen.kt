@@ -28,6 +28,7 @@ import com.hearth.android.core.model.HomeShelves
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.components.artworkAspectRatio
 import com.hearth.android.core.ui.theme.HearthTheme
 
 @Composable
@@ -120,7 +121,7 @@ private fun FavoriteGridCard(
                 imageUrl = item.imageUrl,
                 contentDescription = item.title,
                 itemType = item.type,
-                modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
+                modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type)),
             )
             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(

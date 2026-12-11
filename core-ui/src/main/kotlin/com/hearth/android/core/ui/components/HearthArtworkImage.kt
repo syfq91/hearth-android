@@ -19,6 +19,11 @@ import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import com.hearth.android.core.model.MediaItemType
 
+/**
+ * Poster aspect ratio for [type]: music covers are square, other artwork is 2:3 portrait.
+ */
+fun artworkAspectRatio(type: MediaItemType): Float = if (type == MediaItemType.ALBUM || type == MediaItemType.TRACK) 1f else 2f / 3f
+
 @Composable
 fun HearthArtworkImage(
     imageUrl: String?,

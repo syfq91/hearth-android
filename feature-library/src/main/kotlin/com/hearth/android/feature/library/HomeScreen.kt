@@ -37,6 +37,7 @@ import com.hearth.android.core.model.HomeShelves
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.components.artworkAspectRatio
 import com.hearth.android.core.ui.theme.HearthTheme
 
 @Composable
@@ -219,7 +220,7 @@ private fun HomeShelfRow(
                             imageUrl = item.imageUrl,
                             contentDescription = item.title,
                             itemType = item.type,
-                            modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
+                            modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type)),
                         )
                         item.progressFraction?.let { progress ->
                             LinearProgressIndicator(

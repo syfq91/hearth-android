@@ -43,6 +43,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.components.artworkAspectRatio
 import com.hearth.android.feature.library.SearchResultState
 import com.hearth.android.feature.library.SearchUiState
 import com.hearth.android.feature.library.R as LibraryR
@@ -191,7 +192,7 @@ fun TvSearchScreen(
                                                     imageUrl = item.imageUrl,
                                                     contentDescription = item.title,
                                                     itemType = item.type,
-                                                    modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
+                                                    modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type)),
                                                 )
                                                 Text(
                                                     text = item.title,
