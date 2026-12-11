@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.hearth.android.core.player"
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         minSdk = 24

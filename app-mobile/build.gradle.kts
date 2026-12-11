@@ -23,7 +23,8 @@ fun releaseSigningValue(
 
 android {
     namespace = "com.hearth.android"
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.hearth.android"

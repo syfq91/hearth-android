@@ -7,7 +7,8 @@ plugins {
 
 android {
     namespace = "com.hearth.android.feature.settings"
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         minSdk = 24
