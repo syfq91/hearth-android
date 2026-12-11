@@ -42,6 +42,12 @@ enum class ReaderPageTurnMode {
     SCROLL,
 }
 
+enum class ReaderOrientation {
+    SENSOR,
+    PORTRAIT,
+    LANDSCAPE,
+}
+
 enum class ReaderImageFilterQuality {
     LOW,
     MEDIUM,
@@ -102,6 +108,7 @@ data class ReaderPreferences(
     val fontFamily: ReaderFontFamily = ReaderFontFamily.DEFAULT,
     val fontSizePercent: Int = 100,
     val pageTurnMode: ReaderPageTurnMode = ReaderPageTurnMode.PAGINATED,
+    val readerOrientation: ReaderOrientation = ReaderOrientation.SENSOR,
     val imageFilterQuality: ReaderImageFilterQuality = ReaderImageFilterQuality.LOW,
     val comicReadingDirection: ComicReadingDirection = ComicReadingDirection.LEFT_TO_RIGHT,
 )

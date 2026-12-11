@@ -2,6 +2,7 @@ package com.hearth.android.feature.reader
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.view.View
 import android.view.WindowManager
@@ -41,8 +42,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -55,6 +54,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -98,6 +98,7 @@ import com.hearth.android.core.model.ComicReadingDirection
 import com.hearth.android.core.model.ReaderFontFamily
 import com.hearth.android.core.model.ReaderFormat
 import com.hearth.android.core.model.ReaderImageFilterQuality
+import com.hearth.android.core.model.ReaderOrientation
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
 import com.hearth.android.core.model.ReaderTheme
@@ -131,6 +132,7 @@ import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.util.AbsoluteUrl
 import org.readium.r2.shared.util.Url
+import kotlin.math.roundToInt
 import org.readium.r2.navigator.preferences.FontFamily as ReadiumFontFamily
 
 @Composable
@@ -150,6 +152,8 @@ fun BookReaderScreen(
     onFontFamilySelected: (ReaderFontFamily) -> Unit = {},
     onComicPageChanged: (Int) -> Unit = {},
     onComicJumpToPage: (Int) -> Unit = {},
+    onFontSizePercentSelected: (Int) -> Unit = {},
+    onReaderOrientationSelected: (ReaderOrientation) -> Unit = {},
     comicPageUrlProvider: (bookId: String, pageNumber: Int) -> String? = { _, _ -> null },
     okHttpClientProvider: () -> OkHttpClient = { OkHttpClient() },
     modifier: Modifier = Modifier,
@@ -159,6 +163,17 @@ fun BookReaderScreen(
         val window = (readerContext as? Activity)?.window
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+
+    DisposableEffect(uiState.preferences.readerOrientation) {
+        val activity = readerContext as? Activity
+        activity?.requestedOrientation =
+            when (uiState.preferences.readerOrientation) {
+                ReaderOrientation.SENSOR -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                ReaderOrientation.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                ReaderOrientation.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            }
+        onDispose { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
     }
 
     var activeNavigator by remember { mutableStateOf<Navigator?>(null) }
@@ -309,6 +324,8 @@ fun BookReaderScreen(
                 onImageFilterQualitySelected = onImageFilterQualitySelected,
                 onComicReadingDirectionSelected = onComicReadingDirectionSelected,
                 onFontFamilySelected = onFontFamilySelected,
+                onFontSizePercentSelected = onFontSizePercentSelected,
+                onReaderOrientationSelected = onReaderOrientationSelected,
             )
         }
     }
@@ -1041,6 +1058,8 @@ fun ReaderSettingsSheet(
     onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},
     showFontFamily: Boolean = false,
     onFontFamilySelected: (ReaderFontFamily) -> Unit = {},
+    onFontSizePercentSelected: (Int) -> Unit = {},
+    onReaderOrientationSelected: (ReaderOrientation) -> Unit = {},
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1077,40 +1096,28 @@ fun ReaderSettingsSheet(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.reader_font_size),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { onAdjustFontSize(-10) },
-                        enabled = preferences.fontSizePercent > 75,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Remove,
-                            contentDescription = stringResource(R.string.reader_font_size_decrease),
-                        )
-                    }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.reader_font_size),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                     Text(
                         text = "${preferences.fontSizePercent}%",
                         style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(horizontal = 8.dp),
                     )
-                    IconButton(
-                        onClick = { onAdjustFontSize(10) },
-                        enabled = preferences.fontSizePercent < 200,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = stringResource(R.string.reader_font_size_increase),
-                        )
-                    }
                 }
+                Slider(
+                    value = preferences.fontSizePercent.toFloat(),
+                    onValueChange = { onFontSizePercentSelected(it.roundToInt()) },
+                    valueRange = 60f..250f,
+                    steps = 37,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             if (showFontFamily) {
@@ -1157,6 +1164,28 @@ fun ReaderSettingsSheet(
                         onClick = { onPageTurnModeSelected(ReaderPageTurnMode.SCROLL) },
                         label = { Text(stringResource(R.string.reader_page_turn_scroll)) },
                     )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.reader_orientation),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ReaderOrientation.entries.forEach { orientation ->
+                        val label =
+                            when (orientation) {
+                                ReaderOrientation.SENSOR -> stringResource(R.string.reader_orientation_sensor)
+                                ReaderOrientation.PORTRAIT -> stringResource(R.string.reader_orientation_portrait)
+                                ReaderOrientation.LANDSCAPE -> stringResource(R.string.reader_orientation_landscape)
+                            }
+                        FilterChip(
+                            selected = preferences.readerOrientation == orientation,
+                            onClick = { onReaderOrientationSelected(orientation) },
+                            label = { Text(label) },
+                        )
+                    }
                 }
             }
 

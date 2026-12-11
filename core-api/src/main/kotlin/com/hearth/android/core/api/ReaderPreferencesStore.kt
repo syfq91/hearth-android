@@ -4,6 +4,7 @@ import android.content.Context
 import com.hearth.android.core.model.ComicReadingDirection
 import com.hearth.android.core.model.ReaderFontFamily
 import com.hearth.android.core.model.ReaderImageFilterQuality
+import com.hearth.android.core.model.ReaderOrientation
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
 import com.hearth.android.core.model.ReaderTheme
@@ -24,6 +25,8 @@ interface ReaderPreferencesStore {
     fun saveFontSizePercent(percent: Int)
 
     fun savePageTurnMode(mode: ReaderPageTurnMode)
+
+    fun saveReaderOrientation(orientation: ReaderOrientation)
 
     fun saveImageFilterQuality(quality: ReaderImageFilterQuality)
 
@@ -46,11 +49,15 @@ class InMemoryReaderPreferencesStore(
     }
 
     override fun saveFontSizePercent(percent: Int) {
-        prefs = prefs.copy(fontSizePercent = percent.coerceIn(75, 200))
+        prefs = prefs.copy(fontSizePercent = percent.coerceIn(60, 250))
     }
 
     override fun savePageTurnMode(mode: ReaderPageTurnMode) {
         prefs = prefs.copy(pageTurnMode = mode)
+    }
+
+    override fun saveReaderOrientation(orientation: ReaderOrientation) {
+        prefs = prefs.copy(readerOrientation = orientation)
     }
 
     override fun saveImageFilterQuality(quality: ReaderImageFilterQuality) {
@@ -79,11 +86,15 @@ class SharedPrefsReaderPreferencesStore
             val fontFamilyName = prefs.getString(KEY_FONT_FAMILY, ReaderFontFamily.DEFAULT.name)
             val fontFamily =
                 ReaderFontFamily.entries.firstOrNull { it.name == fontFamilyName } ?: ReaderFontFamily.DEFAULT
-            val fontSize = prefs.getInt(KEY_FONT_SIZE, 100).coerceIn(75, 200)
+            val fontSize = prefs.getInt(KEY_FONT_SIZE, 100).coerceIn(60, 250)
             val modeName = prefs.getString(KEY_PAGE_TURN_MODE, ReaderPageTurnMode.PAGINATED.name)
             val mode =
                 ReaderPageTurnMode.entries.firstOrNull { it.name == modeName }
                     ?: ReaderPageTurnMode.PAGINATED
+            val orientationName = prefs.getString(KEY_READER_ORIENTATION, ReaderOrientation.SENSOR.name)
+            val readerOrientation =
+                ReaderOrientation.entries.firstOrNull { it.name == orientationName }
+                    ?: ReaderOrientation.SENSOR
             val qualityName = prefs.getString(KEY_IMAGE_FILTER_QUALITY, ReaderImageFilterQuality.LOW.name)
             val filterQuality =
                 ReaderImageFilterQuality.entries.firstOrNull { it.name == qualityName }
@@ -98,6 +109,7 @@ class SharedPrefsReaderPreferencesStore
                 fontFamily = fontFamily,
                 fontSizePercent = fontSize,
                 pageTurnMode = mode,
+                readerOrientation = readerOrientation,
                 imageFilterQuality = filterQuality,
                 comicReadingDirection = comicReadingDirection,
             )
@@ -112,7 +124,11 @@ class SharedPrefsReaderPreferencesStore
         }
 
         override fun saveFontSizePercent(percent: Int) {
-            prefs.edit().putInt(KEY_FONT_SIZE, percent.coerceIn(75, 200)).apply()
+            prefs.edit().putInt(KEY_FONT_SIZE, percent.coerceIn(60, 250)).apply()
+        }
+
+        override fun saveReaderOrientation(orientation: ReaderOrientation) {
+            prefs.edit().putString(KEY_READER_ORIENTATION, orientation.name).apply()
         }
 
         override fun savePageTurnMode(mode: ReaderPageTurnMode) {
@@ -133,6 +149,7 @@ class SharedPrefsReaderPreferencesStore
             const val KEY_FONT_FAMILY = "font_family"
             const val KEY_FONT_SIZE = "font_size_percent"
             const val KEY_PAGE_TURN_MODE = "page_turn_mode"
+            const val KEY_READER_ORIENTATION = "reader_orientation"
             const val KEY_IMAGE_FILTER_QUALITY = "image_filter_quality"
             const val KEY_COMIC_READING_DIRECTION = "comic_reading_direction"
         }

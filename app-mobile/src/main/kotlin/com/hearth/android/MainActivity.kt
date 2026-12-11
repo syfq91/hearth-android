@@ -306,6 +306,8 @@ class MainActivity : FragmentActivity() {
                                     onFontFamilySelected = readerVm::setFontFamily,
                                     onComicPageChanged = readerVm::onComicPageChanged,
                                     onComicJumpToPage = readerVm::jumpToComicPage,
+                                    onFontSizePercentSelected = readerVm::setFontSizePercent,
+                                    onReaderOrientationSelected = readerVm::setReaderOrientation,
                                     comicPageUrlProvider = { id, page -> readerVm.comicPageUrl(id, page) },
                                     okHttpClientProvider = readerVm::authenticatedOkHttpClient,
                                 )

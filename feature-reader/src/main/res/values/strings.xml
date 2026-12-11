@@ -16,6 +16,10 @@
     <string name="reader_font_size">Font size</string>
     <string name="reader_font_size_decrease">Decrease font size</string>
     <string name="reader_font_size_increase">Increase font size</string>
+    <string name="reader_orientation">Orientation</string>
+    <string name="reader_orientation_sensor">Auto</string>
+    <string name="reader_orientation_portrait">Portrait</string>
+    <string name="reader_orientation_landscape">Landscape</string>
     <string name="reader_page_turn">Page turn</string>
     <string name="reader_page_turn_paginated">Paginated</string>
     <string name="reader_page_turn_scroll">Scroll</string>

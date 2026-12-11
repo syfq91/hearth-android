@@ -16,6 +16,7 @@ import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.ReaderFontFamily
 import com.hearth.android.core.model.ReaderFormat
 import com.hearth.android.core.model.ReaderImageFilterQuality
+import com.hearth.android.core.model.ReaderOrientation
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
 import com.hearth.android.core.model.ReaderTheme
@@ -514,9 +515,18 @@ class ReaderViewModel
         }
 
         fun adjustFontSize(deltaPercent: Int) {
-            val next = (_uiState.value.preferences.fontSizePercent + deltaPercent).coerceIn(75, 200)
+            setFontSizePercent(_uiState.value.preferences.fontSizePercent + deltaPercent)
+        }
+
+        fun setFontSizePercent(percent: Int) {
+            val next = percent.coerceIn(60, 250)
             preferencesStore.saveFontSizePercent(next)
             _uiState.update { it.copy(preferences = it.preferences.copy(fontSizePercent = next)) }
+        }
+
+        fun setReaderOrientation(orientation: ReaderOrientation) {
+            preferencesStore.saveReaderOrientation(orientation)
+            _uiState.update { it.copy(preferences = it.preferences.copy(readerOrientation = orientation)) }
         }
 
         fun setPageTurnMode(mode: ReaderPageTurnMode) {

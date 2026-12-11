@@ -15,6 +15,7 @@ import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.ReaderFontFamily
 import com.hearth.android.core.model.ReaderFormat
 import com.hearth.android.core.model.ReaderImageFilterQuality
+import com.hearth.android.core.model.ReaderOrientation
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderTheme
 import kotlinx.coroutines.Dispatchers
@@ -85,9 +86,19 @@ class ReaderViewModelTest {
         vm.adjustFontSize(30)
         assertEquals(130, vm.uiState.value.preferences.fontSizePercent)
         vm.adjustFontSize(500)
-        assertEquals(200, vm.uiState.value.preferences.fontSizePercent)
+        assertEquals(250, vm.uiState.value.preferences.fontSizePercent)
         vm.adjustFontSize(-500)
-        assertEquals(75, vm.uiState.value.preferences.fontSizePercent)
+        assertEquals(60, vm.uiState.value.preferences.fontSizePercent)
+
+        vm.setFontSizePercent(145)
+        assertEquals(145, vm.uiState.value.preferences.fontSizePercent)
+        assertEquals(145, store.get().fontSizePercent)
+        vm.setFontSizePercent(10_000)
+        assertEquals(250, vm.uiState.value.preferences.fontSizePercent)
+
+        vm.setReaderOrientation(ReaderOrientation.LANDSCAPE)
+        assertEquals(ReaderOrientation.LANDSCAPE, vm.uiState.value.preferences.readerOrientation)
+        assertEquals(ReaderOrientation.LANDSCAPE, store.get().readerOrientation)
 
         vm.setPageTurnMode(ReaderPageTurnMode.SCROLL)
         assertEquals(ReaderPageTurnMode.SCROLL, vm.uiState.value.preferences.pageTurnMode)
