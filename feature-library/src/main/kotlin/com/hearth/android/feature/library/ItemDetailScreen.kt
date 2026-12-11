@@ -484,13 +484,20 @@ private fun DetailActionButtons(
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text =
-                    stringResource(
-                        when {
-                            hasOngoingProgress -> R.string.detail_resume_action
-                            detail is MediaDetail.Book -> R.string.detail_read_action
-                            else -> R.string.detail_play_action
-                        },
-                    ),
+                    when {
+                        detail is MediaDetail.Book && hasOngoingProgress -> {
+                            val progressPercent = detail.progressPercent ?: 0.0
+                            if (progressPercent > 0.0 && progressPercent < 100.0) {
+                                stringResource(R.string.detail_resume_percent_action, progressPercent)
+                            } else {
+                                stringResource(R.string.detail_resume_action)
+                            }
+                        }
+
+                        hasOngoingProgress -> stringResource(R.string.detail_resume_action)
+                        detail is MediaDetail.Book -> stringResource(R.string.detail_read_action)
+                        else -> stringResource(R.string.detail_play_action)
+                    },
                 maxLines = 1,
             )
         }

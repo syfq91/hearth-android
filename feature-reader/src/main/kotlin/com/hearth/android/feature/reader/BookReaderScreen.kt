@@ -149,6 +149,7 @@ fun BookReaderScreen(
     onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},
     onFontFamilySelected: (ReaderFontFamily) -> Unit = {},
     onComicPageChanged: (Int) -> Unit = {},
+    onComicJumpToPage: (Int) -> Unit = {},
     comicPageUrlProvider: (bookId: String, pageNumber: Int) -> String? = { _, _ -> null },
     okHttpClientProvider: () -> OkHttpClient = { OkHttpClient() },
     modifier: Modifier = Modifier,
@@ -212,6 +213,8 @@ fun BookReaderScreen(
                                 comicPageUrlProvider = comicPageUrlProvider,
                                 okHttpClientProvider = okHttpClientProvider,
                                 onPageChanged = onComicPageChanged,
+                                scrollTargetPage = uiState.comicScrollTargetPage,
+                                scrollRequestId = uiState.comicScrollRequestId,
                                 onTap = onToggleControls,
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -258,14 +261,37 @@ fun BookReaderScreen(
         )
 
         if (uiState.showToc) {
+            val sheetToc: List<BookTocEntry> =
+                if (uiState.isStreamedComic && uiState.totalPages > 0) {
+                    val pages = mutableListOf<BookTocEntry>()
+                    for (page in 1..uiState.totalPages) {
+                        pages +=
+                            BookTocEntry(
+                                title = stringResource(R.string.reader_page_of, page, uiState.totalPages),
+                                href = "page:$page",
+                            )
+                    }
+                    pages
+                } else {
+                    uiState.toc
+                }
             ReaderTocSheet(
-                toc = uiState.toc,
+                toc = sheetToc,
                 onDismiss = { onShowTocChange(false) },
                 onSelectEntry = { entry ->
                     onShowTocChange(false)
-                    val url = Url(entry.href)
-                    if (url != null) {
-                        activeNavigator?.go(Link(href = url), animated = true)
+                    val comicPage =
+                        entry.href
+                            .removePrefix("page:")
+                            .toIntOrNull()
+                            ?.takeIf { entry.href.startsWith("page:") }
+                    if (uiState.isStreamedComic && comicPage != null) {
+                        onComicJumpToPage(comicPage)
+                    } else {
+                        val url = Url(entry.href)
+                        if (url != null) {
+                            activeNavigator?.go(Link(href = url), animated = true)
+                        }
                     }
                 },
             )
@@ -439,6 +465,8 @@ private fun ComicPageReader(
     onPageChanged: (Int) -> Unit,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
+    scrollTargetPage: Int = 0,
+    scrollRequestId: Int = 0,
 ) {
     val context = LocalContext.current
     val imageLoader =
@@ -467,8 +495,9 @@ private fun ComicPageReader(
         var scale by remember { mutableFloatStateOf(1f) }
         var offset by remember { mutableStateOf(Offset.Zero) }
 
-        LaunchedEffect(listState, readingDirection) {
-            val targetIndex = (initialPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+        LaunchedEffect(listState, readingDirection, scrollRequestId) {
+            val requestedPage = if (scrollRequestId > 0) scrollTargetPage else initialPage
+            val targetIndex = (requestedPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
             if (listState.firstVisibleItemIndex != targetIndex) {
                 listState.scrollToItem(targetIndex)
             }
@@ -581,8 +610,9 @@ private fun ComicPageReader(
         var pagerWidthPx by remember { mutableIntStateOf(0) }
         val isRtl = readingDirection == ComicReadingDirection.RIGHT_TO_LEFT
 
-        LaunchedEffect(pagerState, readingDirection) {
-            val targetIndex = (initialPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+        LaunchedEffect(pagerState, readingDirection, scrollRequestId) {
+            val requestedPage = if (scrollRequestId > 0) scrollTargetPage else initialPage
+            val targetIndex = (requestedPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
             if (pagerState.currentPage != targetIndex) {
                 pagerState.scrollToPage(targetIndex)
             }

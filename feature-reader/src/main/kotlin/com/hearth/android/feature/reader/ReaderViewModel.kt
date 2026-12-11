@@ -53,6 +53,8 @@ data class ReaderUiState(
     val currentPercentage: Double = 0.0,
     val currentChapterTitle: String? = null,
     val toc: List<BookTocEntry> = emptyList(),
+    val comicScrollTargetPage: Int = 0,
+    val comicScrollRequestId: Int = 0,
     val preferences: ReaderPreferences = ReaderPreferences(),
     val showControls: Boolean = false,
     val showToc: Boolean = false,
@@ -112,6 +114,8 @@ class ReaderViewModel
                     currentPercentage = 0.0,
                     currentChapterTitle = null,
                     toc = emptyList(),
+                    comicScrollTargetPage = 0,
+                    comicScrollRequestId = 0,
                     showControls = false,
                     showToc = false,
                     showSettings = false,
@@ -141,7 +145,19 @@ class ReaderViewModel
                                     .cacheFileFor(bookId, selectedFormat.apiName)
                                     .takeIf { it.exists() && it.length() > 0L }
                         if (localCbz != null) {
-                            openLocalCbz(bookId, localCbz)
+                            val detectedFormat =
+                                withContext(Dispatchers.IO) { BookFormatSniffer.detect(localCbz) }
+                            when (detectedFormat) {
+                                ReaderFormat.EPUB, ReaderFormat.PDF -> {
+                                    openLocalOrDownloadPublication(bookId, detectedFormat, localCbz)
+                                }
+
+                                ReaderFormat.CBR -> {
+                                    openServerStreamedComic(bookId, ReaderFormat.CBR, backgroundDownload = false)
+                                }
+
+                                else -> openLocalCbz(bookId, localCbz)
+                            }
                         } else {
                             openServerStreamedComic(bookId, selectedFormat, backgroundDownload = true)
                         }
@@ -185,6 +201,7 @@ class ReaderViewModel
             _uiState.update {
                 it.copy(
                     isLoading = false,
+                    format = ReaderFormat.CBZ,
                     cbzArchivePath = cbzFile.absolutePath,
                     cbzEntries = entries,
                     totalPages = totalPages,
@@ -227,6 +244,22 @@ class ReaderViewModel
                         return
                     }
                 }
+
+            val detectedFormat = withContext(Dispatchers.IO) { BookFormatSniffer.detect(file) }
+            if (detectedFormat == ReaderFormat.CBZ && selectedFormat != ReaderFormat.CBZ) {
+                openLocalCbz(bookId, file)
+                return
+            }
+            if (detectedFormat == ReaderFormat.CBR && selectedFormat != ReaderFormat.CBR) {
+                openServerStreamedComic(bookId, ReaderFormat.CBR, backgroundDownload = false)
+                return
+            }
+            val effectiveFormat =
+                detectedFormat?.takeIf { it == ReaderFormat.EPUB || it == ReaderFormat.PDF }
+                    ?: selectedFormat
+            if (effectiveFormat != selectedFormat) {
+                _uiState.update { it.copy(format = effectiveFormat) }
+            }
 
             val pubResult = publicationLoader.openPublication(file)
             val publication =
@@ -306,6 +339,7 @@ class ReaderViewModel
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            format = format,
                             totalPages = totalPages,
                             currentPage = startPage,
                             currentPercentage = pct,
@@ -345,6 +379,18 @@ class ReaderViewModel
                 )
             }
             scheduleProgressSync()
+        }
+
+        fun jumpToComicPage(pageNumber: Int) {
+            onComicPageChanged(pageNumber)
+            val clampedPage =
+                pageNumber.coerceIn(1, _uiState.value.totalPages.coerceAtLeast(1))
+            _uiState.update {
+                it.copy(
+                    comicScrollTargetPage = clampedPage,
+                    comicScrollRequestId = it.comicScrollRequestId + 1,
+                )
+            }
         }
 
         fun retry() {

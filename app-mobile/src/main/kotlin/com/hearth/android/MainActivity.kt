@@ -305,6 +305,7 @@ class MainActivity : FragmentActivity() {
                                     onComicReadingDirectionSelected = readerVm::setComicReadingDirection,
                                     onFontFamilySelected = readerVm::setFontFamily,
                                     onComicPageChanged = readerVm::onComicPageChanged,
+                                    onComicJumpToPage = readerVm::jumpToComicPage,
                                     comicPageUrlProvider = { id, page -> readerVm.comicPageUrl(id, page) },
                                     okHttpClientProvider = readerVm::authenticatedOkHttpClient,
                                 )

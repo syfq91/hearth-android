@@ -387,6 +387,95 @@ class ReaderViewModelTest {
             assertEquals(3, vm.uiState.value.currentPage)
         }
 
+    @Test
+    fun `epub zip mislabelled as pdf updates format from sniffed content`() =
+        runTest(testDispatcher) {
+            val epubFile =
+                File.createTempFile("mislabelled-", ".pdf").apply {
+                    ZipOutputStream(outputStream()).use { zip ->
+                        zip.putNextEntry(ZipEntry("META-INF/container.xml"))
+                        zip.write("<container/>".toByteArray())
+                        zip.closeEntry()
+                        zip.putNextEntry(ZipEntry("ch1.xhtml"))
+                        zip.write("<html/>".toByteArray())
+                        zip.closeEntry()
+                    }
+                    deleteOnExit()
+                }
+            val loader = FakePublicationLoader(cacheFileOverride = epubFile)
+            val vm =
+                ReaderViewModel(
+                    bookRepository = FakeBookRepository(),
+                    publicationLoader = loader,
+                    preferencesStore = InMemoryReaderPreferencesStore(),
+                )
+
+            vm.openBook("mislabelled-1", "Mislabelled", listOf("pdf"))
+            repeat(50) {
+                runCurrent()
+                if (!vm.uiState.value.isLoading) return@repeat
+                Thread.sleep(20)
+            }
+
+            assertEquals(ReaderFormat.EPUB, vm.uiState.value.format)
+        }
+
+    @Test
+    fun `cbz zip mislabelled as epub routes to local comic reader`() =
+        runTest(testDispatcher) {
+            val cbzFile =
+                File.createTempFile("mislabelled-", ".epub").apply {
+                    ZipOutputStream(outputStream()).use { zip ->
+                        zip.putNextEntry(ZipEntry("page1.jpg"))
+                        zip.write(byteArrayOf(1))
+                        zip.closeEntry()
+                        zip.putNextEntry(ZipEntry("page2.png"))
+                        zip.write(byteArrayOf(2))
+                        zip.closeEntry()
+                    }
+                    deleteOnExit()
+                }
+            val loader = FakePublicationLoader(cacheFileOverride = cbzFile)
+            val vm =
+                ReaderViewModel(
+                    bookRepository = FakeBookRepository(),
+                    publicationLoader = loader,
+                    preferencesStore = InMemoryReaderPreferencesStore(),
+                )
+
+            vm.openBook("mislabelled-2", "Mislabelled Comic", listOf("epub"))
+            repeat(50) {
+                runCurrent()
+                if (!vm.uiState.value.isLoading) return@repeat
+                Thread.sleep(20)
+            }
+
+            assertEquals(ReaderFormat.CBZ, vm.uiState.value.format)
+            assertTrue(vm.uiState.value.isStreamedComic)
+            assertEquals(listOf("page1.jpg", "page2.png"), vm.uiState.value.cbzEntries)
+        }
+
+    @Test
+    fun `jumpToComicPage updates page and records scroll request`() =
+        runTest(testDispatcher) {
+            val vm =
+                ReaderViewModel(
+                    bookRepository = FakeBookRepository(),
+                    publicationLoader = FakePublicationLoader(),
+                    preferencesStore = InMemoryReaderPreferencesStore(),
+                )
+            vm.openBook("cbr-1", "Sample Comic", listOf("cbr"))
+            runCurrent()
+
+            vm.jumpToComicPage(12)
+            assertEquals(12, vm.uiState.value.currentPage)
+            assertEquals(12, vm.uiState.value.comicScrollTargetPage)
+            assertEquals(1, vm.uiState.value.comicScrollRequestId)
+
+            vm.jumpToComicPage(12)
+            assertEquals(2, vm.uiState.value.comicScrollRequestId)
+        }
+
     private class FakeDownloadRepository : DownloadRepository {
         val queued = mutableListOf<PendingProgressSync>()
 

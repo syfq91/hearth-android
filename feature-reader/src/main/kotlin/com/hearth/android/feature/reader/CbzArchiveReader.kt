@@ -24,7 +24,7 @@ data class CbzPageData(
  * Reads image entries directly from a local `.cbz` archive without Readium.
  */
 object CbzArchiveReader {
-    private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "avif", "bmp")
+    internal val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "avif", "bmp")
 
     fun listImageEntries(file: File): List<String> {
         if (!file.exists() || file.length() <= 0L) return emptyList()
