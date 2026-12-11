@@ -11,7 +11,7 @@ data class HomeShelves(
     val continueWatching: List<MediaItemSummary> = emptyList(),
     val continueReading: List<MediaItemSummary> = emptyList(),
     val favorites: List<MediaItemSummary> = emptyList(),
-    val recentlyAdded: List<MediaItemSummary> = emptyList(),
+    val recentAlbums: List<MediaItemSummary> = emptyList(),
     val recentlyAddedByLibrary: List<LibraryRecentlyAddedShelf> = emptyList(),
 ) {
     val isEmpty: Boolean
@@ -19,6 +19,6 @@ data class HomeShelves(
             continueWatching.isEmpty() &&
                 continueReading.isEmpty() &&
                 favorites.isEmpty() &&
-                recentlyAdded.isEmpty() &&
+                recentAlbums.isEmpty() &&
                 recentlyAddedByLibrary.isEmpty()
 }

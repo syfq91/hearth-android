@@ -12,6 +12,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
 import com.hearth.android.core.model.HomeShelves
 import com.hearth.android.core.model.Library
+import com.hearth.android.core.model.LibraryRecentlyAddedShelf
 import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
@@ -65,10 +66,26 @@ class TvBrowseFocusTest {
                         MediaItemSummary(id = "m1", title = "First Movie", type = MediaItemType.MOVIE),
                         MediaItemSummary(id = "m2", title = "Second Movie", type = MediaItemType.MOVIE),
                     ),
-                recentlyAdded =
+                recentlyAddedByLibrary =
                     listOf(
-                        MediaItemSummary(id = "b1", title = "Hidden Book", type = MediaItemType.BOOK),
-                        MediaItemSummary(id = "s1", title = "Latest Show", type = MediaItemType.SERIES),
+                        LibraryRecentlyAddedShelf(
+                            libraryId = "lib-books",
+                            libraryName = "Books",
+                            libraryType = LibraryType.BOOK,
+                            items =
+                                listOf(
+                                    MediaItemSummary(id = "b1", title = "Hidden Book", type = MediaItemType.BOOK),
+                                ),
+                        ),
+                        LibraryRecentlyAddedShelf(
+                            libraryId = "lib-tv",
+                            libraryName = "TV",
+                            libraryType = LibraryType.TV,
+                            items =
+                                listOf(
+                                    MediaItemSummary(id = "s1", title = "Latest Show", type = MediaItemType.SERIES),
+                                ),
+                        ),
                     ),
             )
 

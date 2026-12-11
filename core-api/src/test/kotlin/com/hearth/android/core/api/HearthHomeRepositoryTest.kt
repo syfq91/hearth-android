@@ -1,5 +1,7 @@
 package com.hearth.android.core.api
 
+import com.hearth.android.core.api.generated.models.AlbumSummary
+import com.hearth.android.core.api.generated.models.ImageResponse
 import com.hearth.android.core.api.generated.models.ItemSummary
 import com.hearth.android.core.api.generated.models.WatchStateResponse
 import com.hearth.android.core.model.LoginResult
@@ -110,6 +112,34 @@ class HearthHomeRepositoryTest {
         assertEquals(MediaItemType.TRACK, summary.type)
         assertEquals("album-1", summary.albumId)
         assertEquals("The Artist", summary.subtitle)
+    }
+
+    @Test
+    fun `album summary maps type artist subtitle and poster`() {
+        val album =
+            AlbumSummary(
+                id = "album-1",
+                title = "Album One",
+                artistName = "The Artist",
+                year = 2024,
+                poster =
+                    ImageResponse(
+                        id = "img-1",
+                        kind = "poster",
+                        url = "/api/v1/images/img-1",
+                        width = 300,
+                        height = 300,
+                    ),
+                watchState = WatchStateResponse(favorite = true),
+            )
+
+        val summary = album.toMediaItemSummary("http://localhost:8000")
+
+        assertEquals(MediaItemType.ALBUM, summary.type)
+        assertEquals("The Artist", summary.subtitle)
+        assertEquals(2024, summary.year)
+        assertTrue(summary.isFavorite)
+        assertEquals("http://localhost:8000/api/v1/images/img-1?width=400", summary.imageUrl)
     }
 
     @Test

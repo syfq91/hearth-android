@@ -2,6 +2,7 @@ package com.hearth.android.core.api
 
 import com.hearth.android.core.api.generated.apis.BooksApi
 import com.hearth.android.core.api.generated.apis.ItemsApi
+import com.hearth.android.core.api.generated.models.AlbumSummary
 import com.hearth.android.core.api.generated.models.BookListItem
 import com.hearth.android.core.api.generated.models.ItemSummary
 import com.hearth.android.core.model.Library
@@ -150,6 +151,22 @@ internal fun ItemSummary.toMediaItemSummary(baseUrl: String): MediaItemSummary {
         watched = watchState.watched == true,
         progressFraction = progress,
         albumId = albumId,
+    )
+}
+
+internal fun AlbumSummary.toMediaItemSummary(baseUrl: String): MediaItemSummary {
+    val imageUrl =
+        ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster?.url)
+            ?: ImageUrlResolver.fromImageId(baseUrl, poster?.id)
+    return MediaItemSummary(
+        id = id,
+        title = title,
+        subtitle = artistName?.takeIf { it.isNotBlank() } ?: year?.toString(),
+        type = MediaItemType.ALBUM,
+        year = year,
+        imageUrl = imageUrl,
+        isFavorite = watchState?.favorite == true,
+        watched = watchState?.watched == true,
     )
 }
 
