@@ -12,11 +12,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,7 +58,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,9 +69,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -509,9 +500,6 @@ private fun ComicPageReader(
         )
 
     if (readingDirection == ComicReadingDirection.VERTICAL) {
-        var scale by remember { mutableFloatStateOf(1f) }
-        var offset by remember { mutableStateOf(Offset.Zero) }
-
         LaunchedEffect(listState, readingDirection, scrollRequestId) {
             val requestedPage = if (scrollRequestId > 0) scrollTargetPage else initialPage
             val targetIndex = (requestedPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
@@ -523,104 +511,68 @@ private fun ComicPageReader(
                 .collect { page -> onPageChanged(page) }
         }
 
-        Box(
-            modifier =
-                modifier
-                    .clipToBounds()
-                    .background(Color.Black)
-                    .pointerInput(totalPages) {
-                        detectTapGestures(
-                            onTap = { tapOffset ->
-                                if (scale <= 1.01f && size.width > 0 && totalPages > 0) {
-                                    when {
-                                        tapOffset.x < size.width * 0.25f -> {
-                                            coroutineScope.launch {
-                                                listState.animateScrollToItem(
-                                                    (listState.firstVisibleItemIndex - 1).coerceAtLeast(0),
-                                                )
-                                            }
-                                        }
-                                        tapOffset.x > size.width * 0.75f -> {
-                                            coroutineScope.launch {
-                                                listState.animateScrollToItem(
-                                                    (listState.firstVisibleItemIndex + 1)
-                                                        .coerceAtMost(totalPages - 1),
-                                                )
-                                            }
-                                        }
-                                        else -> onTap()
-                                    }
-                                } else {
-                                    onTap()
-                                }
-                            },
-                            onDoubleTap = {
-                                if (scale > 1.05f) {
-                                    scale = 1f
-                                    offset = Offset.Zero
-                                } else {
-                                    scale = 2.5f
-                                }
-                            },
-                        )
-                    }.pointerInput(Unit) {
-                        detectComicZoomAndPan(
-                            currentScale = { scale },
-                            onTransform = { zoom, pan ->
-                                val nextScale = (scale * zoom).coerceIn(1f, 5f)
-                                scale = nextScale
-                                if (nextScale <= 1.01f) {
-                                    scale = 1f
-                                    offset = Offset.Zero
-                                } else {
-                                    val maxX = (size.width * (nextScale - 1f)) / 2f
-                                    val maxY = (size.height * (nextScale - 1f)) / 2f
-                                    offset =
-                                        Offset(
-                                            x = (offset.x + pan.x).coerceIn(-maxX, maxX),
-                                            y = (offset.y + pan.y).coerceIn(-maxY, maxY),
-                                        )
-                                }
-                            },
-                        )
-                    },
+        LazyColumn(
+            state = listState,
+            modifier = modifier.background(Color.Black),
         ) {
-            LazyColumn(
-                state = listState,
-                userScrollEnabled = scale <= 1.01f,
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                            translationX = offset.x
-                            translationY = offset.y
-                        },
-            ) {
-                items(totalPages) { index ->
-                    val pageNumber = index + 1
-                    val modelData: Any? =
-                        if (cbzArchivePath != null && index in cbzEntries.indices) {
-                            CbzPageData(cbzArchivePath, cbzEntries[index])
-                        } else {
-                            comicPageUrlProvider(bookId, pageNumber)
-                        }
-                    ZoomableAsyncImage(
-                        model =
-                            ImageRequest
-                                .Builder(context)
-                                .data(modelData)
-                                .crossfade(true)
-                                .build(),
-                        state = rememberZoomableImageState(),
-                        imageLoader = imageLoader,
-                        contentDescription = stringResource(R.string.reader_page_of, pageNumber, totalPages),
-                        contentScale = ContentScale.FillWidth,
-                        gesturesEnabled = false,
-                        modifier = Modifier.fillMaxWidth(),
+            items(totalPages) { index ->
+                val pageNumber = index + 1
+                val modelData: Any? =
+                    if (cbzArchivePath != null && index in cbzEntries.indices) {
+                        CbzPageData(cbzArchivePath, cbzEntries[index])
+                    } else {
+                        comicPageUrlProvider(bookId, pageNumber)
+                    }
+                val zoomableState =
+                    rememberZoomableImageState(
+                        rememberZoomableState(zoomSpec = ZoomSpec(maxZoomFactor = 5f)),
                     )
-                }
+                var pageWidthPx by remember(index) { mutableIntStateOf(0) }
+
+                ZoomableAsyncImage(
+                    model =
+                        ImageRequest
+                            .Builder(context)
+                            .data(modelData)
+                            .crossfade(true)
+                            .build(),
+                    state = zoomableState,
+                    imageLoader = imageLoader,
+                    contentDescription = stringResource(R.string.reader_page_of, pageNumber, totalPages),
+                    contentScale = ContentScale.FillWidth,
+                    onDoubleClick = DoubleClickToZoomListener.cycle(maxZoomFactor = 2.5f),
+                    onClick = { tapOffset: Offset ->
+                        val isUnzoomed = (zoomableState.zoomableState.zoomFraction ?: 0f) <= 0.01f
+                        if (isUnzoomed && pageWidthPx > 0 && totalPages > 0) {
+                            when {
+                                tapOffset.x < pageWidthPx * 0.25f -> {
+                                    coroutineScope.launch {
+                                        listState.animateScrollToItem(
+                                            (listState.firstVisibleItemIndex - 1).coerceAtLeast(0),
+                                        )
+                                    }
+                                }
+
+                                tapOffset.x > pageWidthPx * 0.75f -> {
+                                    coroutineScope.launch {
+                                        listState.animateScrollToItem(
+                                            (listState.firstVisibleItemIndex + 1)
+                                                .coerceAtMost(totalPages - 1),
+                                        )
+                                    }
+                                }
+
+                                else -> onTap()
+                            }
+                        } else {
+                            onTap()
+                        }
+                    },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { pageWidthPx = it.width },
+                )
             }
         }
     } else {
@@ -702,30 +654,6 @@ private fun ComicPageReader(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-    }
-}
-
-private suspend fun PointerInputScope.detectComicZoomAndPan(
-    currentScale: () -> Float,
-    onTransform: (zoom: Float, pan: Offset) -> Unit,
-) {
-    awaitEachGesture {
-        awaitFirstDown(requireUnconsumed = false)
-        var transforming = false
-        do {
-            val event = awaitPointerEvent()
-            val pressedCount = event.changes.count { it.pressed }
-            val zoomedIn = currentScale() > 1.01f
-            if (pressedCount >= 2 || (zoomedIn && pressedCount >= 1)) {
-                val zoomChange = if (pressedCount >= 2) event.calculateZoom() else 1f
-                val panChange = event.calculatePan()
-                if (transforming || kotlin.math.abs(1f - zoomChange) > 0.01f || (zoomedIn && panChange != Offset.Zero)) {
-                    transforming = true
-                    onTransform(zoomChange, panChange)
-                    event.changes.forEach { it.consume() }
-                }
-            }
-        } while (event.changes.any { it.pressed })
     }
 }
 
