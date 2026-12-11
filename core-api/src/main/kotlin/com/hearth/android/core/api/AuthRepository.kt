@@ -35,6 +35,7 @@ interface AuthRepository {
     suspend fun login(
         username: String,
         password: String,
+        rememberMe: Boolean = true,
     ): LoginResult
 
     suspend fun logout()
@@ -105,6 +106,7 @@ class HearthAuthRepository
         override suspend fun login(
             username: String,
             password: String,
+            rememberMe: Boolean,
         ): LoginResult {
             val trimmedUsername = username.trim()
             if (trimmedUsername.isEmpty() || password.isEmpty()) {
@@ -145,6 +147,7 @@ class HearthAuthRepository
                             accessToken = tokenPair.accessToken,
                             refreshToken = tokenPair.refreshToken,
                             expiresAtEpochMs = System.currentTimeMillis() + (tokenPair.expiresIn * 1000L),
+                            persistent = rememberMe,
                         ),
                     )
 

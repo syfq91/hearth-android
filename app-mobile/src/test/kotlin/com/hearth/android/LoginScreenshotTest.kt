@@ -38,6 +38,7 @@ class LoginScreenshotTest {
                             ),
                         onUsernameChanged = {},
                         onPasswordChanged = {},
+                        onRememberMeChanged = {},
                         onSignInClicked = {},
                         onChangeServerClicked = {},
                     )

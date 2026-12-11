@@ -20,6 +20,7 @@
     <string name="login_server_format">Server: %1$s</string>
     <string name="login_username_label">Username</string>
     <string name="login_password_label">Password</string>
+    <string name="login_remember_me">Remember me</string>
     <string name="login_show_password">Show password</string>
     <string name="login_hide_password">Hide password</string>
     <string name="login_button">Sign in</string>

@@ -41,7 +41,7 @@ class LoginViewModelTest {
             val session = UserSession("1", "testuser", "user")
             val vm =
                 LoginViewModel(
-                    authRepository = FakeAuthRepo { _, _ -> LoginResult.Success(session) },
+                    authRepository = FakeAuthRepo { _, _, _ -> LoginResult.Success(session) },
                     serverConfigStore = InMemoryServerConfigStore(ServerConfig("http://192.168.0.100:8009", true)),
                 )
             vm.onUsernameChanged("testuser")
@@ -59,7 +59,7 @@ class LoginViewModelTest {
         runTest {
             val vm =
                 LoginViewModel(
-                    authRepository = FakeAuthRepo { _, _ -> LoginResult.InvalidCredentials },
+                    authRepository = FakeAuthRepo { _, _, _ -> LoginResult.InvalidCredentials },
                     serverConfigStore = InMemoryServerConfigStore(ServerConfig("http://192.168.0.100:8009", true)),
                 )
             vm.onUsernameChanged("testuser")
@@ -71,8 +71,34 @@ class LoginViewModelTest {
             assertEquals(LoginResult.InvalidCredentials, vm.uiState.value.result)
         }
 
+    @Test
+    fun `remember me defaults to true and unchecked value reaches repository`() =
+        runTest {
+            var capturedRememberMe: Boolean? = null
+            val session = UserSession("1", "testuser", "user")
+            val vm =
+                LoginViewModel(
+                    authRepository =
+                        FakeAuthRepo { _, _, rememberMe ->
+                            capturedRememberMe = rememberMe
+                            LoginResult.Success(session)
+                        },
+                    serverConfigStore = InMemoryServerConfigStore(ServerConfig("http://192.168.0.100:8009", true)),
+                )
+            assertEquals(true, vm.uiState.value.rememberMe)
+
+            vm.onUsernameChanged("testuser")
+            vm.onPasswordChanged("pass1234")
+            vm.onRememberMeChanged(false)
+            assertEquals(false, vm.uiState.value.rememberMe)
+            vm.onSignInClicked()
+            advanceUntilIdle()
+
+            assertEquals(false, capturedRememberMe)
+        }
+
     private class FakeAuthRepo(
-        private val onLogin: suspend (String, String) -> LoginResult,
+        private val onLogin: suspend (String, String, Boolean) -> LoginResult,
     ) : AuthRepository {
         override val authState: StateFlow<AuthState> = MutableStateFlow(AuthState.Unauthenticated)
 
@@ -81,7 +107,8 @@ class LoginViewModelTest {
         override suspend fun login(
             username: String,
             password: String,
-        ): LoginResult = onLogin(username, password)
+            rememberMe: Boolean,
+        ): LoginResult = onLogin(username, password, rememberMe)
 
         override suspend fun logout() = Unit
     }

@@ -81,6 +81,7 @@ class TokenAuthenticator(
                     accessToken = body.accessToken,
                     refreshToken = body.refreshToken,
                     expiresAtEpochMs = System.currentTimeMillis() + (body.expiresIn * 1000L),
+                    persistent = currentTokens.persistent,
                 )
             tokenStore.saveTokens(newTokens)
 

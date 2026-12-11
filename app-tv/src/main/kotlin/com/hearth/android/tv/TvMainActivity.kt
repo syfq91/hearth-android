@@ -99,6 +99,7 @@ class TvMainActivity : ComponentActivity() {
                                 uiState = uiState,
                                 onUsernameChanged = loginVm::onUsernameChanged,
                                 onPasswordChanged = loginVm::onPasswordChanged,
+                                onRememberMeChanged = loginVm::onRememberMeChanged,
                                 onSignInClicked = loginVm::onSignInClicked,
                                 onChangeServerClicked = sessionViewModel::onChangeServerRequested,
                             )

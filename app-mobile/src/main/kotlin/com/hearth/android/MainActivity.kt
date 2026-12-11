@@ -198,6 +198,7 @@ class MainActivity : FragmentActivity() {
                                 uiState = uiState,
                                 onUsernameChanged = loginVm::onUsernameChanged,
                                 onPasswordChanged = loginVm::onPasswordChanged,
+                                onRememberMeChanged = loginVm::onRememberMeChanged,
                                 onSignInClicked = loginVm::onSignInClicked,
                                 onChangeServerClicked = sessionViewModel::onChangeServerRequested,
                                 modifier = Modifier.safeDrawingPadding(),

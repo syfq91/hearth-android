@@ -104,6 +104,7 @@ class SettingsViewModelTest {
         override suspend fun login(
             username: String,
             password: String,
+            rememberMe: Boolean,
         ): LoginResult = LoginResult.InvalidCredentials
 
         override suspend fun logout() {

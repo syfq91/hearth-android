@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
+import androidx.tv.material3.Checkbox
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Surface
@@ -36,6 +37,7 @@ fun TvLoginScreen(
     uiState: LoginUiState,
     onUsernameChanged: (String) -> Unit,
     onPasswordChanged: (String) -> Unit,
+    onRememberMeChanged: (Boolean) -> Unit,
     onSignInClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
@@ -114,6 +116,21 @@ fun TvLoginScreen(
                         modifier = Modifier.padding(16.dp),
                     )
                 }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Checkbox(
+                    checked = uiState.rememberMe,
+                    onCheckedChange = onRememberMeChanged,
+                    enabled = !uiState.isSigningIn,
+                )
+                Text(
+                    text = stringResource(SettingsR.string.login_remember_me),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))

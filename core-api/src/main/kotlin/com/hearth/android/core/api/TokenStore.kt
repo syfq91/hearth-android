@@ -43,6 +43,11 @@ class EncryptedTokenStore
     constructor(
         @ApplicationContext context: Context,
     ) : TokenStore {
+        // Session-only tokens (persistent = false) live here and never reach
+        // disk, so they do not survive process death.
+        @Volatile
+        private var memoryTokens: AuthTokens? = null
+
         private val prefs: SharedPreferences by lazy {
             val masterKey =
                 MasterKey
@@ -59,6 +64,7 @@ class EncryptedTokenStore
         }
 
         override fun getTokens(): AuthTokens? {
+            memoryTokens?.let { return it }
             val accessToken = prefs.getString(KEY_ACCESS_TOKEN, null) ?: return null
             val refreshToken = prefs.getString(KEY_REFRESH_TOKEN, null) ?: return null
             val expiresAt = prefs.getLong(KEY_EXPIRES_AT, 0L)
@@ -70,15 +76,23 @@ class EncryptedTokenStore
         }
 
         override fun saveTokens(tokens: AuthTokens) {
-            prefs
-                .edit()
-                .putString(KEY_ACCESS_TOKEN, tokens.accessToken)
-                .putString(KEY_REFRESH_TOKEN, tokens.refreshToken)
-                .putLong(KEY_EXPIRES_AT, tokens.expiresAtEpochMs)
-                .apply()
+            memoryTokens = tokens
+            if (tokens.persistent) {
+                prefs
+                    .edit()
+                    .putString(KEY_ACCESS_TOKEN, tokens.accessToken)
+                    .putString(KEY_REFRESH_TOKEN, tokens.refreshToken)
+                    .putLong(KEY_EXPIRES_AT, tokens.expiresAtEpochMs)
+                    .apply()
+            } else {
+                // Drop any previously persisted tokens so a session-only
+                // sign-in cannot resurrect an older remembered session.
+                prefs.edit().clear().apply()
+            }
         }
 
         override fun clear() {
+            memoryTokens = null
             prefs.edit().clear().apply()
         }
 

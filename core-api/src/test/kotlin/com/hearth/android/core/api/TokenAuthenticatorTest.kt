@@ -98,6 +98,48 @@ class TokenAuthenticatorTest {
     }
 
     @Test
+    fun `refresh of session-only tokens stays non-persistent`() {
+        val tokenStore =
+            InMemoryTokenStore(
+                AuthTokens(
+                    accessToken = "old-access",
+                    refreshToken = "old-refresh",
+                    expiresAtEpochMs = 0L,
+                    persistent = false,
+                ),
+            )
+        val fakeAuthApi =
+            Proxy.newProxyInstance(
+                AuthApi::class.java.classLoader,
+                arrayOf(AuthApi::class.java),
+            ) { _, method, _ ->
+                if (method.name.contains("Refresh", ignoreCase = true)) {
+                    RetrofitResponse.success(
+                        TokenPair(
+                            accessToken = "new-access",
+                            expiresIn = 900,
+                            refreshExpiresIn = 2_592_000,
+                            refreshToken = "new-refresh",
+                        ),
+                    )
+                } else {
+                    null
+                }
+            } as AuthApi
+        val authenticator =
+            TokenAuthenticator(
+                tokenStore = tokenStore,
+                refreshApiProvider = { fakeAuthApi },
+                onSessionExpired = {},
+            )
+
+        val result = authenticator.authenticate(null, unauthorized("old-access"))
+
+        assertEquals("Bearer new-access", result?.header("Authorization"))
+        assertEquals(false, tokenStore.getTokens()?.persistent)
+    }
+
+    @Test
     fun `failed refresh clears tokens and notifies session expired`() {
         val tokenStore =
             InMemoryTokenStore(

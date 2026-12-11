@@ -17,6 +17,7 @@ data class LoginUiState(
     val serverUrl: String = "",
     val username: String = "",
     val password: String = "",
+    val rememberMe: Boolean = true,
     val isSigningIn: Boolean = false,
     val result: LoginResult? = null,
 )
@@ -44,13 +45,22 @@ class LoginViewModel
             _uiState.update { it.copy(password = password, result = null) }
         }
 
+        fun onRememberMeChanged(rememberMe: Boolean) {
+            _uiState.update { it.copy(rememberMe = rememberMe) }
+        }
+
         fun onSignInClicked() {
             val current = _uiState.value
             if (current.isSigningIn) return
 
             _uiState.update { it.copy(isSigningIn = true, result = null) }
             viewModelScope.launch {
-                val outcome = authRepository.login(current.username, current.password)
+                val outcome =
+                    authRepository.login(
+                        username = current.username,
+                        password = current.password,
+                        rememberMe = current.rememberMe,
+                    )
                 _uiState.update { state ->
                     state.copy(
                         isSigningIn = false,

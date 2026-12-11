@@ -3,6 +3,7 @@ package com.hearth.android.feature.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -18,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -48,6 +52,7 @@ fun LoginScreen(
     uiState: LoginUiState,
     onUsernameChanged: (String) -> Unit,
     onPasswordChanged: (String) -> Unit,
+    onRememberMeChanged: (Boolean) -> Unit,
     onSignInClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
@@ -132,6 +137,29 @@ fun LoginScreen(
                 }
             }
 
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .selectable(
+                            selected = uiState.rememberMe,
+                            onClick = { onRememberMeChanged(!uiState.rememberMe) },
+                            enabled = !uiState.isSigningIn,
+                            role = Role.Checkbox,
+                        ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(
+                    checked = uiState.rememberMe,
+                    onCheckedChange = null,
+                    enabled = !uiState.isSigningIn,
+                )
+                Text(
+                    text = stringResource(R.string.login_remember_me),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+
             Spacer(modifier = Modifier.height(4.dp))
 
             Button(
@@ -176,6 +204,7 @@ private fun LoginScreenPreview() {
                     ),
                 onUsernameChanged = {},
                 onPasswordChanged = {},
+                onRememberMeChanged = {},
                 onSignInClicked = {},
                 onChangeServerClicked = {},
             )

@@ -38,6 +38,7 @@ class TvLoginScreenshotTest {
                             ),
                         onUsernameChanged = {},
                         onPasswordChanged = {},
+                        onRememberMeChanged = {},
                         onSignInClicked = {},
                         onChangeServerClicked = {},
                     )

@@ -7,6 +7,9 @@ data class AuthTokens(
     val accessToken: String,
     val refreshToken: String,
     val expiresAtEpochMs: Long,
+    // False keeps tokens in memory only for the current session; true persists
+    // them across app restarts so the session can be restored.
+    val persistent: Boolean = true,
 )
 
 /**
