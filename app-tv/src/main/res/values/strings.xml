@@ -37,4 +37,7 @@
     <string name="tv_music_repeat_off">Repeat Off</string>
     <string name="tv_music_repeat_all">Repeat All</string>
     <string name="tv_music_repeat_one">Repeat One</string>
+    <string name="tv_music_lyrics">Lyrics</string>
+    <string name="tv_music_show_lyrics">Show lyrics</string>
+    <string name="tv_music_hide_lyrics">Hide lyrics</string>
 </resources>

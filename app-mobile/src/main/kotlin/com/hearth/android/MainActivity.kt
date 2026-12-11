@@ -321,6 +321,7 @@ class MainActivity : FragmentActivity() {
                                     onMoveInQueue = { from, to -> nowPlayingVm.moveInQueue(from, to) },
                                     onRemoveFromQueue = nowPlayingVm::removeFromQueue,
                                     onRetryClick = nowPlayingVm::retryLastAlbum,
+                                    onToggleLyrics = nowPlayingVm::toggleLyrics,
                                     modifier = Modifier.safeDrawingPadding(),
                                 )
                             } else {
@@ -405,6 +406,7 @@ class MainActivity : FragmentActivity() {
                                                                 albumTitle = item.subtitle,
                                                                 trackNumber = 1,
                                                                 durationMs = item.durationMs,
+                                                                lyrics = item.lyrics,
                                                                 streamUrl =
                                                                     java.io
                                                                         .File(item.localFilePath)

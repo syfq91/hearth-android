@@ -102,7 +102,8 @@ abstract class CoreApiModule {
                     context,
                     DownloadDatabase::class.java,
                     "hearth_downloads.db",
-                ).build()
+                ).addMigrations(DownloadDatabase.MIGRATION_1_2)
+                .build()
 
         @Provides
         fun provideDownloadDao(db: DownloadDatabase): DownloadDao = db.downloadDao()

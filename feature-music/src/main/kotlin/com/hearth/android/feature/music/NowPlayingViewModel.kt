@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.MusicRepository
 import com.hearth.android.core.api.PlaybackRepository
+import com.hearth.android.core.model.LyricsParser
 import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicTrack
+import com.hearth.android.core.model.ParsedLyrics
 import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.player.MusicPlayerController
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -27,6 +29,10 @@ data class NowPlayingUiState(
     val playback: MusicPlaybackState = MusicPlaybackState(),
     val isLoadingAlbum: Boolean = false,
     val errorMessage: String? = null,
+    /** Parsed embedded lyrics of the current track; null when untagged. */
+    val lyrics: ParsedLyrics? = null,
+    /** Whether the lyrics panel replaces the artwork/queue. */
+    val showLyrics: Boolean = false,
 )
 
 @HiltViewModel
@@ -40,6 +46,10 @@ class NowPlayingViewModel
         private val album = MutableStateFlow<MusicAlbum?>(null)
         private val isLoadingAlbum = MutableStateFlow(false)
         private val errorMessage = MutableStateFlow<String?>(null)
+        private val showLyrics = MutableStateFlow(false)
+        private var cachedLyricsTrackId: String? = null
+        private var cachedLyricsRaw: String? = null
+        private var cachedLyrics: ParsedLyrics? = null
 
         private var progressSyncJob: Job? = null
         private var reportedTrackId: String? = null
@@ -76,12 +86,15 @@ class NowPlayingViewModel
                 playerController.state,
                 isLoadingAlbum,
                 errorMessage,
-            ) { album, playback, isLoading, error ->
+                showLyrics,
+            ) { album, playback, isLoading, error, showLyrics ->
                 NowPlayingUiState(
                     album = album,
                     playback = playback,
                     isLoadingAlbum = isLoading,
                     errorMessage = error,
+                    lyrics = parsedLyricsFor(playback.currentTrack),
+                    showLyrics = showLyrics,
                 )
             }.stateIn(
                 scope = viewModelScope,
@@ -153,6 +166,20 @@ class NowPlayingViewModel
 
         fun seekTo(positionMs: Long) = playerController.seekTo(positionMs)
 
+        fun toggleLyrics() {
+            showLyrics.value = !showLyrics.value
+        }
+
+        /** Re-parses only when the current track or its raw lyrics change. */
+        private fun parsedLyricsFor(track: MusicTrack?): ParsedLyrics? {
+            val raw = track?.lyrics
+            if (track?.id == cachedLyricsTrackId && raw == cachedLyricsRaw) return cachedLyrics
+            cachedLyricsTrackId = track?.id
+            cachedLyricsRaw = raw
+            cachedLyrics = LyricsParser.parse(raw)
+            return cachedLyrics
+        }
+
         fun toggleShuffle() = playerController.toggleShuffle()
 
         fun cycleRepeatMode() = playerController.cycleRepeatMode()
@@ -174,6 +201,7 @@ class NowPlayingViewModel
             transcodeRetryTrackIds.clear()
             album.value = null
             errorMessage.value = null
+            showLyrics.value = false
             playerController.release()
         }
 

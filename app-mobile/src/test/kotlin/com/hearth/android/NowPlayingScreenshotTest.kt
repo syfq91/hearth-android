@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.hearth.android.core.model.LyricsParser
 import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.core.model.MusicQueue
@@ -37,6 +38,7 @@ class NowPlayingScreenshotTest {
                 trackNumber = 1,
                 durationMs = 234_000L,
                 streamUrl = "http://localhost/audio/1",
+                lyrics = "[00:10.00]Ashita no asa mo\n[00:30.00]Kaze ga fuku\n[00:50.00]Yume no mukou e",
             ),
             MusicTrack(
                 id = "t2",
@@ -93,6 +95,34 @@ class NowPlayingScreenshotTest {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     NowPlayingScreen(
                         uiState = sampleState,
+                        onBackClick = {},
+                        onTogglePlayPause = {},
+                        onNext = {},
+                        onPrevious = {},
+                        onSeekTo = {},
+                        onToggleShuffle = {},
+                        onCycleRepeat = {},
+                        onMoveInQueue = { _, _ -> },
+                        onRemoveFromQueue = {},
+                    )
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun phoneNowPlayingLyrics() {
+        val lyricsState =
+            sampleState.copy(
+                lyrics = LyricsParser.parse(tracks[0].lyrics),
+                showLyrics = true,
+            )
+        composeRule.setContent {
+            HearthTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    NowPlayingScreen(
+                        uiState = lyricsState,
                         onBackClick = {},
                         onTogglePlayPause = {},
                         onNext = {},

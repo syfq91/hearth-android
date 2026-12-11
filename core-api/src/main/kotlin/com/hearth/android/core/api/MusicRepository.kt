@@ -125,6 +125,7 @@ class HearthMusicRepository
                 streamUrl = streamUrl,
                 channels = channels,
                 sampleRate = sampleRate,
+                lyrics = lyrics,
                 baseUrl = baseUrl,
                 artworkUrl = artworkUrl,
             )
@@ -146,6 +147,7 @@ class HearthMusicRepository
                 streamUrl = streamUrl,
                 channels = channels,
                 sampleRate = sampleRate,
+                lyrics = lyrics,
                 baseUrl = baseUrl,
                 artworkUrl = artworkUrl,
             )
@@ -163,6 +165,7 @@ class HearthMusicRepository
             streamUrl: String,
             channels: Int?,
             sampleRate: Int?,
+            lyrics: String?,
             baseUrl: String,
             artworkUrl: String?,
         ): MusicTrack {
@@ -191,6 +194,7 @@ class HearthMusicRepository
                 transcodeStreamUrl = transcodeUrl,
                 channels = channels,
                 sampleRate = sampleRate,
+                lyrics = lyrics,
             )
         }
     }

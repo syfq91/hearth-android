@@ -8,6 +8,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.hearth.android.core.model.ChapterInfo
 import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.DownloadStatus
@@ -42,6 +44,7 @@ data class DownloadedItemEntity(
     val status: String,
     val errorMessage: String?,
     val createdAtMs: Long,
+    val lyrics: String? = null,
 )
 
 @Entity(tableName = "pending_progress")
@@ -117,11 +120,20 @@ interface DownloadDao {
 
 @Database(
     entities = [DownloadedItemEntity::class, PendingProgressEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class DownloadDatabase : RoomDatabase() {
     abstract fun downloadDao(): DownloadDao
+
+    companion object {
+        val MIGRATION_1_2 =
+            object : Migration(1, 2) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE downloads ADD COLUMN lyrics TEXT")
+                }
+            }
+    }
 }
 
 private val downloadJson = Json { ignoreUnknownKeys = true }
@@ -150,6 +162,7 @@ internal fun DownloadedItemEntity.toDomain(): DownloadedItem =
         status = DownloadStatus.valueOf(status),
         errorMessage = errorMessage,
         createdAtMs = createdAtMs,
+        lyrics = lyrics,
     )
 
 internal fun DownloadedItem.toEntity(): DownloadedItemEntity =
@@ -176,6 +189,7 @@ internal fun DownloadedItem.toEntity(): DownloadedItemEntity =
         status = status.name,
         errorMessage = errorMessage,
         createdAtMs = createdAtMs,
+        lyrics = lyrics,
     )
 
 internal fun PendingProgressEntity.toDomain(): PendingProgressSync =

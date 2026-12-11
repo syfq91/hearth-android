@@ -111,6 +111,7 @@ Study of Hearth's REST API based on:
 | Playlists | `GET/POST /api/v1/playlists`, `GET/PATCH/DELETE /api/v1/playlists/{playlist_id}`, `POST .../items`, `PUT .../items/order`, `DELETE .../items/{item_id}` | User playlist management. |
 | Audio progress | `POST /api/v1/items/{item_id}/progress` | Tracks are addressable as items. Server auto-queues a ListenBrainz scrobble past 50% or 4 minutes if user configured a token. Verified 2026-12-02: reporting progress for a track id updates `watch_state.position_ms`/`play_count`/`last_played_at`. |
 | ListenBrainz config | `GET/PUT/DELETE /api/v1/users/me/listenbrainz` | Exposes whether scrobbling is configured on the user's profile; no separate third-party integration needed in the app. Phase 4.4 relies on this: the app only reports progress, and Hearth scrobbles server-side when the user has a token configured. |
+| Embedded lyrics | `lyrics` on `TrackSummary` / `TrackDetail` | Raw embedded lyric tag text extracted by the scanner (ID3 USLT, SYLT converted to LRC, Vorbis `LYRICS`, MP4 `©lyr`, APE `Lyrics`); `null` when untagged. May carry LRC timestamps — Android parses with `LyricsParser` (`core-model`) and shows synced highlighting or plain text in the Now Playing lyrics panel. Requires the server's `0016_track_lyrics` migration; older servers omit the field and the client treats it as untagged. |
 
 ---
 

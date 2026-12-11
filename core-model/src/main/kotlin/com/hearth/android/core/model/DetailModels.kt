@@ -22,6 +22,8 @@ data class TrackInfo(
     val trackNumber: Int,
     val title: String,
     val durationSeconds: Int? = null,
+    /** Embedded lyrics tag text (may carry LRC timestamps); null when untagged. */
+    val lyrics: String? = null,
 )
 
 sealed interface MediaDetail {

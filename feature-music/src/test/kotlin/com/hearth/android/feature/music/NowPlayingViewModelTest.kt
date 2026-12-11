@@ -6,6 +6,7 @@ import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicTrack
+import com.hearth.android.core.model.ParsedLyrics
 import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.player.MusicPlayerController
 import kotlinx.coroutines.Dispatchers
@@ -228,6 +229,34 @@ class NowPlayingViewModelTest {
             runCurrent()
 
             assertEquals(0, controller.playQueueCalls)
+        }
+
+    @Test
+    fun `uiState carries parsed lyrics for the current track and toggles visibility`() =
+        runTest {
+            val withLyrics = track("a").copy(lyrics = "[00:10.00]Hello\n[00:20.00]World")
+            val withoutLyrics = track("b")
+            val queue = MusicQueue(listOf(withLyrics, withoutLyrics))
+            val controller =
+                FakeMusicPlayerController().apply {
+                    mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 0)
+                }
+            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
+            backgroundScope.launch { vm.uiState.collect {} }
+            runCurrent()
+
+            val synced = vm.uiState.value.lyrics as ParsedLyrics.Synced
+            assertEquals(2, synced.lines.size)
+            assertEquals("Hello", synced.lines[0].text)
+            assertEquals(false, vm.uiState.value.showLyrics)
+
+            vm.toggleLyrics()
+            runCurrent()
+            assertEquals(true, vm.uiState.value.showLyrics)
+
+            controller.mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 1)
+            runCurrent()
+            assertEquals(null, vm.uiState.value.lyrics)
         }
 
     @Test

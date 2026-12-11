@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
@@ -40,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.hearth.android.core.model.LyricsParser
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicPlaybackState
@@ -62,6 +66,7 @@ fun NowPlayingScreen(
     onMoveInQueue: (Int, Int) -> Unit,
     onRemoveFromQueue: (Int) -> Unit,
     onRetryClick: () -> Unit = {},
+    onToggleLyrics: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val playback = uiState.playback
@@ -82,6 +87,24 @@ fun NowPlayingScreen(
                 text = stringResource(R.string.music_queue_title),
                 style = MaterialTheme.typography.titleLarge,
             )
+            Spacer(modifier = Modifier.weight(1f))
+            if (uiState.lyrics != null) {
+                IconButton(onClick = onToggleLyrics) {
+                    Icon(
+                        imageVector = Icons.Filled.Lyrics,
+                        contentDescription =
+                            stringResource(
+                                if (uiState.showLyrics) R.string.music_hide_lyrics else R.string.music_show_lyrics,
+                            ),
+                        tint =
+                            if (uiState.showLyrics) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                    )
+                }
+            }
         }
 
         when {
@@ -126,7 +149,17 @@ fun NowPlayingScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     item {
-                        NowPlayingHeader(track = current)
+                        val lyrics = uiState.lyrics
+                        if (uiState.showLyrics && lyrics != null) {
+                            LyricsView(
+                                lyrics = lyrics,
+                                positionMs = playback.positionMs,
+                                onSeekToLine = onSeekTo,
+                                modifier = Modifier.fillMaxWidth().height(280.dp),
+                            )
+                        } else {
+                            NowPlayingHeader(track = current)
+                        }
                     }
                     item {
                         ProgressSection(
@@ -387,6 +420,7 @@ private fun NowPlayingScreenPreview() {
             albumTitle = "Howl's Moving Castle",
             durationMs = 234_000L,
             streamUrl = "http://localhost/audio/1",
+            lyrics = "[00:10.00]Ashita no asa mo\n[00:30.00]Kaze ga fuku",
         )
     HearthTheme {
         Surface {
@@ -401,6 +435,49 @@ private fun NowPlayingScreenPreview() {
                                 positionMs = 30_000L,
                                 durationMs = 234_000L,
                             ),
+                    ),
+                onBackClick = {},
+                onTogglePlayPause = {},
+                onNext = {},
+                onPrevious = {},
+                onSeekTo = {},
+                onToggleShuffle = {},
+                onCycleRepeat = {},
+                onMoveInQueue = { _, _ -> },
+                onRemoveFromQueue = {},
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun NowPlayingLyricsPreview() {
+    val track =
+        MusicTrack(
+            id = "t1",
+            title = "Merry-Go-Round of Life",
+            artistName = "Joe Hisaishi",
+            albumTitle = "Howl's Moving Castle",
+            durationMs = 234_000L,
+            streamUrl = "http://localhost/audio/1",
+            lyrics = "[00:10.00]Ashita no asa mo\n[00:30.00]Kaze ga fuku\n[00:50.00]Yume no mukou e",
+        )
+    HearthTheme {
+        Surface {
+            NowPlayingScreen(
+                uiState =
+                    NowPlayingUiState(
+                        album = MusicAlbum("a1", "Howl's Moving Castle", tracks = listOf(track)),
+                        playback =
+                            MusicPlaybackState(
+                                queue = MusicQueue(listOf(track)),
+                                isPlaying = true,
+                                positionMs = 30_000L,
+                                durationMs = 234_000L,
+                            ),
+                        lyrics = LyricsParser.parse(track.lyrics),
+                        showLyrics = true,
                     ),
                 onBackClick = {},
                 onTogglePlayPause = {},

@@ -260,6 +260,7 @@ class HearthDownloadRepository
                             durationMs = track.durationMs,
                             status = DownloadStatus.QUEUED,
                             createdAtMs = System.currentTimeMillis(),
+                            lyrics = track.lyrics,
                         )
                     dao.upsert(item.toEntity())
                     scheduleWorker(track.id)
@@ -291,6 +292,7 @@ class HearthDownloadRepository
                             durationMs = (track.durationSeconds ?: 0) * 1000L,
                             streamUrl = "$baseUrl/api/v1/stream/audio/${track.id}",
                             artworkUrl = album.posterUrl,
+                            lyrics = track.lyrics,
                         )
                     enqueueMusicTrackDownload(
                         track = musicTrack,

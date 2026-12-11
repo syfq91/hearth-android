@@ -9,6 +9,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.hearth.android.core.model.LyricsParser
 import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicTrack
@@ -37,6 +38,7 @@ class TvNowPlayingScreenshotTest {
                 albumTitle = "Howl's Moving Castle",
                 durationMs = 234_000L,
                 streamUrl = "http://localhost/audio/1",
+                lyrics = "[00:10.00]Ashita no asa mo\n[00:30.00]Kaze ga fuku\n[00:50.00]Yume no mukou e",
             ),
             MusicTrack(
                 id = "t2",
@@ -109,5 +111,29 @@ class TvNowPlayingScreenshotTest {
         assertTrue(toggled)
         assertTrue(nextCalled)
         assertTrue(prevCalled)
+    }
+
+    @Test
+    fun tvNowPlayingLyrics() {
+        val lyricsState =
+            sampleState.copy(
+                lyrics = LyricsParser.parse(tracks[0].lyrics),
+                showLyrics = true,
+            )
+        composeRule.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                TvNowPlayingScreen(
+                    uiState = lyricsState,
+                    onBackClick = {},
+                    onTogglePlayPause = {},
+                    onNext = {},
+                    onPrevious = {},
+                    onToggleShuffle = {},
+                    onCycleRepeat = {},
+                    onRemoveFromQueue = {},
+                )
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
     }
 }

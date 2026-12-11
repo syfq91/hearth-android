@@ -343,6 +343,7 @@ class HearthDetailRepository
                             trackNumber = track.trackNumber ?: 0,
                             title = track.title,
                             durationSeconds = track.durationSeconds?.toInt(),
+                            lyrics = track.lyrics,
                         )
                     }
                 }

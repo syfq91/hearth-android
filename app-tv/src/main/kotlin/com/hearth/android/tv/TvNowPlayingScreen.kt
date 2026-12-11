@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
@@ -52,6 +53,7 @@ import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicRepeatMode
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.feature.music.LyricsView
 import com.hearth.android.feature.music.NowPlayingUiState
 import com.hearth.android.feature.library.R as LibraryR
 
@@ -65,6 +67,7 @@ fun TvNowPlayingScreen(
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     onRemoveFromQueue: (Int) -> Unit,
+    onToggleLyrics: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onBackClick)
@@ -242,6 +245,27 @@ fun TvNowPlayingScreen(
                             },
                     )
                 }
+                if (uiState.lyrics != null) {
+                    IconButton(onClick = onToggleLyrics) {
+                        Icon(
+                            imageVector = Icons.Filled.Lyrics,
+                            contentDescription =
+                                stringResource(
+                                    if (uiState.showLyrics) {
+                                        R.string.tv_music_hide_lyrics
+                                    } else {
+                                        R.string.tv_music_show_lyrics
+                                    },
+                                ),
+                            tint =
+                                if (uiState.showLyrics) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                        )
+                    }
+                }
             }
         }
 
@@ -249,43 +273,57 @@ fun TvNowPlayingScreen(
             modifier = Modifier.weight(1f).fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.tv_music_queue),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            LazyColumn(
-                contentPadding = PaddingValues(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                itemsIndexed(playback.queue.items) { index, queueTrack ->
-                    val isCurrent = index == playback.currentIndex
-                    Card(
-                        onClick = { if (!isCurrent) onRemoveFromQueue(index) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Box(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    text = "${index + 1}. ${queueTrack.title}",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color =
-                                        if (isCurrent) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        },
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                queueTrack.artistName?.let { artist ->
+            val lyrics = uiState.lyrics
+            if (uiState.showLyrics && lyrics != null) {
+                Text(
+                    text = stringResource(R.string.tv_music_lyrics),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                LyricsView(
+                    lyrics = lyrics,
+                    positionMs = playback.positionMs,
+                    onSeekToLine = null,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.tv_music_queue),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                LazyColumn(
+                    contentPadding = PaddingValues(vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    itemsIndexed(playback.queue.items) { index, queueTrack ->
+                        val isCurrent = index == playback.currentIndex
+                        Card(
+                            onClick = { if (!isCurrent) onRemoveFromQueue(index) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Box(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
-                                        text = artist,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        text = "${index + 1}. ${queueTrack.title}",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color =
+                                            if (isCurrent) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            },
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
+                                    queueTrack.artistName?.let { artist ->
+                                        Text(
+                                            text = artist,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                 }
                             }
                         }

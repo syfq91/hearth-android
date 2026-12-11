@@ -52,6 +52,8 @@ data class DownloadedItem(
     val status: DownloadStatus = DownloadStatus.QUEUED,
     val errorMessage: String? = null,
     val createdAtMs: Long = 0L,
+    /** Embedded lyrics tag text captured at enqueue time; null when untagged. */
+    val lyrics: String? = null,
 ) {
     val isCompleted: Boolean
         get() = status == DownloadStatus.COMPLETED

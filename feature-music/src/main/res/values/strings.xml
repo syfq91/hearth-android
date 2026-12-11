@@ -13,4 +13,7 @@
     <string name="music_move_down">Move down</string>
     <string name="music_remove_from_queue">Remove from queue</string>
     <string name="music_retry">Retry</string>
+    <string name="music_show_lyrics">Show lyrics</string>
+    <string name="music_hide_lyrics">Hide lyrics</string>
+    <string name="music_lyrics">Lyrics</string>
 </resources>

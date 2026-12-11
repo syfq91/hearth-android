@@ -162,6 +162,7 @@ class TvMainActivity : ComponentActivity() {
                                     onToggleShuffle = nowPlayingVm::toggleShuffle,
                                     onCycleRepeat = nowPlayingVm::cycleRepeatMode,
                                     onRemoveFromQueue = nowPlayingVm::removeFromQueue,
+                                    onToggleLyrics = nowPlayingVm::toggleLyrics,
                                 )
                             } else {
                                 TvAppShell(
