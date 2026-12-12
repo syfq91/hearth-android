@@ -131,94 +131,91 @@ fun HearthMobileShell(
     }
 
     if (useNavigationRail) {
-        Row(modifier = modifier.fillMaxSize()) {
-            NavigationRail(
-                // The default rail insets cover system bars only; safeDrawing
-                // also covers a display cutout, so rail destinations stay
-                // clear of a punch-hole camera on the start (landscape) edge.
-                windowInsets =
-                    WindowInsets.safeDrawing.only(
-                        WindowInsetsSides.Vertical + WindowInsetsSides.Start,
-                    ),
-                modifier = Modifier.fillMaxHeight(),
-            ) {
-                MobileDestination.entries.forEach { destination ->
-                    val label = stringResource(destination.labelRes)
-                    NavigationRailItem(
-                        selected = currentDestination == destination,
-                        onClick = { onDestinationSelected(destination) },
-                        icon = { Icon(destination.icon, contentDescription = label) },
-                        label = { Text(label) },
-                    )
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            contentWindowInsets = WindowInsets.safeDrawing,
+            bottomBar = {
+                MiniPlayerFor(
+                    nowPlaying,
+                    onExpandNowPlaying,
+                    onMiniPlayerToggle,
+                    onMiniPlayerNext,
+                    // The scaffold insets only its content, so the player
+                    // clears the navigation/gesture bar itself. MiniPlayer
+                    // handles the horizontal insets.
+                    modifier =
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                        ),
+                )
+            },
+        ) { innerPadding ->
+            Row(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+                NavigationRail(
+                    // The scaffold already pads its content for the system
+                    // bars and a display cutout, so the rail adds nothing on
+                    // top of that.
+                    windowInsets = WindowInsets(0),
+                    modifier = Modifier.fillMaxHeight(),
+                ) {
+                    MobileDestination.entries.forEach { destination ->
+                        val label = stringResource(destination.labelRes)
+                        NavigationRailItem(
+                            selected = currentDestination == destination,
+                            onClick = { onDestinationSelected(destination) },
+                            icon = { Icon(destination.icon, contentDescription = label) },
+                            label = { Text(label) },
+                        )
+                    }
                 }
+                MobileDestinationContent(
+                    destination = currentDestination,
+                    homeUiState = homeUiState,
+                    libraryListUiState = libraryListUiState,
+                    libraryItemsUiState = libraryItemsUiState,
+                    itemDetailUiState = itemDetailUiState,
+                    searchUiState = searchUiState,
+                    selectedLibraryId = selectedLibraryId,
+                    selectedItemId = selectedItemId,
+                    onLibraryClick = onLibraryClick,
+                    onBackFromLibraryItems = onBackFromLibraryItems,
+                    onLoadMoreLibraryItems = onLoadMoreLibraryItems,
+                    onRetryLibraryItemsClick = onRetryLibraryItemsClick,
+                    onItemClick = onItemClick,
+                    onBackFromDetail = onBackFromDetail,
+                    onSeasonSelected = onSeasonSelected,
+                    onToggleFavorite = onToggleFavorite,
+                    onToggleWatched = onToggleWatched,
+                    onPlayClick = onPlayClick,
+                    onPlayFromStartClick = onPlayFromStartClick,
+                    onPlayAlbum = onPlayAlbum,
+                    onReadBook = onReadBook,
+                    onRetryDetailClick = onRetryDetailClick,
+                    onRetryLibrariesClick = onRetryLibrariesClick,
+                    onRetryHomeClick = onRetryHomeClick,
+                    onSearchQueryChanged = onSearchQueryChanged,
+                    onSearchSubmitted = onSearchSubmitted,
+                    settingsUiState = settingsUiState,
+                    onSignOutClicked = onSignOutClicked,
+                    onChangeServerClicked = onChangeServerClicked,
+                    downloadsUiState = downloadsUiState,
+                    showDownloads = showDownloads,
+                    onOpenDownloads = onOpenDownloads,
+                    onBackFromDownloads = onBackFromDownloads,
+                    showSearch = showSearch,
+                    onOpenSearch = { showSearch = true },
+                    onBackFromSearch = { showSearch = false },
+                    onDownloadItemClick = onDownloadItemClick,
+                    onRetryDownload = onRetryDownload,
+                    onDeleteDownload = onDeleteDownload,
+                    onClearAllDownloads = onClearAllDownloads,
+                    onDownloadDetail = onDownloadDetail,
+                    onDownloadEpisode = onDownloadEpisode,
+                    onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
+                    onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
+                    modifier = Modifier.weight(1f).fillMaxSize(),
+                )
             }
-            MobileDestinationContent(
-                destination = currentDestination,
-                homeUiState = homeUiState,
-                libraryListUiState = libraryListUiState,
-                libraryItemsUiState = libraryItemsUiState,
-                itemDetailUiState = itemDetailUiState,
-                searchUiState = searchUiState,
-                selectedLibraryId = selectedLibraryId,
-                selectedItemId = selectedItemId,
-                onLibraryClick = onLibraryClick,
-                onBackFromLibraryItems = onBackFromLibraryItems,
-                onLoadMoreLibraryItems = onLoadMoreLibraryItems,
-                onRetryLibraryItemsClick = onRetryLibraryItemsClick,
-                onItemClick = onItemClick,
-                onBackFromDetail = onBackFromDetail,
-                onSeasonSelected = onSeasonSelected,
-                onToggleFavorite = onToggleFavorite,
-                onToggleWatched = onToggleWatched,
-                onPlayClick = onPlayClick,
-                onPlayFromStartClick = onPlayFromStartClick,
-                onPlayAlbum = onPlayAlbum,
-                onReadBook = onReadBook,
-                onRetryDetailClick = onRetryDetailClick,
-                onRetryLibrariesClick = onRetryLibrariesClick,
-                onRetryHomeClick = onRetryHomeClick,
-                onSearchQueryChanged = onSearchQueryChanged,
-                onSearchSubmitted = onSearchSubmitted,
-                settingsUiState = settingsUiState,
-                onSignOutClicked = onSignOutClicked,
-                onChangeServerClicked = onChangeServerClicked,
-                downloadsUiState = downloadsUiState,
-                showDownloads = showDownloads,
-                onOpenDownloads = onOpenDownloads,
-                onBackFromDownloads = onBackFromDownloads,
-                showSearch = showSearch,
-                onOpenSearch = { showSearch = true },
-                onBackFromSearch = { showSearch = false },
-                onDownloadItemClick = onDownloadItemClick,
-                onRetryDownload = onRetryDownload,
-                onDeleteDownload = onDeleteDownload,
-                onClearAllDownloads = onClearAllDownloads,
-                onDownloadDetail = onDownloadDetail,
-                onDownloadEpisode = onDownloadEpisode,
-                onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
-                onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(
-                                WindowInsetsSides.Top + WindowInsetsSides.Bottom + WindowInsetsSides.End,
-                            ),
-                        ),
-            )
-            MiniPlayerFor(
-                nowPlaying,
-                onExpandNowPlaying,
-                onMiniPlayerToggle,
-                onMiniPlayerNext,
-                modifier =
-                    Modifier.windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(
-                            WindowInsetsSides.Top + WindowInsetsSides.End,
-                        ),
-                    ),
-            )
         }
     } else {
         Scaffold(

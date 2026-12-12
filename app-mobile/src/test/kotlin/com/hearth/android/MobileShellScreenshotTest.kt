@@ -10,6 +10,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.hearth.android.core.model.MusicPlaybackState
+import com.hearth.android.core.model.MusicQueue
+import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.ui.theme.HearthTheme
 import com.hearth.android.feature.settings.SettingsUiState
 import org.junit.Rule
@@ -33,6 +36,25 @@ class MobileShellScreenshotTest {
             serverUrl = "http://192.168.0.100:8009",
             serverVersion = "1.0.0",
             allowCleartext = true,
+        )
+
+    private val samplePlayback =
+        MusicPlaybackState(
+            queue =
+                MusicQueue(
+                    listOf(
+                        MusicTrack(
+                            id = "t1",
+                            title = "Merry-Go-Round of Life",
+                            artistName = "Joe Hisaishi",
+                            durationMs = 234_000L,
+                            streamUrl = "http://localhost/audio/1",
+                        ),
+                    ),
+                ),
+            isPlaying = true,
+            positionMs = 60_000L,
+            durationMs = 234_000L,
         )
 
     @Test
@@ -66,6 +88,27 @@ class MobileShellScreenshotTest {
                         onSignOutClicked = {},
                         onChangeServerClicked = {},
                         initialDestination = MobileDestination.SETTINGS,
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithText("http://192.168.0.100:8009").assertIsDisplayed()
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w915dp-h412dp-xxhdpi")
+    fun phoneLandscapeMiniPlayerAtBottom() {
+        composeRule.setContent {
+            HearthTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    HearthMobileShell(
+                        widthSizeClass = WindowWidthSizeClass.Expanded,
+                        settingsUiState = sampleSettings,
+                        onSignOutClicked = {},
+                        onChangeServerClicked = {},
+                        initialDestination = MobileDestination.SETTINGS,
+                        nowPlaying = samplePlayback,
                     )
                 }
             }
