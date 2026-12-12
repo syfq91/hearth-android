@@ -43,6 +43,8 @@ data class MediaItemSummary(
     val watched: Boolean = false,
     val progressFraction: Float? = null,
     val albumId: String? = null,
+    val libraryId: String? = null,
+    val libraryName: String? = null,
 )
 
 /**

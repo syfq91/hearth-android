@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,6 +32,44 @@ import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.components.artworkAspectRatio
 import com.hearth.android.core.ui.theme.HearthTheme
+
+/** Favorited items belonging to a single library, shown as one row on the Favorites screen. */
+data class FavoritesLibraryShelf(
+    val libraryId: String?,
+    val libraryName: String?,
+    val items: List<MediaItemSummary>,
+)
+
+/**
+ * Groups favorites by library, preserving first-appearance (server recency) order of both
+ * shelves and items within a shelf. Items with no library id form a single trailing shelf.
+ */
+fun groupFavoritesByLibrary(favorites: List<MediaItemSummary>): List<FavoritesLibraryShelf> =
+    favorites.groupBy { it.libraryId }.map { (libraryId, items) ->
+        FavoritesLibraryShelf(
+            libraryId = libraryId,
+            libraryName = items.firstNotNullOfOrNull { it.libraryName },
+            items = items,
+        )
+    }
+
+/**
+ * Row heading for a favorites shelf: library name when known, otherwise the library-type
+ * label derived from the items in the shelf.
+ */
+@Composable
+fun favoritesShelfTitle(shelf: FavoritesLibraryShelf): String {
+    shelf.libraryName?.let { return it }
+    val typeLabelRes =
+        when (shelf.items.firstOrNull()?.type) {
+            MediaItemType.MOVIE -> R.string.library_type_movie
+            MediaItemType.SERIES, MediaItemType.EPISODE -> R.string.library_type_tv
+            MediaItemType.ALBUM, MediaItemType.TRACK -> R.string.library_type_music
+            MediaItemType.BOOK -> R.string.library_type_book
+            MediaItemType.PERSON, MediaItemType.UNKNOWN, null -> R.string.library_type_unknown
+        }
+    return stringResource(typeLabelRes)
+}
 
 @Composable
 fun FavoritesScreen(
@@ -79,15 +119,81 @@ fun FavoritesScreen(
                 if (favorites.isEmpty()) {
                     FavoritesEmptyState()
                 } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 136.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    LazyColumn(
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        items(favorites, key = { it.id }) { item ->
-                            FavoriteGridCard(item = item, onClick = { onItemClick(item) })
+                        items(
+                            items = groupFavoritesByLibrary(favorites),
+                            key = { "favorites_lib_${it.libraryId ?: "unknown"}" },
+                        ) { shelf ->
+                            FavoritesShelfRow(
+                                title = favoritesShelfTitle(shelf),
+                                items = shelf.items,
+                                onItemClick = onItemClick,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoritesShelfRow(
+    title: String,
+    items: List<MediaItemSummary>,
+    onItemClick: (MediaItemSummary) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 20.dp),
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(items, key = { it.id }) { item ->
+                ElevatedCard(
+                    onClick = { onItemClick(item) },
+                    modifier = Modifier.width(136.dp),
+                ) {
+                    Column {
+                        HearthArtworkImage(
+                            imageUrl = item.imageUrl,
+                            contentDescription = item.title,
+                            itemType = item.type,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type)),
+                        )
+                        item.progressFraction?.let { progress ->
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = item.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            item.subtitle?.let { subtitle ->
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
@@ -104,43 +210,6 @@ private fun FavoritesEmptyState() {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-}
-
-@Composable
-private fun FavoriteGridCard(
-    item: MediaItemSummary,
-    onClick: () -> Unit,
-) {
-    ElevatedCard(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column {
-            HearthArtworkImage(
-                imageUrl = item.imageUrl,
-                contentDescription = item.title,
-                itemType = item.type,
-                modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type)),
-            )
-            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                item.subtitle?.let { subtitle ->
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -161,6 +230,17 @@ private fun FavoritesScreenPreview() {
                                         subtitle = "2001",
                                         type = MediaItemType.MOVIE,
                                         isFavorite = true,
+                                        libraryId = "lib-movies",
+                                        libraryName = "Movies",
+                                    ),
+                                    MediaItemSummary(
+                                        id = "2",
+                                        title = "Frieren",
+                                        subtitle = "28 episodes",
+                                        type = MediaItemType.SERIES,
+                                        isFavorite = true,
+                                        libraryId = "lib-tv",
+                                        libraryName = "Anime",
                                     ),
                                 ),
                         ),

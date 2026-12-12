@@ -8,10 +8,11 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,8 @@ import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.components.artworkAspectRatio
 import com.hearth.android.feature.library.HomeUiState
+import com.hearth.android.feature.library.favoritesShelfTitle
+import com.hearth.android.feature.library.groupFavoritesByLibrary
 import com.hearth.android.feature.library.R as LibraryR
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -90,67 +93,98 @@ fun TvFavoritesScreen(
                     )
                 }
             } else {
-                val gridState = rememberLazyGridState()
-                val restoreRequester = remember { FocusRequester() }
-                var restored by remember(lastFocusedItemId) { mutableStateOf(false) }
-                LazyVerticalGrid(
-                    state = gridState,
-                    columns = GridCells.Adaptive(minSize = 180.dp),
+                val listState = rememberLazyListState()
+                LazyColumn(
+                    state = listState,
                     contentPadding = PaddingValues(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
-                    modifier = modifier.fillMaxSize().focusRestorer(),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                    modifier = modifier.fillMaxSize(),
                 ) {
-                    items(favorites, key = { it.id }) { item ->
-                        val cardModifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .then(
-                                    if (item.id == lastFocusedItemId) {
-                                        Modifier
-                                            .focusRequester(restoreRequester)
-                                            .onGloballyPositioned {
-                                                if (!restored) {
-                                                    restored = true
-                                                    runCatching { restoreRequester.requestFocus() }
-                                                }
-                                            }
-                                    } else {
-                                        Modifier
-                                    },
-                                ).onFocusChanged { state ->
-                                    if (state.isFocused) onItemFocused(item.id)
-                                }
-                        Card(
-                            onClick = { onItemClick(item) },
-                            modifier = cardModifier,
-                        ) {
-                            Column {
-                                HearthArtworkImage(
-                                    imageUrl = item.imageUrl,
-                                    contentDescription = item.title,
-                                    itemType = item.type,
-                                    modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type)),
-                                )
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    Text(
-                                        text = item.title,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    item.subtitle?.let { subtitle ->
-                                        Text(
-                                            text = subtitle,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
+                    items(
+                        items = groupFavoritesByLibrary(favorites),
+                        key = { "favorites_lib_${it.libraryId ?: "unknown"}" },
+                    ) { shelf ->
+                        TvFavoritesShelfRow(
+                            title = favoritesShelfTitle(shelf),
+                            items = shelf.items,
+                            lastFocusedItemId = lastFocusedItemId,
+                            onItemFocused = onItemFocused,
+                            onItemClick = onItemClick,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun TvFavoritesShelfRow(
+    title: String,
+    items: List<MediaItemSummary>,
+    lastFocusedItemId: String?,
+    onItemFocused: (String) -> Unit,
+    onItemClick: (MediaItemSummary) -> Unit,
+) {
+    val rowState = rememberLazyListState()
+    val restoreRequester = remember { FocusRequester() }
+    var restored by remember(lastFocusedItemId) { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(text = title, style = MaterialTheme.typography.titleLarge)
+        LazyRow(
+            state = rowState,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.focusRestorer(),
+        ) {
+            items(items, key = { it.id }) { item ->
+                val cardModifier =
+                    Modifier
+                        .width(160.dp)
+                        .then(
+                            if (item.id == lastFocusedItemId) {
+                                Modifier
+                                    .focusRequester(restoreRequester)
+                                    .onGloballyPositioned {
+                                        if (!restored) {
+                                            restored = true
+                                            runCatching { restoreRequester.requestFocus() }
+                                        }
                                     }
-                                }
+                            } else {
+                                Modifier
+                            },
+                        ).onFocusChanged { state ->
+                            if (state.isFocused) onItemFocused(item.id)
+                        }
+                Card(
+                    onClick = { onItemClick(item) },
+                    modifier = cardModifier,
+                ) {
+                    Column {
+                        HearthArtworkImage(
+                            imageUrl = item.imageUrl,
+                            contentDescription = item.title,
+                            itemType = item.type,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type)),
+                        )
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = item.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            item.subtitle?.let { subtitle ->
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }
