@@ -1,14 +1,16 @@
 package com.hearth.android.core.api
 
 import android.content.Context
-import coil.ImageLoader
-import coil.disk.DiskCache
-import coil.memory.MemoryCache
+import coil3.ImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import javax.inject.Singleton
 
@@ -61,18 +63,18 @@ object HearthImageLoaderModule {
     ): ImageLoader =
         ImageLoader
             .Builder(context)
-            .okHttpClient { serviceFactory.createAuthenticatedOkHttpClient() }
-            .memoryCache {
+            .components {
+                add(OkHttpNetworkFetcherFactory(serviceFactory.createAuthenticatedOkHttpClient()))
+            }.memoryCache {
                 MemoryCache
-                    .Builder(context)
-                    .maxSizePercent(0.25)
+                    .Builder()
+                    .maxSizePercent(context, 0.25)
                     .build()
             }.diskCache {
                 DiskCache
                     .Builder()
-                    .directory(File(context.cacheDir, "hearth_image_cache"))
+                    .directory(File(context.cacheDir, "hearth_image_cache").toOkioPath())
                     .maxSizeBytes(150L * 1024L * 1024L)
                     .build()
-            }.respectCacheHeaders(false)
-            .build()
+            }.build()
 }

@@ -82,8 +82,9 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.commitNow
-import coil.ImageLoader
-import coil.request.ImageRequest
+import coil3.ImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.ImageRequest
 import com.hearth.android.core.model.BookTocEntry
 import com.hearth.android.core.model.ComicReadingDirection
 import com.hearth.android.core.model.ReaderFontFamily
@@ -98,7 +99,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.DoubleClickToZoomListener
 import me.saket.telephoto.zoomable.ZoomSpec
-import me.saket.telephoto.zoomable.coil.ZoomableAsyncImage
+import me.saket.telephoto.zoomable.coil3.ZoomableAsyncImage
 import me.saket.telephoto.zoomable.rememberZoomableImageState
 import me.saket.telephoto.zoomable.rememberZoomableState
 import okhttp3.OkHttpClient
@@ -481,8 +482,8 @@ private fun ComicPageReader(
         remember(context) {
             ImageLoader
                 .Builder(context)
-                .okHttpClient { okHttpClientProvider() }
                 .components {
+                    add(OkHttpNetworkFetcherFactory(okHttpClientProvider()))
                     add(CbzPageKeyer())
                     add(CbzPageFetcherFactory())
                 }.build()
@@ -534,7 +535,6 @@ private fun ComicPageReader(
                         ImageRequest
                             .Builder(context)
                             .data(modelData)
-                            .crossfade(true)
                             .build(),
                     state = zoomableState,
                     imageLoader = imageLoader,
@@ -622,7 +622,6 @@ private fun ComicPageReader(
                     ImageRequest
                         .Builder(context)
                         .data(modelData)
-                        .crossfade(true)
                         .build(),
                 state = zoomableState,
                 imageLoader = imageLoader,

@@ -1,14 +1,14 @@
 package com.hearth.android.feature.reader
 
-import coil.ImageLoader
-import coil.annotation.ExperimentalCoilApi
-import coil.decode.DataSource
-import coil.decode.ImageSource
-import coil.fetch.FetchResult
-import coil.fetch.Fetcher
-import coil.fetch.SourceResult
-import coil.key.Keyer
-import coil.request.Options
+import coil3.ImageLoader
+import coil3.annotation.ExperimentalCoilApi
+import coil3.decode.DataSource
+import coil3.decode.ImageSource
+import coil3.fetch.FetchResult
+import coil3.fetch.Fetcher
+import coil3.fetch.SourceFetchResult
+import coil3.key.Keyer
+import coil3.request.Options
 import okio.buffer
 import okio.source
 import java.io.File
@@ -105,13 +105,13 @@ class CbzPageFetcherFactory : Fetcher.Factory<CbzPageData> {
 
             if (diskCache != null && options.diskCachePolicy.readEnabled) {
                 diskCache.openSnapshot(cacheKey)?.let { snapshot ->
-                    return@Fetcher SourceResult(
+                    return@Fetcher SourceFetchResult(
                         source =
                             ImageSource(
-                                file = snapshot.data,
-                                fileSystem = diskCache.fileSystem,
-                                diskCacheKey = cacheKey,
-                                closeable = snapshot,
+                                snapshot.data,
+                                diskCache.fileSystem,
+                                cacheKey,
+                                snapshot,
                             ),
                         mimeType = mimeType,
                         dataSource = DataSource.DISK,
@@ -137,13 +137,13 @@ class CbzPageFetcherFactory : Fetcher.Factory<CbzPageData> {
                             val snapshot = editor.commitAndOpenSnapshot()
                             committed = true
                             if (snapshot != null) {
-                                return@Fetcher SourceResult(
+                                return@Fetcher SourceFetchResult(
                                     source =
                                         ImageSource(
-                                            file = snapshot.data,
-                                            fileSystem = diskCache.fileSystem,
-                                            diskCacheKey = cacheKey,
-                                            closeable = snapshot,
+                                            snapshot.data,
+                                            diskCache.fileSystem,
+                                            cacheKey,
+                                            snapshot,
                                         ),
                                     mimeType = mimeType,
                                     dataSource = DataSource.DISK,
@@ -159,8 +159,8 @@ class CbzPageFetcherFactory : Fetcher.Factory<CbzPageData> {
 
                 val bytes = archive.getInputStream(entry).use { it.readBytes() }
                 val buffer = okio.Buffer().write(bytes)
-                SourceResult(
-                    source = ImageSource(buffer, options.context),
+                SourceFetchResult(
+                    source = ImageSource(buffer, okio.FileSystem.SYSTEM),
                     mimeType = mimeType,
                     dataSource = DataSource.DISK,
                 ) as FetchResult

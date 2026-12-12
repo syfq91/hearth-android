@@ -108,6 +108,7 @@ dependencies {
     implementation(libs.moshi.kotlin)
     implementation(libs.androidx.security.crypto)
     implementation(libs.coil)
+    implementation(libs.coil.network.okhttp)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
