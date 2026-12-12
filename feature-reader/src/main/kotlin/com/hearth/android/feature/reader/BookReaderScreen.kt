@@ -92,7 +92,6 @@ import com.hearth.android.core.model.BookTocEntry
 import com.hearth.android.core.model.ComicReadingDirection
 import com.hearth.android.core.model.ReaderFontFamily
 import com.hearth.android.core.model.ReaderFormat
-import com.hearth.android.core.model.ReaderImageFilterQuality
 import com.hearth.android.core.model.ReaderOrientation
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
@@ -325,7 +324,6 @@ fun BookReaderScreen(
                 onThemeSelected = onThemeSelected,
                 onAdjustFontSize = onAdjustFontSize,
                 onPageTurnModeSelected = onPageTurnModeSelected,
-                onImageFilterQualitySelected = onImageFilterQualitySelected,
                 onComicReadingDirectionSelected = onComicReadingDirectionSelected,
                 onFontFamilySelected = onFontFamilySelected,
                 onFontSizePercentSelected = onFontSizePercentSelected,
@@ -1029,7 +1027,6 @@ fun ReaderSettingsSheet(
     onThemeSelected: (ReaderTheme) -> Unit,
     onAdjustFontSize: (Int) -> Unit,
     onPageTurnModeSelected: (ReaderPageTurnMode) -> Unit,
-    onImageFilterQualitySelected: (ReaderImageFilterQuality) -> Unit = {},
     showComicReadingDirection: Boolean = false,
     onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},
     showFontFamily: Boolean = false,
@@ -1191,32 +1188,6 @@ fun ReaderSettingsSheet(
                                 label = { Text(label) },
                             )
                         }
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.reader_image_scaling),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    ReaderImageFilterQuality.entries.forEach { quality ->
-                        val label =
-                            when (quality) {
-                                ReaderImageFilterQuality.LOW -> stringResource(R.string.reader_filter_low)
-                                ReaderImageFilterQuality.MEDIUM -> stringResource(R.string.reader_filter_medium)
-                                ReaderImageFilterQuality.HIGH -> stringResource(R.string.reader_filter_high)
-                                ReaderImageFilterQuality.NONE -> stringResource(R.string.reader_filter_none)
-                            }
-                        FilterChip(
-                            selected = preferences.imageFilterQuality == quality,
-                            onClick = { onImageFilterQualitySelected(quality) },
-                            label = { Text(label) },
-                        )
                     }
                 }
             }

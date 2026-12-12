@@ -14,7 +14,6 @@ import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.ReaderFontFamily
 import com.hearth.android.core.model.ReaderFormat
-import com.hearth.android.core.model.ReaderImageFilterQuality
 import com.hearth.android.core.model.ReaderOrientation
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderTheme
@@ -103,10 +102,6 @@ class ReaderViewModelTest {
         vm.setPageTurnMode(ReaderPageTurnMode.SCROLL)
         assertEquals(ReaderPageTurnMode.SCROLL, vm.uiState.value.preferences.pageTurnMode)
         assertEquals(ReaderPageTurnMode.SCROLL, store.get().pageTurnMode)
-
-        vm.setImageFilterQuality(ReaderImageFilterQuality.HIGH)
-        assertEquals(ReaderImageFilterQuality.HIGH, vm.uiState.value.preferences.imageFilterQuality)
-        assertEquals(ReaderImageFilterQuality.HIGH, store.get().imageFilterQuality)
 
         vm.setComicReadingDirection(ComicReadingDirection.RIGHT_TO_LEFT)
         assertEquals(

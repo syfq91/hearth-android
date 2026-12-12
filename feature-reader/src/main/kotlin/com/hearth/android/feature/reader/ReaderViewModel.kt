@@ -15,7 +15,6 @@ import com.hearth.android.core.model.LocalReadingProgress
 import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.ReaderFontFamily
 import com.hearth.android.core.model.ReaderFormat
-import com.hearth.android.core.model.ReaderImageFilterQuality
 import com.hearth.android.core.model.ReaderOrientation
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
@@ -535,11 +534,6 @@ class ReaderViewModel
         fun setPageTurnMode(mode: ReaderPageTurnMode) {
             preferencesStore.savePageTurnMode(mode)
             _uiState.update { it.copy(preferences = it.preferences.copy(pageTurnMode = mode)) }
-        }
-
-        fun setImageFilterQuality(quality: ReaderImageFilterQuality) {
-            preferencesStore.saveImageFilterQuality(quality)
-            _uiState.update { it.copy(preferences = it.preferences.copy(imageFilterQuality = quality)) }
         }
 
         fun setComicReadingDirection(direction: ComicReadingDirection) {

@@ -48,13 +48,6 @@ enum class ReaderOrientation {
     LANDSCAPE,
 }
 
-enum class ReaderImageFilterQuality {
-    LOW,
-    MEDIUM,
-    HIGH,
-    NONE,
-}
-
 enum class ComicReadingDirection {
     LEFT_TO_RIGHT,
     RIGHT_TO_LEFT,
@@ -109,6 +102,5 @@ data class ReaderPreferences(
     val fontSizePercent: Int = 100,
     val pageTurnMode: ReaderPageTurnMode = ReaderPageTurnMode.PAGINATED,
     val readerOrientation: ReaderOrientation = ReaderOrientation.SENSOR,
-    val imageFilterQuality: ReaderImageFilterQuality = ReaderImageFilterQuality.LOW,
     val comicReadingDirection: ComicReadingDirection = ComicReadingDirection.LEFT_TO_RIGHT,
 )

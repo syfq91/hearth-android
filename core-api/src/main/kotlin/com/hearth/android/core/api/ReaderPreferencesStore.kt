@@ -3,7 +3,6 @@ package com.hearth.android.core.api
 import android.content.Context
 import com.hearth.android.core.model.ComicReadingDirection
 import com.hearth.android.core.model.ReaderFontFamily
-import com.hearth.android.core.model.ReaderImageFilterQuality
 import com.hearth.android.core.model.ReaderOrientation
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
@@ -27,8 +26,6 @@ interface ReaderPreferencesStore {
     fun savePageTurnMode(mode: ReaderPageTurnMode)
 
     fun saveReaderOrientation(orientation: ReaderOrientation)
-
-    fun saveImageFilterQuality(quality: ReaderImageFilterQuality)
 
     fun saveComicReadingDirection(direction: ComicReadingDirection)
 }
@@ -58,10 +55,6 @@ class InMemoryReaderPreferencesStore(
 
     override fun saveReaderOrientation(orientation: ReaderOrientation) {
         prefs = prefs.copy(readerOrientation = orientation)
-    }
-
-    override fun saveImageFilterQuality(quality: ReaderImageFilterQuality) {
-        prefs = prefs.copy(imageFilterQuality = quality)
     }
 
     override fun saveComicReadingDirection(direction: ComicReadingDirection) {
@@ -95,10 +88,6 @@ class SharedPrefsReaderPreferencesStore
             val readerOrientation =
                 ReaderOrientation.entries.firstOrNull { it.name == orientationName }
                     ?: ReaderOrientation.SENSOR
-            val qualityName = prefs.getString(KEY_IMAGE_FILTER_QUALITY, ReaderImageFilterQuality.LOW.name)
-            val filterQuality =
-                ReaderImageFilterQuality.entries.firstOrNull { it.name == qualityName }
-                    ?: ReaderImageFilterQuality.LOW
             val directionName =
                 prefs.getString(KEY_COMIC_READING_DIRECTION, ComicReadingDirection.LEFT_TO_RIGHT.name)
             val comicReadingDirection =
@@ -110,7 +99,6 @@ class SharedPrefsReaderPreferencesStore
                 fontSizePercent = fontSize,
                 pageTurnMode = mode,
                 readerOrientation = readerOrientation,
-                imageFilterQuality = filterQuality,
                 comicReadingDirection = comicReadingDirection,
             )
         }
@@ -135,10 +123,6 @@ class SharedPrefsReaderPreferencesStore
             prefs.edit().putString(KEY_PAGE_TURN_MODE, mode.name).apply()
         }
 
-        override fun saveImageFilterQuality(quality: ReaderImageFilterQuality) {
-            prefs.edit().putString(KEY_IMAGE_FILTER_QUALITY, quality.name).apply()
-        }
-
         override fun saveComicReadingDirection(direction: ComicReadingDirection) {
             prefs.edit().putString(KEY_COMIC_READING_DIRECTION, direction.name).apply()
         }
@@ -150,7 +134,6 @@ class SharedPrefsReaderPreferencesStore
             const val KEY_FONT_SIZE = "font_size_percent"
             const val KEY_PAGE_TURN_MODE = "page_turn_mode"
             const val KEY_READER_ORIENTATION = "reader_orientation"
-            const val KEY_IMAGE_FILTER_QUALITY = "image_filter_quality"
             const val KEY_COMIC_READING_DIRECTION = "comic_reading_direction"
         }
     }

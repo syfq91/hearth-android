@@ -301,7 +301,6 @@ class MainActivity : FragmentActivity() {
                                     onAdjustFontSize = readerVm::adjustFontSize,
                                     onPageTurnModeSelected = readerVm::setPageTurnMode,
                                     onLocationChanged = readerVm::onLocationChanged,
-                                    onImageFilterQualitySelected = readerVm::setImageFilterQuality,
                                     onComicReadingDirectionSelected = readerVm::setComicReadingDirection,
                                     onFontFamilySelected = readerVm::setFontFamily,
                                     onComicPageChanged = readerVm::onComicPageChanged,
