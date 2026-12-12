@@ -35,7 +35,7 @@
     <string name="reader_retry">Retry</string>
     <string name="reader_unsupported_format">Unsupported book format: %1$s</string>
     <string name="reader_page_of">Page %1$d of %2$d</string>
+    <string name="reader_page_indicator">%1$d/%2$d</string>
     <string name="reader_previous_page">Previous page</string>
     <string name="reader_next_page">Next page</string>
-    <string name="reader_percentage_format">%1$.1f%%</string>
 </resources>

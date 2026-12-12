@@ -467,6 +467,34 @@ class ReaderViewModelTest {
         }
 
     @Test
+    fun `onLocationChanged tracks the locator position as the current page`() =
+        runTest(testDispatcher) {
+            val vm =
+                ReaderViewModel(
+                    bookRepository = FakeBookRepository(),
+                    publicationLoader = FakePublicationLoader(),
+                    preferencesStore = InMemoryReaderPreferencesStore(),
+                )
+            vm.openBook("cbr-1", "Sample Comic", listOf("cbr"))
+            runCurrent()
+            assertTrue(vm.uiState.value.totalPages > 7)
+
+            vm.onLocationChanged(
+                """{"href":"ch1.xhtml"}""",
+                20.0,
+                null,
+                position = 7,
+            )
+            assertEquals(7, vm.uiState.value.currentPage)
+
+            vm.onLocationChanged("""{"href":"ch2.xhtml"}""", 30.0, null, position = null)
+            assertEquals(7, vm.uiState.value.currentPage)
+
+            advanceTimeBy(2_100L)
+            runCurrent()
+        }
+
+    @Test
     fun `jumpToComicPage updates page and records scroll request`() =
         runTest(testDispatcher) {
             val vm =

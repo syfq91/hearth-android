@@ -1,9 +1,11 @@
 package com.hearth.android.feature.reader
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.net.Uri
+import android.text.format.DateFormat
 import android.view.View
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
@@ -27,7 +29,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -60,6 +61,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -74,6 +76,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -95,6 +98,7 @@ import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
 import com.hearth.android.core.model.ReaderTheme
 import com.hearth.android.core.ui.theme.HearthTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.DoubleClickToZoomListener
@@ -124,6 +128,7 @@ import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.util.AbsoluteUrl
 import org.readium.r2.shared.util.Url
+import java.util.Date
 import kotlin.math.roundToInt
 import org.readium.r2.navigator.preferences.FontFamily as ReadiumFontFamily
 
@@ -138,8 +143,12 @@ fun BookReaderScreen(
     onThemeSelected: (ReaderTheme) -> Unit,
     onAdjustFontSize: (Int) -> Unit,
     onPageTurnModeSelected: (ReaderPageTurnMode) -> Unit,
-    onLocationChanged: (locatorJson: String, percentage: Double, chapterTitle: String?) -> Unit,
-    onImageFilterQualitySelected: (ReaderImageFilterQuality) -> Unit = {},
+    onLocationChanged: (
+        locatorJson: String,
+        percentage: Double,
+        chapterTitle: String?,
+        position: Int?,
+    ) -> Unit,
     onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},
     onFontFamilySelected: (ReaderFontFamily) -> Unit = {},
     onComicPageChanged: (Int) -> Unit = {},
@@ -169,11 +178,11 @@ fun BookReaderScreen(
     }
 
     var activeNavigator by remember { mutableStateOf<Navigator?>(null) }
-    val statusChapterTitle =
-        if (uiState.isStreamedComic) {
-            stringResource(R.string.reader_page_of, uiState.currentPage, uiState.totalPages)
+    val statusPageLabel =
+        if (uiState.totalPages > 0) {
+            stringResource(R.string.reader_page_indicator, uiState.currentPage, uiState.totalPages)
         } else {
-            uiState.currentChapterTitle
+            null
         }
     val hasActiveContent =
         !uiState.isLoading &&
@@ -239,6 +248,7 @@ fun BookReaderScreen(
                                         locator.toJSON().toString(),
                                         pct,
                                         locator.title,
+                                        locator.locations.position,
                                     )
                                 },
                                 modifier = Modifier.fillMaxSize(),
@@ -247,7 +257,8 @@ fun BookReaderScreen(
                     }
 
                     ReaderStatusBar(
-                        chapterTitle = statusChapterTitle,
+                        chapterTitle = uiState.currentChapterTitle,
+                        pageLabel = statusPageLabel,
                         percentage = uiState.currentPercentage,
                         containerColor = statusBgColor,
                         contentColor = statusContentColor,
@@ -259,8 +270,9 @@ fun BookReaderScreen(
         ReaderControlsOverlay(
             visible = uiState.showControls && !uiState.isLoading && uiState.errorMessage == null,
             title = uiState.title,
-            chapterTitle = statusChapterTitle,
+            chapterTitle = uiState.currentChapterTitle,
             percentage = uiState.currentPercentage,
+            pageLabel = statusPageLabel,
             showStatusBar = false,
             onBackClick = onBackClick,
             onTocClick = { onShowTocChange(true) },
@@ -789,11 +801,15 @@ private fun readerBackgroundColors(uiState: ReaderUiState): Pair<Color, Color> =
 @Composable
 fun ReaderStatusBar(
     chapterTitle: String?,
+    pageLabel: String?,
     percentage: Double,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.background,
     contentColor: Color = MaterialTheme.colorScheme.onBackground,
+    clockTime: String? = null,
 ) {
+    val context = LocalContext.current
+    val timeText = clockTime ?: rememberClockText(context)
     Surface(
         color = containerColor,
         contentColor = contentColor,
@@ -811,30 +827,59 @@ fun ReaderStatusBar(
                     ),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
+                    text = timeText,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                )
+                Text(
                     text = chapterTitle.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = stringResource(R.string.reader_percentage_format, percentage),
-                    style = MaterialTheme.typography.labelLarge,
+                    text = pageLabel.orEmpty(),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             LinearProgressIndicator(
                 progress = { (percentage / 100.0).toFloat().coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(2.dp),
+                gapSize = 0.dp,
+                drawStopIndicator = {},
             )
         }
     }
+}
+
+/**
+ * Wall-clock time for the status bar, refreshed on each minute boundary.
+ *
+ * Uses the system time format so it follows the user's 12/24-hour setting and locale.
+ */
+@Composable
+private fun rememberClockText(context: Context): String {
+    val formatter = remember(context) { DateFormat.getTimeFormat(context) }
+    val timeText by
+        produceState(initialValue = formatter.format(Date()), formatter) {
+            while (true) {
+                value = formatter.format(Date())
+                delay(60_000L - System.currentTimeMillis() % 60_000L)
+            }
+        }
+    return timeText
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -848,7 +893,9 @@ fun ReaderControlsOverlay(
     onTocClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    pageLabel: String? = null,
     showStatusBar: Boolean = true,
+    clockTime: String? = null,
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -904,7 +951,9 @@ fun ReaderControlsOverlay(
             if (showStatusBar) {
                 ReaderStatusBar(
                     chapterTitle = chapterTitle,
+                    pageLabel = pageLabel,
                     percentage = percentage,
+                    clockTime = clockTime,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
@@ -1186,6 +1235,8 @@ private fun ReaderControlsOverlayPreview() {
             title = "Adachi and Shimamura Vol. 1",
             chapterTitle = "Chapter 2: Cherry Blossoms",
             percentage = 42.5,
+            pageLabel = "120/320",
+            clockTime = "9:41",
             onBackClick = {},
             onTocClick = {},
             onSettingsClick = {},

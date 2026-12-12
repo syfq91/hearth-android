@@ -405,6 +405,7 @@ class ReaderViewModel
             locatorJson: String,
             percentage: Double,
             chapterTitle: String?,
+            position: Int? = null,
         ) {
             val clamped = percentage.coerceIn(0.0, 100.0)
             latestLocator = locatorJson
@@ -414,6 +415,8 @@ class ReaderViewModel
                 it.copy(
                     currentPercentage = clamped,
                     currentChapterTitle = chapterTitle ?: it.currentChapterTitle,
+                    currentPage =
+                        position?.coerceIn(1, it.totalPages.coerceAtLeast(1)) ?: it.currentPage,
                 )
             }
             scheduleProgressSync()
