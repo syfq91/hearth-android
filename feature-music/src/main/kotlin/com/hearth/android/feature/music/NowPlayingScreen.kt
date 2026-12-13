@@ -199,6 +199,7 @@ private fun NowPlayingHeader(
             itemType = MediaItemType.TRACK,
             modifier =
                 Modifier
+                    .align(Alignment.CenterHorizontally)
                     .width(220.dp)
                     .aspectRatio(1f)
                     .clip(MaterialTheme.shapes.large),
