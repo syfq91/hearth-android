@@ -6,6 +6,7 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -71,7 +72,25 @@ class MobileShellScreenshotTest {
                 }
             }
         }
-        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithContentDescription("Profile").assertIsDisplayed()
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun phoneProfile() {
+        composeRule.setContent {
+            HearthTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    HearthMobileShell(
+                        widthSizeClass = WindowWidthSizeClass.Compact,
+                        settingsUiState = sampleSettings,
+                        onSignOutClicked = {},
+                        onChangeServerClicked = {},
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithContentDescription("Profile").performClick()
         composeRule.onNodeWithText("testuser").assertIsDisplayed()
         composeRule.onRoot().captureRoboImage()
     }
@@ -87,11 +106,11 @@ class MobileShellScreenshotTest {
                         settingsUiState = sampleSettings,
                         onSignOutClicked = {},
                         onChangeServerClicked = {},
-                        initialDestination = MobileDestination.SETTINGS,
                     )
                 }
             }
         }
+        composeRule.onNodeWithContentDescription("Profile").performClick()
         composeRule.onNodeWithText("http://192.168.0.100:8009").assertIsDisplayed()
         composeRule.onRoot().captureRoboImage()
     }
@@ -107,13 +126,13 @@ class MobileShellScreenshotTest {
                         settingsUiState = sampleSettings,
                         onSignOutClicked = {},
                         onChangeServerClicked = {},
-                        initialDestination = MobileDestination.SETTINGS,
                         nowPlaying = samplePlayback,
                     )
                 }
             }
         }
-        composeRule.onNodeWithText("http://192.168.0.100:8009").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Profile").performClick()
+        composeRule.onNodeWithText("Sign out").assertIsDisplayed()
         composeRule.onRoot().captureRoboImage()
     }
 }

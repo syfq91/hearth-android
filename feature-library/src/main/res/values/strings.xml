@@ -29,6 +29,7 @@
     <string name="detail_favorite_add">Add to favorites</string>
     <string name="detail_favorite_remove">Remove from favorites</string>
     <string name="home_title">Home</string>
+    <string name="home_profile">Profile</string>
     <string name="home_continue_watching">Continue watching</string>
     <string name="home_continue_reading">Continue reading</string>
     <string name="home_favorites">Favorites</string>

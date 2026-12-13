@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -48,6 +49,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onDownloadsClick: (() -> Unit)? = null,
     onSearchClick: (() -> Unit)? = null,
+    onProfileClick: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -62,7 +64,7 @@ fun HomeScreen(
                 text = stringResource(R.string.home_title),
                 style = MaterialTheme.typography.headlineMedium,
             )
-            if (onSearchClick != null || onDownloadsClick != null) {
+            if (onSearchClick != null || onDownloadsClick != null || onProfileClick != null) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -80,6 +82,14 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Filled.Search,
                                 contentDescription = stringResource(R.string.search_title),
+                            )
+                        }
+                    }
+                    if (onProfileClick != null) {
+                        IconButton(onClick = onProfileClick) {
+                            Icon(
+                                imageVector = Icons.Filled.AccountCircle,
+                                contentDescription = stringResource(R.string.home_profile),
                             )
                         }
                     }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -61,7 +60,6 @@ enum class MobileDestination(
     HOME(R.string.nav_home, Icons.Filled.Home),
     FAVORITES(R.string.nav_favorites, Icons.Filled.Favorite),
     LIBRARIES(R.string.nav_libraries, Icons.Filled.VideoLibrary),
-    SETTINGS(R.string.nav_settings, Icons.Filled.Settings),
 }
 
 @Composable
@@ -116,10 +114,12 @@ fun HearthMobileShell(
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(initialDestination) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
+    var showProfile by rememberSaveable { mutableStateOf(false) }
     val useNavigationRail = widthSizeClass != WindowWidthSizeClass.Compact
     val onDestinationSelected: (MobileDestination) -> Unit = { destination ->
         if (showDownloads) onBackFromDownloads()
         if (showSearch) showSearch = false
+        if (showProfile) showProfile = false
         if (selectedItemId != null) onBackFromDetail()
         if (destination == MobileDestination.LIBRARIES &&
             currentDestination == MobileDestination.LIBRARIES &&
@@ -198,6 +198,9 @@ fun HearthMobileShell(
                     settingsUiState = settingsUiState,
                     onSignOutClicked = onSignOutClicked,
                     onChangeServerClicked = onChangeServerClicked,
+                    showProfile = showProfile,
+                    onOpenProfile = { showProfile = true },
+                    onBackFromProfile = { showProfile = false },
                     downloadsUiState = downloadsUiState,
                     showDownloads = showDownloads,
                     onOpenDownloads = onOpenDownloads,
@@ -275,6 +278,9 @@ fun HearthMobileShell(
                 settingsUiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
                 onChangeServerClicked = onChangeServerClicked,
+                showProfile = showProfile,
+                onOpenProfile = { showProfile = true },
+                onBackFromProfile = { showProfile = false },
                 downloadsUiState = downloadsUiState,
                 showDownloads = showDownloads,
                 onOpenDownloads = onOpenDownloads,
@@ -345,6 +351,9 @@ private fun MobileDestinationContent(
     settingsUiState: SettingsUiState,
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
+    showProfile: Boolean,
+    onOpenProfile: () -> Unit,
+    onBackFromProfile: () -> Unit,
     downloadsUiState: DownloadsUiState,
     showDownloads: Boolean,
     onOpenDownloads: (() -> Unit)?,
@@ -408,6 +417,20 @@ private fun MobileDestinationContent(
         )
         return
     }
+    if (showProfile) {
+        BackHandler(onBack = onBackFromProfile)
+        SettingsScreen(
+            uiState = settingsUiState,
+            onSignOutClicked = onSignOutClicked,
+            onChangeServerClicked = onChangeServerClicked,
+            onBackClick = onBackFromProfile,
+            onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
+            onOpenDownloadsClicked = onOpenDownloads,
+            onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
+            modifier = modifier,
+        )
+        return
+    }
     when (destination) {
         MobileDestination.HOME -> {
             HomeScreen(
@@ -416,6 +439,7 @@ private fun MobileDestinationContent(
                 onRetryClick = onRetryHomeClick,
                 onDownloadsClick = onOpenDownloads,
                 onSearchClick = onOpenSearch,
+                onProfileClick = onOpenProfile,
                 modifier = modifier,
             )
         }
@@ -446,18 +470,6 @@ private fun MobileDestinationContent(
                     modifier = modifier,
                 )
             }
-        }
-
-        MobileDestination.SETTINGS -> {
-            SettingsScreen(
-                uiState = settingsUiState,
-                onSignOutClicked = onSignOutClicked,
-                onChangeServerClicked = onChangeServerClicked,
-                onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
-                onOpenDownloadsClicked = onOpenDownloads,
-                onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
-                modifier = modifier,
-            )
         }
     }
 }
