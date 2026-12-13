@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,7 +42,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.hearth.android.core.model.LyricsParser
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicPlaybackState
@@ -149,17 +147,7 @@ fun NowPlayingScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     item {
-                        val lyrics = uiState.lyrics
-                        if (uiState.showLyrics && lyrics != null) {
-                            LyricsView(
-                                lyrics = lyrics,
-                                positionMs = playback.positionMs,
-                                onSeekToLine = onSeekTo,
-                                modifier = Modifier.fillMaxWidth().height(280.dp),
-                            )
-                        } else {
-                            NowPlayingHeader(track = current)
-                        }
+                        NowPlayingHeader(track = current)
                     }
                     item {
                         ProgressSection(
@@ -435,49 +423,6 @@ private fun NowPlayingScreenPreview() {
                                 positionMs = 30_000L,
                                 durationMs = 234_000L,
                             ),
-                    ),
-                onBackClick = {},
-                onTogglePlayPause = {},
-                onNext = {},
-                onPrevious = {},
-                onSeekTo = {},
-                onToggleShuffle = {},
-                onCycleRepeat = {},
-                onMoveInQueue = { _, _ -> },
-                onRemoveFromQueue = {},
-            )
-        }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun NowPlayingLyricsPreview() {
-    val track =
-        MusicTrack(
-            id = "t1",
-            title = "Merry-Go-Round of Life",
-            artistName = "Joe Hisaishi",
-            albumTitle = "Howl's Moving Castle",
-            durationMs = 234_000L,
-            streamUrl = "http://localhost/audio/1",
-            lyrics = "[00:10.00]Ashita no asa mo\n[00:30.00]Kaze ga fuku\n[00:50.00]Yume no mukou e",
-        )
-    HearthTheme {
-        Surface {
-            NowPlayingScreen(
-                uiState =
-                    NowPlayingUiState(
-                        album = MusicAlbum("a1", "Howl's Moving Castle", tracks = listOf(track)),
-                        playback =
-                            MusicPlaybackState(
-                                queue = MusicQueue(listOf(track)),
-                                isPlaying = true,
-                                positionMs = 30_000L,
-                                durationMs = 234_000L,
-                            ),
-                        lyrics = LyricsParser.parse(track.lyrics),
-                        showLyrics = true,
                     ),
                 onBackClick = {},
                 onTogglePlayPause = {},

@@ -181,6 +181,10 @@ class NowPlayingViewModel
             showLyrics.value = !showLyrics.value
         }
 
+        fun setLyricsVisible(visible: Boolean) {
+            showLyrics.value = visible
+        }
+
         /**
          * Lyrics for [track]: the offline snapshot parsed locally when the
          * track carries one, otherwise the lyrics fetched from the server

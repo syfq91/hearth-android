@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.hearth.android.core.model.ParsedLyrics
 
@@ -78,6 +79,7 @@ private fun SyncedLyrics(
                         MaterialTheme.typography.bodyLarge
                     },
                 fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                textAlign = TextAlign.Center,
                 color =
                     if (isActive) {
                         MaterialTheme.colorScheme.primary
@@ -100,6 +102,7 @@ private fun PlainLyrics(
             Text(
                 text = line.ifEmpty { " " },
                 style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier =
                     Modifier
