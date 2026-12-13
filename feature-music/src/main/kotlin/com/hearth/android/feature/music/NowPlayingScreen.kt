@@ -15,8 +15,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lyrics
@@ -54,7 +55,7 @@ import com.hearth.android.core.ui.theme.HearthTheme
 @Composable
 fun NowPlayingScreen(
     uiState: NowPlayingUiState,
-    onBackClick: () -> Unit,
+    onCloseClick: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
@@ -65,6 +66,7 @@ fun NowPlayingScreen(
     onRemoveFromQueue: (Int) -> Unit,
     onRetryClick: () -> Unit = {},
     onToggleLyrics: () -> Unit = {},
+    onToggleFavorite: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val playback = uiState.playback
@@ -75,33 +77,16 @@ fun NowPlayingScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBackClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.music_back),
-                )
-            }
             Text(
                 text = stringResource(R.string.music_queue_title),
                 style = MaterialTheme.typography.titleLarge,
             )
             Spacer(modifier = Modifier.weight(1f))
-            if (uiState.lyrics != null) {
-                IconButton(onClick = onToggleLyrics) {
-                    Icon(
-                        imageVector = Icons.Filled.Lyrics,
-                        contentDescription =
-                            stringResource(
-                                if (uiState.showLyrics) R.string.music_hide_lyrics else R.string.music_show_lyrics,
-                            ),
-                        tint =
-                            if (uiState.showLyrics) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                    )
-                }
+            IconButton(onClick = onCloseClick) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.music_close_player),
+                )
             }
         }
 
@@ -147,7 +132,13 @@ fun NowPlayingScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     item {
-                        NowPlayingHeader(track = current)
+                        NowPlayingHeader(
+                            track = current,
+                            isFavorite = uiState.isFavorite,
+                            hasLyrics = uiState.lyrics != null,
+                            onToggleLyrics = onToggleLyrics,
+                            onToggleFavorite = onToggleFavorite,
+                        )
                     }
                     item {
                         ProgressSection(
@@ -190,10 +181,16 @@ fun NowPlayingScreen(
 }
 
 @Composable
-private fun NowPlayingHeader(track: MusicTrack) {
+private fun NowPlayingHeader(
+    track: MusicTrack,
+    isFavorite: Boolean,
+    hasLyrics: Boolean,
+    onToggleLyrics: () -> Unit,
+    onToggleFavorite: () -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         HearthArtworkImage(
@@ -206,21 +203,52 @@ private fun NowPlayingHeader(track: MusicTrack) {
                     .aspectRatio(1f)
                     .clip(MaterialTheme.shapes.large),
         )
-        Text(
-            text = track.title,
-            style = MaterialTheme.typography.headlineSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        val subtitle = listOfNotNull(track.artistName, track.albumTitle).joinToString(" • ")
-        if (subtitle.isNotBlank()) {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = track.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val subtitle = listOfNotNull(track.artistName, track.albumTitle).joinToString(" • ")
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (hasLyrics) {
+                IconButton(onClick = onToggleLyrics) {
+                    Icon(
+                        imageVector = Icons.Filled.Lyrics,
+                        contentDescription = stringResource(R.string.music_show_lyrics),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            IconButton(onClick = onToggleFavorite) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    contentDescription =
+                        stringResource(
+                            if (isFavorite) R.string.music_favorite_remove else R.string.music_favorite_add,
+                        ),
+                    tint =
+                        if (isFavorite) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                )
+            }
         }
     }
 }
@@ -424,7 +452,7 @@ private fun NowPlayingScreenPreview() {
                                 durationMs = 234_000L,
                             ),
                     ),
-                onBackClick = {},
+                onCloseClick = {},
                 onTogglePlayPause = {},
                 onNext = {},
                 onPrevious = {},

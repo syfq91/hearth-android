@@ -324,7 +324,10 @@ class MainActivity : FragmentActivity() {
                                 BackHandler { showNowPlaying = false }
                                 NowPlayingScreen(
                                     uiState = nowPlayingState,
-                                    onBackClick = { showNowPlaying = false },
+                                    onCloseClick = {
+                                        nowPlayingVm.releasePlayer()
+                                        showNowPlaying = false
+                                    },
                                     onTogglePlayPause = nowPlayingVm::togglePlayPause,
                                     onNext = nowPlayingVm::next,
                                     onPrevious = nowPlayingVm::previous,
@@ -338,6 +341,7 @@ class MainActivity : FragmentActivity() {
                                         nowPlayingVm.setLyricsVisible(true)
                                         showNowPlaying = false
                                     },
+                                    onToggleFavorite = nowPlayingVm::toggleFavorite,
                                     modifier = Modifier.safeDrawingPadding(),
                                 )
                             } else if (nowPlayingState.showLyrics && lyrics != null) {
@@ -414,6 +418,8 @@ class MainActivity : FragmentActivity() {
                                     onExpandNowPlaying = { showNowPlaying = true },
                                     onMiniPlayerToggle = nowPlayingVm::togglePlayPause,
                                     onMiniPlayerNext = nowPlayingVm::next,
+                                    hasLyrics = lyrics != null,
+                                    onShowLyrics = { nowPlayingVm.setLyricsVisible(true) },
                                     downloadsUiState = downloadsState,
                                     showDownloads = showDownloads,
                                     onOpenDownloads = { showDownloads = true },

@@ -2,6 +2,7 @@ package com.hearth.android.feature.music
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hearth.android.core.api.DetailRepository
 import com.hearth.android.core.api.MusicRepository
 import com.hearth.android.core.api.PlaybackRepository
 import com.hearth.android.core.model.LyricsParser
@@ -34,6 +35,8 @@ data class NowPlayingUiState(
     val lyrics: ParsedLyrics? = null,
     /** Whether the lyrics panel replaces the artwork/queue. */
     val showLyrics: Boolean = false,
+    /** Favorite state of the current track, including optimistic updates. */
+    val isFavorite: Boolean = false,
 )
 
 @HiltViewModel
@@ -43,12 +46,14 @@ class NowPlayingViewModel
         private val musicRepository: MusicRepository,
         private val playerController: MusicPlayerController,
         private val playbackRepository: PlaybackRepository,
+        private val detailRepository: DetailRepository,
     ) : ViewModel() {
         private val album = MutableStateFlow<MusicAlbum?>(null)
         private val isLoadingAlbum = MutableStateFlow(false)
         private val errorMessage = MutableStateFlow<String?>(null)
         private val showLyrics = MutableStateFlow(false)
         private val fetchedLyrics = MutableStateFlow<Map<String, ParsedLyrics?>>(emptyMap())
+        private val favoriteOverrides = MutableStateFlow<Map<String, Boolean>>(emptyMap())
         private var cachedLyricsTrackId: String? = null
         private var cachedLyricsRaw: String? = null
         private var cachedLyrics: ParsedLyrics? = null
@@ -105,8 +110,13 @@ class NowPlayingViewModel
                     )
                 },
                 fetchedLyrics,
-            ) { base, fetched ->
-                base.copy(lyrics = resolveLyrics(base.playback.currentTrack, fetched))
+                favoriteOverrides,
+            ) { base, fetched, favorites ->
+                val track = base.playback.currentTrack
+                base.copy(
+                    lyrics = resolveLyrics(track, fetched),
+                    isFavorite = track?.let { favorites[it.id] ?: it.isFavorite } ?: false,
+                )
             }.stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
@@ -185,6 +195,18 @@ class NowPlayingViewModel
             showLyrics.value = visible
         }
 
+        fun toggleFavorite() {
+            val track = playerController.state.value.currentTrack ?: return
+            val target = !(favoriteOverrides.value[track.id] ?: track.isFavorite)
+            favoriteOverrides.update { it + (track.id to target) }
+            viewModelScope.launch {
+                detailRepository
+                    .setFavorite(track.id, target)
+                    .onSuccess { confirmed -> favoriteOverrides.update { it + (track.id to confirmed) } }
+                    .onFailure { favoriteOverrides.update { it - track.id } }
+            }
+        }
+
         /**
          * Lyrics for [track]: the offline snapshot parsed locally when the
          * track carries one, otherwise the lyrics fetched from the server
@@ -250,6 +272,7 @@ class NowPlayingViewModel
             errorMessage.value = null
             showLyrics.value = false
             fetchedLyrics.value = emptyMap()
+            favoriteOverrides.value = emptyMap()
             lastLyricsTrackId = null
             playerController.release()
         }

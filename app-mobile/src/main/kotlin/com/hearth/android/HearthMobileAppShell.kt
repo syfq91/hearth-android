@@ -98,6 +98,8 @@ fun HearthMobileShell(
     onExpandNowPlaying: () -> Unit = {},
     onMiniPlayerToggle: () -> Unit = {},
     onMiniPlayerNext: () -> Unit = {},
+    hasLyrics: Boolean = false,
+    onShowLyrics: () -> Unit = {},
     initialDestination: MobileDestination = MobileDestination.HOME,
     downloadsUiState: DownloadsUiState = DownloadsUiState(),
     showDownloads: Boolean = false,
@@ -140,6 +142,8 @@ fun HearthMobileShell(
                     onExpandNowPlaying,
                     onMiniPlayerToggle,
                     onMiniPlayerNext,
+                    hasLyrics,
+                    onShowLyrics,
                     // The scaffold insets only its content, so the player
                     // clears the navigation/gesture bar itself. MiniPlayer
                     // handles the horizontal insets.
@@ -226,7 +230,7 @@ fun HearthMobileShell(
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 Column {
-                    MiniPlayerFor(nowPlaying, onExpandNowPlaying, onMiniPlayerToggle, onMiniPlayerNext)
+                    MiniPlayerFor(nowPlaying, onExpandNowPlaying, onMiniPlayerToggle, onMiniPlayerNext, hasLyrics, onShowLyrics)
                     NavigationBar(
                         // safeDrawing, unlike the system-bars default, also
                         // clears any display cutout at the bottom/side edges.
@@ -308,6 +312,8 @@ private fun MiniPlayerFor(
     onExpand: () -> Unit,
     onToggle: () -> Unit,
     onNext: () -> Unit,
+    hasLyrics: Boolean,
+    onShowLyrics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (nowPlaying == null || nowPlaying.currentTrack == null) return
@@ -316,6 +322,8 @@ private fun MiniPlayerFor(
         onExpand = onExpand,
         onTogglePlayPause = onToggle,
         onNext = onNext,
+        hasLyrics = hasLyrics,
+        onShowLyrics = onShowLyrics,
         modifier = modifier,
     )
 }

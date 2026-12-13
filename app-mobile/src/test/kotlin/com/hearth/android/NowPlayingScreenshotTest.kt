@@ -40,6 +40,7 @@ class NowPlayingScreenshotTest {
                 durationMs = 234_000L,
                 streamUrl = "http://localhost/audio/1",
                 lyrics = "[00:10.00]Ashita no asa mo\n[00:30.00]Kaze ga fuku\n[00:50.00]Yume no mukou e",
+                isFavorite = true,
             ),
             MusicTrack(
                 id = "t2",
@@ -63,6 +64,8 @@ class NowPlayingScreenshotTest {
                     positionMs = 60_000L,
                     durationMs = 234_000L,
                 ),
+            lyrics = LyricsParser.parse(tracks[0].lyrics)!!,
+            isFavorite = true,
         )
 
     @Test
@@ -72,7 +75,7 @@ class NowPlayingScreenshotTest {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     NowPlayingScreen(
                         uiState = sampleState,
-                        onBackClick = {},
+                        onCloseClick = {},
                         onTogglePlayPause = {},
                         onNext = {},
                         onPrevious = {},
@@ -96,7 +99,7 @@ class NowPlayingScreenshotTest {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     NowPlayingScreen(
                         uiState = sampleState,
-                        onBackClick = {},
+                        onCloseClick = {},
                         onTogglePlayPause = {},
                         onNext = {},
                         onPrevious = {},
