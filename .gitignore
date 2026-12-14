@@ -13,3 +13,4 @@ keystore.properties
 .env.*
 **/screenshots/*_actual.png
 **/screenshots/*_compare.png
+.commandcode/
