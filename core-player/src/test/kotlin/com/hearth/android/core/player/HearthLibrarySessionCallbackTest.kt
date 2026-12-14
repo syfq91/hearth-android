@@ -1,0 +1,457 @@
+package com.hearth.android.core.player
+
+import androidx.media3.common.MediaMetadata
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaSession
+import com.hearth.android.core.api.DownloadRepository
+import com.hearth.android.core.api.HearthServiceFactory
+import com.hearth.android.core.api.HomeRepository
+import com.hearth.android.core.api.InMemoryServerConfigStore
+import com.hearth.android.core.api.InMemoryTokenStore
+import com.hearth.android.core.api.MusicRepository
+import com.hearth.android.core.api.PlaylistRepository
+import com.hearth.android.core.api.SessionExpiryBus
+import com.hearth.android.core.model.DownloadedItem
+import com.hearth.android.core.model.DownloadedSubtitle
+import com.hearth.android.core.model.HomeShelves
+import com.hearth.android.core.model.MediaDetail
+import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.MusicAlbum
+import com.hearth.android.core.model.MusicMostPlayed
+import com.hearth.android.core.model.MusicPlaybackState
+import com.hearth.android.core.model.MusicPlaylist
+import com.hearth.android.core.model.MusicPlaylistDetail
+import com.hearth.android.core.model.MusicQueue
+import com.hearth.android.core.model.MusicSearch
+import com.hearth.android.core.model.MusicTrack
+import com.hearth.android.core.model.ParsedLyrics
+import com.hearth.android.core.model.PendingProgressSync
+import com.hearth.android.core.model.ServerConfig
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.Mockito
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.util.concurrent.TimeUnit
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class HearthLibrarySessionCallbackTest {
+    private fun track(
+        id: String,
+        title: String = id,
+    ) = MusicTrack(
+        id = id,
+        title = title,
+        artistName = "Artist",
+        albumId = "album-1",
+        albumTitle = "Album One",
+        durationMs = 100_000L,
+        streamUrl = "http://localhost/api/v1/stream/audio/$id",
+    )
+
+    private fun album(
+        id: String,
+        tracks: List<MusicTrack> = emptyList(),
+    ) = MusicAlbum(id = id, title = "Album $id", artistName = "Artist", tracks = tracks)
+
+    private fun callback(
+        musicRepository: FakeMusicRepository = FakeMusicRepository(),
+        homeRepository: FakeHomeRepository = FakeHomeRepository(Result.success(HomeShelves())),
+        playlistRepository: FakePlaylistRepository = FakePlaylistRepository(),
+        downloadRepository: FakeDownloadRepository = FakeDownloadRepository(),
+        controller: FakeController = FakeController(),
+    ): HearthLibrarySessionCallback {
+        val context = RuntimeEnvironment.getApplication()
+        val factory =
+            HearthServiceFactory(
+                InMemoryServerConfigStore(ServerConfig(baseUrl = "http://localhost", allowCleartext = true)),
+                InMemoryTokenStore(),
+                OkHttpClient(),
+                SessionExpiryBus(),
+            )
+        return HearthLibrarySessionCallback(
+            context,
+            controller,
+            musicRepository,
+            homeRepository,
+            playlistRepository,
+            downloadRepository,
+            factory,
+        )
+    }
+
+    private val session: MediaLibraryService.MediaLibrarySession =
+        Mockito.mock(MediaLibraryService.MediaLibrarySession::class.java)
+    private val controllerInfo: MediaSession.ControllerInfo =
+        Mockito.mock(MediaSession.ControllerInfo::class.java)
+
+    @Test
+    fun `root children are the four browsable tabs`() {
+        val result = callback().onGetChildren(session, controllerInfo, AutoMediaIds.ROOT, 0, 0, null).get(5, TimeUnit.SECONDS)
+
+        assertEquals(LibraryResult.RESULT_SUCCESS, result.resultCode)
+        assertEquals(
+            listOf(AutoMediaIds.DOWNLOADS, AutoMediaIds.FAVORITES, AutoMediaIds.PLAYLISTS, AutoMediaIds.RECENT),
+            result.value!!.map { it.mediaId },
+        )
+        assertTrue(result.value!!.all { it.mediaMetadata.isBrowsable == true })
+    }
+
+    @Test
+    fun `root is returned even when repositories fail`() {
+        val failing = FakeMusicRepository(albumFailure = true)
+        val result = callback(musicRepository = failing).onGetLibraryRoot(session, controllerInfo, null).get(5, TimeUnit.SECONDS)
+
+        assertEquals(LibraryResult.RESULT_SUCCESS, result.resultCode)
+        assertEquals(AutoMediaIds.ROOT, result.value!!.mediaId)
+    }
+
+    @Test
+    fun `downloads children list completed music tracks`() {
+        val downloads = FakeDownloadRepository(tracks = listOf(track("d-1"), track("d-2")))
+        val result =
+            callback(downloadRepository = downloads)
+                .onGetChildren(session, controllerInfo, AutoMediaIds.DOWNLOADS, 0, 0, null)
+                .get(5, TimeUnit.SECONDS)
+
+        assertEquals(LibraryResult.RESULT_SUCCESS, result.resultCode)
+        assertEquals(listOf("track/d-1", "track/d-2"), result.value!!.map { it.mediaId })
+        assertFalse(result.value!!.any { it.mediaMetadata.isBrowsable == true })
+    }
+
+    @Test
+    fun `favorites children keep only albums and tracks`() {
+        val shelves =
+            HomeShelves(
+                favorites =
+                    listOf(
+                        MediaItemSummary(id = "alb-1", title = "Fav Album", type = MediaItemType.ALBUM),
+                        MediaItemSummary(id = "tr-1", title = "Fav Track", type = MediaItemType.TRACK),
+                        MediaItemSummary(id = "mov-1", title = "A Movie", type = MediaItemType.MOVIE),
+                        MediaItemSummary(id = "book-1", title = "A Book", type = MediaItemType.BOOK),
+                    ),
+            )
+        val result =
+            callback(homeRepository = FakeHomeRepository(Result.success(shelves)))
+                .onGetChildren(session, controllerInfo, AutoMediaIds.FAVORITES, 0, 0, null)
+                .get(5, TimeUnit.SECONDS)
+
+        assertEquals(listOf("album/alb-1", "track/tr-1"), result.value!!.map { it.mediaId })
+    }
+
+    @Test
+    fun `playlists and playlist children map in order`() {
+        val playlists =
+            FakePlaylistRepository(
+                playlists = listOf(MusicPlaylist(id = "pl-1", name = "Road trip", itemCount = 2)),
+                details =
+                    mapOf(
+                        "pl-1" to
+                            MusicPlaylistDetail(
+                                id = "pl-1",
+                                name = "Road trip",
+                                tracks = listOf(track("t-1"), track("t-2")),
+                            ),
+                    ),
+            )
+        val cb = callback(playlistRepository = playlists)
+
+        val listResult = cb.onGetChildren(session, controllerInfo, AutoMediaIds.PLAYLISTS, 0, 0, null).get(5, TimeUnit.SECONDS)
+        assertEquals(listOf("playlist/pl-1"), listResult.value!!.map { it.mediaId })
+        assertEquals(MediaMetadata.MEDIA_TYPE_PLAYLIST, listResult.value!![0].mediaMetadata.mediaType)
+
+        val detailResult =
+            cb.onGetChildren(session, controllerInfo, "playlist/pl-1", 0, 0, null).get(5, TimeUnit.SECONDS)
+        assertEquals(listOf("track/t-1", "track/t-2"), detailResult.value!!.map { it.mediaId })
+    }
+
+    @Test
+    fun `recent children are most-played tracks then recent albums`() {
+        val music =
+            FakeMusicRepository(
+                mostPlayed = MusicMostPlayed(tracks = listOf(track("hot-1"))),
+                recentAlbums = listOf(album("new-1")),
+            )
+        val result =
+            callback(musicRepository = music)
+                .onGetChildren(session, controllerInfo, AutoMediaIds.RECENT, 0, 0, null)
+                .get(5, TimeUnit.SECONDS)
+
+        assertEquals(listOf("track/hot-1", "album/new-1"), result.value!!.map { it.mediaId })
+    }
+
+    @Test
+    fun `album children list its tracks`() {
+        val music = FakeMusicRepository(albums = mapOf("album-1" to album("album-1", listOf(track("a"), track("b")))))
+        val result =
+            callback(musicRepository = music)
+                .onGetChildren(session, controllerInfo, "album/album-1", 0, 0, null)
+                .get(5, TimeUnit.SECONDS)
+
+        assertEquals(listOf("track/a", "track/b"), result.value!!.map { it.mediaId })
+    }
+
+    @Test
+    fun `unavailable album surfaces an error result with a message`() {
+        val result =
+            callback(musicRepository = FakeMusicRepository(albumFailure = true))
+                .onGetChildren(session, controllerInfo, "album/album-1", 0, 0, null)
+                .get(5, TimeUnit.SECONDS)
+
+        assertFalse(result.resultCode == LibraryResult.RESULT_SUCCESS)
+        assertTrue(!result.sessionError!!.message.isNullOrBlank())
+    }
+
+    @Test
+    fun `search stores results for onGetSearchResult`() {
+        val music =
+            FakeMusicRepository(
+                searchResult =
+                    MusicSearch(
+                        albums = listOf(album("album-9")),
+                        tracks = listOf(track("track-9")),
+                    ),
+            )
+        val cb = callback(musicRepository = music)
+
+        cb.onSearch(session, controllerInfo, "query", null).get(5, TimeUnit.SECONDS)
+        val result = cb.onGetSearchResult(session, controllerInfo, "query", 0, 0, null).get(5, TimeUnit.SECONDS)
+
+        assertEquals(LibraryResult.RESULT_SUCCESS, result.resultCode)
+        assertEquals(listOf("track/track-9", "album/album-9"), result.value!!.map { it.mediaId })
+    }
+
+    @Test
+    fun `getItem for a track prefers the completed download`() {
+        val music = FakeMusicRepository(tracks = mapOf("t-1" to track("t-1", title = "Streamed")))
+        val downloads =
+            FakeDownloadRepository(
+                tracks = listOf(track("t-1", title = "Downloaded").copy(streamUrl = "file:///music/t-1.flac")),
+            )
+        val result =
+            callback(musicRepository = music, downloadRepository = downloads)
+                .onGetItem(session, controllerInfo, "track/t-1")
+                .get(5, TimeUnit.SECONDS)
+
+        assertEquals(LibraryResult.RESULT_SUCCESS, result.resultCode)
+        assertEquals("Downloaded", result.value!!.mediaMetadata.title)
+    }
+
+    @Test
+    fun `missing artwork file does not break track items`() {
+        val withArtwork = track("w-1").copy(artworkUrl = "file:///nonexistent/artwork.jpg")
+        val downloads = FakeDownloadRepository(tracks = listOf(withArtwork))
+        val result =
+            callback(downloadRepository = downloads)
+                .onGetChildren(session, controllerInfo, AutoMediaIds.DOWNLOADS, 0, 0, null)
+                .get(5, TimeUnit.SECONDS)
+
+        assertEquals(LibraryResult.RESULT_SUCCESS, result.resultCode)
+        assertNull(
+            result.value!!
+                .single()
+                .mediaMetadata.artworkData,
+        )
+    }
+
+    @Test
+    fun `playback resumption mirrors the current queue`() {
+        val controller = FakeController()
+        val cb = callback(controller = controller)
+
+        val empty = cb.onPlaybackResumption(session, controllerInfo).get(5, TimeUnit.SECONDS)
+        assertTrue(empty.mediaItems.isEmpty())
+
+        controller.mutableState.value =
+            MusicPlaybackState(
+                queue = MusicQueue(listOf(track("a"), track("b"))),
+                currentIndex = 1,
+                positionMs = 42_000L,
+            )
+        val resumed = cb.onPlaybackResumption(session, controllerInfo).get(5, TimeUnit.SECONDS)
+        assertEquals(listOf("a", "b"), resumed.mediaItems.map { it.mediaId })
+        assertEquals(1, resumed.startIndex)
+        assertEquals(42_000L, resumed.startPositionMs)
+    }
+
+    private class FakeMusicRepository(
+        var albums: Map<String, MusicAlbum> = emptyMap(),
+        var tracks: Map<String, MusicTrack> = emptyMap(),
+        var albumFailure: Boolean = false,
+        var recentAlbums: List<MusicAlbum> = emptyList(),
+        var mostPlayed: MusicMostPlayed = MusicMostPlayed(),
+        var searchResult: MusicSearch = MusicSearch(),
+    ) : MusicRepository {
+        override suspend fun getAlbum(albumId: String): Result<MusicAlbum> =
+            if (albumFailure) {
+                Result.failure(IllegalStateException("boom"))
+            } else {
+                albums[albumId]?.let { Result.success(it) } ?: Result.failure(IllegalStateException("missing"))
+            }
+
+        override suspend fun getTrack(trackId: String): Result<MusicTrack> =
+            tracks[trackId]?.let { Result.success(it) } ?: Result.failure(IllegalStateException("missing"))
+
+        override suspend fun getRecentlyAddedAlbums(limit: Int): Result<List<MusicAlbum>> = Result.success(recentAlbums)
+
+        override suspend fun getMostPlayed(limit: Int): Result<MusicMostPlayed> = Result.success(mostPlayed)
+
+        override suspend fun searchMusic(
+            query: String,
+            limit: Int,
+        ): Result<MusicSearch> = Result.success(searchResult)
+
+        override suspend fun getLyrics(trackId: String): Result<ParsedLyrics?> = Result.success(null)
+    }
+
+    private class FakeHomeRepository(
+        private val shelves: Result<HomeShelves>,
+    ) : HomeRepository {
+        override suspend fun getHomeShelves(limit: Int): Result<HomeShelves> = shelves
+    }
+
+    private class FakePlaylistRepository(
+        private val playlists: List<MusicPlaylist> = emptyList(),
+        private val details: Map<String, MusicPlaylistDetail> = emptyMap(),
+    ) : PlaylistRepository {
+        override suspend fun getPlaylists(): Result<List<MusicPlaylist>> = Result.success(playlists)
+
+        override suspend fun getPlaylist(playlistId: String): Result<MusicPlaylistDetail> =
+            details[playlistId]?.let { Result.success(it) } ?: Result.failure(IllegalStateException("missing"))
+    }
+
+    private class FakeDownloadRepository(
+        private val tracks: List<MusicTrack> = emptyList(),
+    ) : DownloadRepository {
+        override suspend fun getCompletedMusicTracks(): List<MusicTrack> = tracks
+
+        override fun observeAllDownloads(): Flow<List<DownloadedItem>> = emptyFlow()
+
+        override fun observeDownload(itemId: String): Flow<DownloadedItem?> = emptyFlow()
+
+        override fun observeByParentId(parentId: String): Flow<List<DownloadedItem>> = emptyFlow()
+
+        override suspend fun getDownload(itemId: String): DownloadedItem? = null
+
+        override suspend fun getCompletedDownload(itemId: String): DownloadedItem? = null
+
+        override suspend fun enqueueVideoDownload(
+            itemId: String,
+            title: String,
+            subtitle: String?,
+            seriesTitle: String?,
+            seasonNumber: Int?,
+            episodeNumber: Int?,
+            parentId: String?,
+            artworkUrl: String?,
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun enqueueMusicTrackDownload(
+            track: MusicTrack,
+            albumTitle: String?,
+            artworkUrl: String?,
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun enqueueAlbumDownload(album: MediaDetail.Album): Result<Unit> = Result.success(Unit)
+
+        override suspend fun enqueueBookDownload(
+            book: MediaDetail.Book,
+            format: String,
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun retryDownload(itemId: String) = Unit
+
+        override suspend fun cancelOrDeleteDownload(itemId: String) = Unit
+
+        override suspend fun clearAllDownloads() = Unit
+
+        override suspend fun totalBytesUsed(): Long = 0L
+
+        override suspend fun markDownloading(
+            itemId: String,
+            bytesDownloaded: Long,
+            totalBytes: Long,
+        ) = Unit
+
+        override suspend fun markCompleted(
+            itemId: String,
+            localArtworkPath: String?,
+            subtitles: List<DownloadedSubtitle>,
+            totalBytes: Long,
+        ) = Unit
+
+        override suspend fun markFailed(
+            itemId: String,
+            errorMessage: String,
+            bytesDownloaded: Long,
+            totalBytes: Long,
+        ) = Unit
+
+        override suspend fun queueOfflineProgress(sync: PendingProgressSync) = Unit
+
+        override suspend fun flushPendingProgress(): Result<Int> = Result.success(0)
+
+        override fun authenticatedOkHttpClient(): OkHttpClient = OkHttpClient()
+    }
+
+    private class FakeController : MusicPlayerController {
+        val mutableState = MutableStateFlow(MusicPlaybackState())
+        override val state: StateFlow<MusicPlaybackState> = mutableState
+
+        var lastQueue: MusicQueue? = null
+        var lastStartIndex: Int = -1
+        var addedTracks: List<MusicTrack> = emptyList()
+
+        override fun playQueue(
+            queue: MusicQueue,
+            startIndex: Int,
+            autoplay: Boolean,
+        ) {
+            lastQueue = queue
+            lastStartIndex = startIndex
+            mutableState.value = mutableState.value.copy(queue = queue, currentIndex = startIndex)
+        }
+
+        override fun togglePlayPause() = Unit
+
+        override fun next() = Unit
+
+        override fun previous() = Unit
+
+        override fun seekTo(positionMs: Long) = Unit
+
+        override fun addNext(track: MusicTrack) = Unit
+
+        override fun addToEnd(tracks: List<MusicTrack>) {
+            addedTracks = tracks
+        }
+
+        override fun removeAt(index: Int) = Unit
+
+        override fun move(
+            from: Int,
+            to: Int,
+        ) = Unit
+
+        override fun toggleShuffle() = Unit
+
+        override fun cycleRepeatMode() = Unit
+
+        override fun sessionPlayer(): androidx.media3.common.Player = throw UnsupportedOperationException()
+
+        override fun release() = Unit
+    }
+}

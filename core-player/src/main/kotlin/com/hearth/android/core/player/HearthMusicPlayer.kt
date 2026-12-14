@@ -195,7 +195,7 @@ class HearthMusicPlayer
             autoplay: Boolean,
         ) {
             val active = acquirePlayer()
-            active.setMediaItems(queue.items.map { it.toMediaItem() })
+            active.setMediaItems(queue.items.map { it.toPlayerMediaItem() })
             val index = startIndex.coerceIn(0, (queue.items.size - 1).coerceAtLeast(0))
             active.seekToDefaultPosition(index)
             active.prepare()
@@ -247,7 +247,7 @@ class HearthMusicPlayer
             _state.update { it.copy(queue = newQueue) }
             val active = player
             if (active != null) {
-                active.addMediaItem(current.currentIndex + 1, track.toMediaItem())
+                active.addMediaItem(current.currentIndex + 1, track.toPlayerMediaItem())
             }
         }
 
@@ -255,7 +255,7 @@ class HearthMusicPlayer
             if (tracks.isEmpty()) return
             val current = _state.value
             _state.update { it.copy(queue = current.queue.addToEnd(tracks)) }
-            player?.addMediaItems(tracks.map { it.toMediaItem() })
+            player?.addMediaItems(tracks.map { it.toPlayerMediaItem() })
         }
 
         override fun removeAt(index: Int) {
@@ -347,21 +347,6 @@ class HearthMusicPlayer
             )
         }
 
-        private fun MusicTrack.toMediaItem(): MediaItem =
-            MediaItem
-                .Builder()
-                .setMediaId(id)
-                .setUri(streamUrl)
-                .setMediaMetadata(
-                    MediaMetadata
-                        .Builder()
-                        .setTitle(title)
-                        .setArtist(artistName)
-                        .setAlbumTitle(albumTitle)
-                        .setArtworkUri(artworkUrl?.let(Uri::parse))
-                        .build(),
-                ).build()
-
         private fun mediaItemDuration(mediaItem: MediaItem?): Long {
             val id = mediaItem?.mediaId ?: return 0L
             return _state.value.queue.items
@@ -381,6 +366,27 @@ class HearthMusicPlayer
             const val PREVIOUS_RESTART_THRESHOLD_MS = 3_000L
         }
     }
+
+/**
+ * The playback [MediaItem] for a track (media id = track id, stream URI,
+ * title/artist/album/artwork metadata). Shared by the player queue and
+ * the Android Auto library session (playback resumption and resolved
+ * playback items), so both surfaces produce identical items.
+ */
+internal fun MusicTrack.toPlayerMediaItem(): MediaItem =
+    MediaItem
+        .Builder()
+        .setMediaId(id)
+        .setUri(streamUrl)
+        .setMediaMetadata(
+            MediaMetadata
+                .Builder()
+                .setTitle(title)
+                .setArtist(artistName)
+                .setAlbumTitle(albumTitle)
+                .setArtworkUri(artworkUrl?.let(Uri::parse))
+                .build(),
+        ).build()
 
 /**
  * Mirrors [isVideoDecoderError]: true when the failure is a decoder that

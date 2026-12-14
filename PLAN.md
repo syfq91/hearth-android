@@ -181,11 +181,11 @@ Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android T
   - Done when: ported tests pass, scrobbling/progress behaviour is covered at the new layer, and phone playback progress is unchanged.
 - [x] **8.3 Repository wrappers.** Add music list/recent/most-played/search-music methods to `MusicRepository`, a `PlaylistRepository` over the generated `PlaylistsApi`, and a shared completed-downloads-to-tracks projection in `core-api`.
   - Done when: unit tests with fakes cover the wrappers and no network calls are made in unit tests.
-- [ ] **8.4 Browse tree.** Implement the library callbacks: instant `root`, then Downloads / Favorites / Playlists / Recent (≤4 browsable root tabs, per-level caps, no reliance on paging), media-id scheme with album/playlist expansion, artwork embedded as bytes, and signed-out/unreachable error results instead of empty lists.
+- [x] **8.4 Browse tree.** Implement the library callbacks: instant `root`, then Downloads / Favorites / Playlists / Recent (≤4 browsable root tabs, per-level caps, no reliance on paging), media-id scheme with album/playlist expansion, artwork embedded as bytes, and signed-out/unreachable error results instead of empty lists.
   - Done when: callback unit tests cover the tree, id round-trip, caps and error mapping, and artwork renders in DHU against a LAN-only server.
 - [ ] **8.5 Playback resolution.** Implement `onSetMediaItems`/`onAddMediaItems` resolution (track, album, playlist, search items) preferring a completed download's local file (offline-first) and falling back to streaming; in-memory `onPlaybackResumption`.
   - Done when: car-initiated playback keeps the player queue mirror, Now Playing state, shuffle/repeat and next/previous consistent, verified by tests and DHU.
-- [ ] **8.6 Voice search.** Implement `onSearch`/`onGetSearchResult` using unified/music search so Assistant queries and in-car search return playable tracks and browsable albums.
+- [x] **8.6 Voice search.** Implement `onSearch`/`onGetSearchResult` using unified/music search so Assistant queries and in-car search return playable tracks and browsable albums.
   - Done when: DHU voice/search queries play the expected items and empty/error queries behave sanely.
 - [ ] **8.7 User documentation.** Document enabling Android Auto developer-mode "Unknown sources", VPN/HTTPS remote access for streamed car playback, and downloads as the offline path.
   - Done when: docs are in the repo (and any in-app hint text has string resources + screenshots where a screen changed).
