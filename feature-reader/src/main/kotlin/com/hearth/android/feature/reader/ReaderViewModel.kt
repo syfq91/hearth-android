@@ -5,13 +5,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.BookRepository
 import com.hearth.android.core.api.DownloadRepository
+import com.hearth.android.core.api.LocalReadingProgressStore
 import com.hearth.android.core.api.ReaderPreferencesStore
+import com.hearth.android.core.model.BookReadingProgress
 import com.hearth.android.core.model.BookTocEntry
 import com.hearth.android.core.model.ComicReadingDirection
 import com.hearth.android.core.model.DownloadMediaType
+import com.hearth.android.core.model.LocalReadingProgress
 import com.hearth.android.core.model.PendingProgressSync
+import com.hearth.android.core.model.ReaderFontFamily
 import com.hearth.android.core.model.ReaderFormat
-import com.hearth.android.core.model.ReaderImageFilterQuality
+import com.hearth.android.core.model.ReaderOrientation
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
 import com.hearth.android.core.model.ReaderTheme
@@ -49,6 +53,8 @@ data class ReaderUiState(
     val currentPercentage: Double = 0.0,
     val currentChapterTitle: String? = null,
     val toc: List<BookTocEntry> = emptyList(),
+    val comicScrollTargetPage: Int = 0,
+    val comicScrollRequestId: Int = 0,
     val preferences: ReaderPreferences = ReaderPreferences(),
     val showControls: Boolean = false,
     val showToc: Boolean = false,
@@ -67,6 +73,7 @@ class ReaderViewModel
         private val publicationLoader: PublicationLoader,
         private val preferencesStore: ReaderPreferencesStore,
         private val downloadRepository: DownloadRepository? = null,
+        private val localProgressStore: LocalReadingProgressStore? = null,
     ) : ViewModel() {
         private val _uiState =
             MutableStateFlow(
@@ -107,6 +114,8 @@ class ReaderViewModel
                     currentPercentage = 0.0,
                     currentChapterTitle = null,
                     toc = emptyList(),
+                    comicScrollTargetPage = 0,
+                    comicScrollRequestId = 0,
                     showControls = false,
                     showToc = false,
                     showSettings = false,
@@ -127,6 +136,7 @@ class ReaderViewModel
 
             openJob =
                 viewModelScope.launch {
+                    publicationLoader.prepareCache()
                     val downloaded = downloadRepository?.getCompletedDownload(bookId)
                     if (selectedFormat == ReaderFormat.CBZ) {
                         val localCbz =
@@ -135,7 +145,19 @@ class ReaderViewModel
                                     .cacheFileFor(bookId, selectedFormat.apiName)
                                     .takeIf { it.exists() && it.length() > 0L }
                         if (localCbz != null) {
-                            openLocalCbz(bookId, localCbz)
+                            val detectedFormat =
+                                withContext(Dispatchers.IO) { BookFormatSniffer.detect(localCbz) }
+                            when (detectedFormat) {
+                                ReaderFormat.EPUB, ReaderFormat.PDF -> {
+                                    openLocalOrDownloadPublication(bookId, detectedFormat, localCbz)
+                                }
+
+                                ReaderFormat.CBR -> {
+                                    openServerStreamedComic(bookId, ReaderFormat.CBR, backgroundDownload = false)
+                                }
+
+                                else -> openLocalCbz(bookId, localCbz)
+                            }
                         } else {
                             openServerStreamedComic(bookId, selectedFormat, backgroundDownload = true)
                         }
@@ -168,16 +190,18 @@ class ReaderViewModel
                 openServerStreamedComic(bookId, ReaderFormat.CBZ, backgroundDownload = false)
                 return
             }
-            val savedProgress = bookRepository.getReadingProgress(bookId).getOrNull()
+            val (savedProgress, syncedBaseline) =
+                resolveSavedProgress(bookId, bookRepository.getReadingProgress(bookId).getOrNull())
             val totalPages = entries.size
             val startPage = ReadingLocatorMapper.resolvePageNumber(savedProgress, totalPages)
             val pct = (startPage.toDouble() / totalPages.toDouble()) * 100.0
             latestLocator = ReadingLocatorMapper.formatPageLocator(startPage)
-            lastSyncedLocator = savedProgress?.locator
+            lastSyncedLocator = syncedBaseline
             latestPercentage = pct
             _uiState.update {
                 it.copy(
                     isLoading = false,
+                    format = ReaderFormat.CBZ,
                     cbzArchivePath = cbzFile.absolutePath,
                     cbzEntries = entries,
                     totalPages = totalPages,
@@ -221,6 +245,22 @@ class ReaderViewModel
                     }
                 }
 
+            val detectedFormat = withContext(Dispatchers.IO) { BookFormatSniffer.detect(file) }
+            if (detectedFormat == ReaderFormat.CBZ && selectedFormat != ReaderFormat.CBZ) {
+                openLocalCbz(bookId, file)
+                return
+            }
+            if (detectedFormat == ReaderFormat.CBR && selectedFormat != ReaderFormat.CBR) {
+                openServerStreamedComic(bookId, ReaderFormat.CBR, backgroundDownload = false)
+                return
+            }
+            val effectiveFormat =
+                detectedFormat?.takeIf { it == ReaderFormat.EPUB || it == ReaderFormat.PDF }
+                    ?: selectedFormat
+            if (effectiveFormat != selectedFormat) {
+                _uiState.update { it.copy(format = effectiveFormat) }
+            }
+
             val pubResult = publicationLoader.openPublication(file)
             val publication =
                 pubResult.getOrElse { error ->
@@ -233,12 +273,12 @@ class ReaderViewModel
                     return
                 }
 
-            val savedProgress = progressDeferred.await()
+            val (savedProgress, syncedBaseline) = resolveSavedProgress(bookId, progressDeferred.await())
             val positions = publicationLoader.getPositions(publication)
             val initialLocator = ReadingLocatorMapper.resolveInitialLocator(savedProgress, positions)
             val toc = ReadiumPublicationManager.extractToc(publication)
             latestLocator = savedProgress?.locator
-            lastSyncedLocator = savedProgress?.locator
+            lastSyncedLocator = syncedBaseline
             latestPercentage = savedProgress?.percentage ?: 0.0
             _uiState.update {
                 it.copy(
@@ -290,15 +330,16 @@ class ReaderViewModel
                         }
                         return@launch
                     }
-                    val savedProgress = progressDeferred.await()
+                    val (savedProgress, syncedBaseline) = resolveSavedProgress(bookId, progressDeferred.await())
                     val startPage = ReadingLocatorMapper.resolvePageNumber(savedProgress, totalPages)
                     val pct = (startPage.toDouble() / totalPages.toDouble()) * 100.0
                     latestLocator = ReadingLocatorMapper.formatPageLocator(startPage)
-                    lastSyncedLocator = savedProgress?.locator
+                    lastSyncedLocator = syncedBaseline
                     latestPercentage = pct
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            format = format,
                             totalPages = totalPages,
                             currentPage = startPage,
                             currentPercentage = pct,
@@ -327,8 +368,10 @@ class ReaderViewModel
             val total = _uiState.value.totalPages.coerceAtLeast(1)
             val clampedPage = pageNumber.coerceIn(1, total)
             val pct = (clampedPage.toDouble() / total.toDouble()) * 100.0
-            latestLocator = ReadingLocatorMapper.formatPageLocator(clampedPage)
+            val pageLocator = ReadingLocatorMapper.formatPageLocator(clampedPage)
+            latestLocator = pageLocator
             latestPercentage = pct
+            persistLocalProgress(_uiState.value.bookId, pageLocator, pct)
             _uiState.update {
                 it.copy(
                     currentPage = clampedPage,
@@ -336,6 +379,18 @@ class ReaderViewModel
                 )
             }
             scheduleProgressSync()
+        }
+
+        fun jumpToComicPage(pageNumber: Int) {
+            onComicPageChanged(pageNumber)
+            val clampedPage =
+                pageNumber.coerceIn(1, _uiState.value.totalPages.coerceAtLeast(1))
+            _uiState.update {
+                it.copy(
+                    comicScrollTargetPage = clampedPage,
+                    comicScrollRequestId = it.comicScrollRequestId + 1,
+                )
+            }
         }
 
         fun retry() {
@@ -349,14 +404,18 @@ class ReaderViewModel
             locatorJson: String,
             percentage: Double,
             chapterTitle: String?,
+            position: Int? = null,
         ) {
             val clamped = percentage.coerceIn(0.0, 100.0)
             latestLocator = locatorJson
             latestPercentage = clamped
+            persistLocalProgress(_uiState.value.bookId, locatorJson, clamped)
             _uiState.update {
                 it.copy(
                     currentPercentage = clamped,
                     currentChapterTitle = chapterTitle ?: it.currentChapterTitle,
+                    currentPage =
+                        position?.coerceIn(1, it.totalPages.coerceAtLeast(1)) ?: it.currentPage,
                 )
             }
             scheduleProgressSync()
@@ -386,21 +445,53 @@ class ReaderViewModel
                 )
             if (result.isSuccess) {
                 lastSyncedLocator = locator
+                localProgressStore?.markSynced(bookId, locator)
             } else {
-                val repo = downloadRepository ?: return
-                if (repo.getCompletedDownload(bookId) != null) {
-                    repo.queueOfflineProgress(
-                        PendingProgressSync(
-                            itemId = bookId,
-                            mediaType = DownloadMediaType.BOOK,
-                            locator = locator,
-                            percentage = percentage,
-                            completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
-                            updatedAtMs = System.currentTimeMillis(),
-                        ),
-                    )
-                }
+                downloadRepository?.queueOfflineProgress(
+                    PendingProgressSync(
+                        itemId = bookId,
+                        mediaType = DownloadMediaType.BOOK,
+                        locator = locator,
+                        percentage = percentage,
+                        completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
+                        updatedAtMs = System.currentTimeMillis(),
+                    ),
+                )
             }
+        }
+
+        private fun persistLocalProgress(
+            bookId: String,
+            locator: String,
+            percentage: Double,
+        ) {
+            if (bookId.isBlank()) return
+            localProgressStore?.save(
+                LocalReadingProgress(
+                    bookId = bookId,
+                    locator = locator,
+                    percentage = percentage,
+                    savedAtMs = System.currentTimeMillis(),
+                ),
+            )
+        }
+
+        /**
+         * Chooses the progress to resume from and the locator baseline the
+         * server has acknowledged. Unsynced local progress (never pushed, or
+         * queued after a failed sync) wins over the server copy; synced local
+         * progress defers to the server so other devices can advance it.
+         */
+        private fun resolveSavedProgress(
+            bookId: String,
+            serverProgress: BookReadingProgress?,
+        ): Pair<BookReadingProgress?, String?> {
+            val local = localProgressStore?.get(bookId)
+            if (local == null) return serverProgress to serverProgress?.locator
+            if (serverProgress == null || local.hasUnsyncedChanges) {
+                return local.toBookReadingProgress() to local.lastSyncedLocator
+            }
+            return serverProgress to serverProgress.locator
         }
 
         fun toggleControls() {
@@ -420,20 +511,29 @@ class ReaderViewModel
             _uiState.update { it.copy(preferences = it.preferences.copy(theme = theme)) }
         }
 
+        fun setFontFamily(fontFamily: ReaderFontFamily) {
+            preferencesStore.saveFontFamily(fontFamily)
+            _uiState.update { it.copy(preferences = it.preferences.copy(fontFamily = fontFamily)) }
+        }
+
         fun adjustFontSize(deltaPercent: Int) {
-            val next = (_uiState.value.preferences.fontSizePercent + deltaPercent).coerceIn(75, 200)
+            setFontSizePercent(_uiState.value.preferences.fontSizePercent + deltaPercent)
+        }
+
+        fun setFontSizePercent(percent: Int) {
+            val next = percent.coerceIn(60, 250)
             preferencesStore.saveFontSizePercent(next)
             _uiState.update { it.copy(preferences = it.preferences.copy(fontSizePercent = next)) }
+        }
+
+        fun setReaderOrientation(orientation: ReaderOrientation) {
+            preferencesStore.saveReaderOrientation(orientation)
+            _uiState.update { it.copy(preferences = it.preferences.copy(readerOrientation = orientation)) }
         }
 
         fun setPageTurnMode(mode: ReaderPageTurnMode) {
             preferencesStore.savePageTurnMode(mode)
             _uiState.update { it.copy(preferences = it.preferences.copy(pageTurnMode = mode)) }
-        }
-
-        fun setImageFilterQuality(quality: ReaderImageFilterQuality) {
-            preferencesStore.saveImageFilterQuality(quality)
-            _uiState.update { it.copy(preferences = it.preferences.copy(imageFilterQuality = quality)) }
         }
 
         fun setComicReadingDirection(direction: ComicReadingDirection) {
@@ -449,13 +549,28 @@ class ReaderViewModel
             if (bookId.isNotBlank() && locator != null && locator != lastSyncedLocator) {
                 lastSyncedLocator = locator
                 syncScope.launch {
-                    bookRepository.updateReadingProgress(
-                        bookId = bookId,
-                        locator = locator,
-                        percentage = percentage,
-                        completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
-                        deviceName = Build.MODEL,
-                    )
+                    val result =
+                        bookRepository.updateReadingProgress(
+                            bookId = bookId,
+                            locator = locator,
+                            percentage = percentage,
+                            completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
+                            deviceName = Build.MODEL,
+                        )
+                    if (result.isSuccess) {
+                        localProgressStore?.markSynced(bookId, locator)
+                    } else {
+                        downloadRepository?.queueOfflineProgress(
+                            PendingProgressSync(
+                                itemId = bookId,
+                                mediaType = DownloadMediaType.BOOK,
+                                locator = locator,
+                                percentage = percentage,
+                                completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
+                                updatedAtMs = System.currentTimeMillis(),
+                            ),
+                        )
+                    }
                 }
             }
             openJob?.cancel()

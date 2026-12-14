@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -61,7 +60,6 @@ enum class MobileDestination(
     HOME(R.string.nav_home, Icons.Filled.Home),
     FAVORITES(R.string.nav_favorites, Icons.Filled.Favorite),
     LIBRARIES(R.string.nav_libraries, Icons.Filled.VideoLibrary),
-    SETTINGS(R.string.nav_settings, Icons.Filled.Settings),
 }
 
 @Composable
@@ -100,6 +98,8 @@ fun HearthMobileShell(
     onExpandNowPlaying: () -> Unit = {},
     onMiniPlayerToggle: () -> Unit = {},
     onMiniPlayerNext: () -> Unit = {},
+    hasLyrics: Boolean = false,
+    onShowLyrics: () -> Unit = {},
     initialDestination: MobileDestination = MobileDestination.HOME,
     downloadsUiState: DownloadsUiState = DownloadsUiState(),
     showDownloads: Boolean = false,
@@ -116,10 +116,12 @@ fun HearthMobileShell(
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(initialDestination) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
+    var showProfile by rememberSaveable { mutableStateOf(false) }
     val useNavigationRail = widthSizeClass != WindowWidthSizeClass.Compact
     val onDestinationSelected: (MobileDestination) -> Unit = { destination ->
         if (showDownloads) onBackFromDownloads()
         if (showSearch) showSearch = false
+        if (showProfile) showProfile = false
         if (selectedItemId != null) onBackFromDetail()
         if (destination == MobileDestination.LIBRARIES &&
             currentDestination == MobileDestination.LIBRARIES &&
@@ -131,94 +133,96 @@ fun HearthMobileShell(
     }
 
     if (useNavigationRail) {
-        Row(modifier = modifier.fillMaxSize()) {
-            NavigationRail(
-                // The default rail insets cover system bars only; safeDrawing
-                // also covers a display cutout, so rail destinations stay
-                // clear of a punch-hole camera on the start (landscape) edge.
-                windowInsets =
-                    WindowInsets.safeDrawing.only(
-                        WindowInsetsSides.Vertical + WindowInsetsSides.Start,
-                    ),
-                modifier = Modifier.fillMaxHeight(),
-            ) {
-                MobileDestination.entries.forEach { destination ->
-                    val label = stringResource(destination.labelRes)
-                    NavigationRailItem(
-                        selected = currentDestination == destination,
-                        onClick = { onDestinationSelected(destination) },
-                        icon = { Icon(destination.icon, contentDescription = label) },
-                        label = { Text(label) },
-                    )
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            contentWindowInsets = WindowInsets.safeDrawing,
+            bottomBar = {
+                MiniPlayerFor(
+                    nowPlaying,
+                    onExpandNowPlaying,
+                    onMiniPlayerToggle,
+                    onMiniPlayerNext,
+                    hasLyrics,
+                    onShowLyrics,
+                    // The scaffold insets only its content, so the player
+                    // clears the navigation/gesture bar itself. MiniPlayer
+                    // handles the horizontal insets.
+                    modifier =
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                        ),
+                )
+            },
+        ) { innerPadding ->
+            Row(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+                NavigationRail(
+                    // The scaffold already pads its content for the system
+                    // bars and a display cutout, so the rail adds nothing on
+                    // top of that.
+                    windowInsets = WindowInsets(0),
+                    modifier = Modifier.fillMaxHeight(),
+                ) {
+                    MobileDestination.entries.forEach { destination ->
+                        val label = stringResource(destination.labelRes)
+                        NavigationRailItem(
+                            selected = currentDestination == destination,
+                            onClick = { onDestinationSelected(destination) },
+                            icon = { Icon(destination.icon, contentDescription = label) },
+                            label = { Text(label) },
+                        )
+                    }
                 }
+                MobileDestinationContent(
+                    destination = currentDestination,
+                    homeUiState = homeUiState,
+                    libraryListUiState = libraryListUiState,
+                    libraryItemsUiState = libraryItemsUiState,
+                    itemDetailUiState = itemDetailUiState,
+                    searchUiState = searchUiState,
+                    selectedLibraryId = selectedLibraryId,
+                    selectedItemId = selectedItemId,
+                    onLibraryClick = onLibraryClick,
+                    onBackFromLibraryItems = onBackFromLibraryItems,
+                    onLoadMoreLibraryItems = onLoadMoreLibraryItems,
+                    onRetryLibraryItemsClick = onRetryLibraryItemsClick,
+                    onItemClick = onItemClick,
+                    onBackFromDetail = onBackFromDetail,
+                    onSeasonSelected = onSeasonSelected,
+                    onToggleFavorite = onToggleFavorite,
+                    onToggleWatched = onToggleWatched,
+                    onPlayClick = onPlayClick,
+                    onPlayFromStartClick = onPlayFromStartClick,
+                    onPlayAlbum = onPlayAlbum,
+                    onReadBook = onReadBook,
+                    onRetryDetailClick = onRetryDetailClick,
+                    onRetryLibrariesClick = onRetryLibrariesClick,
+                    onRetryHomeClick = onRetryHomeClick,
+                    onSearchQueryChanged = onSearchQueryChanged,
+                    onSearchSubmitted = onSearchSubmitted,
+                    settingsUiState = settingsUiState,
+                    onSignOutClicked = onSignOutClicked,
+                    onChangeServerClicked = onChangeServerClicked,
+                    showProfile = showProfile,
+                    onOpenProfile = { showProfile = true },
+                    onBackFromProfile = { showProfile = false },
+                    downloadsUiState = downloadsUiState,
+                    showDownloads = showDownloads,
+                    onOpenDownloads = onOpenDownloads,
+                    onBackFromDownloads = onBackFromDownloads,
+                    showSearch = showSearch,
+                    onOpenSearch = { showSearch = true },
+                    onBackFromSearch = { showSearch = false },
+                    onDownloadItemClick = onDownloadItemClick,
+                    onRetryDownload = onRetryDownload,
+                    onDeleteDownload = onDeleteDownload,
+                    onClearAllDownloads = onClearAllDownloads,
+                    onDownloadDetail = onDownloadDetail,
+                    onDownloadEpisode = onDownloadEpisode,
+                    onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
+                    onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
+                    modifier = Modifier.weight(1f).fillMaxSize(),
+                )
             }
-            MobileDestinationContent(
-                destination = currentDestination,
-                homeUiState = homeUiState,
-                libraryListUiState = libraryListUiState,
-                libraryItemsUiState = libraryItemsUiState,
-                itemDetailUiState = itemDetailUiState,
-                searchUiState = searchUiState,
-                selectedLibraryId = selectedLibraryId,
-                selectedItemId = selectedItemId,
-                onLibraryClick = onLibraryClick,
-                onBackFromLibraryItems = onBackFromLibraryItems,
-                onLoadMoreLibraryItems = onLoadMoreLibraryItems,
-                onRetryLibraryItemsClick = onRetryLibraryItemsClick,
-                onItemClick = onItemClick,
-                onBackFromDetail = onBackFromDetail,
-                onSeasonSelected = onSeasonSelected,
-                onToggleFavorite = onToggleFavorite,
-                onToggleWatched = onToggleWatched,
-                onPlayClick = onPlayClick,
-                onPlayFromStartClick = onPlayFromStartClick,
-                onPlayAlbum = onPlayAlbum,
-                onReadBook = onReadBook,
-                onRetryDetailClick = onRetryDetailClick,
-                onRetryLibrariesClick = onRetryLibrariesClick,
-                onRetryHomeClick = onRetryHomeClick,
-                onSearchQueryChanged = onSearchQueryChanged,
-                onSearchSubmitted = onSearchSubmitted,
-                settingsUiState = settingsUiState,
-                onSignOutClicked = onSignOutClicked,
-                onChangeServerClicked = onChangeServerClicked,
-                downloadsUiState = downloadsUiState,
-                showDownloads = showDownloads,
-                onOpenDownloads = onOpenDownloads,
-                onBackFromDownloads = onBackFromDownloads,
-                showSearch = showSearch,
-                onOpenSearch = { showSearch = true },
-                onBackFromSearch = { showSearch = false },
-                onDownloadItemClick = onDownloadItemClick,
-                onRetryDownload = onRetryDownload,
-                onDeleteDownload = onDeleteDownload,
-                onClearAllDownloads = onClearAllDownloads,
-                onDownloadDetail = onDownloadDetail,
-                onDownloadEpisode = onDownloadEpisode,
-                onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
-                onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(
-                                WindowInsetsSides.Top + WindowInsetsSides.Bottom + WindowInsetsSides.End,
-                            ),
-                        ),
-            )
-            MiniPlayerFor(
-                nowPlaying,
-                onExpandNowPlaying,
-                onMiniPlayerToggle,
-                onMiniPlayerNext,
-                modifier =
-                    Modifier.windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(
-                            WindowInsetsSides.Top + WindowInsetsSides.End,
-                        ),
-                    ),
-            )
         }
     } else {
         Scaffold(
@@ -226,7 +230,7 @@ fun HearthMobileShell(
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 Column {
-                    MiniPlayerFor(nowPlaying, onExpandNowPlaying, onMiniPlayerToggle, onMiniPlayerNext)
+                    MiniPlayerFor(nowPlaying, onExpandNowPlaying, onMiniPlayerToggle, onMiniPlayerNext, hasLyrics, onShowLyrics)
                     NavigationBar(
                         // safeDrawing, unlike the system-bars default, also
                         // clears any display cutout at the bottom/side edges.
@@ -278,6 +282,9 @@ fun HearthMobileShell(
                 settingsUiState = settingsUiState,
                 onSignOutClicked = onSignOutClicked,
                 onChangeServerClicked = onChangeServerClicked,
+                showProfile = showProfile,
+                onOpenProfile = { showProfile = true },
+                onBackFromProfile = { showProfile = false },
                 downloadsUiState = downloadsUiState,
                 showDownloads = showDownloads,
                 onOpenDownloads = onOpenDownloads,
@@ -305,6 +312,8 @@ private fun MiniPlayerFor(
     onExpand: () -> Unit,
     onToggle: () -> Unit,
     onNext: () -> Unit,
+    hasLyrics: Boolean,
+    onShowLyrics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (nowPlaying == null || nowPlaying.currentTrack == null) return
@@ -313,6 +322,8 @@ private fun MiniPlayerFor(
         onExpand = onExpand,
         onTogglePlayPause = onToggle,
         onNext = onNext,
+        hasLyrics = hasLyrics,
+        onShowLyrics = onShowLyrics,
         modifier = modifier,
     )
 }
@@ -348,6 +359,9 @@ private fun MobileDestinationContent(
     settingsUiState: SettingsUiState,
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
+    showProfile: Boolean,
+    onOpenProfile: () -> Unit,
+    onBackFromProfile: () -> Unit,
     downloadsUiState: DownloadsUiState,
     showDownloads: Boolean,
     onOpenDownloads: (() -> Unit)?,
@@ -411,6 +425,20 @@ private fun MobileDestinationContent(
         )
         return
     }
+    if (showProfile) {
+        BackHandler(onBack = onBackFromProfile)
+        SettingsScreen(
+            uiState = settingsUiState,
+            onSignOutClicked = onSignOutClicked,
+            onChangeServerClicked = onChangeServerClicked,
+            onBackClick = onBackFromProfile,
+            onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
+            onOpenDownloadsClicked = onOpenDownloads,
+            onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
+            modifier = modifier,
+        )
+        return
+    }
     when (destination) {
         MobileDestination.HOME -> {
             HomeScreen(
@@ -419,6 +447,7 @@ private fun MobileDestinationContent(
                 onRetryClick = onRetryHomeClick,
                 onDownloadsClick = onOpenDownloads,
                 onSearchClick = onOpenSearch,
+                onProfileClick = onOpenProfile,
                 modifier = modifier,
             )
         }
@@ -449,18 +478,6 @@ private fun MobileDestinationContent(
                     modifier = modifier,
                 )
             }
-        }
-
-        MobileDestination.SETTINGS -> {
-            SettingsScreen(
-                uiState = settingsUiState,
-                onSignOutClicked = onSignOutClicked,
-                onChangeServerClicked = onChangeServerClicked,
-                onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
-                onOpenDownloadsClicked = onOpenDownloads,
-                onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
-                modifier = modifier,
-            )
         }
     }
 }

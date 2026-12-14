@@ -8,9 +8,18 @@
     <string name="reader_theme_light">Light</string>
     <string name="reader_theme_sepia">Sepia</string>
     <string name="reader_theme_dark">Dark</string>
+    <string name="reader_font_family">Font</string>
+    <string name="reader_font_default">Default</string>
+    <string name="reader_font_sans">Sans-serif</string>
+    <string name="reader_font_serif">Serif</string>
+    <string name="reader_font_opendyslexic">OpenDyslexic</string>
     <string name="reader_font_size">Font size</string>
     <string name="reader_font_size_decrease">Decrease font size</string>
     <string name="reader_font_size_increase">Increase font size</string>
+    <string name="reader_orientation">Orientation</string>
+    <string name="reader_orientation_sensor">Auto</string>
+    <string name="reader_orientation_portrait">Portrait</string>
+    <string name="reader_orientation_landscape">Landscape</string>
     <string name="reader_page_turn">Page turn</string>
     <string name="reader_page_turn_paginated">Paginated</string>
     <string name="reader_page_turn_scroll">Scroll</string>
@@ -18,15 +27,10 @@
     <string name="reader_reading_direction_ltr">Left to right</string>
     <string name="reader_reading_direction_rtl">Right to left</string>
     <string name="reader_reading_direction_vertical">Vertical</string>
-    <string name="reader_image_scaling">Image scaling</string>
-    <string name="reader_filter_low">Bilinear</string>
-    <string name="reader_filter_medium">Mipmaps</string>
-    <string name="reader_filter_high">Bicubic</string>
-    <string name="reader_filter_none">Nearest</string>
     <string name="reader_retry">Retry</string>
     <string name="reader_unsupported_format">Unsupported book format: %1$s</string>
     <string name="reader_page_of">Page %1$d of %2$d</string>
+    <string name="reader_page_indicator">%1$d/%2$d</string>
     <string name="reader_previous_page">Previous page</string>
     <string name="reader_next_page">Next page</string>
-    <string name="reader_percentage_format">%1$.1f%%</string>
 </resources>

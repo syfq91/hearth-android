@@ -52,9 +52,9 @@ class MobileShellNavigationTest {
         }
 
         composeRule.onNodeWithText("Frieren").assertIsDisplayed()
-        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithText("Libraries").performClick()
 
         assertNull(selectedItemId)
-        composeRule.onNodeWithText("testuser").assertIsDisplayed()
+        composeRule.onNodeWithText("Frieren").assertDoesNotExist()
     }
 }

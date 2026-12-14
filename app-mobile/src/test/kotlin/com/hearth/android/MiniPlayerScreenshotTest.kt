@@ -79,4 +79,23 @@ class MiniPlayerScreenshotTest {
         }
         composeRule.onRoot().captureRoboImage()
     }
+
+    @Test
+    fun phoneMiniPlayerWithLyrics() {
+        composeRule.setContent {
+            HearthTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    MiniPlayer(
+                        playback = playback,
+                        onExpand = {},
+                        onTogglePlayPause = {},
+                        onNext = {},
+                        hasLyrics = true,
+                        onShowLyrics = {},
+                    )
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
 }

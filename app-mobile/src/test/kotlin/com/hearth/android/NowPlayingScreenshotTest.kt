@@ -12,6 +12,7 @@ import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.ui.theme.HearthTheme
+import com.hearth.android.feature.music.LyricsScreen
 import com.hearth.android.feature.music.NowPlayingScreen
 import com.hearth.android.feature.music.NowPlayingUiState
 import org.junit.Rule
@@ -39,6 +40,7 @@ class NowPlayingScreenshotTest {
                 durationMs = 234_000L,
                 streamUrl = "http://localhost/audio/1",
                 lyrics = "[00:10.00]Ashita no asa mo\n[00:30.00]Kaze ga fuku\n[00:50.00]Yume no mukou e",
+                isFavorite = true,
             ),
             MusicTrack(
                 id = "t2",
@@ -62,6 +64,8 @@ class NowPlayingScreenshotTest {
                     positionMs = 60_000L,
                     durationMs = 234_000L,
                 ),
+            lyrics = LyricsParser.parse(tracks[0].lyrics)!!,
+            isFavorite = true,
         )
 
     @Test
@@ -71,7 +75,7 @@ class NowPlayingScreenshotTest {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     NowPlayingScreen(
                         uiState = sampleState,
-                        onBackClick = {},
+                        onCloseClick = {},
                         onTogglePlayPause = {},
                         onNext = {},
                         onPrevious = {},
@@ -95,7 +99,7 @@ class NowPlayingScreenshotTest {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     NowPlayingScreen(
                         uiState = sampleState,
-                        onBackClick = {},
+                        onCloseClick = {},
                         onTogglePlayPause = {},
                         onNext = {},
                         onPrevious = {},
@@ -113,25 +117,38 @@ class NowPlayingScreenshotTest {
 
     @Test
     fun phoneNowPlayingLyrics() {
-        val lyricsState =
-            sampleState.copy(
-                lyrics = LyricsParser.parse(tracks[0].lyrics),
-                showLyrics = true,
-            )
         composeRule.setContent {
             HearthTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    NowPlayingScreen(
-                        uiState = lyricsState,
-                        onBackClick = {},
+                    LyricsScreen(
+                        lyrics = LyricsParser.parse(tracks[0].lyrics)!!,
+                        playback = sampleState.playback,
+                        onClose = {},
+                        onSeekToLine = {},
                         onTogglePlayPause = {},
                         onNext = {},
-                        onPrevious = {},
-                        onSeekTo = {},
-                        onToggleShuffle = {},
-                        onCycleRepeat = {},
-                        onMoveInQueue = { _, _ -> },
-                        onRemoveFromQueue = {},
+                        onExpandPlayer = {},
+                    )
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w1280dp-h800dp-xhdpi")
+    fun tabletNowPlayingLyrics() {
+        composeRule.setContent {
+            HearthTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    LyricsScreen(
+                        lyrics = LyricsParser.parse(tracks[0].lyrics)!!,
+                        playback = sampleState.playback,
+                        onClose = {},
+                        onSeekToLine = {},
+                        onTogglePlayPause = {},
+                        onNext = {},
+                        onExpandPlayer = {},
                     )
                 }
             }

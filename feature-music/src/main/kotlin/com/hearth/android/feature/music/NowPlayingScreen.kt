@@ -9,15 +9,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lyrics
@@ -43,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.hearth.android.core.model.LyricsParser
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicPlaybackState
@@ -56,7 +55,7 @@ import com.hearth.android.core.ui.theme.HearthTheme
 @Composable
 fun NowPlayingScreen(
     uiState: NowPlayingUiState,
-    onBackClick: () -> Unit,
+    onCloseClick: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
@@ -67,6 +66,7 @@ fun NowPlayingScreen(
     onRemoveFromQueue: (Int) -> Unit,
     onRetryClick: () -> Unit = {},
     onToggleLyrics: () -> Unit = {},
+    onToggleFavorite: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val playback = uiState.playback
@@ -77,33 +77,16 @@ fun NowPlayingScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBackClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.music_back),
-                )
-            }
             Text(
                 text = stringResource(R.string.music_queue_title),
                 style = MaterialTheme.typography.titleLarge,
             )
             Spacer(modifier = Modifier.weight(1f))
-            if (uiState.lyrics != null) {
-                IconButton(onClick = onToggleLyrics) {
-                    Icon(
-                        imageVector = Icons.Filled.Lyrics,
-                        contentDescription =
-                            stringResource(
-                                if (uiState.showLyrics) R.string.music_hide_lyrics else R.string.music_show_lyrics,
-                            ),
-                        tint =
-                            if (uiState.showLyrics) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                    )
-                }
+            IconButton(onClick = onCloseClick) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.music_close_player),
+                )
             }
         }
 
@@ -149,17 +132,13 @@ fun NowPlayingScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     item {
-                        val lyrics = uiState.lyrics
-                        if (uiState.showLyrics && lyrics != null) {
-                            LyricsView(
-                                lyrics = lyrics,
-                                positionMs = playback.positionMs,
-                                onSeekToLine = onSeekTo,
-                                modifier = Modifier.fillMaxWidth().height(280.dp),
-                            )
-                        } else {
-                            NowPlayingHeader(track = current)
-                        }
+                        NowPlayingHeader(
+                            track = current,
+                            isFavorite = uiState.isFavorite,
+                            hasLyrics = uiState.lyrics != null,
+                            onToggleLyrics = onToggleLyrics,
+                            onToggleFavorite = onToggleFavorite,
+                        )
                     }
                     item {
                         ProgressSection(
@@ -202,10 +181,16 @@ fun NowPlayingScreen(
 }
 
 @Composable
-private fun NowPlayingHeader(track: MusicTrack) {
+private fun NowPlayingHeader(
+    track: MusicTrack,
+    isFavorite: Boolean,
+    hasLyrics: Boolean,
+    onToggleLyrics: () -> Unit,
+    onToggleFavorite: () -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         HearthArtworkImage(
@@ -214,25 +199,57 @@ private fun NowPlayingHeader(track: MusicTrack) {
             itemType = MediaItemType.TRACK,
             modifier =
                 Modifier
+                    .align(Alignment.CenterHorizontally)
                     .width(220.dp)
                     .aspectRatio(1f)
                     .clip(MaterialTheme.shapes.large),
         )
-        Text(
-            text = track.title,
-            style = MaterialTheme.typography.headlineSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        val subtitle = listOfNotNull(track.artistName, track.albumTitle).joinToString(" • ")
-        if (subtitle.isNotBlank()) {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = track.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val subtitle = listOfNotNull(track.artistName, track.albumTitle).joinToString(" • ")
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (hasLyrics) {
+                IconButton(onClick = onToggleLyrics) {
+                    Icon(
+                        imageVector = Icons.Filled.Lyrics,
+                        contentDescription = stringResource(R.string.music_show_lyrics),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            IconButton(onClick = onToggleFavorite) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    contentDescription =
+                        stringResource(
+                            if (isFavorite) R.string.music_favorite_remove else R.string.music_favorite_add,
+                        ),
+                    tint =
+                        if (isFavorite) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                )
+            }
         }
     }
 }
@@ -436,50 +453,7 @@ private fun NowPlayingScreenPreview() {
                                 durationMs = 234_000L,
                             ),
                     ),
-                onBackClick = {},
-                onTogglePlayPause = {},
-                onNext = {},
-                onPrevious = {},
-                onSeekTo = {},
-                onToggleShuffle = {},
-                onCycleRepeat = {},
-                onMoveInQueue = { _, _ -> },
-                onRemoveFromQueue = {},
-            )
-        }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun NowPlayingLyricsPreview() {
-    val track =
-        MusicTrack(
-            id = "t1",
-            title = "Merry-Go-Round of Life",
-            artistName = "Joe Hisaishi",
-            albumTitle = "Howl's Moving Castle",
-            durationMs = 234_000L,
-            streamUrl = "http://localhost/audio/1",
-            lyrics = "[00:10.00]Ashita no asa mo\n[00:30.00]Kaze ga fuku\n[00:50.00]Yume no mukou e",
-        )
-    HearthTheme {
-        Surface {
-            NowPlayingScreen(
-                uiState =
-                    NowPlayingUiState(
-                        album = MusicAlbum("a1", "Howl's Moving Castle", tracks = listOf(track)),
-                        playback =
-                            MusicPlaybackState(
-                                queue = MusicQueue(listOf(track)),
-                                isPlaying = true,
-                                positionMs = 30_000L,
-                                durationMs = 234_000L,
-                            ),
-                        lyrics = LyricsParser.parse(track.lyrics),
-                        showLyrics = true,
-                    ),
-                onBackClick = {},
+                onCloseClick = {},
                 onTogglePlayPause = {},
                 onNext = {},
                 onPrevious = {},

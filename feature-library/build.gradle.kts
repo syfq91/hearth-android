@@ -7,7 +7,8 @@ plugins {
 
 android {
     namespace = "com.hearth.android.feature.library"
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         minSdk = 24
@@ -37,4 +38,5 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp)
 }

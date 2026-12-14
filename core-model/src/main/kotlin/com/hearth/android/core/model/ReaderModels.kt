@@ -1,5 +1,7 @@
 package com.hearth.android.core.model
 
+import java.time.Instant
+
 enum class ReaderFormat(
     val apiName: String,
 ) {
@@ -28,16 +30,22 @@ enum class ReaderTheme {
     SEPIA,
 }
 
+enum class ReaderFontFamily {
+    DEFAULT,
+    SANS_SERIF,
+    SERIF,
+    OPEN_DYSLEXIC,
+}
+
 enum class ReaderPageTurnMode {
     PAGINATED,
     SCROLL,
 }
 
-enum class ReaderImageFilterQuality {
-    LOW,
-    MEDIUM,
-    HIGH,
-    NONE,
+enum class ReaderOrientation {
+    SENSOR,
+    PORTRAIT,
+    LANDSCAPE,
 }
 
 enum class ComicReadingDirection {
@@ -61,10 +69,38 @@ data class BookReadingProgress(
     val deviceName: String? = null,
 )
 
+/**
+ * Last reading position persisted on this device before server sync.
+ *
+ * [lastSyncedLocator] is the locator the server last acknowledged; when it
+ * differs from [locator] this device holds unsynced progress that must win
+ * over the server copy on the next open.
+ */
+data class LocalReadingProgress(
+    val bookId: String,
+    val locator: String,
+    val percentage: Double,
+    val savedAtMs: Long,
+    val lastSyncedLocator: String? = null,
+) {
+    val hasUnsyncedChanges: Boolean
+        get() = locator != lastSyncedLocator
+
+    fun toBookReadingProgress(): BookReadingProgress =
+        BookReadingProgress(
+            bookId = bookId,
+            locator = locator,
+            percentage = percentage,
+            completed = percentage >= 99.0,
+            updatedAt = Instant.ofEpochMilli(savedAtMs).toString(),
+        )
+}
+
 data class ReaderPreferences(
     val theme: ReaderTheme = ReaderTheme.LIGHT,
+    val fontFamily: ReaderFontFamily = ReaderFontFamily.DEFAULT,
     val fontSizePercent: Int = 100,
     val pageTurnMode: ReaderPageTurnMode = ReaderPageTurnMode.PAGINATED,
-    val imageFilterQuality: ReaderImageFilterQuality = ReaderImageFilterQuality.LOW,
+    val readerOrientation: ReaderOrientation = ReaderOrientation.SENSOR,
     val comicReadingDirection: ComicReadingDirection = ComicReadingDirection.LEFT_TO_RIGHT,
 )

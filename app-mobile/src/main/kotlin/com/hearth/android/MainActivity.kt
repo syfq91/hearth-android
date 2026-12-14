@@ -43,6 +43,7 @@ import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel
 import com.hearth.android.feature.library.LibraryListViewModel
 import com.hearth.android.feature.library.SearchViewModel
+import com.hearth.android.feature.music.LyricsScreen
 import com.hearth.android.feature.music.NowPlayingScreen
 import com.hearth.android.feature.music.NowPlayingViewModel
 import com.hearth.android.feature.reader.BookReaderScreen
@@ -220,6 +221,15 @@ class MainActivity : FragmentActivity() {
                             val searchState by searchVm.uiState.collectAsStateWithLifecycle()
                             val playerState by playerVm.uiState.collectAsStateWithLifecycle()
                             val nowPlayingState by nowPlayingVm.uiState.collectAsStateWithLifecycle()
+                            val lyrics = nowPlayingState.lyrics
+
+                            // A track without lyrics must not leave the lyrics
+                            // screen (or its "shown" state) lingering.
+                            LaunchedEffect(lyrics, nowPlayingState.showLyrics) {
+                                if (lyrics == null && nowPlayingState.showLyrics) {
+                                    nowPlayingVm.setLyricsVisible(false)
+                                }
+                            }
                             val readerVm: ReaderViewModel = hiltViewModel()
                             val readerState by readerVm.uiState.collectAsStateWithLifecycle()
                             val downloadsVm: DownloadsViewModel = hiltViewModel()
@@ -301,9 +311,12 @@ class MainActivity : FragmentActivity() {
                                     onAdjustFontSize = readerVm::adjustFontSize,
                                     onPageTurnModeSelected = readerVm::setPageTurnMode,
                                     onLocationChanged = readerVm::onLocationChanged,
-                                    onImageFilterQualitySelected = readerVm::setImageFilterQuality,
                                     onComicReadingDirectionSelected = readerVm::setComicReadingDirection,
+                                    onFontFamilySelected = readerVm::setFontFamily,
                                     onComicPageChanged = readerVm::onComicPageChanged,
+                                    onComicJumpToPage = readerVm::jumpToComicPage,
+                                    onFontSizePercentSelected = readerVm::setFontSizePercent,
+                                    onReaderOrientationSelected = readerVm::setReaderOrientation,
                                     comicPageUrlProvider = { id, page -> readerVm.comicPageUrl(id, page) },
                                     okHttpClientProvider = readerVm::authenticatedOkHttpClient,
                                 )
@@ -311,7 +324,10 @@ class MainActivity : FragmentActivity() {
                                 BackHandler { showNowPlaying = false }
                                 NowPlayingScreen(
                                     uiState = nowPlayingState,
-                                    onBackClick = { showNowPlaying = false },
+                                    onCloseClick = {
+                                        nowPlayingVm.releasePlayer()
+                                        showNowPlaying = false
+                                    },
                                     onTogglePlayPause = nowPlayingVm::togglePlayPause,
                                     onNext = nowPlayingVm::next,
                                     onPrevious = nowPlayingVm::previous,
@@ -321,7 +337,26 @@ class MainActivity : FragmentActivity() {
                                     onMoveInQueue = { from, to -> nowPlayingVm.moveInQueue(from, to) },
                                     onRemoveFromQueue = nowPlayingVm::removeFromQueue,
                                     onRetryClick = nowPlayingVm::retryLastAlbum,
-                                    onToggleLyrics = nowPlayingVm::toggleLyrics,
+                                    onToggleLyrics = {
+                                        nowPlayingVm.setLyricsVisible(true)
+                                        showNowPlaying = false
+                                    },
+                                    onToggleFavorite = nowPlayingVm::toggleFavorite,
+                                    modifier = Modifier.safeDrawingPadding(),
+                                )
+                            } else if (nowPlayingState.showLyrics && lyrics != null) {
+                                BackHandler { nowPlayingVm.setLyricsVisible(false) }
+                                LyricsScreen(
+                                    lyrics = lyrics,
+                                    playback = nowPlayingState.playback,
+                                    onClose = { nowPlayingVm.setLyricsVisible(false) },
+                                    onSeekToLine = nowPlayingVm::seekTo,
+                                    onTogglePlayPause = nowPlayingVm::togglePlayPause,
+                                    onNext = nowPlayingVm::next,
+                                    onExpandPlayer = {
+                                        nowPlayingVm.setLyricsVisible(false)
+                                        showNowPlaying = true
+                                    },
                                     modifier = Modifier.safeDrawingPadding(),
                                 )
                             } else {
@@ -383,6 +418,8 @@ class MainActivity : FragmentActivity() {
                                     onExpandNowPlaying = { showNowPlaying = true },
                                     onMiniPlayerToggle = nowPlayingVm::togglePlayPause,
                                     onMiniPlayerNext = nowPlayingVm::next,
+                                    hasLyrics = lyrics != null,
+                                    onShowLyrics = { nowPlayingVm.setLyricsVisible(true) },
                                     downloadsUiState = downloadsState,
                                     showDownloads = showDownloads,
                                     onOpenDownloads = { showDownloads = true },

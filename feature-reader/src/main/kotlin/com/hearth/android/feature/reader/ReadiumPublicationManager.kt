@@ -33,6 +33,9 @@ interface PublicationLoader {
         bookId: String,
         format: String,
     ): File
+
+    /** Migrates legacy cache files and prunes stale ones. No-op by default. */
+    suspend fun prepareCache() {}
 }
 
 @Module
@@ -69,7 +72,16 @@ class ReadiumPublicationManager
         override fun cacheFileFor(
             bookId: String,
             format: String,
-        ): File = File(File(context.cacheDir, "books"), "$bookId.$format")
+        ): File = File(booksDir(), "$bookId.$format")
+
+        override suspend fun prepareCache() =
+            withContext(Dispatchers.IO) {
+                val dir = booksDir().apply { mkdirs() }
+                migrateLegacyCache(File(context.cacheDir, "books"), dir)
+                pruneCacheDir(dir, System.currentTimeMillis())
+            }
+
+        private fun booksDir(): File = File(context.filesDir, "books")
 
         override suspend fun getPositions(publication: Publication): List<Locator> =
             withContext(Dispatchers.IO) {
@@ -99,7 +111,53 @@ class ReadiumPublicationManager
             }
 
         companion object {
+            private const val DAY_MS = 24L * 60L * 60L * 1000L
+            private const val TMP_MAX_AGE_MS = DAY_MS
+            private const val BOOK_MAX_AGE_MS = 30L * DAY_MS
+
             fun extractToc(publication: Publication): List<BookTocEntry> = publication.tableOfContents.map { it.toTocEntry() }
+
+            /**
+             * Copies book files cached under the legacy `cacheDir/books`
+             * location into the persistent books directory. Existing
+             * destination files win; partial `.tmp` downloads are skipped.
+             */
+            internal fun migrateLegacyCache(
+                legacyDir: File,
+                booksDir: File,
+            ) {
+                if (!legacyDir.isDirectory) return
+                booksDir.mkdirs()
+                legacyDir.listFiles()?.forEach { legacy ->
+                    if (!legacy.isFile || legacy.name.endsWith(".tmp")) return@forEach
+                    val dest = File(booksDir, legacy.name)
+                    if (dest.exists() && dest.length() > 0L) return@forEach
+                    runCatching { legacy.copyTo(dest, overwrite = true) }
+                }
+            }
+
+            /**
+             * Deletes partial downloads older than a day and cached books
+             * untouched for 30 days (with their `.meta` validators). Explicit
+             * user downloads live in a separate directory and are never pruned.
+             */
+            internal fun pruneCacheDir(
+                dir: File,
+                nowMs: Long,
+            ) {
+                if (!dir.isDirectory) return
+                dir.listFiles()?.forEach { file ->
+                    val ageMs = nowMs - file.lastModified()
+                    when {
+                        file.name.endsWith(".tmp") -> if (ageMs > TMP_MAX_AGE_MS) file.delete()
+                        file.name.endsWith(".meta") -> if (ageMs > BOOK_MAX_AGE_MS) file.delete()
+                        ageMs > BOOK_MAX_AGE_MS -> {
+                            file.delete()
+                            File(dir, "${file.name}.meta").delete()
+                        }
+                    }
+                }
+            }
 
             private fun Link.toTocEntry(): BookTocEntry =
                 BookTocEntry(

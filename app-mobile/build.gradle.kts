@@ -23,7 +23,8 @@ fun releaseSigningValue(
 
 android {
     namespace = "com.hearth.android"
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.hearth.android"
@@ -115,6 +116,7 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.compose.material3.window.size)
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.okhttp)
     implementation(libs.coil.compose)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

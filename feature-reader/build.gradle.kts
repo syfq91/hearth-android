@@ -7,7 +7,8 @@ plugins {
 
 android {
     namespace = "com.hearth.android.feature.reader"
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         minSdk = 24
@@ -40,7 +41,9 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.coil.compose)
-    implementation(libs.telephoto.zoomable.image.coil)
+    implementation(libs.coil.network.okhttp)
+    implementation(libs.okhttp)
+    implementation(libs.telephoto.zoomable.image.coil3)
     implementation(libs.readium.shared)
     implementation(libs.readium.streamer)
     implementation(libs.readium.navigator)

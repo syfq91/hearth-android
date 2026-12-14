@@ -31,7 +31,8 @@
     <string name="login_error_network_format">Network error: %1$s</string>
     <string name="login_error_http_format">Server returned HTTP %1$d: %2$s</string>
 
-    <string name="settings_title">Settings</string>
+    <string name="profile_title">Profile</string>
+    <string name="settings_back">Back</string>
     <string name="settings_account_section">Account</string>
     <string name="settings_username_label">Username</string>
     <string name="settings_role_label">Role</string>

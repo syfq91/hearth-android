@@ -1,8 +1,12 @@
 package com.hearth.android.feature.music
 
+import com.hearth.android.core.api.DetailRepository
 import com.hearth.android.core.api.MusicRepository
 import com.hearth.android.core.api.PlaybackRepository
+import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.LyricLine
+import com.hearth.android.core.model.MediaDetail
+import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.core.model.MusicQueue
@@ -24,6 +28,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -56,7 +61,7 @@ class NowPlayingViewModelTest {
             val repo = FakeMusicRepository(Result.success(album))
             val controller = FakeMusicPlayerController()
 
-            val vm = NowPlayingViewModel(repo, controller, FakePlaybackRepository())
+            val vm = NowPlayingViewModel(repo, controller, FakePlaybackRepository(), FakeDetailRepository())
             vm.playAlbum("album", startTrackId = "b")
             advanceUntilIdle()
 
@@ -70,7 +75,13 @@ class NowPlayingViewModelTest {
             val album = MusicAlbum(id = "album", title = "Album", tracks = emptyList())
             val controller = FakeMusicPlayerController()
 
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.success(album)), controller, FakePlaybackRepository())
+            val vm =
+                NowPlayingViewModel(
+                    FakeMusicRepository(Result.success(album)),
+                    controller,
+                    FakePlaybackRepository(),
+                    FakeDetailRepository(),
+                )
             backgroundScope.launch { vm.uiState.collect {} }
             vm.playAlbum("album")
             advanceUntilIdle()
@@ -88,6 +99,7 @@ class NowPlayingViewModelTest {
                     FakeMusicRepository(Result.failure(IllegalStateException("boom"))),
                     controller,
                     FakePlaybackRepository(),
+                    FakeDetailRepository(),
                 )
             backgroundScope.launch { vm.uiState.collect {} }
             vm.playAlbum("album")
@@ -101,7 +113,13 @@ class NowPlayingViewModelTest {
     fun `transport commands delegate to the player controller`() =
         runTest {
             val controller = FakeMusicPlayerController()
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
+            val vm =
+                NowPlayingViewModel(
+                    FakeMusicRepository(Result.failure(Exception())),
+                    controller,
+                    FakePlaybackRepository(),
+                    FakeDetailRepository(),
+                )
 
             vm.togglePlayPause()
             vm.next()
@@ -124,7 +142,7 @@ class NowPlayingViewModelTest {
             val queue = MusicQueue(listOf(track("a")))
             val controller = FakeMusicPlayerController()
             val repo = FakePlaybackRepository()
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, repo)
+            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, repo, FakeDetailRepository())
             backgroundScope.launch { vm.uiState.collect {} }
 
             controller.mutableState.value =
@@ -152,7 +170,13 @@ class NowPlayingViewModelTest {
                 track("a").copy(transcodeStreamUrl = transcodeUrl)
             val queue = MusicQueue(listOf(failing, track("b")))
             val controller = FakeMusicPlayerController()
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
+            val vm =
+                NowPlayingViewModel(
+                    FakeMusicRepository(Result.failure(Exception())),
+                    controller,
+                    FakePlaybackRepository(),
+                    FakeDetailRepository(),
+                )
             backgroundScope.launch { vm.uiState.collect {} }
 
             controller.mutableState.value =
@@ -200,7 +224,13 @@ class NowPlayingViewModelTest {
                     transcodeStreamUrl = "http://localhost/a/transcode?format=aac&bitrate=192",
                 )
             val controller = FakeMusicPlayerController()
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
+            val vm =
+                NowPlayingViewModel(
+                    FakeMusicRepository(Result.failure(Exception())),
+                    controller,
+                    FakePlaybackRepository(),
+                    FakeDetailRepository(),
+                )
             backgroundScope.launch { vm.uiState.collect {} }
 
             controller.mutableState.value =
@@ -218,7 +248,13 @@ class NowPlayingViewModelTest {
     fun `decoder error without a transcode stream is not retried`() =
         runTest {
             val controller = FakeMusicPlayerController()
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
+            val vm =
+                NowPlayingViewModel(
+                    FakeMusicRepository(Result.failure(Exception())),
+                    controller,
+                    FakePlaybackRepository(),
+                    FakeDetailRepository(),
+                )
             backgroundScope.launch { vm.uiState.collect {} }
 
             controller.mutableState.value =
@@ -242,7 +278,13 @@ class NowPlayingViewModelTest {
                 FakeMusicPlayerController().apply {
                     mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 0)
                 }
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
+            val vm =
+                NowPlayingViewModel(
+                    FakeMusicRepository(Result.failure(Exception())),
+                    controller,
+                    FakePlaybackRepository(),
+                    FakeDetailRepository(),
+                )
             backgroundScope.launch { vm.uiState.collect {} }
             runCurrent()
 
@@ -276,7 +318,7 @@ class NowPlayingViewModelTest {
                     Result.failure(Exception()),
                     lyricsByTrackId = mapOf("a" to fetched),
                 )
-            val vm = NowPlayingViewModel(repo, controller, FakePlaybackRepository())
+            val vm = NowPlayingViewModel(repo, controller, FakePlaybackRepository(), FakeDetailRepository())
             backgroundScope.launch { vm.uiState.collect {} }
 
             controller.mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 0)
@@ -298,13 +340,64 @@ class NowPlayingViewModelTest {
         runTest {
             val queue = MusicQueue(listOf(track("a"), track("b"), track("c")))
             val controller = FakeMusicPlayerController().apply { mutableState.value = MusicPlaybackState(queue = queue) }
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
+            val vm =
+                NowPlayingViewModel(
+                    FakeMusicRepository(Result.failure(Exception())),
+                    controller,
+                    FakePlaybackRepository(),
+                    FakeDetailRepository(),
+                )
 
             vm.playTrackAt(2)
 
             assertEquals(queue, controller.lastQueue)
             assertEquals(2, controller.lastStartIndex)
         }
+
+    @Test
+    fun `toggleFavorite optimistically updates and persists the current track`() =
+        runTest {
+            val queue = MusicQueue(listOf(track("a")))
+            val controller = FakeMusicPlayerController().apply { mutableState.value = MusicPlaybackState(queue = queue) }
+            val details = FakeDetailRepository()
+            val vm =
+                NowPlayingViewModel(
+                    FakeMusicRepository(Result.failure(Exception())),
+                    controller,
+                    FakePlaybackRepository(),
+                    details,
+                )
+            backgroundScope.launch { vm.uiState.collect {} }
+            runCurrent()
+
+            assertFalse(vm.uiState.value.isFavorite)
+
+            vm.toggleFavorite()
+            runCurrent()
+
+            assertTrue(vm.uiState.value.isFavorite)
+            assertEquals(listOf("a" to true), details.favorites)
+        }
+
+    private class FakeDetailRepository : DetailRepository {
+        val favorites = mutableListOf<Pair<String, Boolean>>()
+
+        override suspend fun getDetail(
+            itemId: String,
+            type: MediaItemType,
+        ): Result<MediaDetail> = Result.failure(UnsupportedOperationException())
+
+        override suspend fun getSeasonEpisodes(seasonId: String): Result<List<EpisodeInfo>> =
+            Result.failure(UnsupportedOperationException())
+
+        override suspend fun setFavorite(
+            itemId: String,
+            favorite: Boolean,
+        ): Result<Boolean> {
+            favorites += itemId to favorite
+            return Result.success(favorite)
+        }
+    }
 
     private class FakeMusicRepository(
         private val album: Result<MusicAlbum>,

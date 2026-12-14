@@ -1,12 +1,13 @@
 package com.hearth.android.feature.reader
 
 import android.content.Context
-import coil.ImageLoader
-import coil.annotation.ExperimentalCoilApi
-import coil.disk.DiskCache
-import coil.fetch.SourceResult
-import coil.request.Options
+import coil3.ImageLoader
+import coil3.annotation.ExperimentalCoilApi
+import coil3.disk.DiskCache
+import coil3.fetch.SourceFetchResult
+import coil3.request.Options
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -66,7 +67,7 @@ class CbzArchiveReaderTest {
             val diskCache =
                 DiskCache
                     .Builder()
-                    .directory(cacheDir)
+                    .directory(cacheDir.toOkioPath())
                     .maxSizeBytes(1024L * 1024L)
                     .build()
             val imageLoader =
@@ -80,7 +81,7 @@ class CbzArchiveReaderTest {
                 val expectedKey = CbzPageKeyer().key(data, Options(context))
                 val fetcher = CbzPageFetcherFactory().create(data, Options(context), imageLoader)
 
-                val firstResult = fetcher.fetch() as SourceResult
+                val firstResult = fetcher.fetch() as SourceFetchResult
                 assertEquals("image/png", firstResult.mimeType)
                 assertNotNull(firstResult.source.fileOrNull())
                 val cachedBytes = firstResult.source.source().readByteArray()
@@ -96,7 +97,7 @@ class CbzArchiveReaderTest {
                 val cachedResult =
                     CbzPageFetcherFactory()
                         .create(data, Options(context), imageLoader)
-                        .fetch() as SourceResult
+                        .fetch() as SourceFetchResult
                 assertNotNull(cachedResult.source.fileOrNull())
                 cachedResult.source.close()
             } finally {

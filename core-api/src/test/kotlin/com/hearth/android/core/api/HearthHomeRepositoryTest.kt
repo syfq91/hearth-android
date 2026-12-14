@@ -93,6 +93,26 @@ class HearthHomeRepositoryTest {
     }
 
     @Test
+    fun `item summary maps library id for favorites grouping`() {
+        val item =
+            ItemSummary(
+                id = "mov-2",
+                title = "Spirited Away",
+                sortTitle = "Spirited Away",
+                addedAt = "2026-01-01T00:00:00Z",
+                matchState = "matched",
+                watchState = WatchStateResponse(favorite = true),
+                type = "movie",
+                libraryId = "lib-movies",
+            )
+
+        val summary = item.toMediaItemSummary("http://localhost:8000")
+
+        assertEquals("lib-movies", summary.libraryId)
+        assertTrue(summary.isFavorite)
+    }
+
+    @Test
     fun `track item summary maps type and album id`() {
         val item =
             ItemSummary(

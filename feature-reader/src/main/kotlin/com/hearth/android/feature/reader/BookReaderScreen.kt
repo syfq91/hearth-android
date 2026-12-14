@@ -1,17 +1,19 @@
 package com.hearth.android.feature.reader
 
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.net.Uri
+import android.text.format.DateFormat
 import android.view.View
+import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.SnapSpec
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +29,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,8 +38,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,6 +50,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -59,9 +59,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -71,14 +71,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -87,21 +85,24 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.commitNow
-import coil.ImageLoader
-import coil.request.ImageRequest
+import coil3.ImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.ImageRequest
 import com.hearth.android.core.model.BookTocEntry
 import com.hearth.android.core.model.ComicReadingDirection
+import com.hearth.android.core.model.ReaderFontFamily
 import com.hearth.android.core.model.ReaderFormat
-import com.hearth.android.core.model.ReaderImageFilterQuality
+import com.hearth.android.core.model.ReaderOrientation
 import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
 import com.hearth.android.core.model.ReaderTheme
 import com.hearth.android.core.ui.theme.HearthTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.DoubleClickToZoomListener
 import me.saket.telephoto.zoomable.ZoomSpec
-import me.saket.telephoto.zoomable.coil.ZoomableAsyncImage
+import me.saket.telephoto.zoomable.coil3.ZoomableAsyncImage
 import me.saket.telephoto.zoomable.rememberZoomableImageState
 import me.saket.telephoto.zoomable.rememberZoomableState
 import okhttp3.OkHttpClient
@@ -124,7 +125,11 @@ import org.readium.r2.navigator.preferences.Theme
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
+import org.readium.r2.shared.util.AbsoluteUrl
 import org.readium.r2.shared.util.Url
+import java.util.Date
+import kotlin.math.roundToInt
+import org.readium.r2.navigator.preferences.FontFamily as ReadiumFontFamily
 
 @Composable
 fun BookReaderScreen(
@@ -137,20 +142,46 @@ fun BookReaderScreen(
     onThemeSelected: (ReaderTheme) -> Unit,
     onAdjustFontSize: (Int) -> Unit,
     onPageTurnModeSelected: (ReaderPageTurnMode) -> Unit,
-    onLocationChanged: (locatorJson: String, percentage: Double, chapterTitle: String?) -> Unit,
-    onImageFilterQualitySelected: (ReaderImageFilterQuality) -> Unit = {},
+    onLocationChanged: (
+        locatorJson: String,
+        percentage: Double,
+        chapterTitle: String?,
+        position: Int?,
+    ) -> Unit,
     onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},
+    onFontFamilySelected: (ReaderFontFamily) -> Unit = {},
     onComicPageChanged: (Int) -> Unit = {},
+    onComicJumpToPage: (Int) -> Unit = {},
+    onFontSizePercentSelected: (Int) -> Unit = {},
+    onReaderOrientationSelected: (ReaderOrientation) -> Unit = {},
     comicPageUrlProvider: (bookId: String, pageNumber: Int) -> String? = { _, _ -> null },
     okHttpClientProvider: () -> OkHttpClient = { OkHttpClient() },
     modifier: Modifier = Modifier,
 ) {
+    val readerContext = LocalContext.current
+    DisposableEffect(Unit) {
+        val window = (readerContext as? Activity)?.window
+        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+
+    DisposableEffect(uiState.preferences.readerOrientation) {
+        val activity = readerContext as? Activity
+        activity?.requestedOrientation =
+            when (uiState.preferences.readerOrientation) {
+                ReaderOrientation.SENSOR -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                ReaderOrientation.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                ReaderOrientation.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            }
+        onDispose { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    }
+
     var activeNavigator by remember { mutableStateOf<Navigator?>(null) }
-    val statusChapterTitle =
-        if (uiState.isStreamedComic) {
-            stringResource(R.string.reader_page_of, uiState.currentPage, uiState.totalPages)
+    val statusPageLabel =
+        if (uiState.totalPages > 0) {
+            stringResource(R.string.reader_page_indicator, uiState.currentPage, uiState.totalPages)
         } else {
-            uiState.currentChapterTitle
+            null
         }
     val hasActiveContent =
         !uiState.isLoading &&
@@ -197,6 +228,8 @@ fun BookReaderScreen(
                                 comicPageUrlProvider = comicPageUrlProvider,
                                 okHttpClientProvider = okHttpClientProvider,
                                 onPageChanged = onComicPageChanged,
+                                scrollTargetPage = uiState.comicScrollTargetPage,
+                                scrollRequestId = uiState.comicScrollRequestId,
                                 onTap = onToggleControls,
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -214,6 +247,7 @@ fun BookReaderScreen(
                                         locator.toJSON().toString(),
                                         pct,
                                         locator.title,
+                                        locator.locations.position,
                                     )
                                 },
                                 modifier = Modifier.fillMaxSize(),
@@ -222,7 +256,8 @@ fun BookReaderScreen(
                     }
 
                     ReaderStatusBar(
-                        chapterTitle = statusChapterTitle,
+                        chapterTitle = uiState.currentChapterTitle,
+                        pageLabel = statusPageLabel,
                         percentage = uiState.currentPercentage,
                         containerColor = statusBgColor,
                         contentColor = statusContentColor,
@@ -234,8 +269,9 @@ fun BookReaderScreen(
         ReaderControlsOverlay(
             visible = uiState.showControls && !uiState.isLoading && uiState.errorMessage == null,
             title = uiState.title,
-            chapterTitle = statusChapterTitle,
+            chapterTitle = uiState.currentChapterTitle,
             percentage = uiState.currentPercentage,
+            pageLabel = statusPageLabel,
             showStatusBar = false,
             onBackClick = onBackClick,
             onTocClick = { onShowTocChange(true) },
@@ -243,14 +279,37 @@ fun BookReaderScreen(
         )
 
         if (uiState.showToc) {
+            val sheetToc: List<BookTocEntry> =
+                if (uiState.isStreamedComic && uiState.totalPages > 0) {
+                    val pages = mutableListOf<BookTocEntry>()
+                    for (page in 1..uiState.totalPages) {
+                        pages +=
+                            BookTocEntry(
+                                title = stringResource(R.string.reader_page_of, page, uiState.totalPages),
+                                href = "page:$page",
+                            )
+                    }
+                    pages
+                } else {
+                    uiState.toc
+                }
             ReaderTocSheet(
-                toc = uiState.toc,
+                toc = sheetToc,
                 onDismiss = { onShowTocChange(false) },
                 onSelectEntry = { entry ->
                     onShowTocChange(false)
-                    val url = Url(entry.href)
-                    if (url != null) {
-                        activeNavigator?.go(Link(href = url), animated = true)
+                    val comicPage =
+                        entry.href
+                            .removePrefix("page:")
+                            .toIntOrNull()
+                            ?.takeIf { entry.href.startsWith("page:") }
+                    if (uiState.isStreamedComic && comicPage != null) {
+                        onComicJumpToPage(comicPage)
+                    } else {
+                        val url = Url(entry.href)
+                        if (url != null) {
+                            activeNavigator?.go(Link(href = url), animated = true)
+                        }
                     }
                 },
             )
@@ -260,12 +319,15 @@ fun BookReaderScreen(
             ReaderSettingsSheet(
                 preferences = uiState.preferences,
                 showComicReadingDirection = uiState.isStreamedComic,
+                showFontFamily = !uiState.isStreamedComic && uiState.format != ReaderFormat.PDF,
                 onDismiss = { onShowSettingsChange(false) },
                 onThemeSelected = onThemeSelected,
                 onAdjustFontSize = onAdjustFontSize,
                 onPageTurnModeSelected = onPageTurnModeSelected,
-                onImageFilterQualitySelected = onImageFilterQualitySelected,
                 onComicReadingDirectionSelected = onComicReadingDirectionSelected,
+                onFontFamilySelected = onFontFamilySelected,
+                onFontSizePercentSelected = onFontSizePercentSelected,
+                onReaderOrientationSelected = onReaderOrientationSelected,
             )
         }
     }
@@ -322,6 +384,12 @@ private fun ReadiumNavigatorHost(
                         EpubNavigatorFactory(publication).createFragmentFactory(
                             initialLocator = initialLocator,
                             initialPreferences = preferences.toReadiumEpubPreferences(twoPageSpread),
+                            listener =
+                                object : EpubNavigatorFragment.Listener {
+                                    override fun onExternalLinkActivated(url: AbsoluteUrl) {
+                                        openExternalLink(activity, url)
+                                    }
+                                },
                         )
                     factory.instantiate(
                         activity.classLoader,
@@ -416,14 +484,16 @@ private fun ComicPageReader(
     onPageChanged: (Int) -> Unit,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
+    scrollTargetPage: Int = 0,
+    scrollRequestId: Int = 0,
 ) {
     val context = LocalContext.current
     val imageLoader =
         remember(context) {
             ImageLoader
                 .Builder(context)
-                .okHttpClient { okHttpClientProvider() }
                 .components {
+                    add(OkHttpNetworkFetcherFactory(okHttpClientProvider()))
                     add(CbzPageKeyer())
                     add(CbzPageFetcherFactory())
                 }.build()
@@ -441,11 +511,9 @@ private fun ComicPageReader(
         )
 
     if (readingDirection == ComicReadingDirection.VERTICAL) {
-        var scale by remember { mutableFloatStateOf(1f) }
-        var offset by remember { mutableStateOf(Offset.Zero) }
-
-        LaunchedEffect(listState, readingDirection) {
-            val targetIndex = (initialPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+        LaunchedEffect(listState, readingDirection, scrollRequestId) {
+            val requestedPage = if (scrollRequestId > 0) scrollTargetPage else initialPage
+            val targetIndex = (requestedPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
             if (listState.firstVisibleItemIndex != targetIndex) {
                 listState.scrollToItem(targetIndex)
             }
@@ -454,112 +522,76 @@ private fun ComicPageReader(
                 .collect { page -> onPageChanged(page) }
         }
 
-        Box(
-            modifier =
-                modifier
-                    .clipToBounds()
-                    .background(Color.Black)
-                    .pointerInput(totalPages) {
-                        detectTapGestures(
-                            onTap = { tapOffset ->
-                                if (scale <= 1.01f && size.width > 0 && totalPages > 0) {
-                                    when {
-                                        tapOffset.x < size.width * 0.25f -> {
-                                            coroutineScope.launch {
-                                                listState.animateScrollToItem(
-                                                    (listState.firstVisibleItemIndex - 1).coerceAtLeast(0),
-                                                )
-                                            }
-                                        }
-                                        tapOffset.x > size.width * 0.75f -> {
-                                            coroutineScope.launch {
-                                                listState.animateScrollToItem(
-                                                    (listState.firstVisibleItemIndex + 1)
-                                                        .coerceAtMost(totalPages - 1),
-                                                )
-                                            }
-                                        }
-                                        else -> onTap()
-                                    }
-                                } else {
-                                    onTap()
-                                }
-                            },
-                            onDoubleTap = {
-                                if (scale > 1.05f) {
-                                    scale = 1f
-                                    offset = Offset.Zero
-                                } else {
-                                    scale = 2.5f
-                                }
-                            },
-                        )
-                    }.pointerInput(Unit) {
-                        detectComicZoomAndPan(
-                            currentScale = { scale },
-                            onTransform = { zoom, pan ->
-                                val nextScale = (scale * zoom).coerceIn(1f, 5f)
-                                scale = nextScale
-                                if (nextScale <= 1.01f) {
-                                    scale = 1f
-                                    offset = Offset.Zero
-                                } else {
-                                    val maxX = (size.width * (nextScale - 1f)) / 2f
-                                    val maxY = (size.height * (nextScale - 1f)) / 2f
-                                    offset =
-                                        Offset(
-                                            x = (offset.x + pan.x).coerceIn(-maxX, maxX),
-                                            y = (offset.y + pan.y).coerceIn(-maxY, maxY),
-                                        )
-                                }
-                            },
-                        )
-                    },
+        LazyColumn(
+            state = listState,
+            modifier = modifier.background(Color.Black),
         ) {
-            LazyColumn(
-                state = listState,
-                userScrollEnabled = scale <= 1.01f,
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                            translationX = offset.x
-                            translationY = offset.y
-                        },
-            ) {
-                items(totalPages) { index ->
-                    val pageNumber = index + 1
-                    val modelData: Any? =
-                        if (cbzArchivePath != null && index in cbzEntries.indices) {
-                            CbzPageData(cbzArchivePath, cbzEntries[index])
-                        } else {
-                            comicPageUrlProvider(bookId, pageNumber)
-                        }
-                    ZoomableAsyncImage(
-                        model =
-                            ImageRequest
-                                .Builder(context)
-                                .data(modelData)
-                                .crossfade(true)
-                                .build(),
-                        state = rememberZoomableImageState(),
-                        imageLoader = imageLoader,
-                        contentDescription = stringResource(R.string.reader_page_of, pageNumber, totalPages),
-                        contentScale = ContentScale.FillWidth,
-                        gesturesEnabled = false,
-                        modifier = Modifier.fillMaxWidth(),
+            items(totalPages) { index ->
+                val pageNumber = index + 1
+                val modelData: Any? =
+                    if (cbzArchivePath != null && index in cbzEntries.indices) {
+                        CbzPageData(cbzArchivePath, cbzEntries[index])
+                    } else {
+                        comicPageUrlProvider(bookId, pageNumber)
+                    }
+                val zoomableState =
+                    rememberZoomableImageState(
+                        rememberZoomableState(zoomSpec = ZoomSpec(maxZoomFactor = 5f)),
                     )
-                }
+                var pageWidthPx by remember(index) { mutableIntStateOf(0) }
+
+                ZoomableAsyncImage(
+                    model =
+                        ImageRequest
+                            .Builder(context)
+                            .data(modelData)
+                            .build(),
+                    state = zoomableState,
+                    imageLoader = imageLoader,
+                    contentDescription = stringResource(R.string.reader_page_of, pageNumber, totalPages),
+                    contentScale = ContentScale.FillWidth,
+                    onDoubleClick = DoubleClickToZoomListener.cycle(maxZoomFactor = 2.5f),
+                    onClick = { tapOffset: Offset ->
+                        val isUnzoomed = (zoomableState.zoomableState.zoomFraction ?: 0f) <= 0.01f
+                        if (isUnzoomed && pageWidthPx > 0 && totalPages > 0) {
+                            when {
+                                tapOffset.x < pageWidthPx * 0.25f -> {
+                                    coroutineScope.launch {
+                                        listState.animateScrollToItem(
+                                            (listState.firstVisibleItemIndex - 1).coerceAtLeast(0),
+                                        )
+                                    }
+                                }
+
+                                tapOffset.x > pageWidthPx * 0.75f -> {
+                                    coroutineScope.launch {
+                                        listState.animateScrollToItem(
+                                            (listState.firstVisibleItemIndex + 1)
+                                                .coerceAtMost(totalPages - 1),
+                                        )
+                                    }
+                                }
+
+                                else -> onTap()
+                            }
+                        } else {
+                            onTap()
+                        }
+                    },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { pageWidthPx = it.width },
+                )
             }
         }
     } else {
         var pagerWidthPx by remember { mutableIntStateOf(0) }
         val isRtl = readingDirection == ComicReadingDirection.RIGHT_TO_LEFT
 
-        LaunchedEffect(pagerState, readingDirection) {
-            val targetIndex = (initialPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+        LaunchedEffect(pagerState, readingDirection, scrollRequestId) {
+            val requestedPage = if (scrollRequestId > 0) scrollTargetPage else initialPage
+            val targetIndex = (requestedPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
             if (pagerState.currentPage != targetIndex) {
                 pagerState.scrollToPage(targetIndex)
             }
@@ -600,7 +632,6 @@ private fun ComicPageReader(
                     ImageRequest
                         .Builder(context)
                         .data(modelData)
-                        .crossfade(true)
                         .build(),
                 state = zoomableState,
                 imageLoader = imageLoader,
@@ -635,30 +666,6 @@ private fun ComicPageReader(
     }
 }
 
-private suspend fun PointerInputScope.detectComicZoomAndPan(
-    currentScale: () -> Float,
-    onTransform: (zoom: Float, pan: Offset) -> Unit,
-) {
-    awaitEachGesture {
-        awaitFirstDown(requireUnconsumed = false)
-        var transforming = false
-        do {
-            val event = awaitPointerEvent()
-            val pressedCount = event.changes.count { it.pressed }
-            val zoomedIn = currentScale() > 1.01f
-            if (pressedCount >= 2 || (zoomedIn && pressedCount >= 1)) {
-                val zoomChange = if (pressedCount >= 2) event.calculateZoom() else 1f
-                val panChange = event.calculatePan()
-                if (transforming || kotlin.math.abs(1f - zoomChange) > 0.01f || (zoomedIn && panChange != Offset.Zero)) {
-                    transforming = true
-                    onTransform(zoomChange, panChange)
-                    event.changes.forEach { it.consume() }
-                }
-            }
-        } while (event.changes.any { it.pressed })
-    }
-}
-
 internal fun ReaderPreferences.toReadiumEpubPreferences(twoPageSpread: Boolean = false): EpubPreferences {
     val isPaginated = pageTurnMode == ReaderPageTurnMode.PAGINATED
     return EpubPreferences(
@@ -668,11 +675,36 @@ internal fun ReaderPreferences.toReadiumEpubPreferences(twoPageSpread: Boolean =
                 ReaderTheme.DARK -> Theme.DARK
                 ReaderTheme.SEPIA -> Theme.SEPIA
             },
+        fontFamily =
+            when (fontFamily) {
+                ReaderFontFamily.DEFAULT -> null
+                ReaderFontFamily.SANS_SERIF -> ReadiumFontFamily.SANS_SERIF
+                ReaderFontFamily.SERIF -> ReadiumFontFamily.SERIF
+                ReaderFontFamily.OPEN_DYSLEXIC -> ReadiumFontFamily.OPEN_DYSLEXIC
+            },
         fontSize = fontSizePercent / 100.0,
         scroll = !isPaginated,
         columnCount = if (twoPageSpread && isPaginated) ColumnCount.TWO else ColumnCount.ONE,
         spread = if (twoPageSpread && isPaginated) Spread.ALWAYS else Spread.NEVER,
     )
+}
+
+internal fun isOpenableExternalUrl(url: String): Boolean {
+    val scheme = url.substringBefore("://", "").lowercase()
+    return scheme == "http" || scheme == "https"
+}
+
+internal fun openExternalLink(
+    context: android.content.Context,
+    url: AbsoluteUrl,
+) {
+    val urlString = url.toString()
+    if (!isOpenableExternalUrl(urlString)) return
+    val intent =
+        Intent(Intent.ACTION_VIEW, Uri.parse(urlString)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    runCatching { context.startActivity(intent) }
 }
 
 internal fun ReaderPreferences.toReadiumPdfPreferences(): PdfiumPreferences =
@@ -767,11 +799,15 @@ private fun readerBackgroundColors(uiState: ReaderUiState): Pair<Color, Color> =
 @Composable
 fun ReaderStatusBar(
     chapterTitle: String?,
+    pageLabel: String?,
     percentage: Double,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.background,
     contentColor: Color = MaterialTheme.colorScheme.onBackground,
+    clockTime: String? = null,
 ) {
+    val context = LocalContext.current
+    val timeText = clockTime ?: rememberClockText(context)
     Surface(
         color = containerColor,
         contentColor = contentColor,
@@ -789,30 +825,59 @@ fun ReaderStatusBar(
                     ),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
+                    text = timeText,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                )
+                Text(
                     text = chapterTitle.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = stringResource(R.string.reader_percentage_format, percentage),
-                    style = MaterialTheme.typography.labelLarge,
+                    text = pageLabel.orEmpty(),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             LinearProgressIndicator(
                 progress = { (percentage / 100.0).toFloat().coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(2.dp),
+                gapSize = 0.dp,
+                drawStopIndicator = {},
             )
         }
     }
+}
+
+/**
+ * Wall-clock time for the status bar, refreshed on each minute boundary.
+ *
+ * Uses the system time format so it follows the user's 12/24-hour setting and locale.
+ */
+@Composable
+private fun rememberClockText(context: Context): String {
+    val formatter = remember(context) { DateFormat.getTimeFormat(context) }
+    val timeText by
+        produceState(initialValue = formatter.format(Date()), formatter) {
+            while (true) {
+                value = formatter.format(Date())
+                delay(60_000L - System.currentTimeMillis() % 60_000L)
+            }
+        }
+    return timeText
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -826,7 +891,9 @@ fun ReaderControlsOverlay(
     onTocClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    pageLabel: String? = null,
     showStatusBar: Boolean = true,
+    clockTime: String? = null,
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -882,7 +949,9 @@ fun ReaderControlsOverlay(
             if (showStatusBar) {
                 ReaderStatusBar(
                     chapterTitle = chapterTitle,
+                    pageLabel = pageLabel,
                     percentage = percentage,
+                    clockTime = clockTime,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
@@ -958,9 +1027,12 @@ fun ReaderSettingsSheet(
     onThemeSelected: (ReaderTheme) -> Unit,
     onAdjustFontSize: (Int) -> Unit,
     onPageTurnModeSelected: (ReaderPageTurnMode) -> Unit,
-    onImageFilterQualitySelected: (ReaderImageFilterQuality) -> Unit = {},
     showComicReadingDirection: Boolean = false,
     onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},
+    showFontFamily: Boolean = false,
+    onFontFamilySelected: (ReaderFontFamily) -> Unit = {},
+    onFontSizePercentSelected: (Int) -> Unit = {},
+    onReaderOrientationSelected: (ReaderOrientation) -> Unit = {},
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -997,38 +1069,54 @@ fun ReaderSettingsSheet(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.reader_font_size),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { onAdjustFontSize(-10) },
-                        enabled = preferences.fontSizePercent > 75,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Remove,
-                            contentDescription = stringResource(R.string.reader_font_size_decrease),
-                        )
-                    }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.reader_font_size),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                     Text(
                         text = "${preferences.fontSizePercent}%",
                         style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(horizontal = 8.dp),
                     )
-                    IconButton(
-                        onClick = { onAdjustFontSize(10) },
-                        enabled = preferences.fontSizePercent < 200,
+                }
+                Slider(
+                    value = preferences.fontSizePercent.toFloat(),
+                    onValueChange = { onFontSizePercentSelected(it.roundToInt()) },
+                    valueRange = 60f..250f,
+                    steps = 37,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            if (showFontFamily) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.reader_font_family),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = stringResource(R.string.reader_font_size_increase),
-                        )
+                        ReaderFontFamily.entries.forEach { family ->
+                            val label =
+                                when (family) {
+                                    ReaderFontFamily.DEFAULT -> stringResource(R.string.reader_font_default)
+                                    ReaderFontFamily.SANS_SERIF -> stringResource(R.string.reader_font_sans)
+                                    ReaderFontFamily.SERIF -> stringResource(R.string.reader_font_serif)
+                                    ReaderFontFamily.OPEN_DYSLEXIC -> stringResource(R.string.reader_font_opendyslexic)
+                                }
+                            FilterChip(
+                                selected = preferences.fontFamily == family,
+                                onClick = { onFontFamilySelected(family) },
+                                label = { Text(label) },
+                            )
+                        }
                     }
                 }
             }
@@ -1049,6 +1137,28 @@ fun ReaderSettingsSheet(
                         onClick = { onPageTurnModeSelected(ReaderPageTurnMode.SCROLL) },
                         label = { Text(stringResource(R.string.reader_page_turn_scroll)) },
                     )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.reader_orientation),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ReaderOrientation.entries.forEach { orientation ->
+                        val label =
+                            when (orientation) {
+                                ReaderOrientation.SENSOR -> stringResource(R.string.reader_orientation_sensor)
+                                ReaderOrientation.PORTRAIT -> stringResource(R.string.reader_orientation_portrait)
+                                ReaderOrientation.LANDSCAPE -> stringResource(R.string.reader_orientation_landscape)
+                            }
+                        FilterChip(
+                            selected = preferences.readerOrientation == orientation,
+                            onClick = { onReaderOrientationSelected(orientation) },
+                            label = { Text(label) },
+                        )
+                    }
                 }
             }
 
@@ -1082,32 +1192,6 @@ fun ReaderSettingsSheet(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.reader_image_scaling),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    ReaderImageFilterQuality.entries.forEach { quality ->
-                        val label =
-                            when (quality) {
-                                ReaderImageFilterQuality.LOW -> stringResource(R.string.reader_filter_low)
-                                ReaderImageFilterQuality.MEDIUM -> stringResource(R.string.reader_filter_medium)
-                                ReaderImageFilterQuality.HIGH -> stringResource(R.string.reader_filter_high)
-                                ReaderImageFilterQuality.NONE -> stringResource(R.string.reader_filter_none)
-                            }
-                        FilterChip(
-                            selected = preferences.imageFilterQuality == quality,
-                            onClick = { onImageFilterQualitySelected(quality) },
-                            label = { Text(label) },
-                        )
-                    }
-                }
-            }
-
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
@@ -1122,6 +1206,8 @@ private fun ReaderControlsOverlayPreview() {
             title = "Adachi and Shimamura Vol. 1",
             chapterTitle = "Chapter 2: Cherry Blossoms",
             percentage = 42.5,
+            pageLabel = "120/320",
+            clockTime = "9:41",
             onBackClick = {},
             onTocClick = {},
             onSettingsClick = {},

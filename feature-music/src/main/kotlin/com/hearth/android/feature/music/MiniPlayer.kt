@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
@@ -45,6 +46,8 @@ fun MiniPlayer(
     onExpand: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
+    hasLyrics: Boolean = false,
+    onShowLyrics: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val track = playback.currentTrack ?: return
@@ -99,6 +102,14 @@ fun MiniPlayer(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (hasLyrics) {
+                    IconButton(onClick = onShowLyrics) {
+                        Icon(
+                            imageVector = Icons.Filled.Lyrics,
+                            contentDescription = stringResource(R.string.music_show_lyrics),
                         )
                     }
                 }

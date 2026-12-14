@@ -15,6 +15,7 @@ data class MusicTrack(
     val durationMs: Long = 0L,
     val streamUrl: String,
     val artworkUrl: String? = null,
+    val isFavorite: Boolean = false,
     /**
      * Server-transcoded variant of this track (see
      * `GET /api/v1/stream/audio/{id}/transcode`), requested in a format this

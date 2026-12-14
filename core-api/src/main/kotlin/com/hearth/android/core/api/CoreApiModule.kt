@@ -78,6 +78,10 @@ abstract class CoreApiModule {
 
     @Binds
     @Singleton
+    abstract fun bindLocalReadingProgressStore(impl: SharedPrefsLocalReadingProgressStore): LocalReadingProgressStore
+
+    @Binds
+    @Singleton
     abstract fun bindDownloadPreferencesStore(impl: SharedPrefsDownloadPreferencesStore): DownloadPreferencesStore
 
     @Binds

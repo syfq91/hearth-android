@@ -3,6 +3,7 @@ package com.hearth.android.core.player
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -10,6 +11,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -151,6 +153,22 @@ class HearthMusicPlayer
                             errorMessage = error.localizedMessage ?: "Playback error",
                             isDecoderError = isAudioDecoderError(error),
                         )
+                    }
+                }
+
+                override fun onTracksChanged(tracks: Tracks) {
+                    // A track group whose format no renderer supports is
+                    // silently skipped: playback advances on the standalone
+                    // clock with no AudioTrack and no onPlayerError, so the
+                    // transcode fallback would never run. Treat it like a
+                    // decoder failure to let the caller retry the stream in a
+                    // format this device can decode.
+                    if (tracks.hasUnsupportedAudioTrack()) {
+                        Log.w(
+                            TAG,
+                            "No decoder supports the audio format; retrying with the transcoded stream",
+                        )
+                        _state.update { it.copy(isDecoderError = true) }
                     }
                 }
             }
@@ -377,10 +395,19 @@ class HearthMusicPlayer
             }
 
         private companion object {
+            const val TAG = "HearthMusicPlayer"
             const val POSITION_POLL_MS = 500L
             const val PREVIOUS_RESTART_THRESHOLD_MS = 3_000L
         }
     }
+
+/**
+ * True when the media contains an audio track but no renderer supports its
+ * format. Media3 then skips the track silently instead of raising a
+ * [PlaybackException], so the caller must treat this as a decoder failure to
+ * fall back to a server-transcoded stream.
+ */
+internal fun Tracks.hasUnsupportedAudioTrack(): Boolean = !isTypeSupportedOrEmpty(C.TRACK_TYPE_AUDIO)
 
 /**
  * Mirrors [isVideoDecoderError]: true when the failure is a decoder that

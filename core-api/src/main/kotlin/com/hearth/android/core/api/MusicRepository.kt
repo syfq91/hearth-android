@@ -160,6 +160,7 @@ class HearthMusicRepository
                 sampleRate = sampleRate,
                 baseUrl = baseUrl,
                 artworkUrl = artworkUrl,
+                isFavorite = watchState?.favorite == true,
             )
 
         private fun TrackDetail.toMusicTrack(
@@ -181,6 +182,7 @@ class HearthMusicRepository
                 sampleRate = sampleRate,
                 baseUrl = baseUrl,
                 artworkUrl = artworkUrl,
+                isFavorite = watchState?.favorite == true,
             )
 
         private fun buildMusicTrack(
@@ -198,6 +200,7 @@ class HearthMusicRepository
             sampleRate: Int?,
             baseUrl: String,
             artworkUrl: String?,
+            isFavorite: Boolean,
         ): MusicTrack {
             val audio = capabilitiesProvider.capabilities.audio
             val transcodeUrl =
@@ -221,6 +224,7 @@ class HearthMusicRepository
                 durationMs = durationSeconds?.toDouble()?.times(1000.0)?.toLong() ?: 0L,
                 streamUrl = if (exceedsDeviceCaps) transcodeUrl else resolveStreamUrl(baseUrl, streamUrl),
                 artworkUrl = artworkUrl,
+                isFavorite = isFavorite,
                 transcodeStreamUrl = transcodeUrl,
                 channels = channels,
                 sampleRate = sampleRate,

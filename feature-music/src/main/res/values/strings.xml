@@ -1,5 +1,4 @@
 <resources>
-    <string name="music_back">Back</string>
     <string name="music_queue_title">Now Playing</string>
     <string name="music_queue_empty">Nothing is playing. Choose an album to start.</string>
     <string name="music_queue_up_next">Queue</string>
@@ -16,4 +15,7 @@
     <string name="music_show_lyrics">Show lyrics</string>
     <string name="music_hide_lyrics">Hide lyrics</string>
     <string name="music_lyrics">Lyrics</string>
+    <string name="music_close_player">Stop and close player</string>
+    <string name="music_favorite_add">Add to favorites</string>
+    <string name="music_favorite_remove">Remove from favorites</string>
 </resources>

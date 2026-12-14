@@ -1,6 +1,7 @@
 package com.hearth.android.feature.library
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -278,28 +279,31 @@ fun ItemDetailScreen(
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                             }
-                            items(detail.tracks, key = { it.id }) { track ->
-                                Card(
-                                    onClick = { onPlayAlbum?.invoke(detail.id, track.id) },
-                                    enabled = onPlayAlbum != null,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = "${track.trackNumber}. ${track.title}",
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        track.durationSeconds?.let { sec ->
+                            item {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    detail.tracks.forEach { track ->
+                                        Row(
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable(enabled = onPlayAlbum != null) {
+                                                        onPlayAlbum?.invoke(detail.id, track.id)
+                                                    }.padding(vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
                                             Text(
-                                                text = "%d:%02d".format(sec / 60, sec % 60),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                text = "${track.trackNumber}. ${track.title}",
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                modifier = Modifier.weight(1f),
                                             )
+                                            track.durationSeconds?.let { sec ->
+                                                Text(
+                                                    text = "%d:%02d".format(sec / 60, sec % 60),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -484,13 +488,20 @@ private fun DetailActionButtons(
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text =
-                    stringResource(
-                        when {
-                            hasOngoingProgress -> R.string.detail_resume_action
-                            detail is MediaDetail.Book -> R.string.detail_read_action
-                            else -> R.string.detail_play_action
-                        },
-                    ),
+                    when {
+                        detail is MediaDetail.Book && hasOngoingProgress -> {
+                            val progressPercent = detail.progressPercent ?: 0.0
+                            if (progressPercent > 0.0 && progressPercent < 100.0) {
+                                stringResource(R.string.detail_resume_percent_action, progressPercent)
+                            } else {
+                                stringResource(R.string.detail_resume_action)
+                            }
+                        }
+
+                        hasOngoingProgress -> stringResource(R.string.detail_resume_action)
+                        detail is MediaDetail.Book -> stringResource(R.string.detail_read_action)
+                        else -> stringResource(R.string.detail_play_action)
+                    },
                 maxLines = 1,
             )
         }
