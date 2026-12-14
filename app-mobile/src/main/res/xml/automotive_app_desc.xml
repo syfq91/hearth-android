@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto (phone projection) media capability. Mobile app only:
+     the TV app (com.hearth.android.tv) must not declare this. -->
+<automotiveApp>
+    <uses name="media" />
+</automotiveApp>
