@@ -103,9 +103,10 @@ private fun LyricsScreenPreview() {
             streamUrl = "http://localhost/audio/1",
             lyrics = "[00:10.00]Ashita no asa mo\n[00:30.00]Kaze ga fuku\n[00:50.00]Yume no mukou e",
         )
+    val lyrics = LyricsParser.parse(track.lyrics) ?: return
     HearthTheme {
         LyricsScreen(
-            lyrics = LyricsParser.parse(track.lyrics)!!,
+            lyrics = lyrics,
             playback =
                 MusicPlaybackState(
                     queue = MusicQueue(listOf(track)),
