@@ -1,5 +1,6 @@
 <resources>
     <string name="music_queue_title">Now Playing</string>
+    <string name="music_minimize_player">Minimize player</string>
     <string name="music_queue_empty">Nothing is playing. Choose an album to start.</string>
     <string name="music_queue_up_next">Queue</string>
     <string name="music_play">Play</string>

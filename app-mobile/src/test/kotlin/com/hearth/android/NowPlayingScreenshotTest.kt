@@ -75,6 +75,7 @@ class NowPlayingScreenshotTest {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     NowPlayingScreen(
                         uiState = sampleState,
+                        onCollapseClick = {},
                         onCloseClick = {},
                         onTogglePlayPause = {},
                         onNext = {},
@@ -99,6 +100,7 @@ class NowPlayingScreenshotTest {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     NowPlayingScreen(
                         uiState = sampleState,
+                        onCollapseClick = {},
                         onCloseClick = {},
                         onTogglePlayPause = {},
                         onNext = {},

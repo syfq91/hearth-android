@@ -324,6 +324,7 @@ class MainActivity : FragmentActivity() {
                                 BackHandler { showNowPlaying = false }
                                 NowPlayingScreen(
                                     uiState = nowPlayingState,
+                                    onCollapseClick = { showNowPlaying = false },
                                     onCloseClick = {
                                         nowPlayingVm.releasePlayer()
                                         showNowPlaying = false
