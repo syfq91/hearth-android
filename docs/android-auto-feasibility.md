@@ -1,6 +1,6 @@
 # Android Auto Feasibility Study
 
-Study only — no code was changed. This assesses adding **Android Auto** (phone‑projection to a car's head unit) to Hearth Android, based on the current codebase and the official Android for Cars / Media3 documentation as of 2026‑12‑14. It records what exists today, what Android Auto requires, a proposed design that fits the mandated stack in `AGENTS.md`, risks, and an effort estimate. The five open decisions were confirmed by the user on 2026‑12‑14 (see Decisions at the end and `docs/decisions.md`); implementation is planned as Phase 8 in `PLAN.md`.
+Study only — no code was changed. This assesses adding **Android Auto** (phone‑projection to a car's head unit) to Hearth Android, based on the current codebase and the official Android for Cars / Media3 documentation as of 2026‑12‑14. It records what exists today, what Android Auto requires, a proposed design that fits the mandated stack in `AGENTS.md`, risks, and an effort estimate. The five open decisions were confirmed by the user on 2026‑12‑14 (see Decisions at the end and `docs/decisions.md`). **Status: implemented as Phase 8 in `PLAN.md`** on branch `feature/android-auto` (automated verification passed; DHU/physical-car validation still pending — see the Phase 8 progress-log entry). User-facing instructions are in `docs/android-auto.md`.
 
 ## TL;DR verdict
 
