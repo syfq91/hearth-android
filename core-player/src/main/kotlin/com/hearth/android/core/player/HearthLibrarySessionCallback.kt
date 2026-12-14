@@ -4,8 +4,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -71,6 +73,7 @@ object AutoMediaIds {
  * authenticated artwork URLs would silently fail there.
  */
 @Singleton
+@OptIn(UnstableApi::class)
 class HearthLibrarySessionCallback
     @Inject
     constructor(
@@ -321,7 +324,7 @@ class HearthLibrarySessionCallback
                         parentId.startsWith(AutoMediaIds.ALBUM_PREFIX) ->
                             albumChildren(parentId.removePrefix(AutoMediaIds.ALBUM_PREFIX))
 
-                        else -> return LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE, params)
+                        else -> return LibraryResult.ofError(SessionError.ERROR_BAD_VALUE, params)
                     }
                 } catch (e: Exception) {
                     return unavailableError(params)
@@ -365,7 +368,7 @@ class HearthLibrarySessionCallback
                         val trackId = mediaId.removePrefix(AutoMediaIds.TRACK_PREFIX)
                         val track =
                             resolveTrack(trackId)
-                                ?: return LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+                                ?: return LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                         LibraryResult.ofItem(trackItem(track), null)
                     }
 
@@ -385,7 +388,7 @@ class HearthLibrarySessionCallback
                         LibraryResult.ofItem(playlistItem(playlist.id, playlist.name), null)
                     }
 
-                    else -> LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+                    else -> LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                 }
             } catch (e: Exception) {
                 unavailableError(null)
