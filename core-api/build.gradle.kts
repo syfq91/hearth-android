@@ -23,6 +23,10 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
+    testFixtures {
+        enable = true
+    }
+
     testOptions {
         unitTests.all { test ->
             listOf("hearth.test.url", "hearth.test.user", "hearth.test.password").forEach { prop ->
@@ -117,6 +121,7 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
+    testFixturesImplementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)

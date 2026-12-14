@@ -25,23 +25,6 @@ interface ServerConfigStore {
     fun clear()
 }
 
-class InMemoryServerConfigStore(
-    initial: ServerConfig? = null,
-) : ServerConfigStore {
-    private val state = MutableStateFlow(initial)
-    override val serverConfig: StateFlow<ServerConfig?> = state.asStateFlow()
-
-    override fun get(): ServerConfig? = state.value
-
-    override fun save(config: ServerConfig) {
-        state.value = config
-    }
-
-    override fun clear() {
-        state.value = null
-    }
-}
-
 @Singleton
 class EncryptedServerConfigStore
     @Inject

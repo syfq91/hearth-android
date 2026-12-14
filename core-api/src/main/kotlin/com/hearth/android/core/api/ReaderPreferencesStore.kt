@@ -30,38 +30,6 @@ interface ReaderPreferencesStore {
     fun saveComicReadingDirection(direction: ComicReadingDirection)
 }
 
-class InMemoryReaderPreferencesStore(
-    initial: ReaderPreferences = ReaderPreferences(),
-) : ReaderPreferencesStore {
-    private var prefs = initial
-
-    override fun get(): ReaderPreferences = prefs
-
-    override fun saveTheme(theme: ReaderTheme) {
-        prefs = prefs.copy(theme = theme)
-    }
-
-    override fun saveFontFamily(fontFamily: ReaderFontFamily) {
-        prefs = prefs.copy(fontFamily = fontFamily)
-    }
-
-    override fun saveFontSizePercent(percent: Int) {
-        prefs = prefs.copy(fontSizePercent = percent.coerceIn(60, 250))
-    }
-
-    override fun savePageTurnMode(mode: ReaderPageTurnMode) {
-        prefs = prefs.copy(pageTurnMode = mode)
-    }
-
-    override fun saveReaderOrientation(orientation: ReaderOrientation) {
-        prefs = prefs.copy(readerOrientation = orientation)
-    }
-
-    override fun saveComicReadingDirection(direction: ComicReadingDirection) {
-        prefs = prefs.copy(comicReadingDirection = direction)
-    }
-}
-
 @Singleton
 class SharedPrefsReaderPreferencesStore
     @Inject

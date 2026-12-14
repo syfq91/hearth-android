@@ -20,23 +20,6 @@ interface TokenStore {
     fun clear()
 }
 
-class InMemoryTokenStore(
-    initial: AuthTokens? = null,
-) : TokenStore {
-    @Volatile
-    private var tokens: AuthTokens? = initial
-
-    override fun getTokens(): AuthTokens? = tokens
-
-    override fun saveTokens(tokens: AuthTokens) {
-        this.tokens = tokens
-    }
-
-    override fun clear() {
-        this.tokens = null
-    }
-}
-
 @Singleton
 class EncryptedTokenStore
     @Inject

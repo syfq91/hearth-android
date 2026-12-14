@@ -21,28 +21,6 @@ interface LocalReadingProgressStore {
     )
 }
 
-class InMemoryLocalReadingProgressStore : LocalReadingProgressStore {
-    private val entries = mutableMapOf<String, LocalReadingProgress>()
-
-    @Synchronized
-    override fun save(progress: LocalReadingProgress) {
-        val existing = entries[progress.bookId]
-        entries[progress.bookId] =
-            progress.copy(lastSyncedLocator = existing?.lastSyncedLocator ?: progress.lastSyncedLocator)
-    }
-
-    @Synchronized
-    override fun get(bookId: String): LocalReadingProgress? = entries[bookId]
-
-    @Synchronized
-    override fun markSynced(
-        bookId: String,
-        locator: String,
-    ) {
-        entries[bookId]?.let { entries[bookId] = it.copy(lastSyncedLocator = locator) }
-    }
-}
-
 @Singleton
 class SharedPrefsLocalReadingProgressStore
     @Inject
