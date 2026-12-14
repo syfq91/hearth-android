@@ -277,6 +277,31 @@ class NowPlayingViewModelTest {
         ): Result<com.hearth.android.core.model.MusicSearch> = Result.failure(UnsupportedOperationException())
 
         override suspend fun getLyrics(trackId: String): Result<ParsedLyrics?> = Result.success(lyricsByTrackId[trackId])
+
+        override suspend fun getAlbums(
+            limit: Int,
+            offset: Int,
+            artistId: String?,
+            genre: String?,
+        ): Result<com.hearth.android.core.model.MusicPaged<MusicAlbum>> = Result.failure(UnsupportedOperationException())
+
+        override suspend fun getArtists(
+            limit: Int,
+            offset: Int,
+        ): Result<com.hearth.android.core.model.MusicPaged<com.hearth.android.core.model.MusicArtist>> =
+            Result.failure(UnsupportedOperationException())
+
+        override suspend fun getTracks(
+            limit: Int,
+            offset: Int,
+            artistId: String?,
+        ): Result<com.hearth.android.core.model.MusicPaged<MusicTrack>> = Result.failure(UnsupportedOperationException())
+
+        override suspend fun getGenres(
+            limit: Int,
+            offset: Int,
+        ): Result<com.hearth.android.core.model.MusicPaged<com.hearth.android.core.model.MusicGenre>> =
+            Result.failure(UnsupportedOperationException())
     }
 
     private class FakeMusicPlayerController : MusicPlayerController {

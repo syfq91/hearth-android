@@ -19,4 +19,23 @@
     <string name="music_close_player">Stop and close player</string>
     <string name="music_favorite_add">Add to favorites</string>
     <string name="music_favorite_remove">Remove from favorites</string>
+    <string name="music_library_back">Back</string>
+    <string name="music_library_empty">No music here yet.</string>
+    <string name="music_library_error_format">Could not load music: %1$s</string>
+    <string name="music_tab_albums">Albums</string>
+    <string name="music_tab_artists">Artists</string>
+    <string name="music_tab_songs">Songs</string>
+    <string name="music_tab_genres">Genres</string>
+    <string name="music_filter_artist">Artist: %1$s</string>
+    <string name="music_filter_genre">Genre: %1$s</string>
+    <string name="music_clear_filter">Clear filter</string>
+    <string name="music_artist_counts">%1$s · %2$s</string>
+    <plurals name="music_album_count">
+        <item quantity="one">%1$d album</item>
+        <item quantity="other">%1$d albums</item>
+    </plurals>
+    <plurals name="music_track_count">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
 </resources>
