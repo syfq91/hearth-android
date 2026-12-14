@@ -11,7 +11,6 @@
     <string name="library_items_back">Back</string>
     <string name="library_items_empty">This library has no items.</string>
     <string name="library_items_error_format">Could not load items: %1$s</string>
-    <string name="library_items_load_more">Load more</string>
     <string name="detail_error_format">Could not load details: %1$s</string>
     <string name="detail_play_action">Play</string>
     <string name="detail_resume_action">Resume</string>
@@ -25,14 +24,12 @@
     <string name="detail_tracks_heading">Tracks</string>
     <string name="detail_cast_heading">Cast</string>
     <string name="detail_formats_format">Formats: %1$s</string>
-    <string name="detail_pages_format">%1$d pages</string>
     <string name="detail_favorite_add">Add to favorites</string>
     <string name="detail_favorite_remove">Remove from favorites</string>
     <string name="home_title">Home</string>
     <string name="home_profile">Profile</string>
     <string name="home_continue_watching">Continue watching</string>
     <string name="home_continue_reading">Continue reading</string>
-    <string name="home_favorites">Favorites</string>
     <string name="home_recently_added_library">Recently added in %1$s</string>
     <string name="home_recently_added_albums">Recently added albums</string>
     <string name="home_empty">Nothing here yet. Start watching or reading from your libraries.</string>
@@ -54,8 +51,6 @@
     <string name="search_section_books">Books &amp; Comics</string>
     <string name="search_section_people">People &amp; Cast</string>
     <string name="detail_download_action">Download</string>
-    <string name="detail_downloading_action">Downloading</string>
-    <string name="detail_downloaded_action">Downloaded</string>
     <string name="detail_download_retry">Retry download</string>
     <string name="detail_download_delete">Delete download</string>
     <string name="downloads_title">Downloads</string>
