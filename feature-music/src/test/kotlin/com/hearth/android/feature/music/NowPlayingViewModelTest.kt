@@ -1,14 +1,12 @@
 package com.hearth.android.feature.music
 
 import com.hearth.android.core.api.MusicRepository
-import com.hearth.android.core.api.PlaybackRepository
 import com.hearth.android.core.model.LyricLine
 import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ParsedLyrics
-import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.player.MusicPlayerController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,7 +14,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -56,7 +53,7 @@ class NowPlayingViewModelTest {
             val repo = FakeMusicRepository(Result.success(album))
             val controller = FakeMusicPlayerController()
 
-            val vm = NowPlayingViewModel(repo, controller, FakePlaybackRepository())
+            val vm = NowPlayingViewModel(repo, controller)
             vm.playAlbum("album", startTrackId = "b")
             advanceUntilIdle()
 
@@ -70,7 +67,7 @@ class NowPlayingViewModelTest {
             val album = MusicAlbum(id = "album", title = "Album", tracks = emptyList())
             val controller = FakeMusicPlayerController()
 
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.success(album)), controller, FakePlaybackRepository())
+            val vm = NowPlayingViewModel(FakeMusicRepository(Result.success(album)), controller)
             backgroundScope.launch { vm.uiState.collect {} }
             vm.playAlbum("album")
             advanceUntilIdle()
@@ -87,7 +84,6 @@ class NowPlayingViewModelTest {
                 NowPlayingViewModel(
                     FakeMusicRepository(Result.failure(IllegalStateException("boom"))),
                     controller,
-                    FakePlaybackRepository(),
                 )
             backgroundScope.launch { vm.uiState.collect {} }
             vm.playAlbum("album")
@@ -101,7 +97,7 @@ class NowPlayingViewModelTest {
     fun `transport commands delegate to the player controller`() =
         runTest {
             val controller = FakeMusicPlayerController()
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
+            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller)
 
             vm.togglePlayPause()
             vm.next()
@@ -119,120 +115,6 @@ class NowPlayingViewModelTest {
         }
 
     @Test
-    fun `playing reports progress periodically and on pause`() =
-        runTest {
-            val queue = MusicQueue(listOf(track("a")))
-            val controller = FakeMusicPlayerController()
-            val repo = FakePlaybackRepository()
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, repo)
-            backgroundScope.launch { vm.uiState.collect {} }
-
-            controller.mutableState.value =
-                MusicPlaybackState(queue = queue, currentIndex = 0, isPlaying = true, positionMs = 1_000L)
-            runCurrent()
-
-            assertTrue(repo.reports.any { it.first == "a" && it.third == PlaybackProgressState.PLAYING })
-
-            advanceTimeBy(10_000L)
-            runCurrent()
-            val periodic = repo.reports.count { it.first == "a" && it.third == PlaybackProgressState.PLAYING }
-            assertTrue(periodic >= 2)
-
-            controller.mutableState.value =
-                controller.mutableState.value.copy(isPlaying = false, positionMs = 5_000L)
-            runCurrent()
-            assertTrue(repo.reports.any { it.first == "a" && it.third == PlaybackProgressState.PAUSED })
-        }
-
-    @Test
-    fun `decoder error retries the current track once with its transcode stream`() =
-        runTest {
-            val transcodeUrl = "http://localhost/a/transcode?format=aac&bitrate=192"
-            val failing =
-                track("a").copy(transcodeStreamUrl = transcodeUrl)
-            val queue = MusicQueue(listOf(failing, track("b")))
-            val controller = FakeMusicPlayerController()
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
-            backgroundScope.launch { vm.uiState.collect {} }
-
-            controller.mutableState.value =
-                MusicPlaybackState(
-                    queue = queue,
-                    currentIndex = 0,
-                    positionMs = 5_000L,
-                    errorMessage = "decoder failed",
-                    isDecoderError = true,
-                )
-            runCurrent()
-
-            assertEquals(1, controller.playQueueCalls)
-            assertEquals(
-                transcodeUrl,
-                controller.lastQueue
-                    ?.items
-                    ?.firstOrNull()
-                    ?.streamUrl,
-            )
-            assertEquals(
-                "b",
-                controller.lastQueue
-                    ?.items
-                    ?.getOrNull(1)
-                    ?.id,
-            )
-            assertEquals(0, controller.lastStartIndex)
-            assertEquals(5_000L, controller.lastSeek)
-
-            // A decoder error on the transcoded stream must not loop a retry.
-            controller.mutableState.value =
-                controller.mutableState.value.copy(isDecoderError = true)
-            runCurrent()
-
-            assertEquals(1, controller.playQueueCalls)
-        }
-
-    @Test
-    fun `decoder error on a local file track is not retried`() =
-        runTest {
-            val local =
-                track("a").copy(
-                    streamUrl = "file:///music/a.flac",
-                    transcodeStreamUrl = "http://localhost/a/transcode?format=aac&bitrate=192",
-                )
-            val controller = FakeMusicPlayerController()
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
-            backgroundScope.launch { vm.uiState.collect {} }
-
-            controller.mutableState.value =
-                MusicPlaybackState(
-                    queue = MusicQueue(listOf(local)),
-                    currentIndex = 0,
-                    isDecoderError = true,
-                )
-            runCurrent()
-
-            assertEquals(0, controller.playQueueCalls)
-        }
-
-    @Test
-    fun `decoder error without a transcode stream is not retried`() =
-        runTest {
-            val controller = FakeMusicPlayerController()
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
-            backgroundScope.launch { vm.uiState.collect {} }
-
-            controller.mutableState.value =
-                MusicPlaybackState(
-                    queue = MusicQueue(listOf(track("a"))),
-                    currentIndex = 0,
-                    isDecoderError = true,
-                )
-            runCurrent()
-
-            assertEquals(0, controller.playQueueCalls)
-        }
-
-    @Test
     fun `uiState carries parsed lyrics for the current track and toggles visibility`() =
         runTest {
             val withLyrics = track("a").copy(lyrics = "[00:10.00]Hello\n[00:20.00]World")
@@ -242,7 +124,7 @@ class NowPlayingViewModelTest {
                 FakeMusicPlayerController().apply {
                     mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 0)
                 }
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
+            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller)
             backgroundScope.launch { vm.uiState.collect {} }
             runCurrent()
 
@@ -276,7 +158,7 @@ class NowPlayingViewModelTest {
                     Result.failure(Exception()),
                     lyricsByTrackId = mapOf("a" to fetched),
                 )
-            val vm = NowPlayingViewModel(repo, controller, FakePlaybackRepository())
+            val vm = NowPlayingViewModel(repo, controller)
             backgroundScope.launch { vm.uiState.collect {} }
 
             controller.mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 0)
@@ -298,7 +180,7 @@ class NowPlayingViewModelTest {
         runTest {
             val queue = MusicQueue(listOf(track("a"), track("b"), track("c")))
             val controller = FakeMusicPlayerController().apply { mutableState.value = MusicPlaybackState(queue = queue) }
-            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller, FakePlaybackRepository())
+            val vm = NowPlayingViewModel(FakeMusicRepository(Result.failure(Exception())), controller)
 
             vm.playTrackAt(2)
 
@@ -380,43 +262,5 @@ class NowPlayingViewModelTest {
         override fun sessionPlayer(): androidx.media3.common.Player = throw UnsupportedOperationException()
 
         override fun release() = Unit
-    }
-
-    private class FakePlaybackRepository : PlaybackRepository {
-        val reports = mutableListOf<Triple<String, Long, PlaybackProgressState>>()
-
-        override suspend fun getDirectPlayStream(itemId: String) =
-            Result.failure<com.hearth.android.core.api.DirectPlayStream>(
-                UnsupportedOperationException(),
-            )
-
-        override suspend fun negotiatePlayback(
-            itemId: String,
-            quality: com.hearth.android.core.model.PlaybackQuality,
-            audioTrackIndex: Int?,
-            subtitleTrackIndex: Int?,
-            subtitleId: String?,
-            startPositionMs: Long,
-            forceBurnInSubtitles: Boolean,
-            maxBitrateOverride: Int?,
-        ) = com.hearth.android.core.model.PlaybackNegotiationResult
-            .Error("n/a")
-
-        override suspend fun seekHlsSession(
-            sessionId: String,
-            positionSeconds: Double,
-        ) = Unit
-
-        override suspend fun stopHlsSession(sessionId: String) = Unit
-
-        override suspend fun reportProgress(
-            itemId: String,
-            positionMs: Long,
-            durationMs: Long?,
-            state: PlaybackProgressState,
-        ): Result<Boolean> {
-            reports += Triple(itemId, positionMs, state)
-            return Result.success(true)
-        }
     }
 }

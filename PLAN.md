@@ -177,7 +177,7 @@ Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android T
 
 - [x] **8.1 Service conversion and manifest.** Convert `HearthPlaybackService` to a `MediaLibraryService`/`MediaLibrarySession` over the shared `HearthMusicPlayer`; add the `MediaLibraryService` intent action in `core-player`; add `automotive_app_desc.xml` (`<uses name="media"/>`) and the `com.google.android.gms.car.application` meta-data in `app-mobile` only.
   - Done when: notification/Bluetooth/`MediaController` control still works as before (existing tests + manual check), the TV app gets no Auto declaration, and both apps build.
-- [ ] **8.2 Progress sync moves to core-player.** Move music progress reporting (track change, 10s periodic, pause) and the decoder-error transcode retry from `NowPlayingViewModel` into `core-player`, observing `HearthMusicPlayer.state`; the ViewModel keeps UI state only.
+- [x] **8.2 Progress sync moves to core-player.** Move music progress reporting (track change, 10s periodic, pause) and the decoder-error transcode retry from `NowPlayingViewModel` into `core-player`, observing `HearthMusicPlayer.state`; the ViewModel keeps UI state only.
   - Done when: ported tests pass, scrobbling/progress behaviour is covered at the new layer, and phone playback progress is unchanged.
 - [ ] **8.3 Repository wrappers.** Add music list/recent/most-played/search-music methods to `MusicRepository`, a `PlaylistRepository` over the generated `PlaylistsApi`, and a shared completed-downloads-to-tracks projection in `core-api`.
   - Done when: unit tests with fakes cover the wrappers and no network calls are made in unit tests.

@@ -24,6 +24,10 @@ class HearthPlaybackService : MediaLibraryService() {
     @Inject
     lateinit var libraryCallback: HearthLibrarySessionCallback
 
+    /** Anchors the progress reporter singleton for this process's lifetime. */
+    @Inject
+    lateinit var progressReporter: MusicProgressReporter
+
     private var mediaLibrarySession: MediaLibrarySession? = null
 
     override fun onCreate() {
