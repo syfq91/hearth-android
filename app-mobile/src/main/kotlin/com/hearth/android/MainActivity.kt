@@ -351,6 +351,10 @@ class MainActivity : FragmentActivity() {
                                     lyrics = lyrics,
                                     playback = nowPlayingState.playback,
                                     onClose = { nowPlayingVm.setLyricsVisible(false) },
+                                    onClosePlayerClick = {
+                                        nowPlayingVm.releasePlayer()
+                                        showNowPlaying = false
+                                    },
                                     onSeekToLine = nowPlayingVm::seekTo,
                                     onTogglePlayPause = nowPlayingVm::togglePlayPause,
                                     onNext = nowPlayingVm::next,

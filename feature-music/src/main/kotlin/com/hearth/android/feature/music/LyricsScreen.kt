@@ -4,10 +4,12 @@ import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +41,7 @@ fun LyricsScreen(
     lyrics: ParsedLyrics,
     playback: MusicPlaybackState,
     onClose: () -> Unit,
+    onClosePlayerClick: () -> Unit,
     onSeekToLine: (Long) -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
@@ -71,6 +74,13 @@ fun LyricsScreen(
                     text = stringResource(R.string.music_lyrics),
                     style = MaterialTheme.typography.titleLarge,
                 )
+                Spacer(modifier = Modifier.weight(1f))
+                IconButton(onClick = onClosePlayerClick) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.music_close_player),
+                    )
+                }
             }
             LyricsView(
                 lyrics = lyrics,
@@ -115,6 +125,7 @@ private fun LyricsScreenPreview() {
                     durationMs = 234_000L,
                 ),
             onClose = {},
+            onClosePlayerClick = {},
             onSeekToLine = {},
             onTogglePlayPause = {},
             onNext = {},
