@@ -48,7 +48,7 @@ Verification and hardening results for Phase 7.
 ## 7.4 Security Review
 
 ### Checks Run
-- **Token storage:** Verified `EncryptedTokenStore` (`core-api`) uses `MasterKey.KeyScheme.AES256_GCM` and `EncryptedSharedPreferences` (`AES256_SIV` keys, `AES256_GCM` values). Verified `android:allowBackup="false"` in both `app-mobile/AndroidManifest.xml` and `app-tv/AndroidManifest.xml` so encrypted prefs are not backed up unencrypted.
+- **Token storage:** Verified `EncryptedTokenStore` and `EncryptedServerConfigStore` (`core-api`) use `KeystoreEncryptedPrefs` (Android Keystore-backed AES-256-GCM with per-write random IV over `SharedPreferences`, replacing deprecated `androidx.security:security-crypto`). Verified `android:allowBackup="false"` in both `app-mobile/AndroidManifest.xml` and `app-tv/AndroidManifest.xml` so encrypted prefs are not backed up unencrypted.
 - **Logging:** Grepped all `core-*`, `feature-*`, and `app-*` main sources for `HttpLoggingInterceptor`, `Log.*`, and `println`; zero matches found (no tokens, passwords, or auth headers logged).
 - **Network security config & cleartext:** Verified `network_security_config.xml` + `CleartextPolicyInterceptor` block all `http://` traffic unless the user explicitly opts in for the configured server host on the server connection screen.
 - **Permissions:** Audited `<uses-permission>` declarations in `app-mobile` and `app-tv` manifests (`INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS`, `WAKE_LOCK` only; optional `android.hardware.microphone` `uses-feature` with `required="false"` on TV).
