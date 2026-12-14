@@ -243,6 +243,8 @@ class ItemDetailViewModelTest {
             totalBytes: Long,
         ) = Unit
 
+        override suspend fun getCompletedMusicTracks(): List<com.hearth.android.core.model.MusicTrack> = emptyList()
+
         override suspend fun queueOfflineProgress(sync: PendingProgressSync) = Unit
 
         override suspend fun flushPendingProgress(): Result<Int> = Result.success(0)

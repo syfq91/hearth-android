@@ -179,7 +179,7 @@ Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android T
   - Done when: notification/Bluetooth/`MediaController` control still works as before (existing tests + manual check), the TV app gets no Auto declaration, and both apps build.
 - [x] **8.2 Progress sync moves to core-player.** Move music progress reporting (track change, 10s periodic, pause) and the decoder-error transcode retry from `NowPlayingViewModel` into `core-player`, observing `HearthMusicPlayer.state`; the ViewModel keeps UI state only.
   - Done when: ported tests pass, scrobbling/progress behaviour is covered at the new layer, and phone playback progress is unchanged.
-- [ ] **8.3 Repository wrappers.** Add music list/recent/most-played/search-music methods to `MusicRepository`, a `PlaylistRepository` over the generated `PlaylistsApi`, and a shared completed-downloads-to-tracks projection in `core-api`.
+- [x] **8.3 Repository wrappers.** Add music list/recent/most-played/search-music methods to `MusicRepository`, a `PlaylistRepository` over the generated `PlaylistsApi`, and a shared completed-downloads-to-tracks projection in `core-api`.
   - Done when: unit tests with fakes cover the wrappers and no network calls are made in unit tests.
 - [ ] **8.4 Browse tree.** Implement the library callbacks: instant `root`, then Downloads / Favorites / Playlists / Recent (≤4 browsable root tabs, per-level caps, no reliance on paging), media-id scheme with album/playlist expansion, artwork embedded as bytes, and signed-out/unreachable error results instead of empty lists.
   - Done when: callback unit tests cover the tree, id round-trip, caps and error mapping, and artwork renders in DHU against a LAN-only server.

@@ -196,6 +196,16 @@ class NowPlayingViewModelTest {
 
         override suspend fun getTrack(trackId: String): Result<MusicTrack> = Result.failure(UnsupportedOperationException())
 
+        override suspend fun getRecentlyAddedAlbums(limit: Int): Result<List<MusicAlbum>> = Result.failure(UnsupportedOperationException())
+
+        override suspend fun getMostPlayed(limit: Int): Result<com.hearth.android.core.model.MusicMostPlayed> =
+            Result.failure(UnsupportedOperationException())
+
+        override suspend fun searchMusic(
+            query: String,
+            limit: Int,
+        ): Result<com.hearth.android.core.model.MusicSearch> = Result.failure(UnsupportedOperationException())
+
         override suspend fun getLyrics(trackId: String): Result<ParsedLyrics?> = Result.success(lyricsByTrackId[trackId])
     }
 

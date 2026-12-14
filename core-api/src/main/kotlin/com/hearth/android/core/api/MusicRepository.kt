@@ -1,11 +1,14 @@
 package com.hearth.android.core.api
 
 import com.hearth.android.core.api.generated.apis.MusicApi
+import com.hearth.android.core.api.generated.models.AlbumSummary
 import com.hearth.android.core.api.generated.models.TrackDetail
 import com.hearth.android.core.api.generated.models.TrackLyricsResponse
 import com.hearth.android.core.api.generated.models.TrackSummary
 import com.hearth.android.core.model.LyricLine
 import com.hearth.android.core.model.MusicAlbum
+import com.hearth.android.core.model.MusicMostPlayed
+import com.hearth.android.core.model.MusicSearch
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ParsedLyrics
 import kotlinx.coroutines.CancellationException
@@ -25,6 +28,18 @@ interface MusicRepository {
     suspend fun getAlbum(albumId: String): Result<MusicAlbum>
 
     suspend fun getTrack(trackId: String): Result<MusicTrack>
+
+    /** Recently added albums, summaries only (no tracks). */
+    suspend fun getRecentlyAddedAlbums(limit: Int = 20): Result<List<MusicAlbum>>
+
+    /** Most-played albums (summaries) and tracks, for discovery surfaces. */
+    suspend fun getMostPlayed(limit: Int = 20): Result<MusicMostPlayed>
+
+    /** Music-only search (albums + tracks) for voice/search surfaces. */
+    suspend fun searchMusic(
+        query: String,
+        limit: Int = 20,
+    ): Result<MusicSearch>
 
     /**
      * Lyrics for a track from `GET /api/v1/tracks/{id}/lyrics` (same-stem
@@ -118,6 +133,103 @@ class HearthMusicRepository
                     HearthNetworkErrorMapper.failure(e)
                 }
             }
+
+        override suspend fun getRecentlyAddedAlbums(limit: Int): Result<List<MusicAlbum>> =
+            withContext(ioDispatcher) {
+                try {
+                    val baseUrl =
+                        serviceFactory.activeBaseUrl()
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val api =
+                        serviceFactory.createAuthenticatedService(MusicApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val response = api.recentlyAddedAlbumsApiV1MusicRecentlyAddedGet(limit = limit)
+                    if (!response.isSuccessful) {
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
+                    }
+                    val albums = response.body().orEmpty()
+                    Result.success(albums.map { it.toMusicAlbumSummary(baseUrl) })
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    HearthNetworkErrorMapper.failure(e)
+                }
+            }
+
+        override suspend fun getMostPlayed(limit: Int): Result<MusicMostPlayed> =
+            withContext(ioDispatcher) {
+                try {
+                    val baseUrl =
+                        serviceFactory.activeBaseUrl()
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val api =
+                        serviceFactory.createAuthenticatedService(MusicApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val response = api.mostPlayedMusicApiV1MusicMostPlayedGet(limit = limit)
+                    if (!response.isSuccessful) {
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
+                    }
+                    val body =
+                        response.body() ?: return@withContext Result.failure(IOException("Empty response"))
+                    Result.success(
+                        MusicMostPlayed(
+                            albums = body.albums.map { it.toMusicAlbumSummary(baseUrl) },
+                            tracks = body.tracks.map { it.toMusicTrack(baseUrl, artworkUrl = null) },
+                        ),
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    HearthNetworkErrorMapper.failure(e)
+                }
+            }
+
+        override suspend fun searchMusic(
+            query: String,
+            limit: Int,
+        ): Result<MusicSearch> =
+            withContext(ioDispatcher) {
+                try {
+                    val trimmed = query.trim()
+                    if (trimmed.isEmpty()) return@withContext Result.success(MusicSearch())
+                    val baseUrl =
+                        serviceFactory.activeBaseUrl()
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val api =
+                        serviceFactory.createAuthenticatedService(MusicApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val response =
+                        api.searchMusicApiV1MusicSearchGet(query = trimmed, q = null, limit = limit)
+                    if (!response.isSuccessful) {
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
+                    }
+                    val body =
+                        response.body() ?: return@withContext Result.success(MusicSearch())
+                    Result.success(
+                        MusicSearch(
+                            albums = body.albums.map { it.toMusicAlbumSummary(baseUrl) },
+                            tracks = body.tracks.map { it.toMusicTrack(baseUrl, artworkUrl = null) },
+                        ),
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    HearthNetworkErrorMapper.failure(e)
+                }
+            }
+
+        private fun AlbumSummary.toMusicAlbumSummary(baseUrl: String): MusicAlbum {
+            val artworkUrl =
+                ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster?.url)
+                    ?: ImageUrlResolver.fromImageId(baseUrl, poster?.id)
+            return MusicAlbum(
+                id = id,
+                title = title,
+                artistName = artistName,
+                artworkUrl = artworkUrl,
+                tracks = emptyList(),
+            )
+        }
 
         override suspend fun getLyrics(trackId: String): Result<ParsedLyrics?> =
             withContext(ioDispatcher) {
