@@ -155,7 +155,7 @@ fun BookReaderScreen(
     onFontSizePercentSelected: (Int) -> Unit = {},
     onReaderOrientationSelected: (ReaderOrientation) -> Unit = {},
     comicPageUrlProvider: (bookId: String, pageNumber: Int) -> String? = { _, _ -> null },
-    okHttpClientProvider: () -> OkHttpClient = { OkHttpClient() },
+    okHttpClientProvider: () -> OkHttpClient,
     modifier: Modifier = Modifier,
 ) {
     val readerContext = LocalContext.current
