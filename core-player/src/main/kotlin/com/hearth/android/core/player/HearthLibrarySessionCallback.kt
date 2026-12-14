@@ -23,6 +23,7 @@ import com.hearth.android.core.api.HomeRepository
 import com.hearth.android.core.api.MusicRepository
 import com.hearth.android.core.api.PlaylistRepository
 import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -149,6 +150,144 @@ class HearthLibrarySessionCallback
             controller: ControllerInfo,
             isForPlaybackResumption: Boolean,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = Futures.immediateFuture(resumptionItems())
+
+        override fun onSetMediaItems(
+            session: MediaSession,
+            controller: ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = supply { setMediaItems(mediaItems, startIndex, startPositionMs) }
+
+        override fun onAddMediaItems(
+            session: MediaSession,
+            controller: ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> = supply { addMediaItems(mediaItems) }
+
+        /**
+         * Resolves the requested items to playable tracks (expanding
+         * album/playlist/node ids, preferring completed downloads),
+         * queues them through the shared player controller so the queue
+         * mirror stays consistent, and returns the same items for the
+         * session to set on the player.
+         */
+        internal suspend fun setMediaItems(
+            items: List<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
+        ): MediaSession.MediaItemsWithStartPosition {
+            val tracks = resolvePlaybackTracks(items)
+            if (tracks.isEmpty()) {
+                return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0L)
+            }
+            val clampedIndex = startIndex.coerceIn(0, tracks.lastIndex)
+            musicPlayer.playQueue(MusicQueue(tracks), clampedIndex)
+            return MediaSession.MediaItemsWithStartPosition(
+                tracks.map { it.toPlayerMediaItem() },
+                clampedIndex,
+                startPositionMs.coerceAtLeast(0L),
+            )
+        }
+
+        /**
+         * Resolves and appends via the shared player controller, then
+         * returns an empty list: returning the items would make the
+         * session framework add them a second time.
+         */
+        internal suspend fun addMediaItems(items: List<MediaItem>): MutableList<MediaItem> {
+            val tracks = resolvePlaybackTracks(items)
+            if (tracks.isNotEmpty()) musicPlayer.addToEnd(tracks)
+            return mutableListOf()
+        }
+
+        internal suspend fun resolvePlaybackTracks(items: List<MediaItem>): List<MusicTrack> {
+            val downloads = downloadRepository.getCompletedMusicTracks().associateBy { it.id }
+            val resolved = mutableListOf<MusicTrack>()
+            for (item in items) {
+                resolved += resolveItemTracks(item.mediaId, downloads)
+            }
+            return resolved.distinctBy { it.id }
+        }
+
+        private suspend fun resolveItemTracks(
+            mediaId: String,
+            downloads: Map<String, MusicTrack>,
+        ): List<MusicTrack> =
+            when {
+                mediaId.startsWith(AutoMediaIds.TRACK_PREFIX) ->
+                    listOfNotNull(resolveTrackById(mediaId.removePrefix(AutoMediaIds.TRACK_PREFIX), downloads))
+
+                mediaId.startsWith(AutoMediaIds.ALBUM_PREFIX) ->
+                    albumTracks(mediaId.removePrefix(AutoMediaIds.ALBUM_PREFIX), downloads)
+
+                mediaId.startsWith(AutoMediaIds.PLAYLIST_PREFIX) ->
+                    playlistTracks(mediaId.removePrefix(AutoMediaIds.PLAYLIST_PREFIX), downloads)
+
+                mediaId == AutoMediaIds.DOWNLOADS -> downloads.values.toList()
+                mediaId == AutoMediaIds.FAVORITES -> favoriteTracks(downloads)
+                mediaId == AutoMediaIds.PLAYLISTS -> allPlaylistTracks(downloads)
+                mediaId == AutoMediaIds.RECENT -> recentTracks(downloads)
+                mediaId == AutoMediaIds.ROOT -> emptyList()
+                // Bare track ids (items previously set by playback resumption
+                // use the raw track id as media id) resolve as tracks.
+                else -> listOfNotNull(resolveTrackById(mediaId, downloads))
+            }
+
+        private suspend fun resolveTrackById(
+            trackId: String,
+            downloads: Map<String, MusicTrack>,
+        ): MusicTrack? = downloads[trackId] ?: musicRepository.getTrack(trackId).getOrNull()
+
+        private fun upgradeWithDownloads(
+            tracks: List<MusicTrack>,
+            downloads: Map<String, MusicTrack>,
+        ): List<MusicTrack> = tracks.map { downloads[it.id] ?: it }
+
+        private suspend fun albumTracks(
+            albumId: String,
+            downloads: Map<String, MusicTrack>,
+        ): List<MusicTrack> {
+            val album = musicRepository.getAlbum(albumId).getOrNull() ?: return emptyList()
+            return upgradeWithDownloads(album.tracks, downloads)
+        }
+
+        private suspend fun playlistTracks(
+            playlistId: String,
+            downloads: Map<String, MusicTrack>,
+        ): List<MusicTrack> {
+            val playlist = playlistRepository.getPlaylist(playlistId).getOrNull() ?: return emptyList()
+            return upgradeWithDownloads(playlist.tracks, downloads)
+        }
+
+        private suspend fun allPlaylistTracks(downloads: Map<String, MusicTrack>): List<MusicTrack> {
+            val playlists = playlistRepository.getPlaylists().getOrNull().orEmpty()
+            return playlists.take(EXPANSION_LIMIT).flatMap { playlistTracks(it.id, downloads) }
+        }
+
+        private suspend fun favoriteTracks(downloads: Map<String, MusicTrack>): List<MusicTrack> {
+            val shelves = homeRepository.getHomeShelves().getOrNull() ?: return emptyList()
+            val resolved = mutableListOf<MusicTrack>()
+            for (item in shelves.favorites) {
+                when (item.type) {
+                    MediaItemType.TRACK -> resolveTrackById(item.id, downloads)?.let { resolved += it }
+                    MediaItemType.ALBUM -> resolved += albumTracks(item.id, downloads)
+                    else -> Unit
+                }
+            }
+            return resolved
+        }
+
+        private suspend fun recentTracks(downloads: Map<String, MusicTrack>): List<MusicTrack> {
+            val mostPlayed = musicRepository.getMostPlayed(RECENT_LIMIT).getOrNull()
+            val recentAlbums = musicRepository.getRecentlyAddedAlbums(RECENT_LIMIT).getOrNull().orEmpty()
+            val resolved = mutableListOf<MusicTrack>()
+            mostPlayed?.tracks?.let { resolved += upgradeWithDownloads(it, downloads) }
+            for (album in recentAlbums.take(EXPANSION_LIMIT)) {
+                resolved += albumTracks(album.id, downloads)
+            }
+            return resolved
+        }
 
         internal fun resumptionItems(): MediaSession.MediaItemsWithStartPosition {
             val state = musicPlayer.state.value
@@ -566,6 +705,9 @@ class HearthLibrarySessionCallback
             const val MAX_LEVEL_ITEMS = 50
             const val RECENT_LIMIT = 20
             const val SEARCH_LIMIT = 20
+
+            /** Cap on containers expanded when a whole node is played. */
+            const val EXPANSION_LIMIT = 10
             const val ARTWORK_MAX_DIMENSION_PX = 512
             const val ARTWORK_JPEG_QUALITY = 80
             const val ARTWORK_CACHE_KB = 4 * 1024

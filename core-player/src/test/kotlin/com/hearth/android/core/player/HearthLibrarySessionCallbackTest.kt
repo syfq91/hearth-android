@@ -1,5 +1,6 @@
 package com.hearth.android.core.player
 
+import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
@@ -285,6 +286,89 @@ class HearthLibrarySessionCallbackTest {
         assertEquals(listOf("a", "b"), resumed.mediaItems.map { it.mediaId })
         assertEquals(1, resumed.startIndex)
         assertEquals(42_000L, resumed.startPositionMs)
+    }
+
+    @Test
+    fun `setMediaItems expands an album into the shared queue`() {
+        val controller = FakeController()
+        val music = FakeMusicRepository(albums = mapOf("album-1" to album("album-1", listOf(track("a"), track("b")))))
+        val cb = callback(musicRepository = music, controller = controller)
+        val item = MediaItem.Builder().setMediaId("album/album-1").build()
+
+        val result = cb.onSetMediaItems(session, controllerInfo, mutableListOf(item), 0, 0L).get(5, TimeUnit.SECONDS)
+
+        assertEquals(listOf("a", "b"), controller.lastQueue?.items?.map { it.id })
+        assertEquals(0, controller.lastStartIndex)
+        assertEquals(listOf("a", "b"), result.mediaItems.map { it.mediaId })
+        assertEquals(0, result.startIndex)
+    }
+
+    @Test
+    fun `setMediaItems prefers a completed download for a track`() {
+        val controller = FakeController()
+        val music = FakeMusicRepository(tracks = mapOf("t-1" to track("t-1", title = "Streamed")))
+        val downloads =
+            FakeDownloadRepository(
+                tracks = listOf(track("t-1", title = "Downloaded").copy(streamUrl = "file:///music/t-1.flac")),
+            )
+        val cb = callback(musicRepository = music, downloadRepository = downloads, controller = controller)
+        val item = MediaItem.Builder().setMediaId("track/t-1").build()
+
+        cb.onSetMediaItems(session, controllerInfo, mutableListOf(item), 0, 0L).get(5, TimeUnit.SECONDS)
+
+        val queued = controller.lastQueue!!.items.single()
+        assertEquals("Downloaded", queued.title)
+        assertTrue(queued.streamUrl.startsWith("file:"))
+    }
+
+    @Test
+    fun `setMediaItems clamps an out-of-range start index`() {
+        val controller = FakeController()
+        val music = FakeMusicRepository(albums = mapOf("album-1" to album("album-1", listOf(track("a"), track("b")))))
+        val cb = callback(musicRepository = music, controller = controller)
+        val item = MediaItem.Builder().setMediaId("album/album-1").build()
+
+        val result = cb.onSetMediaItems(session, controllerInfo, mutableListOf(item), 99, 0L).get(5, TimeUnit.SECONDS)
+
+        assertEquals(1, result.startIndex)
+        assertEquals(1, controller.lastStartIndex)
+    }
+
+    @Test
+    fun `setMediaItems with an unknown id queues nothing`() {
+        val controller = FakeController()
+        val cb = callback(controller = controller)
+        val item = MediaItem.Builder().setMediaId("track/missing").build()
+
+        val result = cb.onSetMediaItems(session, controllerInfo, mutableListOf(item), 0, 0L).get(5, TimeUnit.SECONDS)
+
+        assertNull(controller.lastQueue)
+        assertTrue(result.mediaItems.isEmpty())
+    }
+
+    @Test
+    fun `setMediaItems resolves a bare track id from resumption items`() {
+        val controller = FakeController()
+        val music = FakeMusicRepository(tracks = mapOf("t-1" to track("t-1")))
+        val cb = callback(musicRepository = music, controller = controller)
+        val item = MediaItem.Builder().setMediaId("t-1").build()
+
+        cb.onSetMediaItems(session, controllerInfo, mutableListOf(item), 0, 0L).get(5, TimeUnit.SECONDS)
+
+        assertEquals(listOf("t-1"), controller.lastQueue?.items?.map { it.id })
+    }
+
+    @Test
+    fun `addMediaItems appends through the controller and returns empty`() {
+        val controller = FakeController()
+        val music = FakeMusicRepository(tracks = mapOf("t-1" to track("t-1")))
+        val cb = callback(musicRepository = music, controller = controller)
+        val item = MediaItem.Builder().setMediaId("track/t-1").build()
+
+        val returned = cb.onAddMediaItems(session, controllerInfo, mutableListOf(item)).get(5, TimeUnit.SECONDS)
+
+        assertEquals(listOf("t-1"), controller.addedTracks.map { it.id })
+        assertTrue(returned.isEmpty())
     }
 
     private class FakeMusicRepository(
