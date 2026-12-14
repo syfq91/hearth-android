@@ -1,9 +1,6 @@
 package com.hearth.android.core.api
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
 import com.hearth.android.core.model.AuthTokens
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -31,26 +28,15 @@ class EncryptedTokenStore
         @Volatile
         private var memoryTokens: AuthTokens? = null
 
-        private val prefs: SharedPreferences by lazy {
-            val masterKey =
-                MasterKey
-                    .Builder(context)
-                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                    .build()
-            EncryptedSharedPreferences.create(
-                context,
-                PREFS_NAME,
-                masterKey,
-                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-            )
+        private val prefs: KeystoreEncryptedPrefs by lazy {
+            KeystoreEncryptedPrefs.create(context, PREFS_NAME)
         }
 
         override fun getTokens(): AuthTokens? {
             memoryTokens?.let { return it }
-            val accessToken = prefs.getString(KEY_ACCESS_TOKEN, null) ?: return null
-            val refreshToken = prefs.getString(KEY_REFRESH_TOKEN, null) ?: return null
-            val expiresAt = prefs.getLong(KEY_EXPIRES_AT, 0L)
+            val accessToken = prefs.getString(KEY_ACCESS_TOKEN) ?: return null
+            val refreshToken = prefs.getString(KEY_REFRESH_TOKEN) ?: return null
+            val expiresAt = prefs.getString(KEY_EXPIRES_AT)?.toLongOrNull() ?: 0L
             return AuthTokens(
                 accessToken = accessToken,
                 refreshToken = refreshToken,
@@ -61,26 +47,27 @@ class EncryptedTokenStore
         override fun saveTokens(tokens: AuthTokens) {
             memoryTokens = tokens
             if (tokens.persistent) {
-                prefs
-                    .edit()
-                    .putString(KEY_ACCESS_TOKEN, tokens.accessToken)
-                    .putString(KEY_REFRESH_TOKEN, tokens.refreshToken)
-                    .putLong(KEY_EXPIRES_AT, tokens.expiresAtEpochMs)
-                    .apply()
+                prefs.putStrings(
+                    mapOf(
+                        KEY_ACCESS_TOKEN to tokens.accessToken,
+                        KEY_REFRESH_TOKEN to tokens.refreshToken,
+                        KEY_EXPIRES_AT to tokens.expiresAtEpochMs.toString(),
+                    ),
+                )
             } else {
                 // Drop any previously persisted tokens so a session-only
                 // sign-in cannot resurrect an older remembered session.
-                prefs.edit().clear().apply()
+                prefs.clear()
             }
         }
 
         override fun clear() {
             memoryTokens = null
-            prefs.edit().clear().apply()
+            prefs.clear()
         }
 
         private companion object {
-            const val PREFS_NAME = "hearth_auth_tokens"
+            const val PREFS_NAME = "hearth_auth_tokens_v2"
             const val KEY_ACCESS_TOKEN = "access_token"
             const val KEY_REFRESH_TOKEN = "refresh_token"
             const val KEY_EXPIRES_AT = "expires_at_epoch_ms"
