@@ -66,10 +66,20 @@ class TokenAuthenticator(
                         )
                     }
                 } catch (_: Exception) {
-                    null
+                    // Transient network failure (offline, timeout, DNS): keep
+                    // stored tokens so the user is not forced to log in again.
+                    return null
                 }
 
-            val body = refreshed?.takeIf { it.isSuccessful }?.body()
+            if (!refreshed.isSuccessful) {
+                if (refreshed.code() == 401 || refreshed.code() == 403) {
+                    tokenStore.clear()
+                    onSessionExpired()
+                }
+                return null
+            }
+
+            val body = refreshed.body()
             if (body == null) {
                 tokenStore.clear()
                 onSessionExpired()

@@ -7,9 +7,11 @@ import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 import java.lang.reflect.Proxy
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
@@ -169,6 +171,72 @@ class TokenAuthenticatorTest {
         assertNull(result)
         assertEquals(1, expiredCalls.get())
         assertNull(tokenStore.getTokens())
+    }
+
+    @Test
+    fun `transient network error during refresh keeps tokens and does not expire session`() {
+        val tokenStore =
+            InMemoryTokenStore(
+                AuthTokens(accessToken = "old-access", refreshToken = "old-refresh", expiresAtEpochMs = 0L),
+            )
+        val expiredCalls = AtomicInteger(0)
+        val fakeAuthApi =
+            Proxy.newProxyInstance(
+                AuthApi::class.java.classLoader,
+                arrayOf(AuthApi::class.java),
+            ) { _, method, _ ->
+                if (method.name.contains("Refresh", ignoreCase = true)) {
+                    throw IOException("Network unreachable")
+                } else {
+                    null
+                }
+            } as AuthApi
+        val authenticator =
+            TokenAuthenticator(
+                tokenStore = tokenStore,
+                refreshApiProvider = { fakeAuthApi },
+                onSessionExpired = { expiredCalls.incrementAndGet() },
+            )
+
+        val result = authenticator.authenticate(null, unauthorized("old-access"))
+
+        assertNull(result)
+        assertEquals(0, expiredCalls.get())
+        assertNotNull(tokenStore.getTokens())
+        assertEquals("old-refresh", tokenStore.getTokens()?.refreshToken)
+    }
+
+    @Test
+    fun `server 503 during refresh keeps tokens and does not expire session`() {
+        val tokenStore =
+            InMemoryTokenStore(
+                AuthTokens(accessToken = "old-access", refreshToken = "old-refresh", expiresAtEpochMs = 0L),
+            )
+        val expiredCalls = AtomicInteger(0)
+        val fakeAuthApi =
+            Proxy.newProxyInstance(
+                AuthApi::class.java.classLoader,
+                arrayOf(AuthApi::class.java),
+            ) { _, method, _ ->
+                if (method.name.contains("Refresh", ignoreCase = true)) {
+                    RetrofitResponse.error<TokenPair>(503, "".toResponseBody(null))
+                } else {
+                    null
+                }
+            } as AuthApi
+        val authenticator =
+            TokenAuthenticator(
+                tokenStore = tokenStore,
+                refreshApiProvider = { fakeAuthApi },
+                onSessionExpired = { expiredCalls.incrementAndGet() },
+            )
+
+        val result = authenticator.authenticate(null, unauthorized("old-access"))
+
+        assertNull(result)
+        assertEquals(0, expiredCalls.get())
+        assertNotNull(tokenStore.getTokens())
+        assertEquals("old-refresh", tokenStore.getTokens()?.refreshToken)
     }
 
     @Test
