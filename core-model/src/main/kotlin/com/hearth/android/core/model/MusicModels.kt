@@ -107,6 +107,42 @@ data class MusicQueue(
 }
 
 /**
+ * Most-played albums and tracks (`GET /api/v1/music/most-played`), used by
+ * the Android Auto Recent node. Album entries carry no tracks; resolve a
+ * full album with `MusicRepository.getAlbum` when expanding one.
+ */
+data class MusicMostPlayed(
+    val albums: List<MusicAlbum> = emptyList(),
+    val tracks: List<MusicTrack> = emptyList(),
+)
+
+/**
+ * Music-only search results (`GET /api/v1/music/search`) for Android Auto
+ * voice/search. Album entries carry no tracks (see [MusicMostPlayed]).
+ */
+data class MusicSearch(
+    val albums: List<MusicAlbum> = emptyList(),
+    val tracks: List<MusicTrack> = emptyList(),
+)
+
+/** A user playlist summary (no items). */
+data class MusicPlaylist(
+    val id: String,
+    val name: String,
+    val itemCount: Int = 0,
+)
+
+/**
+ * A playlist with its music tracks resolved in playlist order.
+ * Non-music playlist items are dropped during mapping.
+ */
+data class MusicPlaylistDetail(
+    val id: String,
+    val name: String,
+    val tracks: List<MusicTrack> = emptyList(),
+)
+
+/**
  * Observable playback state for the music queue.
  */
 data class MusicPlaybackState(

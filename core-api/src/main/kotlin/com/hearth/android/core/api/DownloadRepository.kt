@@ -98,6 +98,13 @@ interface DownloadRepository {
         totalBytes: Long,
     )
 
+    /**
+     * Completed music downloads as playable tracks with local `file://`
+     * stream (and artwork) URLs, in stored order. Used by playback
+     * surfaces that must work offline (Android Auto Downloads node).
+     */
+    suspend fun getCompletedMusicTracks(): List<MusicTrack>
+
     suspend fun queueOfflineProgress(sync: PendingProgressSync)
 
     suspend fun flushPendingProgress(): Result<Int>
@@ -446,6 +453,34 @@ class HearthDownloadRepository
                 )
             }
         }
+
+        override suspend fun getCompletedMusicTracks(): List<MusicTrack> =
+            withContext(ioDispatcher) {
+                dao
+                    .getAllOnce()
+                    .map { it.toDomain() }
+                    .filter { it.mediaType == DownloadMediaType.MUSIC_TRACK && it.isCompleted }
+                    .filter { item ->
+                        val file = File(item.localFilePath)
+                        file.exists() && file.length() > 0L
+                    }.map { item ->
+                        MusicTrack(
+                            id = item.itemId,
+                            title = item.title,
+                            artistName = item.subtitle,
+                            albumId = item.parentId.orEmpty(),
+                            albumTitle = item.subtitle,
+                            trackNumber = 1,
+                            durationMs = item.durationMs,
+                            lyrics = item.lyrics,
+                            streamUrl = File(item.localFilePath).toURI().toString(),
+                            artworkUrl =
+                                item.localArtworkPath?.let { path ->
+                                    File(path).toURI().toString()
+                                },
+                        )
+                    }
+            }
 
         override suspend fun queueOfflineProgress(sync: PendingProgressSync) {
             withContext(ioDispatcher) {

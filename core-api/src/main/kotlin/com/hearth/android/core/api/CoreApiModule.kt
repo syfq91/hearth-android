@@ -62,6 +62,10 @@ abstract class CoreApiModule {
 
     @Binds
     @Singleton
+    abstract fun bindPlaylistRepository(impl: HearthPlaylistRepository): PlaylistRepository
+
+    @Binds
+    @Singleton
     abstract fun bindBookRepository(impl: HearthBookRepository): BookRepository
 
     @Binds

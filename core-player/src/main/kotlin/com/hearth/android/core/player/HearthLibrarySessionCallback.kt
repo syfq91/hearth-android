@@ -1,0 +1,718 @@
+package com.hearth.android.core.player
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService.LibraryParams
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSession.ControllerInfo
+import androidx.media3.session.SessionError
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.ListeningExecutorService
+import com.google.common.util.concurrent.MoreExecutors
+import com.hearth.android.core.api.DownloadRepository
+import com.hearth.android.core.api.HearthServiceFactory
+import com.hearth.android.core.api.HomeRepository
+import com.hearth.android.core.api.MusicRepository
+import com.hearth.android.core.api.PlaylistRepository
+import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.MusicQueue
+import com.hearth.android.core.model.MusicTrack
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import okhttp3.Request
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Media ids for the Android Auto browse tree. Ids are opaque to the car;
+ * the prefix before `/` identifies the node kind (see
+ * `docs/android-auto-feasibility.md` for the full scheme).
+ */
+object AutoMediaIds {
+    const val ROOT = "root"
+    const val DOWNLOADS = "downloads"
+    const val FAVORITES = "favorites"
+    const val PLAYLISTS = "playlists"
+    const val RECENT = "recent"
+    const val TRACK_PREFIX = "track/"
+    const val ALBUM_PREFIX = "album/"
+    const val PLAYLIST_PREFIX = "playlist/"
+}
+
+/**
+ * Serves the browsable music library to Android Auto (and other media
+ * browsers) over the shared [MusicPlayerController].
+ *
+ * The root is returned immediately with no I/O, as Android Auto requires:
+ * service startup may happen before any Activity exists and while signed
+ * out. Repository work happens in `onGetChildren`/`onGetItem`, and
+ * failures surface as a [SessionError] the car can display instead of an
+ * empty library. Artwork is embedded as bytes: the car process cannot
+ * present the app's Bearer token (and is often off the home LAN), so
+ * authenticated artwork URLs would silently fail there.
+ */
+@Singleton
+@OptIn(UnstableApi::class)
+class HearthLibrarySessionCallback
+    @Inject
+    constructor(
+        @ApplicationContext private val context: Context,
+        private val musicPlayer: MusicPlayerController,
+        private val musicRepository: MusicRepository,
+        private val homeRepository: HomeRepository,
+        private val playlistRepository: PlaylistRepository,
+        private val downloadRepository: DownloadRepository,
+        private val serviceFactory: HearthServiceFactory,
+    ) : MediaLibrarySession.Callback {
+        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+        private val executor: ListeningExecutorService =
+            MoreExecutors.listeningDecorator(Executors.newCachedThreadPool())
+        private val searchResults = ConcurrentHashMap<String, ImmutableList<MediaItem>>()
+        private val artworkCache =
+            object : LruCache<String, ByteArray>(ARTWORK_CACHE_KB) {
+                override fun sizeOf(
+                    key: String,
+                    value: ByteArray,
+                ): Int = (value.size / 1024).coerceAtLeast(1)
+            }
+        private val artworkClient by lazy { serviceFactory.createAuthenticatedOkHttpClient() }
+
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession,
+            controller: ControllerInfo,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<MediaItem>> = Futures.immediateFuture(LibraryResult.ofItem(rootItem(), params))
+
+        override fun onGetChildren(
+            session: MediaLibrarySession,
+            controller: ControllerInfo,
+            parentId: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = supply { childrenResult(parentId, params) }
+
+        override fun onGetItem(
+            session: MediaLibrarySession,
+            controller: ControllerInfo,
+            mediaId: String,
+        ): ListenableFuture<LibraryResult<MediaItem>> = supply { itemResult(mediaId) }
+
+        override fun onSearch(
+            session: MediaLibrarySession,
+            controller: ControllerInfo,
+            query: String,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<Void>> =
+            supply {
+                val items = searchItems(query)
+                searchResults[query] = ImmutableList.copyOf(items)
+                LibraryResult.ofVoid(params)
+            }
+
+        override fun onGetSearchResult(
+            session: MediaLibrarySession,
+            controller: ControllerInfo,
+            query: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
+            Futures.immediateFuture(
+                LibraryResult.ofItemList(searchResults[query] ?: emptyList(), params),
+            )
+
+        override fun onPlaybackResumption(
+            session: MediaSession,
+            controller: ControllerInfo,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = Futures.immediateFuture(resumptionItems())
+
+        override fun onPlaybackResumption(
+            session: MediaSession,
+            controller: ControllerInfo,
+            isForPlaybackResumption: Boolean,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = Futures.immediateFuture(resumptionItems())
+
+        override fun onSetMediaItems(
+            session: MediaSession,
+            controller: ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = supply { setMediaItems(mediaItems, startIndex, startPositionMs) }
+
+        override fun onAddMediaItems(
+            session: MediaSession,
+            controller: ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> = supply { addMediaItems(mediaItems) }
+
+        /**
+         * Resolves the requested items to playable tracks (expanding
+         * album/playlist/node ids, preferring completed downloads),
+         * queues them through the shared player controller so the queue
+         * mirror stays consistent, and returns the same items for the
+         * session to set on the player.
+         */
+        internal suspend fun setMediaItems(
+            items: List<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
+        ): MediaSession.MediaItemsWithStartPosition {
+            val tracks = resolvePlaybackTracks(items)
+            if (tracks.isEmpty()) {
+                return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0L)
+            }
+            val clampedIndex = startIndex.coerceIn(0, tracks.lastIndex)
+            musicPlayer.playQueue(MusicQueue(tracks), clampedIndex)
+            return MediaSession.MediaItemsWithStartPosition(
+                tracks.map { it.toPlayerMediaItem() },
+                clampedIndex,
+                startPositionMs.coerceAtLeast(0L),
+            )
+        }
+
+        /**
+         * Resolves and appends via the shared player controller, then
+         * returns an empty list: returning the items would make the
+         * session framework add them a second time.
+         */
+        internal suspend fun addMediaItems(items: List<MediaItem>): MutableList<MediaItem> {
+            val tracks = resolvePlaybackTracks(items)
+            if (tracks.isNotEmpty()) musicPlayer.addToEnd(tracks)
+            return mutableListOf()
+        }
+
+        internal suspend fun resolvePlaybackTracks(items: List<MediaItem>): List<MusicTrack> {
+            val downloads = downloadRepository.getCompletedMusicTracks().associateBy { it.id }
+            val resolved = mutableListOf<MusicTrack>()
+            for (item in items) {
+                resolved += resolveItemTracks(item.mediaId, downloads)
+            }
+            return resolved.distinctBy { it.id }
+        }
+
+        private suspend fun resolveItemTracks(
+            mediaId: String,
+            downloads: Map<String, MusicTrack>,
+        ): List<MusicTrack> =
+            when {
+                mediaId.startsWith(AutoMediaIds.TRACK_PREFIX) ->
+                    listOfNotNull(resolveTrackById(mediaId.removePrefix(AutoMediaIds.TRACK_PREFIX), downloads))
+
+                mediaId.startsWith(AutoMediaIds.ALBUM_PREFIX) ->
+                    albumTracks(mediaId.removePrefix(AutoMediaIds.ALBUM_PREFIX), downloads)
+
+                mediaId.startsWith(AutoMediaIds.PLAYLIST_PREFIX) ->
+                    playlistTracks(mediaId.removePrefix(AutoMediaIds.PLAYLIST_PREFIX), downloads)
+
+                mediaId == AutoMediaIds.DOWNLOADS -> downloads.values.toList()
+                mediaId == AutoMediaIds.FAVORITES -> favoriteTracks(downloads)
+                mediaId == AutoMediaIds.PLAYLISTS -> allPlaylistTracks(downloads)
+                mediaId == AutoMediaIds.RECENT -> recentTracks(downloads)
+                mediaId == AutoMediaIds.ROOT -> emptyList()
+                // Bare track ids (items previously set by playback resumption
+                // use the raw track id as media id) resolve as tracks.
+                else -> listOfNotNull(resolveTrackById(mediaId, downloads))
+            }
+
+        private suspend fun resolveTrackById(
+            trackId: String,
+            downloads: Map<String, MusicTrack>,
+        ): MusicTrack? = downloads[trackId] ?: musicRepository.getTrack(trackId).getOrNull()
+
+        private fun upgradeWithDownloads(
+            tracks: List<MusicTrack>,
+            downloads: Map<String, MusicTrack>,
+        ): List<MusicTrack> = tracks.map { downloads[it.id] ?: it }
+
+        private suspend fun albumTracks(
+            albumId: String,
+            downloads: Map<String, MusicTrack>,
+        ): List<MusicTrack> {
+            val album = musicRepository.getAlbum(albumId).getOrNull() ?: return emptyList()
+            return upgradeWithDownloads(album.tracks, downloads)
+        }
+
+        private suspend fun playlistTracks(
+            playlistId: String,
+            downloads: Map<String, MusicTrack>,
+        ): List<MusicTrack> {
+            val playlist = playlistRepository.getPlaylist(playlistId).getOrNull() ?: return emptyList()
+            return upgradeWithDownloads(playlist.tracks, downloads)
+        }
+
+        private suspend fun allPlaylistTracks(downloads: Map<String, MusicTrack>): List<MusicTrack> {
+            val playlists = playlistRepository.getPlaylists().getOrNull().orEmpty()
+            return playlists.take(EXPANSION_LIMIT).flatMap { playlistTracks(it.id, downloads) }
+        }
+
+        private suspend fun favoriteTracks(downloads: Map<String, MusicTrack>): List<MusicTrack> {
+            val shelves = homeRepository.getHomeShelves().getOrNull() ?: return emptyList()
+            val resolved = mutableListOf<MusicTrack>()
+            for (item in shelves.favorites) {
+                when (item.type) {
+                    MediaItemType.TRACK -> resolveTrackById(item.id, downloads)?.let { resolved += it }
+                    MediaItemType.ALBUM -> resolved += albumTracks(item.id, downloads)
+                    else -> Unit
+                }
+            }
+            return resolved
+        }
+
+        private suspend fun recentTracks(downloads: Map<String, MusicTrack>): List<MusicTrack> {
+            val mostPlayed = musicRepository.getMostPlayed(RECENT_LIMIT).getOrNull()
+            val recentAlbums = musicRepository.getRecentlyAddedAlbums(RECENT_LIMIT).getOrNull().orEmpty()
+            val resolved = mutableListOf<MusicTrack>()
+            mostPlayed?.tracks?.let { resolved += upgradeWithDownloads(it, downloads) }
+            for (album in recentAlbums.take(EXPANSION_LIMIT)) {
+                resolved += albumTracks(album.id, downloads)
+            }
+            return resolved
+        }
+
+        internal fun resumptionItems(): MediaSession.MediaItemsWithStartPosition {
+            val state = musicPlayer.state.value
+            if (state.queue.isEmpty) {
+                return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0L)
+            }
+            return MediaSession.MediaItemsWithStartPosition(
+                state.queue.items.map { it.toPlayerMediaItem() },
+                state.currentIndex.coerceIn(0, state.queue.items.lastIndex),
+                state.positionMs.coerceAtLeast(0L),
+            )
+        }
+
+        // region Browse tree
+
+        private suspend fun childrenResult(
+            parentId: String,
+            params: LibraryParams?,
+        ): LibraryResult<ImmutableList<MediaItem>> {
+            val items =
+                try {
+                    when {
+                        parentId == AutoMediaIds.ROOT -> rootChildren()
+                        parentId == AutoMediaIds.DOWNLOADS -> downloadsChildren()
+                        parentId == AutoMediaIds.FAVORITES -> favoritesChildren()
+                        parentId == AutoMediaIds.PLAYLISTS -> playlistsChildren()
+                        parentId == AutoMediaIds.RECENT -> recentChildren()
+                        parentId.startsWith(AutoMediaIds.PLAYLIST_PREFIX) ->
+                            playlistChildren(parentId.removePrefix(AutoMediaIds.PLAYLIST_PREFIX))
+
+                        parentId.startsWith(AutoMediaIds.ALBUM_PREFIX) ->
+                            albumChildren(parentId.removePrefix(AutoMediaIds.ALBUM_PREFIX))
+
+                        else -> return LibraryResult.ofError(SessionError.ERROR_BAD_VALUE, params)
+                    }
+                } catch (e: Exception) {
+                    return unavailableError(params)
+                }
+            return LibraryResult.ofItemList(items, params)
+        }
+
+        private suspend fun itemResult(mediaId: String): LibraryResult<MediaItem> {
+            return try {
+                when {
+                    mediaId == AutoMediaIds.ROOT -> LibraryResult.ofItem(rootItem(), null)
+                    mediaId == AutoMediaIds.DOWNLOADS ->
+                        LibraryResult.ofItem(
+                            browsableItem(mediaId, context.getString(R.string.auto_tab_downloads)),
+                            null,
+                        )
+
+                    mediaId == AutoMediaIds.FAVORITES ->
+                        LibraryResult.ofItem(
+                            browsableItem(mediaId, context.getString(R.string.auto_tab_favorites)),
+                            null,
+                        )
+
+                    mediaId == AutoMediaIds.PLAYLISTS ->
+                        LibraryResult.ofItem(
+                            browsableItem(
+                                mediaId,
+                                context.getString(R.string.auto_tab_playlists),
+                                MediaMetadata.MEDIA_TYPE_PLAYLIST,
+                            ),
+                            null,
+                        )
+
+                    mediaId == AutoMediaIds.RECENT ->
+                        LibraryResult.ofItem(
+                            browsableItem(mediaId, context.getString(R.string.auto_tab_recent)),
+                            null,
+                        )
+
+                    mediaId.startsWith(AutoMediaIds.TRACK_PREFIX) -> {
+                        val trackId = mediaId.removePrefix(AutoMediaIds.TRACK_PREFIX)
+                        val track =
+                            resolveTrack(trackId)
+                                ?: return LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+                        LibraryResult.ofItem(trackItem(track), null)
+                    }
+
+                    mediaId.startsWith(AutoMediaIds.ALBUM_PREFIX) -> {
+                        val albumId = mediaId.removePrefix(AutoMediaIds.ALBUM_PREFIX)
+                        val album =
+                            musicRepository.getAlbum(albumId).getOrNull()
+                                ?: return unavailableError(null)
+                        LibraryResult.ofItem(albumItem(album.id, album.title, album.artistName, album.artworkUrl), null)
+                    }
+
+                    mediaId.startsWith(AutoMediaIds.PLAYLIST_PREFIX) -> {
+                        val playlistId = mediaId.removePrefix(AutoMediaIds.PLAYLIST_PREFIX)
+                        val playlist =
+                            playlistRepository.getPlaylist(playlistId).getOrNull()
+                                ?: return unavailableError(null)
+                        LibraryResult.ofItem(playlistItem(playlist.id, playlist.name), null)
+                    }
+
+                    else -> LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+                }
+            } catch (e: Exception) {
+                unavailableError(null)
+            }
+        }
+
+        internal suspend fun downloadsChildren(): List<MediaItem> {
+            val tracks = downloadRepository.getCompletedMusicTracks().take(MAX_LEVEL_ITEMS)
+            return trackItems(tracks)
+        }
+
+        internal suspend fun favoritesChildren(): List<MediaItem> {
+            val shelves =
+                homeRepository.getHomeShelves().getOrNull()
+                    ?: throw IllegalStateException("Home shelves unavailable")
+            val music =
+                shelves.favorites
+                    .filter { it.type == MediaItemType.ALBUM || it.type == MediaItemType.TRACK }
+                    .take(MAX_LEVEL_ITEMS)
+            return coroutineScope {
+                music
+                    .map { item ->
+                        async(ioDispatcher) {
+                            if (item.type == MediaItemType.ALBUM) {
+                                albumItem(item.id, item.title, item.subtitle, item.imageUrl)
+                            } else {
+                                trackItem(
+                                    id = item.id,
+                                    title = item.title,
+                                    artistName = item.subtitle,
+                                    albumTitle = null,
+                                    artworkUrl = item.imageUrl,
+                                )
+                            }
+                        }
+                    }.awaitAll()
+            }
+        }
+
+        internal suspend fun playlistsChildren(): List<MediaItem> {
+            val playlists =
+                playlistRepository.getPlaylists().getOrNull()
+                    ?: throw IllegalStateException("Playlists unavailable")
+            return playlists.take(MAX_LEVEL_ITEMS).map { playlistItem(it.id, it.name) }
+        }
+
+        internal suspend fun playlistChildren(playlistId: String): List<MediaItem> {
+            val playlist =
+                playlistRepository.getPlaylist(playlistId).getOrNull()
+                    ?: throw IllegalStateException("Playlist unavailable")
+            return trackItems(playlist.tracks.take(MAX_LEVEL_ITEMS))
+        }
+
+        internal suspend fun recentChildren(): List<MediaItem> =
+            coroutineScope {
+                val mostPlayedDeferred = async(ioDispatcher) { musicRepository.getMostPlayed(RECENT_LIMIT) }
+                val recentAlbumsDeferred =
+                    async(ioDispatcher) { musicRepository.getRecentlyAddedAlbums(RECENT_LIMIT) }
+                val mostPlayed =
+                    mostPlayedDeferred.await().getOrNull()
+                        ?: throw IllegalStateException("Most played unavailable")
+                val recentAlbums =
+                    recentAlbumsDeferred.await().getOrNull()
+                        ?: throw IllegalStateException("Recent albums unavailable")
+
+                val trackPart = async(ioDispatcher) { trackItems(mostPlayed.tracks.take(RECENT_LIMIT)) }
+                val albumPart =
+                    recentAlbums.take(RECENT_LIMIT).map { album ->
+                        async(ioDispatcher) {
+                            albumItem(album.id, album.title, album.artistName, album.artworkUrl)
+                        }
+                    }
+                trackPart.await() + albumPart.awaitAll()
+            }
+
+        internal suspend fun albumChildren(albumId: String): List<MediaItem> {
+            val album =
+                musicRepository.getAlbum(albumId).getOrNull()
+                    ?: throw IllegalStateException("Album unavailable")
+            val artwork = artworkBytesFor(album.artworkUrl)
+            return album.tracks.take(MAX_LEVEL_ITEMS).map { track ->
+                trackItem(track, artworkOverride = artwork)
+            }
+        }
+
+        internal suspend fun searchItems(query: String): List<MediaItem> {
+            val trimmed = query.trim()
+            if (trimmed.isEmpty()) return emptyList()
+            val results =
+                musicRepository.searchMusic(trimmed, SEARCH_LIMIT).getOrNull()
+                    ?: throw IllegalStateException("Search unavailable")
+            return coroutineScope {
+                val tracksPart = async(ioDispatcher) { trackItems(results.tracks) }
+                val albumsPart =
+                    results.albums.map { album ->
+                        async(ioDispatcher) {
+                            albumItem(album.id, album.title, album.artistName, album.artworkUrl)
+                        }
+                    }
+                tracksPart.await() + albumsPart.awaitAll()
+            }
+        }
+
+        /**
+         * Resolves a track for display/playback, preferring a completed
+         * download (offline-first) over the streamed server track.
+         */
+        internal suspend fun resolveTrack(trackId: String): MusicTrack? {
+            downloadRepository.getCompletedMusicTracks().firstOrNull { it.id == trackId }?.let { return it }
+            return musicRepository.getTrack(trackId).getOrNull()
+        }
+
+        // endregion
+
+        // region Item builders
+
+        internal fun rootItem(): MediaItem = browsableItem(AutoMediaIds.ROOT, context.getString(R.string.auto_root_title))
+
+        internal fun rootChildren(): List<MediaItem> =
+            listOf(
+                browsableItem(
+                    AutoMediaIds.DOWNLOADS,
+                    context.getString(R.string.auto_tab_downloads),
+                ),
+                browsableItem(
+                    AutoMediaIds.FAVORITES,
+                    context.getString(R.string.auto_tab_favorites),
+                ),
+                browsableItem(
+                    AutoMediaIds.PLAYLISTS,
+                    context.getString(R.string.auto_tab_playlists),
+                    MediaMetadata.MEDIA_TYPE_PLAYLIST,
+                ),
+                browsableItem(
+                    AutoMediaIds.RECENT,
+                    context.getString(R.string.auto_tab_recent),
+                ),
+            )
+
+        internal fun browsableItem(
+            mediaId: String,
+            title: String,
+            mediaType: Int = MediaMetadata.MEDIA_TYPE_MUSIC,
+            playable: Boolean = false,
+        ): MediaItem =
+            MediaItem
+                .Builder()
+                .setMediaId(mediaId)
+                .setMediaMetadata(
+                    MediaMetadata
+                        .Builder()
+                        .setTitle(title)
+                        .setMediaType(mediaType)
+                        .setIsBrowsable(true)
+                        .setIsPlayable(playable)
+                        .build(),
+                ).build()
+
+        internal fun playlistItem(
+            playlistId: String,
+            name: String,
+        ): MediaItem =
+            browsableItem(
+                AutoMediaIds.PLAYLIST_PREFIX + playlistId,
+                name,
+                MediaMetadata.MEDIA_TYPE_PLAYLIST,
+                playable = true,
+            )
+
+        internal suspend fun albumItem(
+            albumId: String,
+            title: String,
+            artistName: String?,
+            artworkUrl: String?,
+        ): MediaItem {
+            val artwork = artworkBytesFor(artworkUrl)
+            return MediaItem
+                .Builder()
+                .setMediaId(AutoMediaIds.ALBUM_PREFIX + albumId)
+                .setMediaMetadata(
+                    MediaMetadata
+                        .Builder()
+                        .setTitle(title)
+                        .setArtist(artistName)
+                        .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+                        .setIsBrowsable(true)
+                        .setIsPlayable(true)
+                        .apply { artwork?.let { setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) } }
+                        .build(),
+                ).build()
+        }
+
+        internal suspend fun trackItems(tracks: List<MusicTrack>): List<MediaItem> =
+            coroutineScope {
+                tracks
+                    .map { track -> async(ioDispatcher) { trackItem(track) } }
+                    .awaitAll()
+            }
+
+        internal suspend fun trackItem(
+            track: MusicTrack,
+            artworkOverride: ByteArray? = null,
+        ): MediaItem =
+            trackItem(
+                id = track.id,
+                title = track.title,
+                artistName = track.artistName,
+                albumTitle = track.albumTitle,
+                artworkUrl = track.artworkUrl,
+                artworkOverride = artworkOverride,
+            )
+
+        internal suspend fun trackItem(
+            id: String,
+            title: String,
+            artistName: String?,
+            albumTitle: String?,
+            artworkUrl: String?,
+            artworkOverride: ByteArray? = null,
+        ): MediaItem {
+            val artwork = artworkOverride ?: artworkBytesFor(artworkUrl)
+            return MediaItem
+                .Builder()
+                .setMediaId(AutoMediaIds.TRACK_PREFIX + id)
+                .setMediaMetadata(
+                    MediaMetadata
+                        .Builder()
+                        .setTitle(title)
+                        .setArtist(artistName)
+                        .setAlbumTitle(albumTitle)
+                        .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+                        .setIsBrowsable(false)
+                        .setIsPlayable(true)
+                        .apply { artwork?.let { setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) } }
+                        .build(),
+                ).build()
+        }
+
+        // endregion
+
+        // region Artwork
+
+        /**
+         * Fetches artwork through the app's authenticated client (or a
+         * local file for downloads), downscales it, and returns JPEG
+         * bytes to embed in [MediaMetadata]. Returns null on any failure
+         * — artwork is decorative and must never fail browsing.
+         */
+        internal suspend fun artworkBytesFor(url: String?): ByteArray? {
+            if (url.isNullOrBlank()) return null
+            artworkCache.get(url)?.let { return it }
+            val bytes =
+                withContext(ioDispatcher) {
+                    try {
+                        val raw =
+                            if (url.startsWith("file:")) {
+                                File(url.removePrefix("file://").removePrefix("file:")).readBytes()
+                            } else {
+                                val request = Request.Builder().url(url).build()
+                                artworkClient.newCall(request).execute().use { response ->
+                                    if (!response.isSuccessful) null else response.body?.bytes()
+                                }
+                            }
+                        raw?.let { downscaleJpeg(it) }
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+            if (bytes != null) artworkCache.put(url, bytes)
+            return bytes
+        }
+
+        private fun downscaleJpeg(raw: ByteArray): ByteArray? {
+            val bounds =
+                BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(raw, 0, raw.size, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            var sampleSize = 1
+            var w = bounds.outWidth
+            var h = bounds.outHeight
+            while (w / 2 >= ARTWORK_MAX_DIMENSION_PX && h / 2 >= ARTWORK_MAX_DIMENSION_PX) {
+                w /= 2
+                h /= 2
+                sampleSize *= 2
+            }
+            val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val bitmap: Bitmap = BitmapFactory.decodeByteArray(raw, 0, raw.size, options) ?: return null
+            return try {
+                ByteArrayOutputStream().use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, ARTWORK_JPEG_QUALITY, out)
+                    out.toByteArray()
+                }
+            } finally {
+                bitmap.recycle()
+            }
+        }
+
+        // endregion
+
+        private fun <V> unavailableError(params: LibraryParams?): LibraryResult<V> {
+            val sessionError =
+                SessionError(
+                    SessionError.ERROR_IO,
+                    context.getString(R.string.auto_error_unavailable),
+                )
+            return if (params == null) {
+                LibraryResult.ofError<V>(sessionError) as LibraryResult<V>
+            } else {
+                LibraryResult.ofError<V>(sessionError, params) as LibraryResult<V>
+            }
+        }
+
+        private fun <T> supply(block: suspend () -> T): ListenableFuture<T> = executor.submit(Callable { runBlocking { block() } })
+
+        private companion object {
+            /** Per-level item cap; Android Auto does not paginate browse levels. */
+            const val MAX_LEVEL_ITEMS = 50
+            const val RECENT_LIMIT = 20
+            const val SEARCH_LIMIT = 20
+
+            /** Cap on containers expanded when a whole node is played. */
+            const val EXPANSION_LIMIT = 10
+            const val ARTWORK_MAX_DIMENSION_PX = 512
+            const val ARTWORK_JPEG_QUALITY = 80
+            const val ARTWORK_CACHE_KB = 4 * 1024
+        }
+    }

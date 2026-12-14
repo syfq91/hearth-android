@@ -575,6 +575,8 @@ class ReaderViewModelTest {
             totalBytes: Long,
         ) = Unit
 
+        override suspend fun getCompletedMusicTracks(): List<com.hearth.android.core.model.MusicTrack> = emptyList()
+
         override suspend fun queueOfflineProgress(sync: PendingProgressSync) {
             queued += sync
         }
