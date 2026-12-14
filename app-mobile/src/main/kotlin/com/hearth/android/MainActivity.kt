@@ -421,6 +421,7 @@ class MainActivity : FragmentActivity() {
                                     onSearchSubmitted = searchVm::onSearchSubmitted,
                                     nowPlaying = nowPlayingState.playback,
                                     onExpandNowPlaying = { showNowPlaying = true },
+                                    onMusicPlaybackStarted = { showNowPlaying = true },
                                     onMiniPlayerToggle = nowPlayingVm::togglePlayPause,
                                     onMiniPlayerNext = nowPlayingVm::next,
                                     hasLyrics = lyrics != null,

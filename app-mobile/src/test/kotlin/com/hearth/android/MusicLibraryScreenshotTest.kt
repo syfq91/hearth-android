@@ -67,6 +67,8 @@ class MusicLibraryScreenshotTest {
                         onClearFilterClick = {},
                         onLoadMore = {},
                         onRetryClick = {},
+                        onPlayAllClick = {},
+                        onShuffleAllClick = {},
                     )
                 }
             }
@@ -91,6 +93,8 @@ class MusicLibraryScreenshotTest {
                         onClearFilterClick = {},
                         onLoadMore = {},
                         onRetryClick = {},
+                        onPlayAllClick = {},
+                        onShuffleAllClick = {},
                     )
                 }
             }

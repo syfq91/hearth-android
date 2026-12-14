@@ -29,6 +29,8 @@
     <string name="music_filter_artist">Artist: %1$s</string>
     <string name="music_filter_genre">Genre: %1$s</string>
     <string name="music_clear_filter">Clear filter</string>
+    <string name="music_play_all">Play all</string>
+    <string name="music_shuffle_all">Shuffle all</string>
     <string name="music_artist_counts">%1$s · %2$s</string>
     <plurals name="music_album_count">
         <item quantity="one">%1$d album</item>

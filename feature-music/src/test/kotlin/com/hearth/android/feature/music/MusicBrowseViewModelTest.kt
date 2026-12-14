@@ -8,11 +8,16 @@ import com.hearth.android.core.model.MusicArtist
 import com.hearth.android.core.model.MusicGenre
 import com.hearth.android.core.model.MusicMostPlayed
 import com.hearth.android.core.model.MusicPaged
+import com.hearth.android.core.model.MusicPlaybackState
+import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicSearch
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ParsedLyrics
+import com.hearth.android.core.player.MusicPlayerController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -37,13 +42,15 @@ class MusicBrowseViewModelTest {
     private val genre = MusicGenre(name = "Rock", albumCount = 2, trackCount = 18)
 
     private lateinit var repository: FakeMusicRepository
+    private lateinit var playerController: FakeMusicPlayerController
     private lateinit var viewModel: MusicBrowseViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         repository = FakeMusicRepository()
-        viewModel = MusicBrowseViewModel(repository)
+        playerController = FakeMusicPlayerController()
+        viewModel = MusicBrowseViewModel(repository, playerController)
     }
 
     @After
@@ -120,6 +127,105 @@ class MusicBrowseViewModelTest {
             assertEquals(listOf(album2), viewModel.uiState.value.albums)
         }
 
+    @Test
+    fun playAllOnAlbumsResolvesAlbumTracksInOrder() =
+        runTest(dispatcher) {
+            viewModel.openLibrary(Library("lib1", "Music", LibraryType.MUSIC))
+            advanceUntilIdle()
+
+            var started = false
+            viewModel.playAll(shuffle = false) { started = true }
+            advanceUntilIdle()
+
+            assertTrue(started)
+            assertEquals(0, playerController.lastStartIndex)
+            assertEquals(
+                listOf("t-a1-1", "t-a1-2", "t-a2-1"),
+                playerController.lastQueue?.items?.map { it.id },
+            )
+            assertTrue(!viewModel.uiState.value.isResolvingPlayback)
+        }
+
+    @Test
+    fun shuffleAllOnAlbumsQueuesSameTracksShuffled() =
+        runTest(dispatcher) {
+            viewModel.openLibrary(Library("lib1", "Music", LibraryType.MUSIC))
+            advanceUntilIdle()
+
+            var started = false
+            viewModel.playAll(shuffle = true) { started = true }
+            advanceUntilIdle()
+
+            assertTrue(started)
+            assertEquals(
+                setOf("t-a1-1", "t-a1-2", "t-a2-1"),
+                playerController.lastQueue
+                    ?.items
+                    ?.map { it.id }
+                    ?.toSet(),
+            )
+            assertEquals(3, playerController.lastQueue?.items?.size)
+        }
+
+    @Test
+    fun playAllOnSongsQueuesListedTracks() =
+        runTest(dispatcher) {
+            viewModel.openLibrary(Library("lib1", "Music", LibraryType.MUSIC))
+            advanceUntilIdle()
+            viewModel.selectTab(MusicBrowseTab.SONGS)
+            advanceUntilIdle()
+
+            viewModel.playAll(shuffle = false) {}
+            advanceUntilIdle()
+
+            assertEquals(listOf("t1"), playerController.lastQueue?.items?.map { it.id })
+        }
+
+    private class FakeMusicPlayerController : MusicPlayerController {
+        private val mutableState = MutableStateFlow(MusicPlaybackState())
+        override val state: StateFlow<MusicPlaybackState> = mutableState
+
+        var lastQueue: MusicQueue? = null
+        var lastStartIndex: Int = -1
+
+        override fun playQueue(
+            queue: MusicQueue,
+            startIndex: Int,
+            autoplay: Boolean,
+        ) {
+            lastQueue = queue
+            lastStartIndex = startIndex
+            mutableState.value = mutableState.value.copy(queue = queue, currentIndex = startIndex)
+        }
+
+        override fun togglePlayPause() = Unit
+
+        override fun next() = Unit
+
+        override fun previous() = Unit
+
+        override fun seekTo(positionMs: Long) = Unit
+
+        override fun addNext(track: MusicTrack) = Unit
+
+        override fun addToEnd(tracks: List<MusicTrack>) = Unit
+
+        override fun removeAt(index: Int) = Unit
+
+        override fun move(
+            from: Int,
+            to: Int,
+        ) = Unit
+
+        override fun toggleShuffle() = Unit
+
+        override fun cycleRepeatMode() = Unit
+
+        override fun sessionPlayer(): androidx.media3.common.Player = throw UnsupportedOperationException()
+
+        override fun release() = Unit
+    }
+
     private class FakeMusicRepository : MusicRepository {
         var lastArtistId: String? = null
         var lastGenre: String? = null
@@ -132,8 +238,27 @@ class MusicBrowseViewModelTest {
         private val artistAlbums = mapOf("ar1" to listOf(allAlbums[0]))
         private val genreAlbums = mapOf("Rock" to listOf(allAlbums[1]))
 
+        private val albumDetails =
+            mapOf(
+                "a1" to
+                    allAlbums[0].copy(
+                        tracks =
+                            listOf(
+                                MusicTrack(id = "t-a1-1", title = "One", albumId = "a1", streamUrl = "http://localhost/audio/a1-1"),
+                                MusicTrack(id = "t-a1-2", title = "Two", albumId = "a1", streamUrl = "http://localhost/audio/a1-2"),
+                            ),
+                    ),
+                "a2" to
+                    allAlbums[1].copy(
+                        tracks =
+                            listOf(
+                                MusicTrack(id = "t-a2-1", title = "Three", albumId = "a2", streamUrl = "http://localhost/audio/a2-1"),
+                            ),
+                    ),
+            )
+
         override suspend fun getAlbum(albumId: String): Result<MusicAlbum> =
-            allAlbums.firstOrNull { it.id == albumId }?.let { Result.success(it) }
+            albumDetails[albumId]?.let { Result.success(it) }
                 ?: Result.failure(IllegalStateException("missing"))
 
         override suspend fun getTrack(trackId: String): Result<MusicTrack> = Result.failure(UnsupportedOperationException())

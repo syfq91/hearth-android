@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -19,12 +21,15 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -61,6 +66,8 @@ fun MusicLibraryScreen(
     onClearFilterClick: () -> Unit,
     onLoadMore: () -> Unit,
     onRetryClick: () -> Unit,
+    onPlayAllClick: () -> Unit,
+    onShuffleAllClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -116,6 +123,50 @@ fun MusicLibraryScreen(
                 TextButton(onClick = onClearFilterClick) {
                     Text(stringResource(R.string.music_clear_filter))
                 }
+            }
+        }
+
+        if (!uiState.isLoading && uiState.currentTabItemCount > 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(
+                    onClick = onPlayAllClick,
+                    enabled = !uiState.isResolvingPlayback,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    SpacerWidth()
+                    Text(stringResource(R.string.music_play_all))
+                }
+                OutlinedButton(
+                    onClick = onShuffleAllClick,
+                    enabled = !uiState.isResolvingPlayback,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Shuffle,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    SpacerWidth()
+                    Text(stringResource(R.string.music_shuffle_all))
+                }
+                if (uiState.isResolvingPlayback) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                }
+            }
+            uiState.playbackErrorMessage?.let { message ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
             }
         }
 
@@ -422,6 +473,11 @@ private fun GenresList(
 }
 
 @Composable
+private fun SpacerWidth() {
+    Spacer(modifier = Modifier.width(6.dp))
+}
+
+@Composable
 private fun LoadingMoreRow() {
     Box(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -479,6 +535,8 @@ private fun MusicLibraryScreenPreview() {
                 onClearFilterClick = {},
                 onLoadMore = {},
                 onRetryClick = {},
+                onPlayAllClick = {},
+                onShuffleAllClick = {},
             )
         }
     }
