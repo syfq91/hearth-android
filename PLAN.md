@@ -171,6 +171,31 @@ Multi-phase implementation plan for **Hearth Android** (phone, tablet, Android T
 
 ---
 
+## Phase 8: Android Auto (music only)
+
+**Goal:** browse and play Hearth music from Android Auto (phone projection), per `docs/android-auto-feasibility.md` and the decisions confirmed 2026-12-14 in `docs/decisions.md` (Android Auto only, no AAOS; sideload + "Unknown sources"; root tabs Downloads/Favorites/Playlists/Recent; offline-first resolution; VPN/HTTPS remote-access guidance). Phone and TV behaviour must not regress.
+
+- [ ] **8.1 Service conversion and manifest.** Convert `HearthPlaybackService` to a `MediaLibraryService`/`MediaLibrarySession` over the shared `HearthMusicPlayer`; add the `MediaLibraryService` intent action in `core-player`; add `automotive_app_desc.xml` (`<uses name="media"/>`) and the `com.google.android.gms.car.application` meta-data in `app-mobile` only.
+  - Done when: notification/Bluetooth/`MediaController` control still works as before (existing tests + manual check), the TV app gets no Auto declaration, and both apps build.
+- [ ] **8.2 Progress sync moves to core-player.** Move music progress reporting (track change, 10s periodic, pause) and the decoder-error transcode retry from `NowPlayingViewModel` into `core-player`, observing `HearthMusicPlayer.state`; the ViewModel keeps UI state only.
+  - Done when: ported tests pass, scrobbling/progress behaviour is covered at the new layer, and phone playback progress is unchanged.
+- [ ] **8.3 Repository wrappers.** Add music list/recent/most-played/search-music methods to `MusicRepository`, a `PlaylistRepository` over the generated `PlaylistsApi`, and a shared completed-downloads-to-tracks projection in `core-api`.
+  - Done when: unit tests with fakes cover the wrappers and no network calls are made in unit tests.
+- [ ] **8.4 Browse tree.** Implement the library callbacks: instant `root`, then Downloads / Favorites / Playlists / Recent (≤4 browsable root tabs, per-level caps, no reliance on paging), media-id scheme with album/playlist expansion, artwork embedded as bytes, and signed-out/unreachable error results instead of empty lists.
+  - Done when: callback unit tests cover the tree, id round-trip, caps and error mapping, and artwork renders in DHU against a LAN-only server.
+- [ ] **8.5 Playback resolution.** Implement `onSetMediaItems`/`onAddMediaItems` resolution (track, album, playlist, search items) preferring a completed download's local file (offline-first) and falling back to streaming; in-memory `onPlaybackResumption`.
+  - Done when: car-initiated playback keeps the player queue mirror, Now Playing state, shuffle/repeat and next/previous consistent, verified by tests and DHU.
+- [ ] **8.6 Voice search.** Implement `onSearch`/`onGetSearchResult` using unified/music search so Assistant queries and in-car search return playable tracks and browsable albums.
+  - Done when: DHU voice/search queries play the expected items and empty/error queries behave sanely.
+- [ ] **8.7 User documentation.** Document enabling Android Auto developer-mode "Unknown sources", VPN/HTTPS remote access for streamed car playback, and downloads as the offline path.
+  - Done when: docs are in the repo (and any in-app hint text has string resources + screenshots where a screen changed).
+- [ ] **8.8 Verification.** Run the `AGENTS.md` commands and a DHU pass covering signed-in, signed-out, force-stop and clear-data startup, plus playback, search and offline downloads; record results in `docs/` and the progress log. A physical-car pass is recorded if a car/adapter is available.
+  - Done when: `ktlintCheck`, `lintDebug`, `test`, `assembleDebug` and `verifyRoborazziDebug` pass for both apps and the DHU results are written down.
+
+**Exit criteria:** music can be browsed, searched and played from Android Auto in DHU (signed-in and signed-out handled with clear errors), offline downloads play in the car, and phone/TV music behaviour is unchanged with a clean full test run. AAOS, a Play listing, the full A–Z Albums/Artists catalogue, and persisted resumption remain follow-ups.
+
+---
+
 ## Progress log
 
 Add one entry per work session. Newest first.
@@ -178,6 +203,8 @@ Add one entry per work session. Newest first.
 ```
 YYYY-MM-DD | Phase X.Y | what was done | verified how | open questions
 ```
+2026-12-14 | Post-7 Android Auto decisions | user confirmed all five feasibility-study decisions (Android Auto only, no AAOS; sideload + "Unknown sources", no Play listing; root tabs Downloads/Favorites/Playlists/Recent; offline-first download preference for Auto resolution; document VPN/HTTPS remote access) — recorded in `docs/decisions.md` and the study's Decisions section, Android Auto moved from Backlog to Phase 8 (8.1–8.8) in this plan | docs only, no build/test run; implementation not started | none — next step is go-ahead for Phase 8.1
+2026-12-14 | Post-7 feasibility study | Android Auto: wrote `docs/android-auto-feasibility.md` assessing phone-projection Android Auto (music only) against the current codebase and official Android for Cars/Media3 docs; no code changed, Android Auto remained in Backlog pending the study's open decisions | study based on repo inspection (MediaSessionService/player/repositories/downloads/token stores, generated MusicApi/PlaylistsApi endpoints) and Media3 1.11.1 API verification against the published AAR; no build/test run needed (docs only) | decisions needed: Auto-only vs AAOS scope, sideload Unknown-sources vs Play listing with demo server, root-tab set, offline-first playback, remote-access guidance
 2026-12-11 | Post-7 lyric support | server (hearth): lyrics read live per request from same-stem `.lrc` sidecar or embedded tags via `GET /api/v1/tracks/{id}/lyrics` returning parsed lines (hearth `ede34f0`, ADR 080); Android: regenerated OpenAPI client from current server schema (also drops the removed per-user ratings API), `MusicRepository.getLyrics` mapping endpoint lines to `ParsedLyrics`, `LyricsParser` in core-model for offline snapshots, lyrics panel with synced highlighting + tap-to-seek in mobile and TV Now Playing (toggle shown only when the current track has lyrics; streamed lyrics fetched on track change, downloads snapshot lyrics as LRC text in Room v2), removed `userRating`/`setUserRating` with the ratings API | server `tests/unit/test_lyrics.py` + `test_music_lyrics.py` (in `ede34f0`); Android `ktlintCheck`, `lintDebug`, full `test` with live props, `assembleDebug`, Roborazzi record/verify (new `phoneNowPlayingLyrics` phone and `tvNowPlayingLyrics` TV captures) all passed | live test server at 192.168.0.100:8009 still runs a pre-lyrics build, so playback of a lyric-tagged track against a lyrics-capable server is verified by unit/screenshot tests and device cold launch only, not end-to-end on device; untimestamped lines inside synced lyrics are dropped by the Android mapping (line-level sync only, no word karaoke)
 2026-12-02 | Phase 7.6 | enabled R8 minification (`isMinifyEnabled = true`, `isShrinkResources = true`) and optional `signingConfigs.release` (`keystore.properties` / `HEARTH_KEYSTORE_*` env vars, ignored in `.gitignore`) in `app-mobile` and `app-tv`, wrote `docs/release-checklist.md` (F-Droid/sideload checklist, versioning, Media3/`ass-media`/Readium license notices), and recorded results in `docs/hardening-report.md` | `ktlintCheck`, `assembleRelease` (`app-mobile` `14M` arm64-v8a, `app-tv` `7.7M` arm64-v8a), `lintDebug`, `verifyRoborazziDebug`, and `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234` passed | release APKs are unsigned until user provides keystore, so R8 release APK runtime execution on device is not yet tested
 2026-12-02 | Phase 7.5 | added `DeviceMatrixScreenshotTest` (`smallPhoneMinSdk24` at API 24 `360x640` and `foldableUnfoldedSdk35` at `673x841`), verified `app-tv` and `app-mobile` `arm64-v8a` cold launches on `M2101K7BG` (Android 17 / API 37), and recorded matrix results in `docs/hardening-report.md` | `recordRoborazziDebug`, `ktlintCheck`, `lintDebug`, `verifyRoborazziDebug`, `testDebugUnitTest -Dhearth.test.url=http://192.168.0.100:8009 -Dhearth.test.user=testuser -Dhearth.test.password=pass1234`, and `M2101K7BG` cold-launch checks passed | no local AVDs configured, so physical/emulator API 24, foldable hinge, and physical Android TV hardware runs remain unverified
@@ -227,6 +254,7 @@ YYYY-MM-DD | Phase X.Y | what was done | verified how | open questions
 - Offline downloads
 - Casting
 - Notifications integration
-- Android Auto
+- Android Automotive OS (AAOS) support
+- Google Play Android Auto listing (needs demo server for review)
 - Per-user theming
 
