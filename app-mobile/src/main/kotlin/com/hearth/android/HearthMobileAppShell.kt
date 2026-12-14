@@ -118,6 +118,10 @@ fun HearthMobileShell(
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var showProfile by rememberSaveable { mutableStateOf(false) }
     val useNavigationRail = widthSizeClass != WindowWidthSizeClass.Compact
+    val onOpenLibrary: (Library) -> Unit = { library ->
+        currentDestination = MobileDestination.LIBRARIES
+        onLibraryClick(library)
+    }
     val onDestinationSelected: (MobileDestination) -> Unit = { destination ->
         if (showDownloads) onBackFromDownloads()
         if (showSearch) showSearch = false
@@ -182,6 +186,7 @@ fun HearthMobileShell(
                     selectedLibraryId = selectedLibraryId,
                     selectedItemId = selectedItemId,
                     onLibraryClick = onLibraryClick,
+                    onOpenLibrary = onOpenLibrary,
                     onBackFromLibraryItems = onBackFromLibraryItems,
                     onLoadMoreLibraryItems = onLoadMoreLibraryItems,
                     onRetryLibraryItemsClick = onRetryLibraryItemsClick,
@@ -262,6 +267,7 @@ fun HearthMobileShell(
                 selectedLibraryId = selectedLibraryId,
                 selectedItemId = selectedItemId,
                 onLibraryClick = onLibraryClick,
+                onOpenLibrary = onOpenLibrary,
                 onBackFromLibraryItems = onBackFromLibraryItems,
                 onLoadMoreLibraryItems = onLoadMoreLibraryItems,
                 onRetryLibraryItemsClick = onRetryLibraryItemsClick,
@@ -339,6 +345,7 @@ private fun MobileDestinationContent(
     selectedLibraryId: String?,
     selectedItemId: String?,
     onLibraryClick: (Library) -> Unit,
+    onOpenLibrary: (Library) -> Unit,
     onBackFromLibraryItems: () -> Unit,
     onLoadMoreLibraryItems: () -> Unit,
     onRetryLibraryItemsClick: () -> Unit,
@@ -448,6 +455,7 @@ private fun MobileDestinationContent(
                 onDownloadsClick = onOpenDownloads,
                 onSearchClick = onOpenSearch,
                 onProfileClick = onOpenProfile,
+                onOpenLibraryClick = onOpenLibrary,
                 modifier = modifier,
             )
         }

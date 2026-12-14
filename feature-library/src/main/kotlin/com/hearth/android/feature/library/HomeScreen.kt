@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Search
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hearth.android.core.model.HomeShelves
+import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
@@ -60,6 +62,7 @@ fun HomeScreen(
     onDownloadsClick: (() -> Unit)? = null,
     onSearchClick: (() -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null,
+    onOpenLibraryClick: ((Library) -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     var isTopBarVisible by remember { mutableStateOf(true) }
@@ -226,6 +229,12 @@ fun HomeScreen(
                                     title = stringResource(R.string.home_recently_added_library, shelf.libraryName),
                                     items = shelf.items,
                                     onItemClick = onItemClick,
+                                    onOpenLibraryClick =
+                                        onOpenLibraryClick?.let { callback ->
+                                            { callback(Library(shelf.libraryId, shelf.libraryName, shelf.libraryType)) }
+                                        },
+                                    openLibraryContentDescription =
+                                        stringResource(R.string.home_open_library, shelf.libraryName),
                                 )
                             }
                         }
@@ -241,13 +250,28 @@ private fun HomeShelfRow(
     title: String,
     items: List<MediaItemSummary>,
     onItemClick: (MediaItemSummary) -> Unit,
+    onOpenLibraryClick: (() -> Unit)? = null,
+    openLibraryContentDescription: String? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            if (onOpenLibraryClick != null) {
+                IconButton(onClick = onOpenLibraryClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = openLibraryContentDescription,
+                    )
+                }
+            }
+        }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
