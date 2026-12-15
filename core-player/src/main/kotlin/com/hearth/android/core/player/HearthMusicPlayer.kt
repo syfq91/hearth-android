@@ -107,7 +107,12 @@ class HearthMusicPlayer
             object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     _state.update { it.copy(isPlaying = isPlaying) }
-                    if (isPlaying) startPositionTicker() else stopPositionTicker()
+                    if (isPlaying) {
+                        startPositionTicker()
+                        startPlaybackService()
+                    } else {
+                        stopPositionTicker()
+                    }
                 }
 
                 override fun onMediaItemTransition(
@@ -312,13 +317,13 @@ class HearthMusicPlayer
             stopPositionTicker()
             serviceController?.release()
             serviceController = null
+            // Keep the ExoPlayer instance: HearthPlaybackService's MediaSession wraps it for the
+            // service's lifetime, so releasing it here would leave the session pointing at a dead
+            // player and later playback would have no notification or lock-screen controls.
             player?.let { active ->
-                active.removeListener(listener)
                 active.stop()
                 active.clearMediaItems()
-                active.release()
             }
-            player = null
             _state.value = MusicPlaybackState()
         }
 
@@ -346,19 +351,31 @@ class HearthMusicPlayer
         }
 
         private var serviceController: MediaController? = null
+        private var serviceBinding = false
+
+        private val serviceListener =
+            object : MediaController.Listener {
+                override fun onDisconnected(controller: MediaController) {
+                    if (serviceController === controller) serviceController = null
+                }
+            }
 
         private fun startPlaybackService() {
-            if (serviceController != null) return
+            if (serviceController != null || serviceBinding) return
+            serviceBinding = true
             val sessionToken = SessionToken(context, ComponentName(context, HearthPlaybackService::class.java))
-            val future = MediaController.Builder(context, sessionToken).buildAsync()
+            val future =
+                MediaController
+                    .Builder(context, sessionToken)
+                    .setListener(serviceListener)
+                    .buildAsync()
             future.addListener(
                 {
-                    if (future.isDone && !future.isCancelled) {
-                        try {
-                            serviceController = future.get()
-                        } catch (_: Exception) {
-                            // Binding failed; playback continues without a foreground session.
-                        }
+                    serviceBinding = false
+                    try {
+                        serviceController = future.get()
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Could not bind the playback service; media session unavailable", e)
                     }
                 },
                 MoreExecutors.directExecutor(),
