@@ -7,6 +7,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.SubtitleView
 import com.hearth.android.core.api.DownloadRepository
+import com.hearth.android.core.api.PlaybackPreferences
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.api.PlaybackRepository
 import com.hearth.android.core.model.AudioTrackOption
@@ -153,10 +154,19 @@ class VideoPlayerViewModel
                             // server stream once instead of failing.
                             decoderFallbackAttemptedForItemId = itemId
                             currentQuality.value = PlaybackQuality.HD
+                            // Preserve the subtitle selection in the renegotiated
+                            // stream: without it the transcoded session carries
+                            // no subtitle the player can show.
+                            val fallbackSub =
+                                currentSession.value?.let {
+                                    resolveSubtitleTrack(it, playbackPreferencesStore.get())
+                                }
                             resolveAndPlay(
                                 itemId = itemId,
                                 title = activeTitle,
                                 startPositionMs = playback.positionMs,
+                                subtitleTrackIndex = fallbackSub?.streamIndex,
+                                subtitleId = fallbackSub?.id,
                                 preferDownload = false,
                             )
                         }
@@ -210,6 +220,34 @@ class VideoPlayerViewModel
                     wasPlaying = playback.isPlaying
                     wasEnded = playback.hasEnded
                 }
+            }
+            viewModelScope.launch {
+                playerHolder.playerSubtitleTracks.collect { discovered ->
+                    mergeDiscoveredDownloadedSubtitles(discovered)
+                }
+            }
+        }
+
+        /**
+         * Downloaded files whose subtitles were never captured (embedded
+         * tracks in the container) start with an empty track list, which also
+         * left the text renderer disabled. When the player discovers the
+         * container's text tracks, offer them and apply the same
+         * preference-based auto-selection as a negotiated session.
+         */
+        private fun mergeDiscoveredDownloadedSubtitles(discovered: List<SubtitleTrackOption>) {
+            val session = currentSession.value ?: return
+            val (updated, resolved) =
+                mergeDiscoveredSubtitles(
+                    session = session,
+                    discovered = discovered,
+                    selectedSubtitleId = selectedSubtitleId.value,
+                    prefs = playbackPreferencesStore.get(),
+                ) ?: return
+            currentSession.value = updated
+            if (resolved != null) {
+                selectedSubtitleId.value = resolved.id
+                playerHolder.selectSubtitleTrack(resolved)
             }
         }
 
@@ -598,17 +636,7 @@ class VideoPlayerViewModel
                     ?: session.audioTracks.firstOrNull()
             selectedAudioIndex.value = resolvedAudio?.index
 
-            val resolvedSub =
-                if (!prefs.subtitlesEnabled) {
-                    null
-                } else {
-                    session.subtitleTracks.firstOrNull { it.id == selectedSubtitleId.value }
-                        ?: prefs.preferredSubtitleLanguage?.let { prefLang ->
-                            session.subtitleTracks.firstOrNull {
-                                it.language?.equals(prefLang, ignoreCase = true) == true
-                            }
-                        }
-                }
+            val resolvedSub = resolveSubtitleTrack(session, prefs)
             selectedSubtitleId.value = resolvedSub?.id
 
             playerHolder.playSession(
@@ -626,12 +654,54 @@ class VideoPlayerViewModel
             }
         }
 
+        private fun resolveSubtitleTrack(
+            session: PlaybackSession,
+            prefs: PlaybackPreferences,
+        ): SubtitleTrackOption? =
+            if (!prefs.subtitlesEnabled) {
+                null
+            } else {
+                session.subtitleTracks.firstOrNull { it.id == selectedSubtitleId.value }
+                    ?: prefs.preferredSubtitleLanguage?.let { prefLang ->
+                        session.subtitleTracks.firstOrNull {
+                            it.language?.equals(prefLang, ignoreCase = true) == true
+                        }
+                    }
+            }
+
         private companion object {
             const val PROGRESS_SYNC_INTERVAL_MS = 10_000L
             const val CHAPTER_RESTART_THRESHOLD_MS = 3_000L
             const val CREDITS_END_MARGIN_MS = 1_000L
         }
     }
+
+/**
+ * Merges container-discovered text tracks into a downloaded session that has
+ * none, and resolves which track to auto-select from saved preferences.
+ * Returns the updated session paired with the track to select, or null when
+ * no merge applies (streaming session, tracks already known, none found).
+ */
+internal fun mergeDiscoveredSubtitles(
+    session: PlaybackSession,
+    discovered: List<SubtitleTrackOption>,
+    selectedSubtitleId: String?,
+    prefs: PlaybackPreferences,
+): Pair<PlaybackSession, SubtitleTrackOption?>? {
+    if (!session.streamUrl.startsWith("file:")) return null
+    if (session.subtitleTracks.isNotEmpty() || discovered.isEmpty()) return null
+    val resolved =
+        if (selectedSubtitleId != null || !prefs.subtitlesEnabled) {
+            null
+        } else if (prefs.preferredSubtitleLanguage == null) {
+            discovered.firstOrNull()
+        } else {
+            discovered.firstOrNull {
+                it.language?.equals(prefs.preferredSubtitleLanguage, ignoreCase = true) == true
+            }
+        }
+    return session.copy(subtitleTracks = discovered) to resolved
+}
 
 private data class EpisodeUiBundle(
     val previous: NextEpisodeInfo?,

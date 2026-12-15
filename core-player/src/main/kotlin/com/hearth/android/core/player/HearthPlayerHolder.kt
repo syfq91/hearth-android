@@ -8,6 +8,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -103,9 +105,21 @@ class HearthPlayerHolder(
     private val _state = MutableStateFlow(PlaybackState())
     val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
+    private val _playerSubtitleTracks = MutableStateFlow<List<SubtitleTrackOption>>(emptyList())
+
+    /**
+     * Text tracks actually present in the loaded media container, mapped to
+     * [SubtitleTrackOption]s. Lets offline playback of downloaded files offer
+     * embedded tracks (e.g. ASS in an MKV) that were never downloaded as
+     * separate subtitle files.
+     */
+    val playerSubtitleTracks: StateFlow<List<SubtitleTrackOption>> = _playerSubtitleTracks.asStateFlow()
+
     private var player: Player? = null
     private var positionJob: Job? = null
     private var activeSession: PlaybackSession? = null
+    private var desiredSubtitleTrack: SubtitleTrackOption? = null
+    private var desiredSubtitleOrdinal: Int? = null
     private var onHlsSeek: (suspend (sessionId: String, positionSeconds: Double) -> Unit)? = null
     private var onHlsStop: (suspend (sessionId: String) -> Unit)? = null
 
@@ -126,6 +140,15 @@ class HearthPlayerHolder(
                         positionMs = active?.currentPosition?.coerceAtLeast(0L) ?: it.positionMs,
                     )
                 }
+            }
+
+            override fun onTracksChanged(tracks: Tracks) {
+                val discovered = tracks.toSubtitleTrackOptions()
+                if (discovered != _playerSubtitleTracks.value) {
+                    _playerSubtitleTracks.value = discovered
+                }
+                val active = player ?: return
+                applyDesiredSubtitleSelection(active, tracks)
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -169,6 +192,9 @@ class HearthPlayerHolder(
         this.activeSession = session
         this.onHlsSeek = onHlsSeek
         this.onHlsStop = onHlsStop
+        desiredSubtitleTrack = null
+        desiredSubtitleOrdinal = null
+        _playerSubtitleTracks.value = emptyList()
 
         assSubtitleController.setBypassed(session.burnInSubtitles)
         if (!session.burnInSubtitles && session.attachments.isNotEmpty()) {
@@ -254,21 +280,47 @@ class HearthPlayerHolder(
     }
 
     fun selectSubtitleTrack(track: SubtitleTrackOption?) {
+        desiredSubtitleTrack = track
+        desiredSubtitleOrdinal =
+            track?.let { desired ->
+                if (desired.isExternal) {
+                    null
+                } else {
+                    activeSession
+                        ?.subtitleTracks
+                        ?.filter { !it.isExternal }
+                        ?.indexOfFirst { it.id == desired.id }
+                        ?.takeIf { it >= 0 }
+                        ?: _playerSubtitleTracks.value
+                            .indexOfFirst { it.id == desired.id }
+                            .takeIf { it >= 0 }
+                }
+            }
         val active = player ?: return
         if (track == null) {
             applySubtitleTrackSelection(active, null, true)
             return
         }
         applySubtitleTrackSelection(active, track.language, false)
+        // Preferred-language selection alone does not select container tracks
+        // whose format language is missing or mismatched (common for embedded
+        // ASS). Pin the exact track when it is already known; onTracksChanged
+        // applies the same override once tracks arrive.
+        applyDesiredSubtitleSelection(active, active.currentTracks)
 
         // External tracks (sidecar files, extracted VTT, downloaded subs) are
-        // attached as subtitle configurations. Embedded ASS tracks are already
-        // in the container and render through ass-media via language selection,
-        // so they must not be attached again as external configurations.
+        // attached as subtitle configurations. Embedded ASS tracks render
+        // from the container on direct play, so they are not attached again;
+        // in HLS modes there is no container track, so attach the extracted
+        // .ass URL instead.
         val subUrl = track.url
         val isAss = track.isAssFormat()
-        if (subUrl != null && (!isAss || track.isExternal)) {
-            val session = activeSession ?: return
+        val session = activeSession
+        val attachExternal =
+            subUrl != null &&
+                (!isAss || track.isExternal || session?.mode != PlaybackMode.DIRECT_PLAY)
+        if (attachExternal) {
+            if (session == null) return
             val currentPos = active.currentPosition.coerceAtLeast(0L)
             val (resolvedUrl, mime) =
                 if (isAss) {
@@ -286,6 +338,10 @@ class HearthPlayerHolder(
             val subConfig =
                 MediaItem.SubtitleConfiguration
                     .Builder(Uri.parse(resolvedUrl))
+                    // ass-media's AssHandler dereferences format.id and keys
+                    // tracks by substringAfter(":"), so the id must be
+                    // non-null and colon-free.
+                    .setId(track.streamIndex?.toString() ?: track.id.replace(':', '_'))
                     .setMimeType(mime)
                     .setLanguage(track.language)
                     .setLabel(track.label)
@@ -302,6 +358,30 @@ class HearthPlayerHolder(
         }
     }
 
+    private fun applyDesiredSubtitleSelection(
+        player: Player,
+        tracks: Tracks?,
+    ) {
+        val desired = desiredSubtitleTrack ?: return
+        val safeTracks = tracks ?: return
+        val candidate =
+            findSubtitleTrackCandidate(
+                candidates = safeTracks.toSubtitleCandidates(),
+                desired = desired,
+                desiredOrdinal = desiredSubtitleOrdinal,
+            ) ?: return
+        val group = safeTracks.groups.getOrNull(candidate.groupIndex) ?: return
+        if (group.isSelected && group.isTrackSelected(candidate.trackIndex)) return
+        val params = player.trackSelectionParameters ?: return
+        player.trackSelectionParameters =
+            params
+                .buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                .setOverrideForType(
+                    TrackSelectionOverride(group.mediaTrackGroup, listOf(candidate.trackIndex)),
+                ).build()
+    }
+
     fun release() {
         stopPositionTicker()
         stopActiveHlsIfAny()
@@ -315,6 +395,9 @@ class HearthPlayerHolder(
         activeSession = null
         onHlsSeek = null
         onHlsStop = null
+        desiredSubtitleTrack = null
+        desiredSubtitleOrdinal = null
+        _playerSubtitleTracks.value = emptyList()
         assSubtitleController.release()
         _state.value = PlaybackState()
     }
@@ -380,6 +463,169 @@ private fun defaultApplyAudioTrackSelection(
         builder.setPreferredAudioLanguage(language)
     }
     player.trackSelectionParameters = builder.build()
+}
+
+/**
+ * Maps the text tracks present in a loaded container to [SubtitleTrackOption]s
+ * in track order. Used for downloaded files, whose embedded tracks are not
+ * part of any server session and were not downloaded as separate files.
+ */
+internal fun Tracks.toSubtitleTrackOptions(): List<SubtitleTrackOption> {
+    val options = mutableListOf<SubtitleTrackOption>()
+    groups.forEach { group ->
+        if (group.type != C.TRACK_TYPE_TEXT) return@forEach
+        for (trackIndex in 0 until group.length) {
+            val format = group.getTrackFormat(trackIndex)
+            val ordinal = options.size
+            options +=
+                SubtitleTrackOption(
+                    id = "container:${format.id ?: ordinal}",
+                    streamIndex = null,
+                    label =
+                        format.label
+                            ?: format.language?.uppercase()
+                            ?: "Subtitle ${ordinal + 1}",
+                    language = format.language,
+                    format = subtitleFormatFromMime(format.sampleMimeType ?: format.codecs),
+                    isExternal = false,
+                )
+        }
+    }
+    return options
+}
+
+internal data class SubtitleTrackCandidate(
+    val groupIndex: Int,
+    val trackIndex: Int,
+    val language: String?,
+    val label: String?,
+    val mimeType: String?,
+    val codecs: String?,
+    val textOrdinal: Int,
+)
+
+internal fun Tracks.toSubtitleCandidates(): List<SubtitleTrackCandidate> {
+    val candidates = mutableListOf<SubtitleTrackCandidate>()
+    groups.forEachIndexed { groupIndex, group ->
+        if (group.type != C.TRACK_TYPE_TEXT) return@forEachIndexed
+        for (trackIndex in 0 until group.length) {
+            val format = group.getTrackFormat(trackIndex)
+            candidates +=
+                SubtitleTrackCandidate(
+                    groupIndex = groupIndex,
+                    trackIndex = trackIndex,
+                    language = format.language,
+                    label = format.label,
+                    mimeType = format.sampleMimeType,
+                    codecs = format.codecs,
+                    textOrdinal = candidates.size,
+                )
+        }
+    }
+    return candidates
+}
+
+/**
+ * Picks the container text track that best matches [desired]. Scoring keeps
+ * selection working when the format language is missing ("und") or uses a
+ * different code form than the session metadata (server "eng" vs container
+ * "en"): format kind, label, language (normalized) and the track's ordinal
+ * among embedded tracks all contribute.
+ */
+internal fun findSubtitleTrackCandidate(
+    candidates: List<SubtitleTrackCandidate>,
+    desired: SubtitleTrackOption,
+    desiredOrdinal: Int?,
+): SubtitleTrackCandidate? {
+    if (candidates.isEmpty()) return null
+    val desiredCategory = subtitleFormatFromMime(desired.format)
+    val desiredLanguage = normalizeSubtitleLanguage(desired.language)
+    var best: SubtitleTrackCandidate? = null
+    var bestScore = MIN_SUBTITLE_MATCH_SCORE - 1
+    candidates.forEach { candidate ->
+        var score = 0
+        val candidateCategory = subtitleFormatFromMime(candidate.mimeType ?: candidate.codecs)
+        if (candidateCategory == desiredCategory) score += 3
+        val candidateLanguage = normalizeSubtitleLanguage(candidate.language)
+        if (desiredLanguage != null && candidateLanguage != null) {
+            score += if (candidateLanguage == desiredLanguage) 2 else -2
+        }
+        if (
+            desired.label.isNotBlank() &&
+            candidate.label?.equals(desired.label, ignoreCase = true) == true
+        ) {
+            score += 2
+        }
+        if (desiredOrdinal != null && candidate.textOrdinal == desiredOrdinal) score += 2
+        if (score > bestScore) {
+            bestScore = score
+            best = candidate
+        }
+    }
+    return best?.takeIf { bestScore >= MIN_SUBTITLE_MATCH_SCORE }
+}
+
+internal const val MIN_SUBTITLE_MATCH_SCORE = 3
+
+internal fun normalizeSubtitleLanguage(language: String?): String? {
+    val primary =
+        language
+            ?.trim()
+            ?.lowercase()
+            ?.substringBefore('-')
+            ?.substringBefore('_')
+            ?.takeIf { it.isNotEmpty() }
+            ?: return null
+    if (primary == "und") return null
+    return ISO3_TO_ISO1_LANGUAGES[primary] ?: primary
+}
+
+private val ISO3_TO_ISO1_LANGUAGES =
+    mapOf(
+        "ara" to "ar",
+        "ben" to "bn",
+        "bul" to "bg",
+        "cat" to "ca",
+        "ces" to "cs",
+        "chi" to "zh",
+        "dan" to "da",
+        "deu" to "de",
+        "ell" to "el",
+        "eng" to "en",
+        "fas" to "fa",
+        "fin" to "fi",
+        "fra" to "fr",
+        "hin" to "hi",
+        "hun" to "hu",
+        "ind" to "id",
+        "ita" to "it",
+        "jpn" to "ja",
+        "kor" to "ko",
+        "msa" to "ms",
+        "nld" to "nl",
+        "nor" to "no",
+        "pol" to "pl",
+        "por" to "pt",
+        "ron" to "ro",
+        "rus" to "ru",
+        "spa" to "es",
+        "swe" to "sv",
+        "tha" to "th",
+        "tur" to "tr",
+        "ukr" to "uk",
+        "vie" to "vi",
+        "zho" to "zh",
+    )
+
+internal fun subtitleFormatFromMime(mimeType: String?): String {
+    val value = mimeType?.trim()?.lowercase().orEmpty()
+    return when {
+        value.contains("ssa") -> "ass"
+        value.contains("subrip") || value == "srt" -> "srt"
+        value.contains("vtt") -> "vtt"
+        value.isBlank() -> "vtt"
+        else -> value
+    }
 }
 
 private fun defaultApplySubtitleTrackSelection(
