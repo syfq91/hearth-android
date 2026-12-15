@@ -324,6 +324,7 @@ class MainActivity : FragmentActivity() {
                                 BackHandler { showNowPlaying = false }
                                 NowPlayingScreen(
                                     uiState = nowPlayingState,
+                                    onCollapseClick = { showNowPlaying = false },
                                     onCloseClick = {
                                         nowPlayingVm.releasePlayer()
                                         showNowPlaying = false
@@ -350,6 +351,10 @@ class MainActivity : FragmentActivity() {
                                     lyrics = lyrics,
                                     playback = nowPlayingState.playback,
                                     onClose = { nowPlayingVm.setLyricsVisible(false) },
+                                    onClosePlayerClick = {
+                                        nowPlayingVm.releasePlayer()
+                                        showNowPlaying = false
+                                    },
                                     onSeekToLine = nowPlayingVm::seekTo,
                                     onTogglePlayPause = nowPlayingVm::togglePlayPause,
                                     onNext = nowPlayingVm::next,
@@ -416,6 +421,7 @@ class MainActivity : FragmentActivity() {
                                     onSearchSubmitted = searchVm::onSearchSubmitted,
                                     nowPlaying = nowPlayingState.playback,
                                     onExpandNowPlaying = { showNowPlaying = true },
+                                    onMusicPlaybackStarted = { showNowPlaying = true },
                                     onMiniPlayerToggle = nowPlayingVm::togglePlayPause,
                                     onMiniPlayerNext = nowPlayingVm::next,
                                     hasLyrics = lyrics != null,

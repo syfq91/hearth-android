@@ -457,9 +457,9 @@ fun VideoPlayerScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                     ) {
-                        IconButton(onClick = onBackClick) {
+                        PlayerPillIconButton(onClick = onBackClick) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.player_back),
@@ -492,7 +492,7 @@ fun VideoPlayerScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                             )
                         }
                     }
@@ -507,7 +507,7 @@ fun VideoPlayerScreen(
                                 text = formatDurationMs(position),
                                 color = Color.White,
                                 style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                             )
                         }
                         Box(modifier = Modifier.weight(1f)) {
@@ -578,7 +578,7 @@ fun VideoPlayerScreen(
                                 text = formatDurationMs(duration),
                                 color = Color.White,
                                 style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                             )
                         }
                     }
@@ -835,6 +835,16 @@ fun ChapterMarkersOverlay(
 }
 
 @Composable
+private fun PlayerPillIconButton(
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
+        content()
+    }
+}
+
+@Composable
 private fun PlayerPill(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
@@ -863,12 +873,12 @@ private fun TransportControlsPill(
 ) {
     PlayerPill(modifier = modifier) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (hasChapters) {
-                IconButton(onClick = onSkipPreviousChapter) {
+                PlayerPillIconButton(onClick = onSkipPreviousChapter) {
                     Icon(
                         imageVector = Icons.Filled.SkipPrevious,
                         contentDescription = stringResource(R.string.player_previous_chapter),
@@ -876,14 +886,14 @@ private fun TransportControlsPill(
                     )
                 }
             }
-            IconButton(onClick = onRewind) {
+            PlayerPillIconButton(onClick = onRewind) {
                 Icon(
                     imageVector = Icons.Filled.Replay10,
                     contentDescription = stringResource(R.string.player_rewind),
                     tint = Color.White,
                 )
             }
-            IconButton(onClick = onTogglePlayPause) {
+            PlayerPillIconButton(onClick = onTogglePlayPause) {
                 Icon(
                     imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                     contentDescription =
@@ -894,7 +904,7 @@ private fun TransportControlsPill(
                     modifier = Modifier.size(32.dp),
                 )
             }
-            IconButton(onClick = onForward) {
+            PlayerPillIconButton(onClick = onForward) {
                 Icon(
                     imageVector = Icons.Filled.Forward10,
                     contentDescription = stringResource(R.string.player_forward),
@@ -902,7 +912,7 @@ private fun TransportControlsPill(
                 )
             }
             if (hasChapters) {
-                IconButton(onClick = onSkipNextChapter) {
+                PlayerPillIconButton(onClick = onSkipNextChapter) {
                     Icon(
                         imageVector = Icons.Filled.SkipNext,
                         contentDescription = stringResource(R.string.player_next_chapter),
@@ -924,7 +934,7 @@ private fun EndAtPill(
             text = stringResource(R.string.player_end_at, endAtTime),
             style = MaterialTheme.typography.labelMedium,
             color = Color.White,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
         )
     }
 }
@@ -946,12 +956,12 @@ private fun ActionsControlsPill(
 ) {
     PlayerPill(modifier = modifier) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (hasPreviousEpisode) {
-                IconButton(onClick = onPlayPreviousEpisode) {
+                PlayerPillIconButton(onClick = onPlayPreviousEpisode) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
                         contentDescription = stringResource(R.string.player_previous_episode),
@@ -960,7 +970,7 @@ private fun ActionsControlsPill(
                 }
             }
             if (hasNextEpisode) {
-                IconButton(onClick = onPlayNextEpisode) {
+                PlayerPillIconButton(onClick = onPlayNextEpisode) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.NavigateNext,
                         contentDescription = stringResource(R.string.player_next_episode),
@@ -969,7 +979,7 @@ private fun ActionsControlsPill(
                 }
             }
             if (hasAudioTracks) {
-                IconButton(onClick = onOpenAudio) {
+                PlayerPillIconButton(onClick = onOpenAudio) {
                     Icon(
                         imageVector = Icons.Filled.Audiotrack,
                         contentDescription = stringResource(R.string.player_audio_tracks),
@@ -978,7 +988,7 @@ private fun ActionsControlsPill(
                 }
             }
             if (hasSubtitleTracks) {
-                IconButton(onClick = onOpenSubtitles) {
+                PlayerPillIconButton(onClick = onOpenSubtitles) {
                     Icon(
                         imageVector = Icons.Filled.Subtitles,
                         contentDescription = stringResource(R.string.player_subtitles),
@@ -986,7 +996,7 @@ private fun ActionsControlsPill(
                     )
                 }
             }
-            IconButton(onClick = onOpenQuality) {
+            PlayerPillIconButton(onClick = onOpenQuality) {
                 Icon(
                     imageVector = Icons.Filled.HighQuality,
                     contentDescription = stringResource(R.string.player_quality),
@@ -994,7 +1004,7 @@ private fun ActionsControlsPill(
                 )
             }
             if (hasPip) {
-                IconButton(onClick = onEnterPictureInPicture) {
+                PlayerPillIconButton(onClick = onEnterPictureInPicture) {
                     Icon(
                         imageVector = Icons.Filled.PictureInPictureAlt,
                         contentDescription = stringResource(R.string.player_pip),

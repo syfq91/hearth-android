@@ -55,6 +55,7 @@ import com.hearth.android.core.ui.theme.HearthTheme
 @Composable
 fun NowPlayingScreen(
     uiState: NowPlayingUiState,
+    onCollapseClick: () -> Unit,
     onCloseClick: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
@@ -77,6 +78,12 @@ fun NowPlayingScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            IconButton(onClick = onCollapseClick) {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowDown,
+                    contentDescription = stringResource(R.string.music_minimize_player),
+                )
+            }
             Text(
                 text = stringResource(R.string.music_queue_title),
                 style = MaterialTheme.typography.titleLarge,
@@ -453,6 +460,7 @@ private fun NowPlayingScreenPreview() {
                                 durationMs = 234_000L,
                             ),
                     ),
+                onCollapseClick = {},
                 onCloseClick = {},
                 onTogglePlayPause = {},
                 onNext = {},

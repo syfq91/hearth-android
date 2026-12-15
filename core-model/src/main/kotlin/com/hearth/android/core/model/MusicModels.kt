@@ -125,6 +125,28 @@ data class MusicSearch(
     val tracks: List<MusicTrack> = emptyList(),
 )
 
+/** One page of music browse results with the server-reported total count. */
+data class MusicPaged<T>(
+    val items: List<T>,
+    val totalCount: Int,
+)
+
+/** An artist summary for the music browse Artists tab. */
+data class MusicArtist(
+    val id: String,
+    val name: String,
+    val artworkUrl: String? = null,
+    val albumCount: Int = 0,
+    val trackCount: Int = 0,
+)
+
+/** A genre summary for the music browse Genres tab. */
+data class MusicGenre(
+    val name: String,
+    val albumCount: Int = 0,
+    val trackCount: Int = 0,
+)
+
 /** A user playlist summary (no items). */
 data class MusicPlaylist(
     val id: String,

@@ -24,6 +24,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,10 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.Library
+import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.feature.library.DownloadsScreen
 import com.hearth.android.feature.library.DownloadsUiState
@@ -50,6 +55,8 @@ import com.hearth.android.feature.library.LibraryListUiState
 import com.hearth.android.feature.library.SearchScreen
 import com.hearth.android.feature.library.SearchUiState
 import com.hearth.android.feature.music.MiniPlayer
+import com.hearth.android.feature.music.MusicBrowseViewModel
+import com.hearth.android.feature.music.MusicLibraryScreen
 import com.hearth.android.feature.settings.SettingsScreen
 import com.hearth.android.feature.settings.SettingsUiState
 
@@ -96,6 +103,7 @@ fun HearthMobileShell(
     onSearchSubmitted: () -> Unit = {},
     nowPlaying: MusicPlaybackState? = null,
     onExpandNowPlaying: () -> Unit = {},
+    onMusicPlaybackStarted: () -> Unit = {},
     onMiniPlayerToggle: () -> Unit = {},
     onMiniPlayerNext: () -> Unit = {},
     hasLyrics: Boolean = false,
@@ -118,6 +126,10 @@ fun HearthMobileShell(
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var showProfile by rememberSaveable { mutableStateOf(false) }
     val useNavigationRail = widthSizeClass != WindowWidthSizeClass.Compact
+    val onOpenLibrary: (Library) -> Unit = { library ->
+        currentDestination = MobileDestination.LIBRARIES
+        onLibraryClick(library)
+    }
     val onDestinationSelected: (MobileDestination) -> Unit = { destination ->
         if (showDownloads) onBackFromDownloads()
         if (showSearch) showSearch = false
@@ -182,6 +194,8 @@ fun HearthMobileShell(
                     selectedLibraryId = selectedLibraryId,
                     selectedItemId = selectedItemId,
                     onLibraryClick = onLibraryClick,
+                    onOpenLibrary = onOpenLibrary,
+                    onMusicPlaybackStarted = onMusicPlaybackStarted,
                     onBackFromLibraryItems = onBackFromLibraryItems,
                     onLoadMoreLibraryItems = onLoadMoreLibraryItems,
                     onRetryLibraryItemsClick = onRetryLibraryItemsClick,
@@ -262,6 +276,8 @@ fun HearthMobileShell(
                 selectedLibraryId = selectedLibraryId,
                 selectedItemId = selectedItemId,
                 onLibraryClick = onLibraryClick,
+                onOpenLibrary = onOpenLibrary,
+                onMusicPlaybackStarted = onMusicPlaybackStarted,
                 onBackFromLibraryItems = onBackFromLibraryItems,
                 onLoadMoreLibraryItems = onLoadMoreLibraryItems,
                 onRetryLibraryItemsClick = onRetryLibraryItemsClick,
@@ -339,6 +355,8 @@ private fun MobileDestinationContent(
     selectedLibraryId: String?,
     selectedItemId: String?,
     onLibraryClick: (Library) -> Unit,
+    onOpenLibrary: (Library) -> Unit,
+    onMusicPlaybackStarted: () -> Unit,
     onBackFromLibraryItems: () -> Unit,
     onLoadMoreLibraryItems: () -> Unit,
     onRetryLibraryItemsClick: () -> Unit,
@@ -448,6 +466,7 @@ private fun MobileDestinationContent(
                 onDownloadsClick = onOpenDownloads,
                 onSearchClick = onOpenSearch,
                 onProfileClick = onOpenProfile,
+                onOpenLibraryClick = onOpenLibrary,
                 modifier = modifier,
             )
         }
@@ -462,14 +481,58 @@ private fun MobileDestinationContent(
         MobileDestination.LIBRARIES -> {
             if (selectedLibraryId != null) {
                 BackHandler(onBack = onBackFromLibraryItems)
-                LibraryItemsScreen(
-                    uiState = libraryItemsUiState,
-                    onBackClick = onBackFromLibraryItems,
-                    onItemClick = onItemClick,
-                    onLoadMore = onLoadMoreLibraryItems,
-                    onRetryClick = onRetryLibraryItemsClick,
-                    modifier = modifier,
-                )
+                val library = libraryItemsUiState.library
+                if (library?.type == LibraryType.MUSIC) {
+                    val musicVm: MusicBrowseViewModel = hiltViewModel()
+                    val musicState by musicVm.uiState.collectAsState()
+                    LaunchedEffect(library.id) { musicVm.openLibrary(library) }
+                    MusicLibraryScreen(
+                        uiState = musicState,
+                        title = library.name,
+                        onBackClick = onBackFromLibraryItems,
+                        onTabSelected = musicVm::selectTab,
+                        onAlbumClick = { album ->
+                            onItemClick(
+                                MediaItemSummary(
+                                    id = album.id,
+                                    title = album.title,
+                                    subtitle = album.artistName,
+                                    type = MediaItemType.ALBUM,
+                                    imageUrl = album.artworkUrl,
+                                ),
+                            )
+                        },
+                        onArtistClick = musicVm::selectArtist,
+                        onTrackClick = { track ->
+                            onItemClick(
+                                MediaItemSummary(
+                                    id = track.id,
+                                    title = track.title,
+                                    subtitle = track.artistName,
+                                    type = MediaItemType.TRACK,
+                                    imageUrl = track.artworkUrl,
+                                    albumId = track.albumId,
+                                ),
+                            )
+                        },
+                        onGenreClick = musicVm::selectGenre,
+                        onClearFilterClick = musicVm::clearAlbumFilter,
+                        onLoadMore = musicVm::loadNextPage,
+                        onRetryClick = musicVm::retry,
+                        onPlayAllClick = { musicVm.playAll(shuffle = false, onPlaybackStarted = onMusicPlaybackStarted) },
+                        onShuffleAllClick = { musicVm.playAll(shuffle = true, onPlaybackStarted = onMusicPlaybackStarted) },
+                        modifier = modifier,
+                    )
+                } else {
+                    LibraryItemsScreen(
+                        uiState = libraryItemsUiState,
+                        onBackClick = onBackFromLibraryItems,
+                        onItemClick = onItemClick,
+                        onLoadMore = onLoadMoreLibraryItems,
+                        onRetryClick = onRetryLibraryItemsClick,
+                        modifier = modifier,
+                    )
+                }
             } else {
                 LibraryListScreen(
                     uiState = libraryListUiState,

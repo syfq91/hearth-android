@@ -2,12 +2,17 @@ package com.hearth.android.core.api
 
 import com.hearth.android.core.api.generated.apis.MusicApi
 import com.hearth.android.core.api.generated.models.AlbumSummary
+import com.hearth.android.core.api.generated.models.ArtistSummary
+import com.hearth.android.core.api.generated.models.GenreSummary
 import com.hearth.android.core.api.generated.models.TrackDetail
 import com.hearth.android.core.api.generated.models.TrackLyricsResponse
 import com.hearth.android.core.api.generated.models.TrackSummary
 import com.hearth.android.core.model.LyricLine
 import com.hearth.android.core.model.MusicAlbum
+import com.hearth.android.core.model.MusicArtist
+import com.hearth.android.core.model.MusicGenre
 import com.hearth.android.core.model.MusicMostPlayed
+import com.hearth.android.core.model.MusicPaged
 import com.hearth.android.core.model.MusicSearch
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ParsedLyrics
@@ -34,6 +39,33 @@ interface MusicRepository {
 
     /** Most-played albums (summaries) and tracks, for discovery surfaces. */
     suspend fun getMostPlayed(limit: Int = 20): Result<MusicMostPlayed>
+
+    /** Paged album summaries, optionally filtered by artist or genre. */
+    suspend fun getAlbums(
+        limit: Int = 50,
+        offset: Int = 0,
+        artistId: String? = null,
+        genre: String? = null,
+    ): Result<MusicPaged<MusicAlbum>>
+
+    /** Paged artist summaries. */
+    suspend fun getArtists(
+        limit: Int = 50,
+        offset: Int = 0,
+    ): Result<MusicPaged<MusicArtist>>
+
+    /** Paged playable tracks, optionally filtered by artist. */
+    suspend fun getTracks(
+        limit: Int = 50,
+        offset: Int = 0,
+        artistId: String? = null,
+    ): Result<MusicPaged<MusicTrack>>
+
+    /** Paged genre summaries with album and track counts. */
+    suspend fun getGenres(
+        limit: Int = 50,
+        offset: Int = 0,
+    ): Result<MusicPaged<MusicGenre>>
 
     /** Music-only search (albums + tracks) for voice/search surfaces. */
     suspend fun searchMusic(
@@ -217,6 +249,178 @@ class HearthMusicRepository
                     HearthNetworkErrorMapper.failure(e)
                 }
             }
+
+        override suspend fun getAlbums(
+            limit: Int,
+            offset: Int,
+            artistId: String?,
+            genre: String?,
+        ): Result<MusicPaged<MusicAlbum>> =
+            withContext(ioDispatcher) {
+                try {
+                    val baseUrl =
+                        serviceFactory.activeBaseUrl()
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val api =
+                        serviceFactory.createAuthenticatedService(MusicApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    // sort/order stay null: the generated enums serialize as
+                    // uppercase names, which the server rejects.
+                    val response =
+                        api.listAlbumsApiV1AlbumsGet(
+                            artistId = artistId,
+                            genre = genre,
+                            query = null,
+                            sort = null,
+                            order = null,
+                            limit = limit,
+                            offset = offset,
+                        )
+                    if (!response.isSuccessful) {
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
+                    }
+                    val body =
+                        response.body() ?: return@withContext Result.failure(IOException("Empty response"))
+                    Result.success(
+                        MusicPaged(
+                            items = body.items.map { it.toMusicAlbumSummary(baseUrl) },
+                            totalCount = body.total,
+                        ),
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    HearthNetworkErrorMapper.failure(e)
+                }
+            }
+
+        override suspend fun getArtists(
+            limit: Int,
+            offset: Int,
+        ): Result<MusicPaged<MusicArtist>> =
+            withContext(ioDispatcher) {
+                try {
+                    val baseUrl =
+                        serviceFactory.activeBaseUrl()
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val api =
+                        serviceFactory.createAuthenticatedService(MusicApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val response =
+                        api.listArtistsApiV1ArtistsGet(
+                            query = null,
+                            sort = null,
+                            order = null,
+                            limit = limit,
+                            offset = offset,
+                        )
+                    if (!response.isSuccessful) {
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
+                    }
+                    val body =
+                        response.body() ?: return@withContext Result.failure(IOException("Empty response"))
+                    Result.success(
+                        MusicPaged(
+                            items = body.items.map { it.toMusicArtist(baseUrl) },
+                            totalCount = body.total,
+                        ),
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    HearthNetworkErrorMapper.failure(e)
+                }
+            }
+
+        override suspend fun getTracks(
+            limit: Int,
+            offset: Int,
+            artistId: String?,
+        ): Result<MusicPaged<MusicTrack>> =
+            withContext(ioDispatcher) {
+                try {
+                    val baseUrl =
+                        serviceFactory.activeBaseUrl()
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val api =
+                        serviceFactory.createAuthenticatedService(MusicApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val response =
+                        api.listTracksApiV1TracksGet(
+                            albumId = null,
+                            artistId = artistId,
+                            query = null,
+                            limit = limit,
+                            offset = offset,
+                        )
+                    if (!response.isSuccessful) {
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
+                    }
+                    val body =
+                        response.body() ?: return@withContext Result.failure(IOException("Empty response"))
+                    Result.success(
+                        MusicPaged(
+                            items = body.items.map { it.toMusicTrack(baseUrl, artworkUrl = null) },
+                            totalCount = body.total,
+                        ),
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    HearthNetworkErrorMapper.failure(e)
+                }
+            }
+
+        override suspend fun getGenres(
+            limit: Int,
+            offset: Int,
+        ): Result<MusicPaged<MusicGenre>> =
+            withContext(ioDispatcher) {
+                try {
+                    val api =
+                        serviceFactory.createAuthenticatedService(MusicApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val response =
+                        api.listGenresApiV1GenresGet(
+                            query = null,
+                            limit = limit,
+                            offset = offset,
+                        )
+                    if (!response.isSuccessful) {
+                        return@withContext HearthNetworkErrorMapper.httpResult(response.code())
+                    }
+                    val body =
+                        response.body() ?: return@withContext Result.failure(IOException("Empty response"))
+                    Result.success(
+                        MusicPaged(
+                            items = body.items.map { it.toMusicGenre() },
+                            totalCount = body.total,
+                        ),
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    HearthNetworkErrorMapper.failure(e)
+                }
+            }
+
+        private fun ArtistSummary.toMusicArtist(baseUrl: String): MusicArtist =
+            MusicArtist(
+                id = id,
+                name = name,
+                artworkUrl =
+                    ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster?.url)
+                        ?: ImageUrlResolver.fromImageId(baseUrl, poster?.id),
+                albumCount = albumCount ?: 0,
+                trackCount = trackCount ?: 0,
+            )
+
+        private fun GenreSummary.toMusicGenre(): MusicGenre =
+            MusicGenre(
+                name = name,
+                albumCount = albumCount ?: 0,
+                trackCount = trackCount ?: 0,
+            )
 
         private fun AlbumSummary.toMusicAlbumSummary(baseUrl: String): MusicAlbum {
             val artworkUrl =

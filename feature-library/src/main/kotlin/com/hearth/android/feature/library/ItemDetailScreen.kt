@@ -382,6 +382,7 @@ private fun DetailHeader(
                 onDownloadClick = onDownloadClick,
                 onDeleteDownloadClick = onDeleteDownloadClick,
                 onRetryDownloadClick = onRetryDownloadClick,
+                stackActions = !showActionsBesidePoster,
             )
         }
 
@@ -466,15 +467,9 @@ private fun DetailActionButtons(
     onDownloadClick: (() -> Unit)?,
     onDeleteDownloadClick: ((String) -> Unit)?,
     onRetryDownloadClick: ((String) -> Unit)?,
+    stackActions: Boolean = false,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val playButton: @Composable () -> Unit = {
         Button(
             onClick = { onPlayClick?.invoke() },
             enabled = onPlayClick != null,
@@ -505,6 +500,8 @@ private fun DetailActionButtons(
                 maxLines = 1,
             )
         }
+    }
+    val restartButton: @Composable () -> Unit = {
         if (hasOngoingProgress && onPlayFromStartClick != null) {
             FilledTonalIconButton(onClick = onPlayFromStartClick) {
                 Icon(
@@ -513,6 +510,8 @@ private fun DetailActionButtons(
                 )
             }
         }
+    }
+    val watchedButton: @Composable () -> Unit = {
         if ((detail is MediaDetail.Movie || detail is MediaDetail.Series || detail is MediaDetail.Book) &&
             onToggleWatched != null
         ) {
@@ -534,6 +533,8 @@ private fun DetailActionButtons(
                 )
             }
         }
+    }
+    val favoriteButton: @Composable () -> Unit = {
         if (onToggleFavorite != null) {
             FilledTonalIconButton(onClick = onToggleFavorite) {
                 Icon(
@@ -546,6 +547,8 @@ private fun DetailActionButtons(
                 )
             }
         }
+    }
+    val downloadButton: @Composable () -> Unit = {
         if (detail !is MediaDetail.Series && onDownloadClick != null) {
             val effectiveStatus =
                 when (detail) {
@@ -606,6 +609,50 @@ private fun DetailActionButtons(
                     },
                 )
             }
+        }
+    }
+
+    val showSecondaryActions =
+        (
+            (detail is MediaDetail.Movie || detail is MediaDetail.Series || detail is MediaDetail.Book) &&
+                onToggleWatched != null
+        ) ||
+            onToggleFavorite != null ||
+            (detail !is MediaDetail.Series && onDownloadClick != null)
+    if (stackActions) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                playButton()
+                restartButton()
+            }
+            if (showSecondaryActions) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    watchedButton()
+                    favoriteButton()
+                    downloadButton()
+                }
+            }
+        }
+    } else {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            playButton()
+            restartButton()
+            watchedButton()
+            favoriteButton()
+            downloadButton()
         }
     }
 }

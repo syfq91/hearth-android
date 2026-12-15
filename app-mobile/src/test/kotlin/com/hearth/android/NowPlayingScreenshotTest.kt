@@ -75,6 +75,7 @@ class NowPlayingScreenshotTest {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     NowPlayingScreen(
                         uiState = sampleState,
+                        onCollapseClick = {},
                         onCloseClick = {},
                         onTogglePlayPause = {},
                         onNext = {},
@@ -99,6 +100,7 @@ class NowPlayingScreenshotTest {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     NowPlayingScreen(
                         uiState = sampleState,
+                        onCollapseClick = {},
                         onCloseClick = {},
                         onTogglePlayPause = {},
                         onNext = {},
@@ -124,6 +126,7 @@ class NowPlayingScreenshotTest {
                         lyrics = LyricsParser.parse(tracks[0].lyrics)!!,
                         playback = sampleState.playback,
                         onClose = {},
+                        onClosePlayerClick = {},
                         onSeekToLine = {},
                         onTogglePlayPause = {},
                         onNext = {},
@@ -145,6 +148,7 @@ class NowPlayingScreenshotTest {
                         lyrics = LyricsParser.parse(tracks[0].lyrics)!!,
                         playback = sampleState.playback,
                         onClose = {},
+                        onClosePlayerClick = {},
                         onSeekToLine = {},
                         onTogglePlayPause = {},
                         onNext = {},
