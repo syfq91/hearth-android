@@ -22,6 +22,7 @@ class TvPackagingTest {
 
         val appInfo = pm.getApplicationInfo(context.packageName, 0)
         assertNotEquals("Expected TV banner on application", 0, appInfo.banner)
+        assertEquals("Hearth TV", pm.getApplicationLabel(appInfo).toString())
 
         val leanbackIntent =
             Intent(Intent.ACTION_MAIN).apply {
@@ -31,6 +32,15 @@ class TvPackagingTest {
         val resolved = pm.queryIntentActivities(leanbackIntent, 0)
         assertTrue("Expected LEANBACK_LAUNCHER activity", resolved.isNotEmpty())
         assertEquals(TvMainActivity::class.java.name, resolved.first().activityInfo.name)
+
+        val launcherIntent =
+            Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                setPackage(context.packageName)
+            }
+        val resolvedLauncher = pm.queryIntentActivities(launcherIntent, 0)
+        assertTrue("Expected LAUNCHER activity", resolvedLauncher.isNotEmpty())
+        assertEquals(TvMainActivity::class.java.name, resolvedLauncher.first().activityInfo.name)
 
         val pkgInfo = pm.getPackageInfo(context.packageName, PackageManager.GET_CONFIGURATIONS)
         val features = pkgInfo.reqFeatures.orEmpty()
