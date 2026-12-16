@@ -120,6 +120,7 @@ class HearthPlayerHolder(
     private var activeSession: PlaybackSession? = null
     private var desiredSubtitleTrack: SubtitleTrackOption? = null
     private var desiredSubtitleOrdinal: Int? = null
+    private var attachedSubtitleId: String? = null
     private var onHlsSeek: (suspend (sessionId: String, positionSeconds: Double) -> Unit)? = null
     private var onHlsStop: (suspend (sessionId: String) -> Unit)? = null
 
@@ -149,6 +150,9 @@ class HearthPlayerHolder(
                 }
                 val active = player ?: return
                 applyDesiredSubtitleSelection(active, tracks)
+                if (desiredSubtitleTrack != null) {
+                    assSubtitleController.requestRedraw()
+                }
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -185,6 +189,7 @@ class HearthPlayerHolder(
         session: PlaybackSession,
         title: String,
         startPositionMs: Long = session.startTimeOffsetMs,
+        initialSubtitleTrack: SubtitleTrackOption? = null,
         onHlsSeek: (suspend (sessionId: String, positionSeconds: Double) -> Unit)? = null,
         onHlsStop: (suspend (sessionId: String) -> Unit)? = null,
     ) {
@@ -194,6 +199,7 @@ class HearthPlayerHolder(
         this.onHlsStop = onHlsStop
         desiredSubtitleTrack = null
         desiredSubtitleOrdinal = null
+        attachedSubtitleId = null
         _playerSubtitleTracks.value = emptyList()
 
         assSubtitleController.setBypassed(session.burnInSubtitles)
@@ -216,7 +222,18 @@ class HearthPlayerHolder(
             )
         val playerStartMs =
             if (session.mode == PlaybackMode.DIRECT_PLAY) startPositionMs else 0L
-        active.setMediaItem(mediaItemFactory(session.streamUrl), playerStartMs)
+        val baseItem = mediaItemFactory(session.streamUrl)
+        val mediaItem =
+            if (initialSubtitleTrack != null && shouldAttachExternal(initialSubtitleTrack, session)) {
+                attachedSubtitleId = initialSubtitleTrack.id
+                baseItem
+                    .buildUpon()
+                    .setSubtitleConfigurations(listOf(buildSubtitleConfiguration(initialSubtitleTrack)))
+                    .build()
+            } else {
+                baseItem
+            }
+        active.setMediaItem(mediaItem, playerStartMs)
         active.prepare()
         active.playWhenReady = true
     }
@@ -299,63 +316,76 @@ class HearthPlayerHolder(
         val active = player ?: return
         if (track == null) {
             applySubtitleTrackSelection(active, null, true)
+            assSubtitleController.setSubtitlesEnabled(false)
             return
         }
+        assSubtitleController.setSubtitlesEnabled(true)
         applySubtitleTrackSelection(active, track.language, false)
         // Preferred-language selection alone does not select container tracks
         // whose format language is missing or mismatched (common for embedded
         // ASS). Pin the exact track when it is already known; onTracksChanged
         // applies the same override once tracks arrive.
         applyDesiredSubtitleSelection(active, active.currentTracks)
+        assSubtitleController.requestRedraw()
 
         // External tracks (sidecar files, extracted VTT, downloaded subs) are
         // attached as subtitle configurations. Embedded ASS tracks render
         // from the container on direct play, so they are not attached again;
         // in HLS modes there is no container track, so attach the extracted
-        // .ass URL instead.
-        val subUrl = track.url
-        val isAss = track.isAssFormat()
-        val session = activeSession
-        val attachExternal =
-            subUrl != null &&
-                (!isAss || track.isExternal || session?.mode != PlaybackMode.DIRECT_PLAY)
-        if (attachExternal) {
-            if (session == null) return
+        // .ass URL instead. Skip reloading the MediaItem if this exact track
+        // is already attached so toggling off/on is instant.
+        val session = activeSession ?: return
+        if (shouldAttachExternal(track, session) && attachedSubtitleId != track.id) {
             val currentPos = active.currentPosition.coerceAtLeast(0L)
-            val (resolvedUrl, mime) =
-                if (isAss) {
-                    // Raw ASS bytes (dedicated .ass endpoint, or ?raw=true on
-                    // older servers) parsed by the ASS parser factory.
-                    resolveAssSubtitleUrl(subUrl) to MimeTypes.TEXT_SSA
-                } else {
-                    val mimeType =
-                        when (track.format.lowercase()) {
-                            "srt" -> MimeTypes.APPLICATION_SUBRIP
-                            else -> MimeTypes.TEXT_VTT
-                        }
-                    subUrl to mimeType
-                }
-            val subConfig =
-                MediaItem.SubtitleConfiguration
-                    .Builder(Uri.parse(resolvedUrl))
-                    // ass-media's AssHandler dereferences format.id and keys
-                    // tracks by substringAfter(":"), so the id must be
-                    // non-null and colon-free.
-                    .setId(track.streamIndex?.toString() ?: track.id.replace(':', '_'))
-                    .setMimeType(mime)
-                    .setLanguage(track.language)
-                    .setLabel(track.label)
-                    .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
-                    .build()
+            val wasPlayWhenReady = active.playWhenReady
             val updatedItem =
                 mediaItemFactory(session.streamUrl)
                     .buildUpon()
-                    .setSubtitleConfigurations(listOf(subConfig))
+                    .setSubtitleConfigurations(listOf(buildSubtitleConfiguration(track)))
                     .build()
+            attachedSubtitleId = track.id
             active.setMediaItem(updatedItem, currentPos)
             active.prepare()
-            active.playWhenReady = true
+            active.playWhenReady = wasPlayWhenReady
         }
+    }
+
+    private fun shouldAttachExternal(
+        track: SubtitleTrackOption,
+        session: PlaybackSession,
+    ): Boolean {
+        val subUrl = track.url ?: return false
+        if (subUrl.isBlank()) return false
+        return !track.isAssFormat() || track.isExternal || session.mode != PlaybackMode.DIRECT_PLAY
+    }
+
+    private fun buildSubtitleConfiguration(track: SubtitleTrackOption): MediaItem.SubtitleConfiguration {
+        val subUrl = requireNotNull(track.url)
+        val isAss = track.isAssFormat()
+        val (resolvedUrl, mime) =
+            if (isAss) {
+                // Raw ASS bytes (dedicated .ass endpoint, or ?raw=true on
+                // older servers) parsed by the ASS parser factory.
+                resolveAssSubtitleUrl(subUrl) to MimeTypes.TEXT_SSA
+            } else {
+                val mimeType =
+                    when (track.format.lowercase()) {
+                        "srt" -> MimeTypes.APPLICATION_SUBRIP
+                        else -> MimeTypes.TEXT_VTT
+                    }
+                subUrl to mimeType
+            }
+        return MediaItem.SubtitleConfiguration
+            .Builder(Uri.parse(resolvedUrl))
+            // ass-media's AssHandler dereferences format.id and keys
+            // tracks by substringAfter(":"), so the id must be
+            // non-null and colon-free.
+            .setId(track.streamIndex?.toString() ?: track.id.replace(':', '_'))
+            .setMimeType(mime)
+            .setLanguage(track.language)
+            .setLabel(track.label)
+            .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+            .build()
     }
 
     private fun applyDesiredSubtitleSelection(
@@ -397,6 +427,7 @@ class HearthPlayerHolder(
         onHlsStop = null
         desiredSubtitleTrack = null
         desiredSubtitleOrdinal = null
+        attachedSubtitleId = null
         _playerSubtitleTracks.value = emptyList()
         assSubtitleController.release()
         _state.value = PlaybackState()
@@ -628,14 +659,16 @@ internal fun subtitleFormatFromMime(mimeType: String?): String {
     }
 }
 
-private fun defaultApplySubtitleTrackSelection(
+internal fun defaultApplySubtitleTrackSelection(
     player: Player,
     language: String?,
     disabled: Boolean,
 ) {
     val builder = player.trackSelectionParameters.buildUpon()
     if (disabled) {
-        builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+        builder
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
     } else {
         builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
         language?.takeIf { it.isNotBlank() }?.let { lang ->

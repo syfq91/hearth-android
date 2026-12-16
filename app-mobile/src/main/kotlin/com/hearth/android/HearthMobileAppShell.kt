@@ -130,6 +130,11 @@ fun HearthMobileShell(
         currentDestination = MobileDestination.LIBRARIES
         onLibraryClick(library)
     }
+    val musicLibrary =
+        (libraryListUiState as? LibraryListUiState.Loaded)
+            ?.libraries
+            ?.firstOrNull { it.type == LibraryType.MUSIC }
+    val onOpenMusicLibrary: (() -> Unit)? = musicLibrary?.let { lib -> { onOpenLibrary(lib) } }
     val onDestinationSelected: (MobileDestination) -> Unit = { destination ->
         if (showDownloads) onBackFromDownloads()
         if (showSearch) showSearch = false
@@ -195,6 +200,7 @@ fun HearthMobileShell(
                     selectedItemId = selectedItemId,
                     onLibraryClick = onLibraryClick,
                     onOpenLibrary = onOpenLibrary,
+                    onOpenMusicLibrary = onOpenMusicLibrary,
                     onMusicPlaybackStarted = onMusicPlaybackStarted,
                     onBackFromLibraryItems = onBackFromLibraryItems,
                     onLoadMoreLibraryItems = onLoadMoreLibraryItems,
@@ -277,6 +283,7 @@ fun HearthMobileShell(
                 selectedItemId = selectedItemId,
                 onLibraryClick = onLibraryClick,
                 onOpenLibrary = onOpenLibrary,
+                onOpenMusicLibrary = onOpenMusicLibrary,
                 onMusicPlaybackStarted = onMusicPlaybackStarted,
                 onBackFromLibraryItems = onBackFromLibraryItems,
                 onLoadMoreLibraryItems = onLoadMoreLibraryItems,
@@ -356,6 +363,7 @@ private fun MobileDestinationContent(
     selectedItemId: String?,
     onLibraryClick: (Library) -> Unit,
     onOpenLibrary: (Library) -> Unit,
+    onOpenMusicLibrary: (() -> Unit)?,
     onMusicPlaybackStarted: () -> Unit,
     onBackFromLibraryItems: () -> Unit,
     onLoadMoreLibraryItems: () -> Unit,
@@ -467,6 +475,7 @@ private fun MobileDestinationContent(
                 onSearchClick = onOpenSearch,
                 onProfileClick = onOpenProfile,
                 onOpenLibraryClick = onOpenLibrary,
+                onOpenMusicLibraryClick = onOpenMusicLibrary,
                 modifier = modifier,
             )
         }
