@@ -88,6 +88,7 @@ class NoOpAssSubtitleController : AssSubtitleController {
 }
 
 @Singleton
+@OptIn(UnstableApi::class)
 class AssMediaSubtitleController(
     private val serviceFactory: HearthServiceFactory,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -101,6 +102,7 @@ class AssMediaSubtitleController(
     )
 
     private var handler: AssHandler? = null
+
     private var attachedSubtitleView: WeakReference<SubtitleView>? = null
     private var bypassed: Boolean = false
     private var subtitlesEnabled: Boolean = true
