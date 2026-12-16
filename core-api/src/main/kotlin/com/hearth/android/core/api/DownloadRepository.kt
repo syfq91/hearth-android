@@ -14,6 +14,7 @@ import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackNegotiationResult
 import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.model.PlaybackQuality
+import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.isAssFormat
 import com.hearth.android.core.model.resolveAssSubtitleUrl
 import com.hearth.android.core.model.toLrcText
@@ -112,6 +113,38 @@ interface DownloadRepository {
     fun authenticatedOkHttpClient(): OkHttpClient
 }
 
+/**
+ * Subtitle files to fetch alongside a downloaded video: external sidecars and
+ * embedded tracks the server extracted to a URL. Embedded tracks without an
+ * extracted URL are skipped here; they remain in the downloaded container and
+ * are offered from the player's discovered tracks during offline playback.
+ */
+internal fun downloadableSubtitles(
+    session: PlaybackSession,
+    videoDir: File,
+): List<DownloadedSubtitle> =
+    session.subtitleTracks.mapNotNull { sub ->
+        val subUrl = sub.url ?: return@mapNotNull null
+        val ext = sub.format.lowercase().ifBlank { "vtt" }
+        val localSubPath = File(videoDir, "subtitles/${sub.id}.$ext").absolutePath
+        DownloadedSubtitle(
+            id = sub.id,
+            label = sub.label,
+            language = sub.language,
+            format = sub.format,
+            // ASS tracks must download raw ASS bytes, not the WebVTT
+            // conversion (older servers advertise them with a .vtt URL;
+            // resolveAssSubtitleUrl adds raw=true).
+            remoteUrl =
+                if (sub.isAssFormat()) {
+                    resolveAssSubtitleUrl(subUrl)
+                } else {
+                    subUrl
+                },
+            localPath = localSubPath,
+        )
+    }
+
 @Singleton
 class HearthDownloadRepository
     @Inject
@@ -190,29 +223,7 @@ class HearthDownloadRepository
                         }
                     val videoDir = File(downloadsRoot, "videos/$itemId").apply { mkdirs() }
                     val localVideoFile = File(videoDir, "${session.fileId}.bin")
-                    val externalSubs =
-                        session.subtitleTracks.mapNotNull { sub ->
-                            val subUrl = sub.url ?: return@mapNotNull null
-                            if (!sub.isExternal) return@mapNotNull null
-                            val ext = sub.format?.lowercase()?.ifBlank { null } ?: "vtt"
-                            val localSubPath = File(videoDir, "subtitles/${sub.id}.$ext").absolutePath
-                            DownloadedSubtitle(
-                                id = sub.id,
-                                label = sub.label,
-                                language = sub.language,
-                                format = sub.format,
-                                // ASS sidecars must download raw ASS bytes, not the
-                                // WebVTT conversion (older servers advertise them
-                                // with a .vtt URL; resolveAssSubtitleUrl adds raw=true).
-                                remoteUrl =
-                                    if (sub.isAssFormat()) {
-                                        resolveAssSubtitleUrl(subUrl)
-                                    } else {
-                                        subUrl
-                                    },
-                                localPath = localSubPath,
-                            )
-                        }
+                    val downloadedSubs = downloadableSubtitles(session, videoDir)
 
                     val item =
                         DownloadedItem(
@@ -228,7 +239,7 @@ class HearthDownloadRepository
                             remoteUrl = remoteUrl,
                             remoteArtworkUrl = artworkUrl,
                             localFilePath = localVideoFile.absolutePath,
-                            subtitles = externalSubs,
+                            subtitles = downloadedSubs,
                             chapters = session.chapters,
                             durationMs = session.durationMs,
                             status = DownloadStatus.QUEUED,
