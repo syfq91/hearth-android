@@ -133,7 +133,125 @@ class HearthPlayerHolderSubtitleAttachTest {
         assertTrue(params.overrides.isEmpty())
     }
 
-    private fun fakePlayer(onMediaItem: (MediaItem) -> Unit = {}): Player =
+    @Test
+    fun `toggling attached downloaded external subtitle off and on does not reload media item`() {
+        val mediaItems = mutableListOf<MediaItem>()
+        var prepareCount = 0
+        var playWhenReady = true
+        val holder =
+            HearthPlayerHolder(
+                playerFactory =
+                    object : HearthPlayerFactory {
+                        override fun create(): Player =
+                            fakePlayer(
+                                onMediaItem = { mediaItems += it },
+                                onPrepare = { prepareCount++ },
+                                getPlayWhenReady = { playWhenReady },
+                                setPlayWhenReady = { playWhenReady = it },
+                            )
+                    },
+                mainDispatcher = testDispatcher,
+                mediaItemFactory = { MediaItem.fromUri(it) },
+            )
+        val localAssTrack =
+            SubtitleTrackOption(
+                id = "sub:1",
+                streamIndex = null,
+                label = "English",
+                language = "eng",
+                format = "ass",
+                isExternal = true,
+                url = "file:///downloads/subtitles/sub_1.ass",
+            )
+        holder.playSession(
+            session =
+                PlaybackSession(
+                    itemId = "item-1",
+                    fileId = "file-1",
+                    mode = PlaybackMode.DIRECT_PLAY,
+                    streamUrl = "file:///downloads/ep1.mkv",
+                    subtitleTracks = listOf(localAssTrack),
+                ),
+            title = "Anime Ep 1",
+            initialSubtitleTrack = localAssTrack,
+        )
+        holder.selectSubtitleTrack(localAssTrack)
+        assertEquals(1, mediaItems.size)
+        assertEquals(1, prepareCount)
+
+        // Toggle off and back on — must not call setMediaItem or prepare again.
+        holder.selectSubtitleTrack(null)
+        holder.selectSubtitleTrack(localAssTrack)
+        assertEquals(1, mediaItems.size)
+        assertEquals(1, prepareCount)
+        holder.release()
+    }
+
+    @Test
+    fun `attaching a different external subtitle while paused preserves playWhenReady false`() {
+        val mediaItems = mutableListOf<MediaItem>()
+        var playWhenReady = true
+        val holder =
+            HearthPlayerHolder(
+                playerFactory =
+                    object : HearthPlayerFactory {
+                        override fun create(): Player =
+                            fakePlayer(
+                                onMediaItem = { mediaItems += it },
+                                getPlayWhenReady = { playWhenReady },
+                                setPlayWhenReady = { playWhenReady = it },
+                            )
+                    },
+                mainDispatcher = testDispatcher,
+                mediaItemFactory = { MediaItem.fromUri(it) },
+            )
+        val sub1 =
+            SubtitleTrackOption(
+                id = "sub:1",
+                streamIndex = null,
+                label = "English",
+                language = "eng",
+                format = "srt",
+                isExternal = true,
+                url = "file:///downloads/subtitles/en.srt",
+            )
+        val sub2 =
+            SubtitleTrackOption(
+                id = "sub:2",
+                streamIndex = null,
+                label = "Japanese",
+                language = "jpn",
+                format = "srt",
+                isExternal = true,
+                url = "file:///downloads/subtitles/ja.srt",
+            )
+        holder.playSession(
+            session =
+                PlaybackSession(
+                    itemId = "item-1",
+                    fileId = "file-1",
+                    mode = PlaybackMode.DIRECT_PLAY,
+                    streamUrl = "file:///downloads/ep1.mkv",
+                    subtitleTracks = listOf(sub1, sub2),
+                ),
+            title = "Anime Ep 1",
+            initialSubtitleTrack = sub1,
+        )
+        playWhenReady = false
+
+        holder.selectSubtitleTrack(sub2)
+
+        assertEquals(2, mediaItems.size)
+        assertEquals(false, playWhenReady)
+        holder.release()
+    }
+
+    private fun fakePlayer(
+        onMediaItem: (MediaItem) -> Unit = {},
+        onPrepare: () -> Unit = {},
+        getPlayWhenReady: () -> Boolean = { false },
+        setPlayWhenReady: (Boolean) -> Unit = {},
+    ): Player =
         Proxy.newProxyInstance(
             Player::class.java.classLoader,
             arrayOf(Player::class.java),
@@ -143,13 +261,21 @@ class HearthPlayerHolderSubtitleAttachTest {
                     onMediaItem(args?.firstOrNull() as MediaItem)
                     Unit
                 }
+                "prepare" -> {
+                    onPrepare()
+                    Unit
+                }
+                "getPlayWhenReady" -> getPlayWhenReady()
+                "setPlayWhenReady" -> {
+                    setPlayWhenReady(args?.firstOrNull() as Boolean)
+                    Unit
+                }
                 "getTrackSelectionParameters" -> TrackSelectionParameters.DEFAULT
                 "getCurrentTracks" -> Tracks.EMPTY
                 "isPlaying" -> false
                 "getDuration" -> 0L
                 "getCurrentPosition" -> 0L
                 "getPlaybackState" -> Player.STATE_IDLE
-                "getPlayWhenReady" -> false
                 "hashCode" -> 0
                 "equals" -> false
                 "toString" -> "FakePlayer"

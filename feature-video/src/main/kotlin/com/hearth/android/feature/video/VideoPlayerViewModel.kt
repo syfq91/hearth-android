@@ -643,6 +643,7 @@ class VideoPlayerViewModel
                 session = session,
                 title = title,
                 startPositionMs = startPositionMs,
+                initialSubtitleTrack = if (session.burnInSubtitles) null else resolvedSub,
                 onHlsSeek = playbackRepository::seekHlsSession,
                 onHlsStop = playbackRepository::stopHlsSession,
             )
