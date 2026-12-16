@@ -2,12 +2,15 @@ package com.hearth.android.core.player
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.ui.SubtitleView
 import com.hearth.android.core.model.FontAttachment
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackSession
+import com.hearth.android.core.model.SubtitleTrackOption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -115,12 +118,89 @@ class AssSubtitleControllerTest {
             holder.release()
         }
 
+    @Test
+    fun `selectSubtitleTrack toggles overlay visibility and requests redraw`() =
+        runTest {
+            val enabledStates = mutableListOf<Boolean>()
+            var redrawCount = 0
+            val controller =
+                object : AssSubtitleController {
+                    override fun wrapRenderersFactory(base: RenderersFactory): RenderersFactory = base
+
+                    override fun wrapExtractorsFactory(base: ExtractorsFactory): ExtractorsFactory = base
+
+                    override fun subtitleParserFactory() = null
+
+                    override fun attachToPlayer(player: Player) = Unit
+
+                    override fun attachToSubtitleView(subtitleView: SubtitleView) = Unit
+
+                    override fun setBypassed(bypassed: Boolean) = Unit
+
+                    override fun setSubtitlesEnabled(enabled: Boolean) {
+                        enabledStates += enabled
+                    }
+
+                    override fun requestRedraw() {
+                        redrawCount++
+                    }
+
+                    override suspend fun loadFonts(attachments: List<FontAttachment>) = Unit
+
+                    override fun release() = Unit
+                }
+
+            val holder =
+                HearthPlayerHolder(
+                    playerFactory =
+                        object : HearthPlayerFactory {
+                            override fun create(): Player = fakePlayer()
+                        },
+                    mainDispatcher = testDispatcher,
+                    mediaItemFactory = { MediaItem.EMPTY },
+                    assSubtitleController = controller,
+                )
+
+            val track =
+                SubtitleTrackOption(
+                    id = "emb:1",
+                    streamIndex = 1,
+                    label = "English",
+                    language = "eng",
+                    format = "ass",
+                    isExternal = false,
+                )
+            holder.playSession(
+                session =
+                    PlaybackSession(
+                        itemId = "item-1",
+                        fileId = "file-1",
+                        mode = PlaybackMode.DIRECT_PLAY,
+                        streamUrl = "file:///downloads/ep1.mkv",
+                        subtitleTracks = listOf(track),
+                    ),
+                title = "Anime Ep 1",
+            )
+
+            holder.selectSubtitleTrack(track)
+            assertEquals(listOf(true), enabledStates)
+            assertEquals(1, redrawCount)
+
+            holder.selectSubtitleTrack(null)
+            assertEquals(listOf(true, false), enabledStates)
+            assertEquals(1, redrawCount)
+
+            holder.release()
+        }
+
     private fun fakePlayer(): Player =
         Proxy.newProxyInstance(
             Player::class.java.classLoader,
             arrayOf(Player::class.java),
         ) { _, method, _ ->
             when (method.name) {
+                "getTrackSelectionParameters" -> TrackSelectionParameters.DEFAULT
+                "getCurrentTracks" -> Tracks.EMPTY
                 "isPlaying" -> false
                 "getDuration" -> 0L
                 "getCurrentPosition" -> 0L

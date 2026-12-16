@@ -149,6 +149,9 @@ class HearthPlayerHolder(
                 }
                 val active = player ?: return
                 applyDesiredSubtitleSelection(active, tracks)
+                if (desiredSubtitleTrack != null) {
+                    assSubtitleController.requestRedraw()
+                }
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -299,14 +302,17 @@ class HearthPlayerHolder(
         val active = player ?: return
         if (track == null) {
             applySubtitleTrackSelection(active, null, true)
+            assSubtitleController.setSubtitlesEnabled(false)
             return
         }
+        assSubtitleController.setSubtitlesEnabled(true)
         applySubtitleTrackSelection(active, track.language, false)
         // Preferred-language selection alone does not select container tracks
         // whose format language is missing or mismatched (common for embedded
         // ASS). Pin the exact track when it is already known; onTracksChanged
         // applies the same override once tracks arrive.
         applyDesiredSubtitleSelection(active, active.currentTracks)
+        assSubtitleController.requestRedraw()
 
         // External tracks (sidecar files, extracted VTT, downloaded subs) are
         // attached as subtitle configurations. Embedded ASS tracks render
