@@ -1,8 +1,12 @@
 package com.hearth.android.core.player
 
+import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import com.hearth.android.core.model.PlaybackMode
@@ -15,6 +19,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,6 +90,47 @@ class HearthPlayerHolderSubtitleAttachTest {
         assertEquals("2", configs[0].id)
         assertEquals(MimeTypes.TEXT_SSA, configs[0].mimeType)
         holder.release()
+    }
+
+    @Test
+    fun `disabling subtitles clears existing text track overrides`() {
+        val textGroup =
+            TrackGroup(
+                Format
+                    .Builder()
+                    .setId("1")
+                    .setSampleMimeType(MimeTypes.TEXT_SSA)
+                    .setLanguage("en")
+                    .build(),
+            )
+        var params =
+            TrackSelectionParameters.DEFAULT
+                .buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                .setOverrideForType(TrackSelectionOverride(textGroup, listOf(0)))
+                .build()
+        val player =
+            Proxy.newProxyInstance(
+                Player::class.java.classLoader,
+                arrayOf(Player::class.java),
+            ) { _, method, args ->
+                when (method.name) {
+                    "getTrackSelectionParameters" -> params
+                    "setTrackSelectionParameters" -> {
+                        params = args?.firstOrNull() as TrackSelectionParameters
+                        Unit
+                    }
+                    "hashCode" -> 0
+                    "equals" -> false
+                    "toString" -> "FakePlayer"
+                    else -> Unit
+                }
+            } as Player
+
+        defaultApplySubtitleTrackSelection(player, language = null, disabled = true)
+
+        assertTrue(params.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT))
+        assertTrue(params.overrides.isEmpty())
     }
 
     private fun fakePlayer(onMediaItem: (MediaItem) -> Unit = {}): Player =

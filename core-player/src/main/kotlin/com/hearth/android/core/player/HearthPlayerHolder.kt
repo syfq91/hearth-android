@@ -628,14 +628,16 @@ internal fun subtitleFormatFromMime(mimeType: String?): String {
     }
 }
 
-private fun defaultApplySubtitleTrackSelection(
+internal fun defaultApplySubtitleTrackSelection(
     player: Player,
     language: String?,
     disabled: Boolean,
 ) {
     val builder = player.trackSelectionParameters.buildUpon()
     if (disabled) {
-        builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+        builder
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
     } else {
         builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
         language?.takeIf { it.isNotBlank() }?.let { lang ->
