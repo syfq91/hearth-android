@@ -63,6 +63,7 @@ fun HomeScreen(
     onSearchClick: (() -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null,
     onOpenLibraryClick: ((Library) -> Unit)? = null,
+    onOpenMusicLibraryClick: (() -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     var isTopBarVisible by remember { mutableStateOf(true) }
@@ -217,6 +218,9 @@ fun HomeScreen(
                                     title = stringResource(R.string.home_recently_added_albums),
                                     items = shelves.recentAlbums,
                                     onItemClick = onItemClick,
+                                    onOpenLibraryClick = onOpenMusicLibraryClick,
+                                    openLibraryContentDescription =
+                                        stringResource(R.string.home_open_music_library),
                                 )
                             }
                         }
