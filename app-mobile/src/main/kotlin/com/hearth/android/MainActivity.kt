@@ -337,6 +337,7 @@ class MainActivity : FragmentActivity() {
                                     onCycleRepeat = nowPlayingVm::cycleRepeatMode,
                                     onMoveInQueue = { from, to -> nowPlayingVm.moveInQueue(from, to) },
                                     onRemoveFromQueue = nowPlayingVm::removeFromQueue,
+                                    onTrackClick = nowPlayingVm::playTrackAt,
                                     onRetryClick = nowPlayingVm::retryLastAlbum,
                                     onToggleLyrics = {
                                         nowPlayingVm.setLyricsVisible(true)

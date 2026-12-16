@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.hearth.android.core.model.LyricsParser
 import com.hearth.android.core.model.MusicAlbum
@@ -15,6 +17,7 @@ import com.hearth.android.core.ui.theme.HearthTheme
 import com.hearth.android.feature.music.LyricsScreen
 import com.hearth.android.feature.music.NowPlayingScreen
 import com.hearth.android.feature.music.NowPlayingUiState
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -93,8 +96,8 @@ class NowPlayingScreenshotTest {
     }
 
     @Test
-    @Config(sdk = [35], qualifiers = "w1280dp-h800dp-xhdpi")
-    fun tabletNowPlaying() {
+    @Config(sdk = [35], qualifiers = "w915dp-h412dp-xxhdpi")
+    fun phoneLandscapeNowPlaying() {
         composeRule.setContent {
             HearthTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -115,6 +118,35 @@ class NowPlayingScreenshotTest {
             }
         }
         composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w1280dp-h800dp-xhdpi")
+    fun tabletNowPlaying() {
+        var clickedTrackIndex: Int? = null
+        composeRule.setContent {
+            HearthTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    NowPlayingScreen(
+                        uiState = sampleState,
+                        onCollapseClick = {},
+                        onCloseClick = {},
+                        onTogglePlayPause = {},
+                        onNext = {},
+                        onPrevious = {},
+                        onSeekTo = {},
+                        onToggleShuffle = {},
+                        onCycleRepeat = {},
+                        onMoveInQueue = { _, _ -> },
+                        onRemoveFromQueue = {},
+                        onTrackClick = { clickedTrackIndex = it },
+                    )
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+        composeRule.onNodeWithText("The Promise of the World").performClick()
+        assertEquals(1, clickedTrackIndex)
     }
 
     @Test

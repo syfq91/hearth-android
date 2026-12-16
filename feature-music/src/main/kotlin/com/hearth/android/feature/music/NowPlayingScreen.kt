@@ -1,17 +1,23 @@
 package com.hearth.android.feature.music
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -29,6 +35,7 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,9 +47,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicPlaybackState
@@ -65,6 +75,7 @@ fun NowPlayingScreen(
     onCycleRepeat: () -> Unit,
     onMoveInQueue: (Int, Int) -> Unit,
     onRemoveFromQueue: (Int) -> Unit,
+    onTrackClick: (Int) -> Unit = {},
     onRetryClick: () -> Unit = {},
     onToggleLyrics: () -> Unit = {},
     onToggleFavorite: () -> Unit = {},
@@ -133,54 +144,146 @@ fun NowPlayingScreen(
             }
 
             else -> {
-                LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize(),
+                BoxWithConstraints(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    item {
-                        NowPlayingHeader(
-                            track = current,
-                            isFavorite = uiState.isFavorite,
-                            hasLyrics = uiState.lyrics != null,
-                            onToggleLyrics = onToggleLyrics,
-                            onToggleFavorite = onToggleFavorite,
-                        )
+                    val useWideHero = maxWidth >= 600.dp
+                    val showInlineQueueArtist = maxWidth >= 840.dp
+                    val wideArtworkSize = min(maxWidth * 0.24f, maxHeight * 0.45f).coerceIn(136.dp, 260.dp)
+
+                    LazyColumn(
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxHeight().widthIn(max = 1200.dp).fillMaxWidth(),
+                    ) {
+                        if (useWideHero) {
+                            item {
+                                WideNowPlayingHero(
+                                    track = current,
+                                    playback = playback,
+                                    artworkSize = wideArtworkSize,
+                                    isFavorite = uiState.isFavorite,
+                                    hasLyrics = uiState.lyrics != null,
+                                    onToggleLyrics = onToggleLyrics,
+                                    onToggleFavorite = onToggleFavorite,
+                                    onSeekTo = onSeekTo,
+                                    onTogglePlayPause = onTogglePlayPause,
+                                    onNext = onNext,
+                                    onPrevious = onPrevious,
+                                    onToggleShuffle = onToggleShuffle,
+                                    onCycleRepeat = onCycleRepeat,
+                                )
+                            }
+                            item { HorizontalDivider() }
+                        } else {
+                            item {
+                                NowPlayingHeader(
+                                    track = current,
+                                    isFavorite = uiState.isFavorite,
+                                    hasLyrics = uiState.lyrics != null,
+                                    onToggleLyrics = onToggleLyrics,
+                                    onToggleFavorite = onToggleFavorite,
+                                )
+                            }
+                            item {
+                                ProgressSection(
+                                    playback = playback,
+                                    onSeekTo = onSeekTo,
+                                )
+                            }
+                            item {
+                                TransportControls(
+                                    playback = playback,
+                                    onTogglePlayPause = onTogglePlayPause,
+                                    onNext = onNext,
+                                    onPrevious = onPrevious,
+                                    onToggleShuffle = onToggleShuffle,
+                                    onCycleRepeat = onCycleRepeat,
+                                )
+                            }
+                        }
+                        item {
+                            QueueHeader(count = playback.queue.items.size)
+                        }
+                        itemsIndexed(playback.queue.items, key = { _, track -> track.id }) { index, track ->
+                            QueueRow(
+                                track = track,
+                                isCurrent = index == playback.currentIndex,
+                                showInlineArtist = showInlineQueueArtist,
+                                canMoveUp = index > 0,
+                                canMoveDown = index < playback.queue.items.lastIndex,
+                                onClick = { onTrackClick(index) },
+                                onMoveUp = { onMoveInQueue(index, index - 1) },
+                                onMoveDown = { onMoveInQueue(index, index + 1) },
+                                onRemove = { onRemoveFromQueue(index) },
+                            )
+                        }
                     }
-                    item {
-                        ProgressSection(
-                            playback = playback,
-                            onSeekTo = onSeekTo,
-                        )
-                    }
-                    item {
-                        TransportControls(
-                            playback = playback,
-                            onTogglePlayPause = onTogglePlayPause,
-                            onNext = onNext,
-                            onPrevious = onPrevious,
-                            onToggleShuffle = onToggleShuffle,
-                            onCycleRepeat = onCycleRepeat,
-                        )
-                    }
-                    item {
-                        Text(
-                            text = stringResource(R.string.music_queue_up_next),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
-                    }
-                    itemsIndexed(playback.queue.items, key = { _, track -> track.id }) { index, track ->
-                        QueueRow(
-                            track = track,
-                            isCurrent = index == playback.currentIndex,
-                            canMoveUp = index > 0,
-                            canMoveDown = index < playback.queue.items.lastIndex,
-                            onMoveUp = { onMoveInQueue(index, index - 1) },
-                            onMoveDown = { onMoveInQueue(index, index + 1) },
-                            onRemove = { onRemoveFromQueue(index) },
-                        )
-                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WideNowPlayingHero(
+    track: MusicTrack,
+    playback: MusicPlaybackState,
+    artworkSize: Dp,
+    isFavorite: Boolean,
+    hasLyrics: Boolean,
+    onToggleLyrics: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onSeekTo: (Long) -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HearthArtworkImage(
+            imageUrl = track.artworkUrl,
+            contentDescription = track.title,
+            itemType = MediaItemType.TRACK,
+            modifier =
+                Modifier
+                    .size(artworkSize)
+                    .clip(MaterialTheme.shapes.large),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            TrackTitleBlock(track = track)
+            InlineProgressSection(
+                playback = playback,
+                onSeekTo = onSeekTo,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TransportControls(
+                    playback = playback,
+                    onTogglePlayPause = onTogglePlayPause,
+                    onNext = onNext,
+                    onPrevious = onPrevious,
+                    onToggleShuffle = onToggleShuffle,
+                    onCycleRepeat = onCycleRepeat,
+                    playButtonSize = 56.dp,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LyricsActionButton(hasLyrics = hasLyrics, onToggleLyrics = onToggleLyrics)
+                    FavoriteActionButton(isFavorite = isFavorite, onToggleFavorite = onToggleFavorite)
                 }
             }
         }
@@ -215,49 +318,72 @@ private fun NowPlayingHeader(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = track.title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val subtitle = listOfNotNull(track.artistName, track.albumTitle).joinToString(" • ")
-                if (subtitle.isNotBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (hasLyrics) {
-                IconButton(onClick = onToggleLyrics) {
-                    Icon(
-                        imageVector = Icons.Filled.Lyrics,
-                        contentDescription = stringResource(R.string.music_show_lyrics),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            IconButton(onClick = onToggleFavorite) {
-                Icon(
-                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription =
-                        stringResource(
-                            if (isFavorite) R.string.music_favorite_remove else R.string.music_favorite_add,
-                        ),
-                    tint =
-                        if (isFavorite) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                )
-            }
+            TrackTitleBlock(track = track, modifier = Modifier.weight(1f))
+            LyricsActionButton(hasLyrics = hasLyrics, onToggleLyrics = onToggleLyrics)
+            FavoriteActionButton(isFavorite = isFavorite, onToggleFavorite = onToggleFavorite)
         }
+    }
+}
+
+@Composable
+private fun TrackTitleBlock(
+    track: MusicTrack,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = track.title,
+            style = MaterialTheme.typography.headlineSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val subtitle = listOfNotNull(track.artistName, track.albumTitle).joinToString(" • ")
+        if (subtitle.isNotBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LyricsActionButton(
+    hasLyrics: Boolean,
+    onToggleLyrics: () -> Unit,
+) {
+    if (!hasLyrics) return
+    IconButton(onClick = onToggleLyrics) {
+        Icon(
+            imageVector = Icons.Filled.Lyrics,
+            contentDescription = stringResource(R.string.music_show_lyrics),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun FavoriteActionButton(
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+) {
+    IconButton(onClick = onToggleFavorite) {
+        Icon(
+            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+            contentDescription =
+                stringResource(
+                    if (isFavorite) R.string.music_favorite_remove else R.string.music_favorite_add,
+                ),
+            tint =
+                if (isFavorite) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+        )
     }
 }
 
@@ -285,6 +411,37 @@ private fun ProgressSection(
 }
 
 @Composable
+private fun InlineProgressSection(
+    playback: MusicPlaybackState,
+    onSeekTo: (Long) -> Unit,
+) {
+    val duration = playback.durationMs.takeIf { it > 0L } ?: 1L
+    val position = playback.positionMs.coerceIn(0L, duration)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = formatDuration(position),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Slider(
+            value = position.toFloat(),
+            onValueChange = { onSeekTo(it.toLong()) },
+            valueRange = 0f..duration.toFloat(),
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = formatDuration(playback.durationMs),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
 private fun TransportControls(
     playback: MusicPlaybackState,
     onTogglePlayPause: () -> Unit,
@@ -292,10 +449,13 @@ private fun TransportControls(
     onPrevious: () -> Unit,
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
+    playButtonSize: Dp = 64.dp,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.SpaceEvenly,
+    modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        modifier = modifier,
+        horizontalArrangement = horizontalArrangement,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onToggleShuffle) {
@@ -320,7 +480,7 @@ private fun TransportControls(
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.primary,
         ) {
-            IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(64.dp)) {
+            IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(playButtonSize)) {
                 Icon(
                     imageVector = if (playback.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                     contentDescription =
@@ -358,48 +518,120 @@ private fun TransportControls(
 }
 
 @Composable
-private fun QueueRow(
-    track: MusicTrack,
-    isCurrent: Boolean,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    onRemove: () -> Unit,
-) {
+private fun QueueHeader(count: Int) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.padding(top = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = track.trackNumber?.toString().orEmpty(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(20.dp),
+            text = stringResource(R.string.music_queue_up_next),
+            style = MaterialTheme.typography.titleMedium,
         )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = track.title,
-                style = MaterialTheme.typography.bodyLarge,
-                color =
-                    if (isCurrent) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        Text(
+            text = count.toString(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun QueueRow(
+    track: MusicTrack,
+    isCurrent: Boolean,
+    showInlineArtist: Boolean,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onClick: () -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val rowBackground =
+        if (isCurrent) {
+            Modifier.background(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                shape = MaterialTheme.shapes.medium,
             )
-            val subtitle = listOfNotNull(track.artistName, track.durationLabel()).joinToString(" • ")
-            if (subtitle.isNotBlank()) {
+        } else {
+            Modifier
+        }
+    val titleColor =
+        if (isCurrent) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().then(rowBackground).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HearthArtworkImage(
+                imageUrl = track.artworkUrl,
+                contentDescription = null,
+                itemType = MediaItemType.TRACK,
+                modifier = Modifier.size(36.dp).clip(MaterialTheme.shapes.small),
+            )
+            if (showInlineArtist) {
                 Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = track.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = titleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
+                track.artistName?.let { artist ->
+                    Text(
+                        text = artist,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 220.dp),
+                    )
+                }
+                track.durationLabel()?.let { duration ->
+                    Text(
+                        text = duration,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = track.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = titleColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val subtitle = listOfNotNull(track.artistName, track.durationLabel()).joinToString(" • ")
+                    if (subtitle.isNotBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
         IconButton(onClick = onMoveUp, enabled = canMoveUp) {
