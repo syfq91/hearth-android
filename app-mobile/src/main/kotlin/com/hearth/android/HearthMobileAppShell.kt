@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
@@ -65,7 +65,7 @@ enum class MobileDestination(
     val icon: ImageVector,
 ) {
     HOME(R.string.nav_home, Icons.Filled.Home),
-    FAVORITES(R.string.nav_favorites, Icons.Filled.Favorite),
+    DOWNLOADS(R.string.nav_downloads, Icons.Filled.Download),
     LIBRARIES(R.string.nav_libraries, Icons.Filled.VideoLibrary),
 }
 
@@ -123,6 +123,7 @@ fun HearthMobileShell(
     onAutoLandscapeVideoChanged: ((Boolean) -> Unit)? = null,
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(initialDestination) }
+    var showFavorites by rememberSaveable { mutableStateOf(false) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var showProfile by rememberSaveable { mutableStateOf(false) }
     val useNavigationRail = widthSizeClass != WindowWidthSizeClass.Compact
@@ -137,6 +138,7 @@ fun HearthMobileShell(
     val onOpenMusicLibrary: (() -> Unit)? = musicLibrary?.let { lib -> { onOpenLibrary(lib) } }
     val onDestinationSelected: (MobileDestination) -> Unit = { destination ->
         if (showDownloads) onBackFromDownloads()
+        if (showFavorites) showFavorites = false
         if (showSearch) showSearch = false
         if (showProfile) showProfile = false
         if (selectedItemId != null) onBackFromDetail()
@@ -229,6 +231,9 @@ fun HearthMobileShell(
                     showDownloads = showDownloads,
                     onOpenDownloads = onOpenDownloads,
                     onBackFromDownloads = onBackFromDownloads,
+                    showFavorites = showFavorites,
+                    onOpenFavorites = { showFavorites = true },
+                    onBackFromFavorites = { showFavorites = false },
                     showSearch = showSearch,
                     onOpenSearch = { showSearch = true },
                     onBackFromSearch = { showSearch = false },
@@ -312,6 +317,9 @@ fun HearthMobileShell(
                 showDownloads = showDownloads,
                 onOpenDownloads = onOpenDownloads,
                 onBackFromDownloads = onBackFromDownloads,
+                showFavorites = showFavorites,
+                onOpenFavorites = { showFavorites = true },
+                onBackFromFavorites = { showFavorites = false },
                 showSearch = showSearch,
                 onOpenSearch = { showSearch = true },
                 onBackFromSearch = { showSearch = false },
@@ -392,6 +400,9 @@ private fun MobileDestinationContent(
     showDownloads: Boolean,
     onOpenDownloads: (() -> Unit)?,
     onBackFromDownloads: () -> Unit,
+    showFavorites: Boolean,
+    onOpenFavorites: () -> Unit,
+    onBackFromFavorites: () -> Unit,
     showSearch: Boolean,
     onOpenSearch: () -> Unit,
     onBackFromSearch: () -> Unit,
@@ -465,6 +476,17 @@ private fun MobileDestinationContent(
         )
         return
     }
+    if (showFavorites) {
+        BackHandler(onBack = onBackFromFavorites)
+        FavoritesScreen(
+            uiState = homeUiState,
+            onItemClick = onItemClick,
+            onRetryClick = onRetryHomeClick,
+            onBackClick = onBackFromFavorites,
+            modifier = modifier,
+        )
+        return
+    }
     when (destination) {
         MobileDestination.HOME -> {
             HomeScreen(
@@ -472,6 +494,7 @@ private fun MobileDestinationContent(
                 onItemClick = onItemClick,
                 onRetryClick = onRetryHomeClick,
                 onDownloadsClick = onOpenDownloads,
+                onFavoritesClick = onOpenFavorites,
                 onSearchClick = onOpenSearch,
                 onProfileClick = onOpenProfile,
                 onOpenLibraryClick = onOpenLibrary,
@@ -479,11 +502,14 @@ private fun MobileDestinationContent(
                 modifier = modifier,
             )
         }
-        MobileDestination.FAVORITES -> {
-            FavoritesScreen(
-                uiState = homeUiState,
-                onItemClick = onItemClick,
-                onRetryClick = onRetryHomeClick,
+        MobileDestination.DOWNLOADS -> {
+            DownloadsScreen(
+                uiState = downloadsUiState,
+                onBackClick = null,
+                onItemClick = onDownloadItemClick,
+                onRetryClick = onRetryDownload,
+                onDeleteClick = onDeleteDownload,
+                onClearAllClick = onClearAllDownloads,
                 modifier = modifier,
             )
         }

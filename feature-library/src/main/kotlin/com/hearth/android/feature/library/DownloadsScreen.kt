@@ -41,7 +41,7 @@ import java.io.File
 @Composable
 fun DownloadsScreen(
     uiState: DownloadsUiState,
-    onBackClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
     onItemClick: (DownloadedItem) -> Unit,
     onRetryClick: (String) -> Unit,
     onDeleteClick: (String) -> Unit,
@@ -53,16 +53,18 @@ fun DownloadsScreen(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .padding(horizontal = if (onBackClick != null) 8.dp else 20.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.library_items_back),
-                    )
+                if (onBackClick != null) {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.library_items_back),
+                        )
+                    }
                 }
                 Column {
                     Text(

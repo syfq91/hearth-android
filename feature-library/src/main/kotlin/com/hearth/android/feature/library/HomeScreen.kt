@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,6 +60,7 @@ fun HomeScreen(
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
     onDownloadsClick: (() -> Unit)? = null,
+    onFavoritesClick: (() -> Unit)? = null,
     onSearchClick: (() -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null,
     onOpenLibraryClick: ((Library) -> Unit)? = null,
@@ -98,16 +99,16 @@ fun HomeScreen(
                     text = stringResource(R.string.home_title),
                     style = MaterialTheme.typography.headlineMedium,
                 )
-                if (onSearchClick != null || onDownloadsClick != null || onProfileClick != null) {
+                if (onSearchClick != null || onFavoritesClick != null || onProfileClick != null) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (onDownloadsClick != null) {
-                            IconButton(onClick = onDownloadsClick) {
+                        if (onFavoritesClick != null) {
+                            IconButton(onClick = onFavoritesClick) {
                                 Icon(
-                                    imageVector = Icons.Filled.Download,
-                                    contentDescription = stringResource(R.string.downloads_title),
+                                    imageVector = Icons.Filled.Favorite,
+                                    contentDescription = stringResource(R.string.favorites_title),
                                 )
                             }
                         }
