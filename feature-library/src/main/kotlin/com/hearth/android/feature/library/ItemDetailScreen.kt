@@ -100,13 +100,13 @@ fun ItemDetailScreen(
         }
 
         when {
-            uiState.isLoading -> {
+            uiState.isLoading && uiState.detail == null -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             }
 
-            uiState.errorMessage != null -> {
+            uiState.errorMessage != null && uiState.detail == null -> {
                 Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,

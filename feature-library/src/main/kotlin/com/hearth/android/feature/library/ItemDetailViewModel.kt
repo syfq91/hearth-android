@@ -52,6 +52,18 @@ class ItemDetailViewModel
             _uiState.value = ItemDetailUiState(isLoading = true)
             observeDownloads(itemId, type)
             viewModelScope.launch {
+                val cached = detailRepository.getCachedDetail(itemId, type)
+                if (cached != null) {
+                    val cachedFirstSeasonId = (cached as? MediaDetail.Series)?.seasons?.firstOrNull()?.id
+                    _uiState.update { state ->
+                        state.copy(
+                            isLoading = true,
+                            detail = cached,
+                            selectedSeasonId = cachedFirstSeasonId,
+                            errorMessage = null,
+                        )
+                    }
+                }
                 detailRepository
                     .getDetail(itemId, type)
                     .onSuccess { detail ->
@@ -71,7 +83,12 @@ class ItemDetailViewModel
                         _uiState.update { state ->
                             state.copy(
                                 isLoading = false,
-                                errorMessage = error.localizedMessage ?: "Unknown error",
+                                errorMessage =
+                                    if (state.detail == null) {
+                                        error.localizedMessage ?: "Unknown error"
+                                    } else {
+                                        null
+                                    },
                             )
                         }
                     }

@@ -18,6 +18,8 @@ sealed interface LibraryListUiState {
 
     data class Loaded(
         val libraries: List<Library>,
+        val isRefreshing: Boolean = false,
+        val refreshErrorMessage: String? = null,
     ) : LibraryListUiState
 
     data class Error(
@@ -39,8 +41,23 @@ class LibraryListViewModel
         }
 
         fun refresh() {
-            _uiState.value = LibraryListUiState.Loading
+            val currentLoaded = _uiState.value as? LibraryListUiState.Loaded
+            if (currentLoaded != null) {
+                _uiState.value =
+                    currentLoaded.copy(
+                        isRefreshing = true,
+                        refreshErrorMessage = null,
+                    )
+            } else {
+                _uiState.value = LibraryListUiState.Loading
+            }
             viewModelScope.launch {
+                if (currentLoaded == null) {
+                    val cached = libraryRepository.getCachedLibraries()
+                    if (!cached.isNullOrEmpty()) {
+                        _uiState.value = LibraryListUiState.Loaded(libraries = cached, isRefreshing = true)
+                    }
+                }
                 libraryRepository
                     .getLibraries()
                     .onSuccess { libraries ->
@@ -48,13 +65,24 @@ class LibraryListViewModel
                             if (libraries.isEmpty()) {
                                 LibraryListUiState.Empty
                             } else {
-                                LibraryListUiState.Loaded(libraries)
+                                LibraryListUiState.Loaded(
+                                    libraries = libraries,
+                                    isRefreshing = false,
+                                    refreshErrorMessage = null,
+                                )
                             }
                     }.onFailure { error ->
+                        val message = error.localizedMessage ?: "Unknown error"
+                        val loaded = _uiState.value as? LibraryListUiState.Loaded
                         _uiState.value =
-                            LibraryListUiState.Error(
-                                error.localizedMessage ?: "Unknown error",
-                            )
+                            if (loaded != null) {
+                                loaded.copy(
+                                    isRefreshing = false,
+                                    refreshErrorMessage = message,
+                                )
+                            } else {
+                                LibraryListUiState.Error(message)
+                            }
                     }
             }
         }

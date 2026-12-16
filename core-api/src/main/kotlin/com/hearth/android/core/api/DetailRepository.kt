@@ -30,6 +30,11 @@ import javax.inject.Singleton
  * Fetches full detail metadata for movies, TV series, seasons, albums, and books/comics.
  */
 interface DetailRepository {
+    suspend fun getCachedDetail(
+        itemId: String,
+        type: MediaItemType,
+    ): MediaDetail? = null
+
     suspend fun getDetail(
         itemId: String,
         type: MediaItemType,
@@ -58,8 +63,22 @@ class HearthDetailRepository
     @Inject
     constructor(
         private val serviceFactory: HearthServiceFactory,
+        private val catalogCache: CatalogCache = NoOpCatalogCache,
     ) : DetailRepository {
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+
+        override suspend fun getCachedDetail(
+            itemId: String,
+            type: MediaItemType,
+        ): MediaDetail? =
+            withContext(ioDispatcher) {
+                val baseUrl = serviceFactory.activeBaseUrl() ?: return@withContext null
+                catalogCache.get(
+                    key = CatalogCacheKeys.detail(itemId, type),
+                    serverUrl = baseUrl,
+                    serializer = MediaDetail.serializer(),
+                )
+            }
 
         override suspend fun getDetail(
             itemId: String,
@@ -71,12 +90,22 @@ class HearthDetailRepository
                         serviceFactory.activeBaseUrl()
                             ?: return@withContext Result.failure(IllegalStateException("No server configured."))
 
-                    when (type) {
-                        MediaItemType.SERIES -> fetchSeries(itemId, baseUrl)
-                        MediaItemType.ALBUM -> fetchAlbum(itemId, baseUrl)
-                        MediaItemType.BOOK -> fetchBook(itemId, baseUrl)
-                        else -> fetchItem(itemId, baseUrl)
+                    val result =
+                        when (type) {
+                            MediaItemType.SERIES -> fetchSeries(itemId, baseUrl)
+                            MediaItemType.ALBUM -> fetchAlbum(itemId, baseUrl)
+                            MediaItemType.BOOK -> fetchBook(itemId, baseUrl)
+                            else -> fetchItem(itemId, baseUrl)
+                        }
+                    result.onSuccess { detail ->
+                        catalogCache.put(
+                            key = CatalogCacheKeys.detail(itemId, type),
+                            serverUrl = baseUrl,
+                            serializer = MediaDetail.serializer(),
+                            value = detail,
+                        )
                     }
+                    result
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {

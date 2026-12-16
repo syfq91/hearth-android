@@ -68,7 +68,7 @@ fun LibraryItemsScreen(
         }
 
         when {
-            uiState.isLoading -> {
+            uiState.isLoading && uiState.items.isEmpty() -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }

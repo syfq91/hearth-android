@@ -18,6 +18,8 @@ sealed interface HomeUiState {
 
     data class Loaded(
         val shelves: HomeShelves,
+        val isRefreshing: Boolean = false,
+        val refreshErrorMessage: String? = null,
     ) : HomeUiState
 
     data class Error(
@@ -39,8 +41,23 @@ class HomeViewModel
         }
 
         fun refresh() {
-            _uiState.value = HomeUiState.Loading
+            val currentLoaded = _uiState.value as? HomeUiState.Loaded
+            if (currentLoaded != null) {
+                _uiState.value =
+                    currentLoaded.copy(
+                        isRefreshing = true,
+                        refreshErrorMessage = null,
+                    )
+            } else {
+                _uiState.value = HomeUiState.Loading
+            }
             viewModelScope.launch {
+                if (currentLoaded == null) {
+                    val cached = homeRepository.getCachedHomeShelves()
+                    if (cached != null && !cached.isEmpty) {
+                        _uiState.value = HomeUiState.Loaded(shelves = cached, isRefreshing = true)
+                    }
+                }
                 homeRepository
                     .getHomeShelves()
                     .onSuccess { shelves ->
@@ -48,10 +65,24 @@ class HomeViewModel
                             if (shelves.isEmpty) {
                                 HomeUiState.Empty
                             } else {
-                                HomeUiState.Loaded(shelves)
+                                HomeUiState.Loaded(
+                                    shelves = shelves,
+                                    isRefreshing = false,
+                                    refreshErrorMessage = null,
+                                )
                             }
                     }.onFailure { error ->
-                        _uiState.value = HomeUiState.Error(error.localizedMessage ?: "Unknown error")
+                        val message = error.localizedMessage ?: "Unknown error"
+                        val loaded = _uiState.value as? HomeUiState.Loaded
+                        _uiState.value =
+                            if (loaded != null) {
+                                loaded.copy(
+                                    isRefreshing = false,
+                                    refreshErrorMessage = message,
+                                )
+                            } else {
+                                HomeUiState.Error(message)
+                            }
                     }
             }
         }

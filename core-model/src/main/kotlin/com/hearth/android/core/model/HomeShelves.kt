@@ -1,5 +1,8 @@
 package com.hearth.android.core.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class LibraryRecentlyAddedShelf(
     val libraryId: String,
     val libraryName: String,
@@ -7,6 +10,7 @@ data class LibraryRecentlyAddedShelf(
     val items: List<MediaItemSummary> = emptyList(),
 )
 
+@Serializable
 data class HomeShelves(
     val continueWatching: List<MediaItemSummary> = emptyList(),
     val continueReading: List<MediaItemSummary> = emptyList(),

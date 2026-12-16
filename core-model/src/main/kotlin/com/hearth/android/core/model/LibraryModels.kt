@@ -1,8 +1,11 @@
 package com.hearth.android.core.model
 
+import kotlinx.serialization.Serializable
+
 /**
  * Media library category supported by Hearth.
  */
+@Serializable
 enum class LibraryType {
     MOVIE,
     TV,
@@ -26,6 +29,7 @@ enum class LibraryType {
 /**
  * A user-accessible Hearth library.
  */
+@Serializable
 data class Library(
     val id: String,
     val name: String,

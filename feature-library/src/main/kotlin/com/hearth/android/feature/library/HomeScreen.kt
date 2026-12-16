@@ -180,6 +180,28 @@ fun HomeScreen(
                         shelves.continueReading.isNotEmpty() ||
                         shelves.recentAlbums.isNotEmpty() ||
                         shelves.recentlyAddedByLibrary.isNotEmpty()
+                if (uiState.isRefreshing) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                if (uiState.refreshErrorMessage != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_refresh_error_format, uiState.refreshErrorMessage),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedButton(onClick = onRetryClick) {
+                            Text(stringResource(R.string.libraries_retry))
+                        }
+                    }
+                }
                 if (!hasHomeShelves) {
                     Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                         Text(

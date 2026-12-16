@@ -1,5 +1,8 @@
 package com.hearth.android.core.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class SeasonInfo(
     val id: String,
     val seasonNumber: Int,
@@ -7,6 +10,7 @@ data class SeasonInfo(
     val episodeCount: Int,
 )
 
+@Serializable
 data class EpisodeInfo(
     val id: String,
     val episodeNumber: Int,
@@ -17,6 +21,7 @@ data class EpisodeInfo(
     val positionMs: Long = 0L,
 )
 
+@Serializable
 data class TrackInfo(
     val id: String,
     val trackNumber: Int,
@@ -24,11 +29,13 @@ data class TrackInfo(
     val durationSeconds: Int? = null,
 )
 
+@Serializable
 sealed interface MediaDetail {
     val id: String
     val title: String
     val isFavorite: Boolean
 
+    @Serializable
     data class Movie(
         override val id: String,
         override val title: String,
@@ -46,6 +53,7 @@ sealed interface MediaDetail {
         val positionMs: Long = 0L,
     ) : MediaDetail
 
+    @Serializable
     data class Series(
         override val id: String,
         override val title: String,
@@ -60,6 +68,7 @@ sealed interface MediaDetail {
         val watched: Boolean = false,
     ) : MediaDetail
 
+    @Serializable
     data class Album(
         override val id: String,
         override val title: String,
@@ -71,6 +80,7 @@ sealed interface MediaDetail {
         override val isFavorite: Boolean = false,
     ) : MediaDetail
 
+    @Serializable
     data class Book(
         override val id: String,
         override val title: String,

@@ -49,6 +49,7 @@ class HearthAuthRepository
         private val tokenStore: TokenStore,
         private val baseOkHttpClient: OkHttpClient,
         private val sessionExpiryBus: SessionExpiryBus = SessionExpiryBus(),
+        private val catalogCache: CatalogCache = NoOpCatalogCache,
     ) : AuthRepository {
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
@@ -62,6 +63,7 @@ class HearthAuthRepository
             CoroutineScope(SupervisorJob() + ioDispatcher).launch {
                 sessionExpiryBus.expired.collect {
                     tokenStore.clear()
+                    catalogCache.clearAll()
                     _authState.value = AuthState.Unauthenticated
                 }
             }
@@ -75,30 +77,50 @@ class HearthAuthRepository
                 return
             }
 
+            val cachedSession =
+                withContext(ioDispatcher) {
+                    catalogCache.get(
+                        key = CatalogCacheKeys.USER_SESSION,
+                        serverUrl = serverConfig.baseUrl,
+                        serializer = UserSession.serializer(),
+                    )
+                }
+            if (cachedSession != null) {
+                _authState.value = AuthState.Authenticated(cachedSession)
+            }
+
             withContext(ioDispatcher) {
                 try {
                     val api = createAuthenticatedAuthApi(serverConfig.baseUrl)
                     val meResponse = api.meApiV1AuthMeGet()
                     val body = meResponse.takeIf { it.isSuccessful }?.body()
                     if (body != null) {
-                        _authState.value =
-                            AuthState.Authenticated(
-                                UserSession(
-                                    userId = body.id,
-                                    username = body.username,
-                                    role = body.role,
-                                ),
+                        val session =
+                            UserSession(
+                                userId = body.id,
+                                username = body.username,
+                                role = body.role,
                             )
-                    } else {
-                        if (meResponse.code() == HTTP_UNAUTHORIZED) {
-                            tokenStore.clear()
-                        }
+                        catalogCache.put(
+                            key = CatalogCacheKeys.USER_SESSION,
+                            serverUrl = serverConfig.baseUrl,
+                            serializer = UserSession.serializer(),
+                            value = session,
+                        )
+                        _authState.value = AuthState.Authenticated(session)
+                    } else if (meResponse.code() == HTTP_UNAUTHORIZED) {
+                        tokenStore.clear()
+                        catalogCache.clearAll()
+                        _authState.value = AuthState.Unauthenticated
+                    } else if (cachedSession == null) {
                         _authState.value = AuthState.Unauthenticated
                     }
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (_: IOException) {
-                    _authState.value = AuthState.Unauthenticated
+                    if (cachedSession == null) {
+                        _authState.value = AuthState.Unauthenticated
+                    }
                 }
             }
         }
@@ -168,6 +190,14 @@ class HearthAuthRepository
                             username = userBody.username,
                             role = userBody.role,
                         )
+                    if (rememberMe) {
+                        catalogCache.put(
+                            key = CatalogCacheKeys.USER_SESSION,
+                            serverUrl = serverConfig.baseUrl,
+                            serializer = UserSession.serializer(),
+                            value = session,
+                        )
+                    }
                     _authState.value = AuthState.Authenticated(session)
                     LoginResult.Success(session)
                 } catch (ce: CancellationException) {
@@ -197,6 +227,7 @@ class HearthAuthRepository
                     }
                 }
                 tokenStore.clear()
+                catalogCache.clearAll()
                 _authState.value = AuthState.Unauthenticated
             }
         }

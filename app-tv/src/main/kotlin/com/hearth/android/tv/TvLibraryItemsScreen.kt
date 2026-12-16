@@ -73,7 +73,7 @@ fun TvLibraryItemsScreen(
         }
 
         when {
-            uiState.isLoading -> {
+            uiState.isLoading && uiState.items.isEmpty() -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         text = uiState.library?.name.orEmpty(),

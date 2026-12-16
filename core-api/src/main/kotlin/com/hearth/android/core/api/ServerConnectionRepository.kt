@@ -32,6 +32,7 @@ class HearthServerConnectionRepository
     constructor(
         private val serverConfigStore: ServerConfigStore,
         private val baseOkHttpClient: OkHttpClient,
+        private val catalogCache: CatalogCache = NoOpCatalogCache,
     ) : ServerConnectionRepository {
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
@@ -106,6 +107,10 @@ class HearthServerConnectionRepository
                     val serverVersion = versionBody?.version ?: healthBody.version
                     val apiVersion = versionBody?.apiVersion.orEmpty()
 
+                    val previousBaseUrl = serverConfigStore.get()?.baseUrl
+                    if (previousBaseUrl != null && previousBaseUrl != baseUrl) {
+                        catalogCache.clearAll()
+                    }
                     serverConfigStore.save(
                         ServerConfig(
                             baseUrl = baseUrl,

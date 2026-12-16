@@ -86,6 +86,22 @@ class LibraryItemsViewModel
 
         private fun loadFirstPage(library: Library) {
             viewModelScope.launch {
+                if (_uiState.value.items.isEmpty()) {
+                    val cached = repository.getCachedFirstPage(library)
+                    if (cached != null && cached.items.isNotEmpty()) {
+                        _uiState.update { state ->
+                            if (state.library?.id == library.id && state.items.isEmpty()) {
+                                state.copy(
+                                    items = cached.items,
+                                    hasMore = cached.hasMore,
+                                    nextCursor = cached.nextCursor,
+                                )
+                            } else {
+                                state
+                            }
+                        }
+                    }
+                }
                 repository
                     .getItemsPage(library = library)
                     .onSuccess { page ->

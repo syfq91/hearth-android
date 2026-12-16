@@ -22,6 +22,11 @@ import javax.inject.Singleton
  * Fetches paged items for any Hearth library type (movies, shows, music, books/comics).
  */
 interface LibraryItemsRepository {
+    suspend fun getCachedFirstPage(
+        library: Library,
+        limit: Int = 40,
+    ): PagedItems? = null
+
     suspend fun getItemsPage(
         library: Library,
         cursor: String? = null,
@@ -35,8 +40,22 @@ class HearthLibraryItemsRepository
     @Inject
     constructor(
         private val serviceFactory: HearthServiceFactory,
+        private val catalogCache: CatalogCache = NoOpCatalogCache,
     ) : LibraryItemsRepository {
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+
+        override suspend fun getCachedFirstPage(
+            library: Library,
+            limit: Int,
+        ): PagedItems? =
+            withContext(ioDispatcher) {
+                val baseUrl = serviceFactory.activeBaseUrl() ?: return@withContext null
+                catalogCache.get(
+                    key = CatalogCacheKeys.libraryItemsFirstPage(library.id, limit),
+                    serverUrl = baseUrl,
+                    serializer = PagedItems.serializer(),
+                )
+            }
 
         override suspend fun getItemsPage(
             library: Library,
@@ -50,61 +69,67 @@ class HearthLibraryItemsRepository
                         serviceFactory.activeBaseUrl()
                             ?: return@withContext Result.failure(IllegalStateException("No server configured."))
 
-                    if (library.type == LibraryType.BOOK) {
-                        val booksApi =
-                            serviceFactory.createAuthenticatedService(BooksApi::class.java)
-                                ?: return@withContext Result.failure(IllegalStateException("No server configured."))
-                        val response =
-                            booksApi.listBooksApiV1BooksGet(
-                                libraryId = library.id,
-                                limit = limit,
-                                offset = offset,
-                            )
-                        if (!response.isSuccessful) {
-                            return@withContext HearthNetworkErrorMapper.httpResult(
-                                response.code(),
-                                "HTTP ${response.code()}: ${response.message()}",
-                            )
-                        }
-                        val body = response.body()
-                        val books = body?.items.orEmpty()
-                        val total = body?.total ?: books.size
-                        Result.success(
+                    val resultPage =
+                        if (library.type == LibraryType.BOOK) {
+                            val booksApi =
+                                serviceFactory.createAuthenticatedService(BooksApi::class.java)
+                                    ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            val response =
+                                booksApi.listBooksApiV1BooksGet(
+                                    libraryId = library.id,
+                                    limit = limit,
+                                    offset = offset,
+                                )
+                            if (!response.isSuccessful) {
+                                return@withContext HearthNetworkErrorMapper.httpResult(
+                                    response.code(),
+                                    "HTTP ${response.code()}: ${response.message()}",
+                                )
+                            }
+                            val body = response.body()
+                            val books = body?.items.orEmpty()
+                            val total = body?.total ?: books.size
                             PagedItems(
                                 items = books.map { it.toMediaItemSummary(baseUrl) },
                                 nextCursor = null,
                                 hasMore = (offset + books.size) < total,
                                 total = total,
-                            ),
-                        )
-                    } else {
-                        val itemsApi =
-                            serviceFactory.createAuthenticatedService(ItemsApi::class.java)
-                                ?: return@withContext Result.failure(IllegalStateException("No server configured."))
-                        val response =
-                            itemsApi.listLibraryItemsApiV1LibrariesLibraryIdItemsGet(
-                                libraryId = library.id,
-                                sort = null,
-                                limit = limit,
-                                cursor = cursor,
                             )
-                        if (!response.isSuccessful) {
-                            return@withContext HearthNetworkErrorMapper.httpResult(
-                                response.code(),
-                                "HTTP ${response.code()}: ${response.message()}",
-                            )
-                        }
-                        val body = response.body()
-                        val items = body?.items.orEmpty()
-                        Result.success(
+                        } else {
+                            val itemsApi =
+                                serviceFactory.createAuthenticatedService(ItemsApi::class.java)
+                                    ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            val response =
+                                itemsApi.listLibraryItemsApiV1LibrariesLibraryIdItemsGet(
+                                    libraryId = library.id,
+                                    sort = null,
+                                    limit = limit,
+                                    cursor = cursor,
+                                )
+                            if (!response.isSuccessful) {
+                                return@withContext HearthNetworkErrorMapper.httpResult(
+                                    response.code(),
+                                    "HTTP ${response.code()}: ${response.message()}",
+                                )
+                            }
+                            val body = response.body()
+                            val items = body?.items.orEmpty()
                             PagedItems(
                                 items = items.map { it.toMediaItemSummary(baseUrl) },
                                 nextCursor = body?.nextCursor,
                                 hasMore = body?.hasMore == true,
                                 total = body?.total,
-                            ),
+                            )
+                        }
+                    if (cursor == null && offset == 0) {
+                        catalogCache.put(
+                            key = CatalogCacheKeys.libraryItemsFirstPage(library.id, limit),
+                            serverUrl = baseUrl,
+                            serializer = PagedItems.serializer(),
+                            value = resultPage,
                         )
                     }
+                    Result.success(resultPage)
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {

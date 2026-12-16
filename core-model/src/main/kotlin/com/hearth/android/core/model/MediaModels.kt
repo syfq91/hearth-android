@@ -1,8 +1,11 @@
 package com.hearth.android.core.model
 
+import kotlinx.serialization.Serializable
+
 /**
  * Media item kind across Hearth libraries.
  */
+@Serializable
 enum class MediaItemType {
     MOVIE,
     SERIES,
@@ -32,6 +35,7 @@ enum class MediaItemType {
 /**
  * Lightweight card summary for grids, shelves, and search results.
  */
+@Serializable
 data class MediaItemSummary(
     val id: String,
     val title: String,
@@ -50,6 +54,7 @@ data class MediaItemSummary(
 /**
  * One page of media items from cursor or offset pagination.
  */
+@Serializable
 data class PagedItems(
     val items: List<MediaItemSummary>,
     val nextCursor: String? = null,

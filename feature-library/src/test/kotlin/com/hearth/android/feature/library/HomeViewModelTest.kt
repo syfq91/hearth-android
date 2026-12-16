@@ -50,9 +50,55 @@ class HomeViewModelTest {
             assertEquals(HomeUiState.Loaded(shelves), vm.uiState.value)
         }
 
+    @Test
+    fun `cached shelves render before network refresh completes`() =
+        runTest {
+            val cached =
+                HomeShelves(
+                    continueWatching = listOf(MediaItemSummary("1", "Cached", type = MediaItemType.SERIES)),
+                )
+            val fresh =
+                HomeShelves(
+                    continueWatching = listOf(MediaItemSummary("2", "Fresh", type = MediaItemType.SERIES)),
+                )
+            val vm =
+                HomeViewModel(
+                    FakeHomeRepo(
+                        cached = cached,
+                        block = { Result.success(fresh) },
+                    ),
+                )
+            advanceUntilIdle()
+            assertEquals(HomeUiState.Loaded(fresh, isRefreshing = false), vm.uiState.value)
+        }
+
+    @Test
+    fun `network failure with cached shelves keeps cached content`() =
+        runTest {
+            val cached =
+                HomeShelves(
+                    continueWatching = listOf(MediaItemSummary("1", "Cached", type = MediaItemType.SERIES)),
+                )
+            val vm =
+                HomeViewModel(
+                    FakeHomeRepo(
+                        cached = cached,
+                        block = { Result.failure(IllegalStateException("Offline")) },
+                    ),
+                )
+            advanceUntilIdle()
+            assertEquals(
+                HomeUiState.Loaded(cached, isRefreshing = false, refreshErrorMessage = "Offline"),
+                vm.uiState.value,
+            )
+        }
+
     private class FakeHomeRepo(
+        private val cached: HomeShelves? = null,
         private val block: suspend () -> Result<HomeShelves>,
     ) : HomeRepository {
+        override suspend fun getCachedHomeShelves(limit: Int): HomeShelves? = cached
+
         override suspend fun getHomeShelves(limit: Int): Result<HomeShelves> = block()
     }
 }

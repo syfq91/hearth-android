@@ -92,6 +92,10 @@ abstract class CoreApiModule {
     @Singleton
     abstract fun bindDownloadRepository(impl: HearthDownloadRepository): DownloadRepository
 
+    @Binds
+    @Singleton
+    abstract fun bindCatalogCache(impl: RoomCatalogCache): CatalogCache
+
     @BindsOptionalOf
     abstract fun bindOptionalDownloadScheduler(): DownloadScheduler
 
@@ -115,6 +119,22 @@ abstract class CoreApiModule {
 
         @Provides
         fun provideDownloadDao(db: DownloadDatabase): DownloadDao = db.downloadDao()
+
+        @Provides
+        @Singleton
+        fun provideCatalogCacheDatabase(
+            @ApplicationContext context: Context,
+        ): CatalogCacheDatabase =
+            Room
+                .databaseBuilder(
+                    context,
+                    CatalogCacheDatabase::class.java,
+                    "hearth_cache.db",
+                ).fallbackToDestructiveMigration(dropAllTables = true)
+                .build()
+
+        @Provides
+        fun provideCatalogCacheDao(db: CatalogCacheDatabase): CatalogCacheDao = db.catalogCacheDao()
 
         @Provides
         @Singleton

@@ -119,13 +119,13 @@ fun TvItemDetailScreen(
         }
 
         when {
-            uiState.isLoading -> {
+            uiState.isLoading && uiState.detail == null -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(text = stringResource(LibraryR.string.libraries_title), style = MaterialTheme.typography.bodyLarge)
                 }
             }
 
-            uiState.errorMessage != null -> {
+            uiState.errorMessage != null && uiState.detail == null -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,

@@ -23,6 +23,8 @@ import javax.inject.Singleton
  * as albums-only `recent_albums` (no individual tracks).
  */
 interface HomeRepository {
+    suspend fun getCachedHomeShelves(limit: Int = 20): HomeShelves? = null
+
     suspend fun getHomeShelves(limit: Int = 20): Result<HomeShelves>
 }
 
@@ -31,8 +33,19 @@ class HearthHomeRepository
     @Inject
     constructor(
         private val serviceFactory: HearthServiceFactory,
+        private val catalogCache: CatalogCache = NoOpCatalogCache,
     ) : HomeRepository {
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+
+        override suspend fun getCachedHomeShelves(limit: Int): HomeShelves? =
+            withContext(ioDispatcher) {
+                val baseUrl = serviceFactory.activeBaseUrl() ?: return@withContext null
+                catalogCache.get(
+                    key = CatalogCacheKeys.home(limit),
+                    serverUrl = baseUrl,
+                    serializer = HomeShelves.serializer(),
+                )
+            }
 
         override suspend fun getHomeShelves(limit: Int): Result<HomeShelves> =
             withContext(ioDispatcher) {
@@ -77,7 +90,7 @@ class HearthHomeRepository
                             overviewResp.body()
                                 ?: return@coroutineScope Result.failure(IllegalStateException("Empty home response."))
 
-                        Result.success(
+                        val shelves =
                             HomeShelves(
                                 continueWatching =
                                     overview.continueWatching.items.map { it.toMediaItemSummary(baseUrl) },
@@ -107,8 +120,14 @@ class HearthHomeRepository
                                             items = shelf.shelf.items.map { it.toMediaItemSummary(baseUrl) },
                                         )
                                     },
-                            ),
+                            )
+                        catalogCache.put(
+                            key = CatalogCacheKeys.home(limit),
+                            serverUrl = baseUrl,
+                            serializer = HomeShelves.serializer(),
+                            value = shelves,
                         )
+                        Result.success(shelves)
                     }
                 } catch (ce: CancellationException) {
                     throw ce

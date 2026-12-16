@@ -1,5 +1,7 @@
 package com.hearth.android.core.model
 
+import kotlinx.serialization.Serializable
+
 /**
  * OAuth-style bearer and rotating refresh tokens stored in encrypted storage.
  */
@@ -15,6 +17,7 @@ data class AuthTokens(
 /**
  * Authenticated Hearth user profile summary.
  */
+@Serializable
 data class UserSession(
     val userId: String,
     val username: String,

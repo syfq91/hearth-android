@@ -55,9 +55,27 @@ class LibraryListViewModelTest {
             assertTrue(vm.uiState.value is LibraryListUiState.Error)
         }
 
+    @Test
+    fun `failure with cached libraries keeps cached list`() =
+        runTest {
+            val cached = listOf(Library("1", "Anime", LibraryType.TV))
+            val vm =
+                LibraryListViewModel(
+                    FakeRepo(cached = cached) { Result.failure(IllegalStateException("Offline")) },
+                )
+            advanceUntilIdle()
+            assertEquals(
+                LibraryListUiState.Loaded(cached, isRefreshing = false, refreshErrorMessage = "Offline"),
+                vm.uiState.value,
+            )
+        }
+
     private class FakeRepo(
+        private val cached: List<Library>? = null,
         private val block: suspend () -> Result<List<Library>>,
     ) : LibraryRepository {
+        override suspend fun getCachedLibraries(): List<Library>? = cached
+
         override suspend fun getLibraries(): Result<List<Library>> = block()
     }
 }
