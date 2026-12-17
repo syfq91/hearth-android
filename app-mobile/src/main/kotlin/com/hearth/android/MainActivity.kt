@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
+import android.view.MotionEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -36,6 +37,7 @@ import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ServerConnectionResult
+import com.hearth.android.core.ui.input.TriggerKeySynthesizer
 import com.hearth.android.core.ui.theme.HearthTheme
 import com.hearth.android.feature.library.DownloadsViewModel
 import com.hearth.android.feature.library.HomeViewModel
@@ -62,6 +64,11 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
+    private val triggerSynthesizer = TriggerKeySynthesizer { window.decorView.dispatchKeyEvent(it) }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean =
+        triggerSynthesizer.onGenericMotionEvent(ev) || super.dispatchGenericMotionEvent(ev)
+
     @Inject
     lateinit var playbackPreferencesStore: PlaybackPreferencesStore
 

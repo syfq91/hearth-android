@@ -9,6 +9,7 @@ import androidx.annotation.OptIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -68,9 +69,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -174,6 +182,13 @@ fun VideoPlayerScreen(
 
     val latestPositionMs by rememberUpdatedState(uiState.playback.positionMs)
     val latestDurationMs by rememberUpdatedState(uiState.playback.durationMs)
+    val rootFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(isInPictureInPicture) {
+        if (!isInPictureInPicture) {
+            runCatching { rootFocusRequester.requestFocus() }
+        }
+    }
 
     Box(
         modifier =
@@ -181,7 +196,99 @@ fun VideoPlayerScreen(
                 .fillMaxSize()
                 .clipToBounds()
                 .background(Color.Black)
-                .pointerInput(isInPictureInPicture) {
+                .focusRequester(rootFocusRequester)
+                .focusable()
+                .onPreviewKeyEvent { keyEvent ->
+                    if (isInPictureInPicture || keyEvent.type != KeyEventType.KeyDown) {
+                        return@onPreviewKeyEvent false
+                    }
+                    when (keyEvent.key) {
+                        Key.MediaPlayPause, Key.Spacebar, Key.ButtonX, Key.ButtonStart -> {
+                            onTogglePlayPause()
+                            controlsVisible = true
+                            true
+                        }
+                        Key.MediaPlay -> {
+                            if (!uiState.playback.isPlaying) onTogglePlayPause()
+                            controlsVisible = true
+                            true
+                        }
+                        Key.MediaPause -> {
+                            if (uiState.playback.isPlaying) onTogglePlayPause()
+                            controlsVisible = true
+                            true
+                        }
+                        Key.MediaFastForward, Key.MediaSkipForward, Key.ButtonR1 -> {
+                            val maxPos = latestDurationMs.takeIf { it > 0L } ?: Long.MAX_VALUE
+                            onSeekTo((latestPositionMs + 10_000L).coerceAtMost(maxPos))
+                            controlsVisible = true
+                            true
+                        }
+                        Key.MediaRewind, Key.MediaSkipBackward, Key.ButtonL1 -> {
+                            onSeekTo((latestPositionMs - 10_000L).coerceAtLeast(0L))
+                            controlsVisible = true
+                            true
+                        }
+                        Key.MediaNext -> {
+                            onSkipNextChapter()
+                            controlsVisible = true
+                            true
+                        }
+                        Key.MediaPrevious -> {
+                            onSkipPreviousChapter()
+                            controlsVisible = true
+                            true
+                        }
+                        Key.ButtonR2 -> {
+                            if (uiState.chapters.isNotEmpty()) onSkipNextChapter() else onPlayNextEpisode()
+                            controlsVisible = true
+                            true
+                        }
+                        Key.ButtonL2 -> {
+                            if (uiState.chapters.isNotEmpty()) onSkipPreviousChapter() else onPlayPreviousEpisode()
+                            controlsVisible = true
+                            true
+                        }
+                        Key.ButtonY -> {
+                            if (uiState.activeSegment() != null) {
+                                onSkipSegment()
+                            } else if (uiState.activeCreditsChapter() != null) {
+                                onSkipCredits()
+                            } else {
+                                controlsVisible = true
+                                activePicker =
+                                    when (activePicker) {
+                                        null -> PlayerPickerSheet.SUBTITLE
+                                        PlayerPickerSheet.SUBTITLE -> PlayerPickerSheet.AUDIO
+                                        PlayerPickerSheet.AUDIO -> PlayerPickerSheet.QUALITY
+                                        PlayerPickerSheet.QUALITY -> null
+                                    }
+                            }
+                            true
+                        }
+                        Key.ButtonSelect -> {
+                            controlsVisible = !controlsVisible
+                            true
+                        }
+                        Key.ButtonB -> {
+                            when {
+                                activePicker != null -> activePicker = null
+                                controlsVisible -> controlsVisible = false
+                                else -> onBackClick()
+                            }
+                            true
+                        }
+                        Key.ButtonA -> {
+                            if (!controlsVisible) {
+                                controlsVisible = true
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        else -> false
+                    }
+                }.pointerInput(isInPictureInPicture) {
                     detectPinchZoom { zoomFactor ->
                         if (isInPictureInPicture) return@detectPinchZoom
                         videoScale = applyPinchZoom(videoScale, zoomFactor)

@@ -22,6 +22,7 @@ import androidx.tv.material3.Text
 import androidx.tv.material3.darkColorScheme
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.ServerConnectionResult
+import com.hearth.android.core.ui.input.TriggerKeySynthesizer
 import com.hearth.android.feature.library.HomeViewModel
 import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel

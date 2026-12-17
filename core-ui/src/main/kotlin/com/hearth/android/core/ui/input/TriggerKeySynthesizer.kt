@@ -1,10 +1,10 @@
-package com.hearth.android.tv
+package com.hearth.android.core.ui.input
 
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 
-internal class TriggerKeySynthesizer(
+class TriggerKeySynthesizer(
     private val onDispatchKey: (KeyEvent) -> Boolean,
 ) {
     private var l2Pressed = false

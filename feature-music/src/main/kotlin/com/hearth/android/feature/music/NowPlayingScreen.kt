@@ -2,6 +2,7 @@ package com.hearth.android.feature.music
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,9 +44,18 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,8 +93,62 @@ fun NowPlayingScreen(
 ) {
     val playback = uiState.playback
     val current = playback.currentTrack
+    val rootFocusRequester = remember { FocusRequester() }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    LaunchedEffect(Unit) {
+        runCatching { rootFocusRequester.requestFocus() }
+    }
+
+    Column(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .focusRequester(rootFocusRequester)
+                .focusable()
+                .onPreviewKeyEvent { keyEvent ->
+                    if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (keyEvent.key) {
+                        Key.MediaPlayPause, Key.Spacebar, Key.ButtonX, Key.ButtonStart -> {
+                            onTogglePlayPause()
+                            true
+                        }
+                        Key.MediaNext, Key.ButtonR1 -> {
+                            onNext()
+                            true
+                        }
+                        Key.MediaPrevious, Key.ButtonL1 -> {
+                            onPrevious()
+                            true
+                        }
+                        Key.ButtonL2 -> {
+                            onSeekTo((playback.positionMs - 10_000L).coerceAtLeast(0L))
+                            true
+                        }
+                        Key.ButtonR2 -> {
+                            val maxPos = playback.durationMs.takeIf { it > 0L } ?: Long.MAX_VALUE
+                            onSeekTo((playback.positionMs + 10_000L).coerceAtMost(maxPos))
+                            true
+                        }
+                        Key.ButtonY -> {
+                            if (uiState.lyrics != null) {
+                                onToggleLyrics()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.ButtonSelect -> {
+                            onCycleRepeat()
+                            true
+                        }
+                        Key.ButtonB -> {
+                            onCollapseClick()
+                            true
+                        }
+                        else -> false
+                    }
+                },
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
