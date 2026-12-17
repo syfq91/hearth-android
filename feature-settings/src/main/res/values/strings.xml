@@ -2,7 +2,7 @@
     <string name="server_connection_title">Connect to Hearth</string>
     <string name="server_connection_subtitle">Enter your Hearth server address to get started.</string>
     <string name="server_url_label">Server address</string>
-    <string name="server_url_placeholder">https://hearth.example.com or 192.168.0.100:8009</string>
+    <string name="server_url_placeholder">https://hearth.example.com or 192.168.0.100:8000</string>
     <string name="server_allow_cleartext_label">Allow insecure HTTP connection</string>
     <string name="server_allow_cleartext_description">Only enable this for a trusted local network server.</string>
     <string name="server_connect_button">Connect</string>
