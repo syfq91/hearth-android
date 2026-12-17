@@ -22,6 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
@@ -57,7 +62,59 @@ fun TvItemDetailScreen(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .onPreviewKeyEvent { keyEvent ->
+                    if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (keyEvent.key) {
+                        Key.ButtonB -> {
+                            onBackClick()
+                            true
+                        }
+                        Key.ButtonX -> {
+                            val detail = uiState.detail
+                            if (detail != null && onToggleFavorite != null && detail !is MediaDetail.Book) {
+                                onToggleFavorite()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.ButtonStart -> {
+                            when (val detail = uiState.detail) {
+                                is MediaDetail.Movie ->
+                                    if (onPlayClick != null) {
+                                        onPlayClick(detail.id, detail.title)
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                is MediaDetail.Series -> {
+                                    val ep = uiState.episodes.firstOrNull()
+                                    if (ep != null && onPlayClick != null) {
+                                        onPlayClick(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}")
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                is MediaDetail.Album ->
+                                    if (onPlayAlbum != null) {
+                                        onPlayAlbum(detail.id, detail.tracks.firstOrNull()?.id)
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                else -> false
+                            }
+                        }
+                        else -> false
+                    }
+                },
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,

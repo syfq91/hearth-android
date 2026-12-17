@@ -68,6 +68,7 @@ fun TvNowPlayingScreen(
     onCycleRepeat: () -> Unit,
     onRemoveFromQueue: (Int) -> Unit,
     onToggleLyrics: () -> Unit = {},
+    onSeekTo: (Long) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onBackClick)
@@ -89,16 +90,41 @@ fun TvNowPlayingScreen(
                 .onPreviewKeyEvent { keyEvent ->
                     if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (keyEvent.key) {
-                        Key.MediaPlayPause, Key.Spacebar -> {
+                        Key.MediaPlayPause, Key.Spacebar, Key.ButtonX, Key.ButtonStart -> {
                             onTogglePlayPause()
                             true
                         }
-                        Key.MediaNext -> {
+                        Key.MediaNext, Key.ButtonR1 -> {
                             onNext()
                             true
                         }
-                        Key.MediaPrevious -> {
+                        Key.MediaPrevious, Key.ButtonL1 -> {
                             onPrevious()
+                            true
+                        }
+                        Key.ButtonL2 -> {
+                            onSeekTo((positionMs - MUSIC_SEEK_STEP_MS).coerceAtLeast(0L))
+                            true
+                        }
+                        Key.ButtonR2 -> {
+                            val maxPos = durationMs.takeIf { it > 0L } ?: Long.MAX_VALUE
+                            onSeekTo((positionMs + MUSIC_SEEK_STEP_MS).coerceAtMost(maxPos))
+                            true
+                        }
+                        Key.ButtonY -> {
+                            if (uiState.lyrics != null) {
+                                onToggleLyrics()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.ButtonSelect -> {
+                            onCycleRepeat()
+                            true
+                        }
+                        Key.ButtonB -> {
+                            onBackClick()
                             true
                         }
                         else -> false
@@ -333,6 +359,8 @@ fun TvNowPlayingScreen(
         }
     }
 }
+
+private const val MUSIC_SEEK_STEP_MS = 10_000L
 
 private fun formatMusicTime(ms: Long): String {
     val totalSeconds = (ms / 1000L).coerceAtLeast(0L)

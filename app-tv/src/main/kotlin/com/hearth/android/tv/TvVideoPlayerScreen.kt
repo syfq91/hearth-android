@@ -144,7 +144,7 @@ fun TvVideoPlayerScreen(
                 .onPreviewKeyEvent { keyEvent ->
                     if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (keyEvent.key) {
-                        Key.MediaPlayPause, Key.Spacebar -> {
+                        Key.MediaPlayPause, Key.Spacebar, Key.ButtonX, Key.ButtonStart -> {
                             onTogglePlayPause()
                             controlsVisible = true
                             true
@@ -159,12 +159,12 @@ fun TvVideoPlayerScreen(
                             controlsVisible = true
                             true
                         }
-                        Key.MediaFastForward, Key.MediaSkipForward -> {
+                        Key.MediaFastForward, Key.MediaSkipForward, Key.ButtonR1 -> {
                             onSeekTo((positionMs + SEEK_STEP_MS).coerceAtMost(durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE))
                             controlsVisible = true
                             true
                         }
-                        Key.MediaRewind, Key.MediaSkipBackward -> {
+                        Key.MediaRewind, Key.MediaSkipBackward, Key.ButtonL1 -> {
                             onSeekTo((positionMs - SEEK_STEP_MS).coerceAtLeast(0L))
                             controlsVisible = true
                             true
@@ -177,6 +177,51 @@ fun TvVideoPlayerScreen(
                         Key.MediaPrevious -> {
                             onSkipPreviousChapter()
                             controlsVisible = true
+                            true
+                        }
+                        Key.ButtonR2 -> {
+                            if (uiState.chapters.isNotEmpty()) onSkipNextChapter() else onPlayNextEpisode()
+                            controlsVisible = true
+                            true
+                        }
+                        Key.ButtonL2 -> {
+                            if (uiState.chapters.isNotEmpty()) onSkipPreviousChapter() else onPlayPreviousEpisode()
+                            controlsVisible = true
+                            true
+                        }
+                        Key.ButtonY -> {
+                            if (uiState.activeSegment() != null) {
+                                onSkipSegment()
+                            } else if (uiState.activeCreditsChapter() != null) {
+                                onSkipCredits()
+                            } else {
+                                controlsVisible = true
+                                activeMenu =
+                                    when (activeMenu) {
+                                        null -> TvPlayerMenu.SUBTITLES
+                                        TvPlayerMenu.SUBTITLES -> TvPlayerMenu.AUDIO
+                                        TvPlayerMenu.AUDIO -> TvPlayerMenu.QUALITY
+                                        TvPlayerMenu.QUALITY -> null
+                                    }
+                            }
+                            true
+                        }
+                        Key.ButtonB -> {
+                            when {
+                                activeMenu != null -> activeMenu = null
+                                controlsVisible -> {
+                                    controlsVisible = false
+                                    runCatching { rootFocusRequester.requestFocus() }
+                                }
+                                else -> onBackClick()
+                            }
+                            true
+                        }
+                        Key.ButtonSelect -> {
+                            controlsVisible = !controlsVisible
+                            if (!controlsVisible) {
+                                runCatching { rootFocusRequester.requestFocus() }
+                            }
                             true
                         }
                         Key.DirectionRight -> {
@@ -197,7 +242,7 @@ fun TvVideoPlayerScreen(
                                 false
                             }
                         }
-                        Key.DirectionCenter, Key.Enter, Key.DirectionUp, Key.DirectionDown, Key.Menu -> {
+                        Key.DirectionCenter, Key.Enter, Key.DirectionUp, Key.DirectionDown, Key.Menu, Key.ButtonA -> {
                             if (!controlsVisible) {
                                 controlsVisible = true
                                 true

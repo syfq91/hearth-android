@@ -9,10 +9,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
@@ -78,12 +88,89 @@ fun TvAppShell(
     var lastFocusedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
     var lastFocusedLibraryItemId by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedIndex = TvDestination.entries.indexOf(selectedDestination)
+    val tabRowFocusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
 
     Column(
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(horizontal = 48.dp, vertical = 27.dp),
+                .padding(horizontal = 48.dp, vertical = 27.dp)
+                .onPreviewKeyEvent { keyEvent ->
+                    if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (keyEvent.key) {
+                        Key.ButtonL1 -> {
+                            if (selectedItemId == null && selectedLibraryId == null) {
+                                val entries = TvDestination.entries
+                                selectedDestination = entries[(selectedIndex - 1 + entries.size) % entries.size]
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.ButtonR1 -> {
+                            if (selectedItemId == null && selectedLibraryId == null) {
+                                val entries = TvDestination.entries
+                                selectedDestination = entries[(selectedIndex + 1) % entries.size]
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.ButtonX -> {
+                            if (selectedItemId == null) {
+                                if (selectedLibraryId != null) onBackFromLibraryItems()
+                                selectedDestination = TvDestination.SEARCH
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.ButtonY -> {
+                            if (nowPlaying?.currentTrack != null) {
+                                onOpenNowPlaying()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.ButtonSelect -> {
+                            if (selectedItemId == null) {
+                                if (selectedLibraryId != null) onBackFromLibraryItems()
+                                selectedDestination = TvDestination.HOME
+                                runCatching { tabRowFocusRequester.requestFocus() }
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.ButtonL2 -> {
+                            if (selectedItemId == null) {
+                                repeat(2) { focusManager.moveFocus(FocusDirection.Up) }
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.ButtonR2 -> {
+                            if (selectedItemId == null) {
+                                repeat(2) { focusManager.moveFocus(FocusDirection.Down) }
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.ButtonB -> {
+                            if (selectedItemId == null && selectedLibraryId != null) {
+                                onBackFromLibraryItems()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        else -> false
+                    }
+                },
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         Row(
@@ -91,7 +178,10 @@ fun TvAppShell(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TabRow(selectedTabIndex = selectedIndex) {
+            TabRow(
+                selectedTabIndex = selectedIndex,
+                modifier = Modifier.focusRequester(tabRowFocusRequester),
+            ) {
                 TvDestination.entries.forEachIndexed { index, destination ->
                     Tab(
                         selected = index == selectedIndex,

@@ -1,6 +1,7 @@
 package com.hearth.android.tv
 
 import android.os.Bundle
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -37,6 +38,11 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class TvMainActivity : ComponentActivity() {
+    private val triggerSynthesizer = TriggerKeySynthesizer { window.decorView.dispatchKeyEvent(it) }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean =
+        triggerSynthesizer.onGenericMotionEvent(ev) || super.dispatchGenericMotionEvent(ev)
+
     private fun requestNotificationPermissionIfNeeded() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
@@ -163,6 +169,7 @@ class TvMainActivity : ComponentActivity() {
                                     onCycleRepeat = nowPlayingVm::cycleRepeatMode,
                                     onRemoveFromQueue = nowPlayingVm::removeFromQueue,
                                     onToggleLyrics = nowPlayingVm::toggleLyrics,
+                                    onSeekTo = nowPlayingVm::seekTo,
                                 )
                             } else {
                                 TvAppShell(
