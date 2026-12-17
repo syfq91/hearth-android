@@ -1,0 +1,60 @@
+# Hearth Android
+
+Native Android client for the [Hearth](https://github.com/syfq91/hearth) self-hosted media server, targeting **phones**, **tablets**, **Android TV**, and **Android Auto**.
+
+## Features
+
+- **Libraries & Discovery**: Browse home shelves, libraries, favorites, and search across movies, TV shows, music, books, and comics.
+- **Video Playback**: Media3 (`ExoPlayer`) with direct play and automatic transcode fallback, ASS/SSA subtitle rendering via `libass-android` (`ass-media`), chapter/segment skipping, audio/subtitle/quality selection, and Picture-in-Picture on mobile.
+- **Music & Android Auto**: Background `MediaSessionService` playback, queue management, synced/unsynced lyrics, and Android Auto media browsing/resumption.
+- **Books & Comics (Mobile)**: EPUB, PDF, and comic reading powered by Readium Kotlin Toolkit with reading progress sync.
+- **Offline Downloads**: Download media for offline playback and sync progress when reconnected.
+- **TV & Gamepad Support**: 10-foot `androidx.tv` UI with D-pad focus restoration, media-remote keys, and full gamepad controls on TV plus playback shortcuts on mobile.
+- **Self-Hosted Friendly**: User-configured server URL, encrypted token storage, and explicit opt-in for plain HTTP on local networks.
+
+## Tech Stack
+
+- **Language & Async**: Kotlin, Coroutines, Flow
+- **UI**: Jetpack Compose, Material 3 (Adaptive / WindowSizeClass), Compose for TV (`androidx.tv:tv-material`)
+- **Media**: AndroidX Media3 (`ExoPlayer`, `MediaSessionService`), `ass-media` (`libass-android`)
+- **Reader**: Readium Kotlin Toolkit (mobile only)
+- **Networking & Storage**: OpenAPI-generated client (Retrofit, OkHttp, Moshi), Room, WorkManager, Coil 3
+- **DI**: Hilt
+- **SDK**: `minSdk 24` · `targetSdk 36` · `compileSdk 37`
+
+## Module Structure
+
+```text
+app-mobile/        Phone and tablet application entry point (com.hearth.android)
+app-tv/            Android TV application entry point (com.hearth.android.tv)
+core-api/          Generated OpenAPI client, auth, repositories, downloads
+core-model/        Shared domain models
+core-player/       Media3 setup, libass integration, playback service, progress sync
+core-ui/           Shared Compose components, theme, and input helpers
+feature-library/   Home, browse, item detail, search, favorites, downloads
+feature-video/     Video player UI, gestures, chapters/segments, PiP
+feature-music/     Music queue, now-playing, mini-player, lyrics
+feature-reader/    Readium-based book/comic reader (mobile only)
+feature-settings/  Server connection, authentication, preferences
+```
+
+## Building & Testing
+
+```bash
+./gradlew assembleDebug              # Build both mobile and TV debug APKs
+./gradlew test                       # Run unit tests
+./gradlew lint                       # Run Android lint
+./gradlew ktlintCheck                # Check Kotlin formatting (ktlint)
+./gradlew verifyRoborazziDebug       # Verify Roborazzi screenshot tests
+./gradlew connectedDebugAndroidTest  # Run instrumented tests (requires emulator/device)
+```
+
+For release signing, configure `keystore.properties` at the repository root or set the `HEARTH_KEYSTORE_PATH` environment variable (see [docs/release-checklist.md](docs/release-checklist.md)).
+
+## Documentation
+
+- [Architecture & Decisions](docs/decisions.md)
+- [API Notes](docs/api-notes.md)
+- [Reading Progress Sync](docs/reading-sync.md)
+- [Android Auto](docs/android-auto.md)
+- [Release Checklist](docs/release-checklist.md)
