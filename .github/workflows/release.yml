@@ -81,7 +81,7 @@ jobs:
         env:
           HEARTH_KEYSTORE_BASE64: ${{ secrets.HEARTH_KEYSTORE_BASE64 }}
         run: |
-          echo "$HEARTH_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          printf '%s' "$HEARTH_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/release.jks"
 
       - name: Build signed release APKs
         env:
