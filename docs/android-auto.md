@@ -28,6 +28,13 @@ system where apps install on the car itself) is **not** supported.
    - Connect the phone to the car (USB or wireless Android Auto).
      Hearth appears among the car's media apps. Your phone must run
      **Android 9 (API 28) or higher** for Android Auto at all.
+   - Android Auto updates can reset developer mode or the **Unknown
+     sources** toggle. If Hearth worked before and vanished, re-check
+     that toggle first. Recent Android Auto versions (17.8–18.0) have
+     also been observed to list sideloaded media apps inconsistently:
+     the app disappears in some sessions and returns after a reconnect.
+     Make sure the installed APK is the phone app (`com.hearth.android`),
+     not Hearth TV.
 3. **Keep the phone connected and powered.** Playback runs on the
    phone (streaming from your server, or from downloads); the car is
    the display and controls. Normal Android Auto rules apply.
@@ -71,7 +78,7 @@ streaming whenever the track exists locally.
 
 | Symptom | Likely cause |
 | --- | --- |
-| Hearth doesn't appear in the car's media apps | "Unknown sources" not enabled in Android Auto developer settings, phone below Android 9, or the phone app was never opened/signed in. Force-stop and reopen both Android Auto and Hearth, then reconnect. |
+| Hearth doesn't appear in the car's media apps | "Unknown sources" not enabled or reset after an Android Auto update, phone below Android 9, `app-tv` (Hearth TV, `com.hearth.android.tv`) installed instead of the phone app (`com.hearth.android`), app hidden in Android Auto's **Customize launcher**, app disabled or put to sleep by battery settings, or the phone app was never opened/signed in. Force-stop and reopen both Android Auto and Hearth, then reconnect. Sideloaded media apps can also vanish for a session on Android Auto 17.8–18.0; reconnecting restores them. |
 | Car shows "Hearth is unavailable…" | No server configured, signed out, or the server is unreachable from the car's network (see above). Open Hearth on the phone and check the server connection. |
 | Lists are empty but sign-in works at home | The server address is LAN-only and unreachable in the car. Use VPN/HTTPS remote access, or play from Downloads. |
 | Playback stalls away from home | Same reachability issue mid-stream (e.g. VPN dropped). Downloads are immune. |
@@ -81,6 +88,10 @@ streaming whenever the track exists locally.
 
 - Music only, and only while the phone is connected to the car with
   Android Auto active.
+- Only the phone app (`com.hearth.android`) declares Android Auto
+  support. Hearth TV (`com.hearth.android.tv`) intentionally has no
+  `com.google.android.gms.car.application` declaration and will never
+  appear in the car, even when installed on a phone.
 - No Android Automotive OS support, and no Google Play listing (so
   the "Unknown sources" step above is required today).
 - Browse lists are intentionally short in the car (driver safety);
