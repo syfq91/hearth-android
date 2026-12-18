@@ -263,6 +263,12 @@ class MainActivity : FragmentActivity() {
                             }
 
                             if (playingItemId != null) {
+                                LaunchedEffect(playerState.playbackCompleted) {
+                                    if (playerState.playbackCompleted) {
+                                        playerVm.releasePlayer()
+                                        playingItemId = null
+                                    }
+                                }
                                 BackHandler {
                                     playerVm.releasePlayer()
                                     playingItemId = null

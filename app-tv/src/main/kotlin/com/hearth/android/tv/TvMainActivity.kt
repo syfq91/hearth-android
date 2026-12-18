@@ -132,6 +132,12 @@ class TvMainActivity : ComponentActivity() {
                             var playingItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             var showNowPlaying by rememberSaveable { mutableStateOf(false) }
                             if (playingItemId != null) {
+                                LaunchedEffect(playerState.playbackCompleted) {
+                                    if (playerState.playbackCompleted) {
+                                        playerVm.releasePlayer()
+                                        playingItemId = null
+                                    }
+                                }
                                 BackHandler {
                                     playerVm.releasePlayer()
                                     playingItemId = null

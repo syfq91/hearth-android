@@ -56,6 +56,7 @@ data class VideoPlayerUiState(
     val nextEpisodeDismissed: Boolean = false,
     val creditsDismissed: Boolean = false,
     val autoPlayNextMode: AutoPlayNextMode = AutoPlayNextMode.PROMPT,
+    val playbackCompleted: Boolean = false,
 ) {
     val chapters: List<ChapterInfo>
         get() = session?.chapters.orEmpty()
@@ -96,6 +97,7 @@ class VideoPlayerViewModel
         private val nextEpisodeDismissed = MutableStateFlow(false)
         private val creditsDismissed = MutableStateFlow(false)
         private val autoPlayNextMode = MutableStateFlow(AutoPlayNextMode.PROMPT)
+        private val playbackCompleted = MutableStateFlow(false)
 
         val uiState: StateFlow<VideoPlayerUiState> =
             combine(
@@ -105,8 +107,14 @@ class VideoPlayerViewModel
                 combine(selectedAudioIndex, selectedSubtitleId, autoPlayNextMode) { audioIdx, subId, autoMode ->
                     Triple(audioIdx, subId, autoMode)
                 },
-                combine(previousEpisode, nextEpisode, nextEpisodeDismissed, creditsDismissed) { prev, next, dismissed, creditsOff ->
-                    EpisodeUiBundle(prev, next, dismissed, creditsOff)
+                combine(
+                    previousEpisode,
+                    nextEpisode,
+                    nextEpisodeDismissed,
+                    creditsDismissed,
+                    playbackCompleted,
+                ) { prev, next, dismissed, creditsOff, completed ->
+                    EpisodeUiBundle(prev, next, dismissed, creditsOff, completed)
                 },
                 resolving,
                 resolveError,
@@ -124,6 +132,7 @@ class VideoPlayerViewModel
                     nextEpisodeDismissed = episodes.nextDismissed,
                     creditsDismissed = episodes.creditsDismissed,
                     autoPlayNextMode = autoMode,
+                    playbackCompleted = episodes.playbackCompleted,
                 )
             }.stateIn(
                 scope = viewModelScope,
@@ -185,15 +194,19 @@ class VideoPlayerViewModel
                                 PlaybackProgressState.STOPPED,
                             )
                             playbackRepository.markWatched(itemId, watched = true)
-                            if (nextEpisode.value == null) {
-                                nextEpisode.value = playbackRepository.getNextEpisodeForItem(itemId)
-                            }
+                            val resolvedNext =
+                                nextEpisode.value
+                                    ?: playbackRepository.getNextEpisodeForItem(itemId).also {
+                                        nextEpisode.value = it
+                                    }
                             if (autoPlayNextMode.value == AutoPlayNextMode.YES &&
-                                nextEpisode.value != null &&
+                                resolvedNext != null &&
                                 autoAdvancedForItemId != itemId
                             ) {
                                 autoAdvancedForItemId = itemId
                                 playNextEpisode()
+                            } else if (resolvedNext == null || autoPlayNextMode.value == AutoPlayNextMode.NO) {
+                                playbackCompleted.value = true
                             }
                         } else if (!playback.hasEnded &&
                             autoPlayNextMode.value == AutoPlayNextMode.YES &&
@@ -274,6 +287,7 @@ class VideoPlayerViewModel
             nextEpisode.value = null
             nextEpisodeDismissed.value = false
             creditsDismissed.value = false
+            playbackCompleted.value = false
             resolving.value = true
             resolveError.value = null
             viewModelScope.launch {
@@ -305,6 +319,7 @@ class VideoPlayerViewModel
             nextEpisode.value = null
             nextEpisodeDismissed.value = false
             creditsDismissed.value = false
+            playbackCompleted.value = false
             activeItemId = target.episodeId
             activeTitle = target.title
             wasPlaying = false
@@ -472,6 +487,7 @@ class VideoPlayerViewModel
             nextEpisode.value = null
             nextEpisodeDismissed.value = false
             creditsDismissed.value = false
+            playbackCompleted.value = false
             wasPlaying = false
             wasEnded = false
             autoAdvancedForItemId = null
@@ -709,4 +725,5 @@ private data class EpisodeUiBundle(
     val next: NextEpisodeInfo?,
     val nextDismissed: Boolean,
     val creditsDismissed: Boolean,
+    val playbackCompleted: Boolean,
 )

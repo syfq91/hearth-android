@@ -386,12 +386,201 @@ class VideoPlayerViewModelTest {
 
             assertEquals(listOf("ep-1"), markedWatched)
             assertEquals(nextEp, vm.uiState.value.nextEpisode)
+            assertFalse(vm.uiState.value.playbackCompleted)
 
             vm.playNextEpisode()
             advanceUntilIdle()
 
             assertEquals(listOf("ep-1", "ep-2"), openedItems)
             assertNull(vm.uiState.value.nextEpisode)
+            assertFalse(vm.uiState.value.playbackCompleted)
+
+            collectJob.cancel()
+            vm.releasePlayer()
+        }
+
+    @Test
+    fun `playback completion without next episode sets playbackCompleted`() =
+        runTest {
+            var capturedListener: Player.Listener? = null
+            val capturingPlayer =
+                Proxy.newProxyInstance(
+                    Player::class.java.classLoader,
+                    arrayOf(Player::class.java),
+                ) { _, method, args ->
+                    when (method.name) {
+                        "addListener" -> {
+                            capturedListener = args?.firstOrNull() as? Player.Listener
+                            Unit
+                        }
+                        "isPlaying" -> false
+                        "getDuration" -> 600_000L
+                        "getCurrentPosition" -> 600_000L
+                        "getPlaybackState" -> Player.STATE_IDLE
+                        "getPlayWhenReady" -> false
+                        "getTrackSelectionParameters" -> TrackSelectionParameters.DEFAULT
+                        "hashCode" -> 0
+                        "equals" -> false
+                        "toString" -> "EndedFakePlayer"
+                        else -> Unit
+                    }
+                } as Player
+
+            val holder =
+                HearthPlayerHolder(
+                    playerFactory =
+                        object : HearthPlayerFactory {
+                            override fun create(): Player = capturingPlayer
+                        },
+                    mainDispatcher = testDispatcher,
+                    mediaItemFactory = { MediaItem.EMPTY },
+                    applyAudioTrackSelection = { _, _ -> },
+                    applySubtitleTrackSelection = { _, _, _ -> },
+                )
+            val repo =
+                object : PlaybackRepository {
+                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
+                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
+
+                    override suspend fun negotiatePlayback(
+                        itemId: String,
+                        quality: PlaybackQuality,
+                        audioTrackIndex: Int?,
+                        subtitleTrackIndex: Int?,
+                        subtitleId: String?,
+                        startPositionMs: Long,
+                        forceBurnInSubtitles: Boolean,
+                        maxBitrateOverride: Int?,
+                    ): PlaybackNegotiationResult =
+                        PlaybackNegotiationResult.Success(
+                            PlaybackSession(
+                                itemId = itemId,
+                                fileId = "file-1",
+                                mode = PlaybackMode.DIRECT_PLAY,
+                                streamUrl = "http://192.168.0.100:8009/api/v1/stream/file-1",
+                            ),
+                        )
+
+                    override suspend fun seekHlsSession(
+                        sessionId: String,
+                        positionSeconds: Double,
+                    ) = Unit
+
+                    override suspend fun stopHlsSession(sessionId: String) = Unit
+                }
+
+            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
+
+            vm.openItem("movie-1", "Movie")
+            advanceUntilIdle()
+
+            capturedListener?.onPlaybackStateChanged(Player.STATE_ENDED)
+            advanceUntilIdle()
+
+            assertTrue(vm.uiState.value.playbackCompleted)
+
+            vm.releasePlayer()
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.playbackCompleted)
+
+            collectJob.cancel()
+        }
+
+    @Test
+    fun `playback completion with auto play disabled sets playbackCompleted`() =
+        runTest {
+            var capturedListener: Player.Listener? = null
+            val capturingPlayer =
+                Proxy.newProxyInstance(
+                    Player::class.java.classLoader,
+                    arrayOf(Player::class.java),
+                ) { _, method, args ->
+                    when (method.name) {
+                        "addListener" -> {
+                            capturedListener = args?.firstOrNull() as? Player.Listener
+                            Unit
+                        }
+                        "isPlaying" -> false
+                        "getDuration" -> 1_400_000L
+                        "getCurrentPosition" -> 1_400_000L
+                        "getPlaybackState" -> Player.STATE_IDLE
+                        "getPlayWhenReady" -> false
+                        "getTrackSelectionParameters" -> TrackSelectionParameters.DEFAULT
+                        "hashCode" -> 0
+                        "equals" -> false
+                        "toString" -> "AutoPlayOffFakePlayer"
+                        else -> Unit
+                    }
+                } as Player
+
+            val holder =
+                HearthPlayerHolder(
+                    playerFactory =
+                        object : HearthPlayerFactory {
+                            override fun create(): Player = capturingPlayer
+                        },
+                    mainDispatcher = testDispatcher,
+                    mediaItemFactory = { MediaItem.EMPTY },
+                    applyAudioTrackSelection = { _, _ -> },
+                    applySubtitleTrackSelection = { _, _, _ -> },
+                )
+            val nextEp =
+                NextEpisodeInfo(
+                    episodeId = "ep-2",
+                    seriesId = "series-1",
+                    title = "Episode Two",
+                    seriesTitle = "Frieren",
+                    seasonNumber = 1,
+                    episodeNumber = 2,
+                )
+            val repo =
+                object : PlaybackRepository {
+                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
+                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
+
+                    override suspend fun negotiatePlayback(
+                        itemId: String,
+                        quality: PlaybackQuality,
+                        audioTrackIndex: Int?,
+                        subtitleTrackIndex: Int?,
+                        subtitleId: String?,
+                        startPositionMs: Long,
+                        forceBurnInSubtitles: Boolean,
+                        maxBitrateOverride: Int?,
+                    ): PlaybackNegotiationResult =
+                        PlaybackNegotiationResult.Success(
+                            PlaybackSession(
+                                itemId = itemId,
+                                fileId = "file-1",
+                                mode = PlaybackMode.DIRECT_PLAY,
+                                streamUrl = "http://192.168.0.100:8009/api/v1/stream/file-1",
+                            ),
+                        )
+
+                    override suspend fun seekHlsSession(
+                        sessionId: String,
+                        positionSeconds: Double,
+                    ) = Unit
+
+                    override suspend fun stopHlsSession(sessionId: String) = Unit
+
+                    override suspend fun getNextEpisodeForItem(itemId: String): NextEpisodeInfo? = nextEp
+
+                    override suspend fun getAutoPlayNextMode(): AutoPlayNextMode = AutoPlayNextMode.NO
+                }
+
+            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
+
+            vm.openItem("ep-1", "Episode One")
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.playbackCompleted)
+
+            capturedListener?.onPlaybackStateChanged(Player.STATE_ENDED)
+            advanceUntilIdle()
+
+            assertTrue(vm.uiState.value.playbackCompleted)
 
             collectJob.cancel()
             vm.releasePlayer()
