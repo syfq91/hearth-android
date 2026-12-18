@@ -30,8 +30,8 @@ android {
         applicationId = "com.hearth.android.tv"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.gradleProperty("hearthVersionCode").orNull?.toIntOrNull() ?: 1
+        versionName = providers.gradleProperty("hearthVersionName").orNull?.takeIf { it.isNotBlank() } ?: "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
