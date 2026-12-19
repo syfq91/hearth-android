@@ -22,12 +22,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.NavigateBefore
+import androidx.compose.material.icons.automirrored.filled.NavigateNext
+import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
@@ -591,26 +596,42 @@ fun TvPlayerControlsOverlay(
                         ) {
                             if (uiState.previousEpisode != null) {
                                 OutlinedButton(onClick = onPlayPreviousEpisode) {
-                                    Text(stringResource(R.string.tv_player_previous_episode))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
+                                        contentDescription = stringResource(R.string.tv_player_previous_episode),
+                                    )
                                 }
                             }
                             if (uiState.nextEpisode != null) {
                                 OutlinedButton(onClick = onPlayNextEpisode) {
-                                    Text(stringResource(R.string.tv_player_play_next))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.NavigateNext,
+                                        contentDescription = stringResource(R.string.tv_player_play_next),
+                                    )
                                 }
                             }
                             if (uiState.session?.audioTracks?.isNotEmpty() == true) {
                                 OutlinedButton(onClick = onOpenAudioMenu) {
-                                    Text(stringResource(R.string.tv_player_audio))
+                                    Icon(
+                                        imageVector = Icons.Filled.Audiotrack,
+                                        contentDescription = stringResource(R.string.tv_player_audio),
+                                    )
                                 }
                             }
                             if (uiState.session?.subtitleTracks?.isNotEmpty() == true) {
                                 OutlinedButton(onClick = onOpenSubtitleMenu) {
-                                    Text(stringResource(R.string.tv_player_subtitles))
+                                    Icon(
+                                        imageVector = Icons.Filled.Subtitles,
+                                        contentDescription = stringResource(R.string.tv_player_subtitles),
+                                    )
                                 }
                             }
                             OutlinedButton(onClick = onOpenQualityMenu) {
-                                Text("${stringResource(R.string.tv_player_quality)}: ${uiState.quality.displayLabel()}")
+                                Icon(
+                                    imageVector = Icons.Filled.HighQuality,
+                                    contentDescription =
+                                        "${stringResource(R.string.tv_player_quality)}: ${uiState.quality.displayLabel()}",
+                                )
                             }
                         }
                     }
