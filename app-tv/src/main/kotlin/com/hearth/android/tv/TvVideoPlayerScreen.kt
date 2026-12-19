@@ -519,8 +519,9 @@ fun TvPlayerControlsOverlay(
                                 )
                             }
                         }
+                        val remainingMs = (durationMs - positionMs).coerceAtLeast(0L)
                         Text(
-                            text = formatTvDuration(durationMs),
+                            text = if (durationMs > 0L) "-${formatTvDuration(remainingMs)}" else formatTvDuration(0L),
                             style = MaterialTheme.typography.titleSmall,
                             color = Color.White,
                         )
@@ -535,14 +536,14 @@ fun TvPlayerControlsOverlay(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             if (uiState.chapters.isNotEmpty()) {
-                                OutlinedButton(onClick = onSkipPreviousChapter) {
+                                IconButton(onClick = onSkipPreviousChapter) {
                                     Icon(
                                         imageVector = Icons.Filled.SkipPrevious,
                                         contentDescription = stringResource(R.string.tv_player_previous_chapter),
                                     )
                                 }
                             }
-                            OutlinedButton(onClick = onRewind) {
+                            IconButton(onClick = onRewind) {
                                 Icon(
                                     imageVector = Icons.Filled.Replay10,
                                     contentDescription = stringResource(R.string.tv_player_rewind),
@@ -560,14 +561,14 @@ fun TvPlayerControlsOverlay(
                                         ),
                                 )
                             }
-                            OutlinedButton(onClick = onForward) {
+                            IconButton(onClick = onForward) {
                                 Icon(
                                     imageVector = Icons.Filled.Forward10,
                                     contentDescription = stringResource(R.string.tv_player_forward),
                                 )
                             }
                             if (uiState.chapters.isNotEmpty()) {
-                                OutlinedButton(onClick = onSkipNextChapter) {
+                                IconButton(onClick = onSkipNextChapter) {
                                     Icon(
                                         imageVector = Icons.Filled.SkipNext,
                                         contentDescription = stringResource(R.string.tv_player_next_chapter),
@@ -595,7 +596,7 @@ fun TvPlayerControlsOverlay(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             if (uiState.previousEpisode != null) {
-                                OutlinedButton(onClick = onPlayPreviousEpisode) {
+                                IconButton(onClick = onPlayPreviousEpisode) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
                                         contentDescription = stringResource(R.string.tv_player_previous_episode),
@@ -603,7 +604,7 @@ fun TvPlayerControlsOverlay(
                                 }
                             }
                             if (uiState.nextEpisode != null) {
-                                OutlinedButton(onClick = onPlayNextEpisode) {
+                                IconButton(onClick = onPlayNextEpisode) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.NavigateNext,
                                         contentDescription = stringResource(R.string.tv_player_play_next),
@@ -611,7 +612,7 @@ fun TvPlayerControlsOverlay(
                                 }
                             }
                             if (uiState.session?.audioTracks?.isNotEmpty() == true) {
-                                OutlinedButton(onClick = onOpenAudioMenu) {
+                                IconButton(onClick = onOpenAudioMenu) {
                                     Icon(
                                         imageVector = Icons.Filled.Audiotrack,
                                         contentDescription = stringResource(R.string.tv_player_audio),
@@ -619,14 +620,14 @@ fun TvPlayerControlsOverlay(
                                 }
                             }
                             if (uiState.session?.subtitleTracks?.isNotEmpty() == true) {
-                                OutlinedButton(onClick = onOpenSubtitleMenu) {
+                                IconButton(onClick = onOpenSubtitleMenu) {
                                     Icon(
                                         imageVector = Icons.Filled.Subtitles,
                                         contentDescription = stringResource(R.string.tv_player_subtitles),
                                     )
                                 }
                             }
-                            OutlinedButton(onClick = onOpenQualityMenu) {
+                            IconButton(onClick = onOpenQualityMenu) {
                                 Icon(
                                     imageVector = Icons.Filled.HighQuality,
                                     contentDescription =
