@@ -164,6 +164,51 @@ class ItemDetailViewModelTest {
             assertTrue((vm.uiState.value.detail as? MediaDetail.Movie)?.watched == true)
         }
 
+    @Test
+    fun `downloadDetail and downloadEpisode preserve series metadata and parentId`() =
+        runTest {
+            val episodeDetail =
+                MediaDetail.Movie(
+                    id = "ep-1",
+                    title = "Pilot",
+                    seriesId = "ser-1",
+                    seriesTitle = "Show",
+                    seasonNumber = 1,
+                    episodeNumber = 2,
+                )
+            val downloadRepo = FakeDownloadRepo()
+            val episodeVm = ItemDetailViewModel(FakeDetailRepo(episodeDetail, emptyMap()), downloadRepo)
+            episodeVm.load("ep-1", MediaItemType.EPISODE)
+            advanceUntilIdle()
+            episodeVm.downloadDetail()
+            advanceUntilIdle()
+            val fromDetail = downloadRepo.getDownload("ep-1")
+            assertEquals("ser-1", fromDetail?.parentId)
+            assertEquals("Show", fromDetail?.seriesTitle)
+            assertEquals(1, fromDetail?.seasonNumber)
+            assertEquals(2, fromDetail?.episodeNumber)
+            assertEquals("S01E02", fromDetail?.subtitle)
+
+            val series =
+                MediaDetail.Series(
+                    id = "ser-2",
+                    title = "Other Show",
+                    seasons = listOf(SeasonInfo(id = "s-2", seasonNumber = 2, title = "Season 2", episodeCount = 1)),
+                )
+            val ep = EpisodeInfo(id = "ep-2", episodeNumber = 3, title = "Third")
+            val seriesVm = ItemDetailViewModel(FakeDetailRepo(series, mapOf("s-2" to listOf(ep))), downloadRepo)
+            seriesVm.load("ser-2", MediaItemType.SERIES)
+            advanceUntilIdle()
+            seriesVm.downloadEpisode(ep)
+            advanceUntilIdle()
+            val fromSeries = downloadRepo.getDownload("ep-2")
+            assertEquals("ser-2", fromSeries?.parentId)
+            assertEquals("Other Show", fromSeries?.seriesTitle)
+            assertEquals(2, fromSeries?.seasonNumber)
+            assertEquals(3, fromSeries?.episodeNumber)
+            assertEquals("S02E03", fromSeries?.subtitle)
+        }
+
     private class FakeDownloadRepo : DownloadRepository {
         private val items = MutableStateFlow<List<DownloadedItem>>(emptyList())
 
@@ -195,6 +240,10 @@ class ItemDetailViewModelTest {
                     mediaType = DownloadMediaType.VIDEO,
                     title = title,
                     subtitle = subtitle,
+                    seriesTitle = seriesTitle,
+                    seasonNumber = seasonNumber,
+                    episodeNumber = episodeNumber,
+                    parentId = parentId,
                     remoteUrl = "http://localhost/stream/$itemId",
                     localFilePath = "/tmp/$itemId.bin",
                     status = DownloadStatus.QUEUED,
