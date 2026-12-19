@@ -408,11 +408,19 @@ private fun DetailHeader(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    (detail as? MediaDetail.Movie)?.seriesTitle?.takeIf { it.isNotBlank() }?.let { seriesTitle ->
+                        Text(
+                            text = seriesTitle,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Text(text = detail.title, style = MaterialTheme.typography.headlineSmall)
                     val meta =
                         when (detail) {
                             is MediaDetail.Movie ->
                                 listOfNotNull(
+                                    detail.episodeCode,
                                     detail.year?.toString(),
                                     detail.contentRating,
                                     detail.runtimeSeconds?.let { "${it / 60} min" },

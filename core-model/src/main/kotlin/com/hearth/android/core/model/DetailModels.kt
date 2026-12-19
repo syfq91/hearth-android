@@ -51,7 +51,18 @@ sealed interface MediaDetail {
         override val isFavorite: Boolean = false,
         val watched: Boolean = false,
         val positionMs: Long = 0L,
-    ) : MediaDetail
+        val seriesTitle: String? = null,
+        val seasonNumber: Int? = null,
+        val episodeNumber: Int? = null,
+    ) : MediaDetail {
+        val episodeCode: String?
+            get() =
+                when {
+                    seasonNumber != null && episodeNumber != null -> "S%02dE%02d".format(seasonNumber, episodeNumber)
+                    episodeNumber != null -> "E%02d".format(episodeNumber)
+                    else -> null
+                }
+    }
 
     @Serializable
     data class Series(

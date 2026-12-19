@@ -168,11 +168,19 @@ fun TvItemDetailScreen(
                                         .clip(MaterialTheme.shapes.medium),
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                (detail as? MediaDetail.Movie)?.seriesTitle?.takeIf { it.isNotBlank() }?.let { seriesTitle ->
+                                    Text(
+                                        text = seriesTitle,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                                 Text(text = detail.title, style = MaterialTheme.typography.headlineLarge)
                                 val meta =
                                     when (detail) {
                                         is MediaDetail.Movie ->
                                             listOfNotNull(
+                                                detail.episodeCode,
                                                 detail.year?.toString(),
                                                 detail.runtimeSeconds?.let { "${it / 60}m" },
                                                 detail.genres
