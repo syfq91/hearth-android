@@ -1,6 +1,29 @@
 package com.hearth.android.core.model
 
 import kotlinx.serialization.Serializable
+import java.util.Locale
+
+fun formatEpisodeCode(
+    seasonNumber: Int?,
+    episodeNumber: Int?,
+): String? =
+    when {
+        seasonNumber != null && episodeNumber != null ->
+            String.format(Locale.ROOT, "S%02dE%02d", seasonNumber, episodeNumber)
+        episodeNumber != null -> String.format(Locale.ROOT, "E%02d", episodeNumber)
+        else -> null
+    }
+
+fun formatMediaDisplayTitle(
+    title: String,
+    seriesTitle: String? = null,
+    seasonNumber: Int? = null,
+    episodeNumber: Int? = null,
+): String {
+    val cleanSeries = seriesTitle?.takeIf { it.isNotBlank() } ?: return title
+    val code = formatEpisodeCode(seasonNumber, episodeNumber)
+    return if (code != null) "$cleanSeries - $code $title" else "$cleanSeries - $title"
+}
 
 @Serializable
 data class SeasonInfo(
@@ -51,17 +74,13 @@ sealed interface MediaDetail {
         override val isFavorite: Boolean = false,
         val watched: Boolean = false,
         val positionMs: Long = 0L,
+        val seriesId: String? = null,
         val seriesTitle: String? = null,
         val seasonNumber: Int? = null,
         val episodeNumber: Int? = null,
     ) : MediaDetail {
         val episodeCode: String?
-            get() =
-                when {
-                    seasonNumber != null && episodeNumber != null -> "S%02dE%02d".format(seasonNumber, episodeNumber)
-                    episodeNumber != null -> "E%02d".format(episodeNumber)
-                    else -> null
-                }
+            get() = formatEpisodeCode(seasonNumber, episodeNumber)
     }
 
     @Serializable

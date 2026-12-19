@@ -259,6 +259,7 @@ class HearthDetailRepository
                     isFavorite = item.watchState.favorite == true,
                     watched = item.watchState.watched == true,
                     positionMs = (item.watchState.positionMs ?: 0).toLong().coerceAtLeast(0L),
+                    seriesId = item.seriesId,
                     seriesTitle = item.seriesTitle,
                     seasonNumber = item.seasonNumber,
                     episodeNumber = item.episodeNumber,
