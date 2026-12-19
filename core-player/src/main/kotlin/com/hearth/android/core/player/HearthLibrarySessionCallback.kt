@@ -86,6 +86,7 @@ class HearthLibrarySessionCallback
         private val serviceFactory: HearthServiceFactory,
     ) : MediaLibrarySession.Callback {
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+        internal var mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
         private val executor: ListeningExecutorService =
             MoreExecutors.listeningDecorator(Executors.newCachedThreadPool())
         private val searchResults = ConcurrentHashMap<String, ImmutableList<MediaItem>>()
@@ -185,7 +186,9 @@ class HearthLibrarySessionCallback
                 return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0L)
             }
             val clampedIndex = startIndex.coerceIn(0, tracks.lastIndex)
-            musicPlayer.playQueue(MusicQueue(tracks), clampedIndex)
+            withContext(mainDispatcher) {
+                musicPlayer.playQueue(MusicQueue(tracks), clampedIndex)
+            }
             return MediaSession.MediaItemsWithStartPosition(
                 tracks.map { it.toPlayerMediaItem() },
                 clampedIndex,
@@ -200,7 +203,11 @@ class HearthLibrarySessionCallback
          */
         internal suspend fun addMediaItems(items: List<MediaItem>): MutableList<MediaItem> {
             val tracks = resolvePlaybackTracks(items)
-            if (tracks.isNotEmpty()) musicPlayer.addToEnd(tracks)
+            if (tracks.isNotEmpty()) {
+                withContext(mainDispatcher) {
+                    musicPlayer.addToEnd(tracks)
+                }
+            }
             return mutableListOf()
         }
 

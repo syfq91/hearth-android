@@ -30,6 +30,8 @@ import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ParsedLyrics
 import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.ServerConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +47,7 @@ import org.mockito.Mockito
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
@@ -91,7 +94,7 @@ class HearthLibrarySessionCallbackTest {
             playlistRepository,
             downloadRepository,
             factory,
-        )
+        ).also { it.mainDispatcher = Dispatchers.Unconfined }
     }
 
     private val session: MediaLibraryService.MediaLibrarySession =
@@ -371,6 +374,36 @@ class HearthLibrarySessionCallbackTest {
         assertTrue(returned.isEmpty())
     }
 
+    @Test
+    fun `setMediaItems dispatches playQueue on mainDispatcher`() {
+        val threadNames = mutableListOf<String>()
+        val controller =
+            object : FakeController() {
+                override fun playQueue(
+                    queue: MusicQueue,
+                    startIndex: Int,
+                    autoplay: Boolean,
+                ) {
+                    threadNames += Thread.currentThread().name
+                    super.playQueue(queue, startIndex, autoplay)
+                }
+            }
+        val music = FakeMusicRepository(tracks = mapOf("t-1" to track("t-1")))
+        val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "test-main") }
+        try {
+            val cb =
+                callback(musicRepository = music, controller = controller)
+                    .apply {
+                        mainDispatcher = executor.asCoroutineDispatcher()
+                    }
+            val item = MediaItem.Builder().setMediaId("track/t-1").build()
+            cb.onSetMediaItems(session, controllerInfo, mutableListOf(item), 0, 0L).get(5, TimeUnit.SECONDS)
+            assertTrue(threadNames.single().startsWith("test-main"))
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
     private class FakeMusicRepository(
         var albums: Map<String, MusicAlbum> = emptyMap(),
         var tracks: Map<String, MusicTrack> = emptyMap(),
@@ -516,7 +549,7 @@ class HearthLibrarySessionCallbackTest {
         override fun authenticatedOkHttpClient(): OkHttpClient = OkHttpClient()
     }
 
-    private class FakeController : MusicPlayerController {
+    private open class FakeController : MusicPlayerController {
         val mutableState = MutableStateFlow(MusicPlaybackState())
         override val state: StateFlow<MusicPlaybackState> = mutableState
 
