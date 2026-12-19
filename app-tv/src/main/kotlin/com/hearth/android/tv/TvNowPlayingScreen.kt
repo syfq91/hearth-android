@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -68,6 +70,7 @@ fun TvNowPlayingScreen(
     onCycleRepeat: () -> Unit,
     onRemoveFromQueue: (Int) -> Unit,
     onToggleLyrics: () -> Unit = {},
+    onToggleFavorite: () -> Unit = {},
     onSeekTo: (Long) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -265,6 +268,37 @@ fun TvNowPlayingScreen(
                         contentDescription = stringResource(repeatDesc),
                         tint =
                             if (playback.repeatMode != MusicRepeatMode.OFF) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        imageVector =
+                            if (uiState.isFavorite) {
+                                Icons.Filled.Favorite
+                            } else {
+                                Icons.Filled.FavoriteBorder
+                            },
+                        contentDescription =
+                            stringResource(
+                                if (uiState.isFavorite) {
+                                    R.string.tv_music_favorite_remove
+                                } else {
+                                    R.string.tv_music_favorite_add
+                                },
+                            ),
+                        tint =
+                            if (uiState.isFavorite) {
                                 MaterialTheme.colorScheme.primary
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant

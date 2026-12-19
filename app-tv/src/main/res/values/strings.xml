@@ -38,4 +38,6 @@
     <string name="tv_music_lyrics">Lyrics</string>
     <string name="tv_music_show_lyrics">Show lyrics</string>
     <string name="tv_music_hide_lyrics">Hide lyrics</string>
+    <string name="tv_music_favorite_add">Add to favorites</string>
+    <string name="tv_music_favorite_remove">Remove from favorites</string>
 </resources>

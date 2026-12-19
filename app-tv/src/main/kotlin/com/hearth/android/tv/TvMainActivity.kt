@@ -176,6 +176,7 @@ class TvMainActivity : ComponentActivity() {
                                     onCycleRepeat = nowPlayingVm::cycleRepeatMode,
                                     onRemoveFromQueue = nowPlayingVm::removeFromQueue,
                                     onToggleLyrics = nowPlayingVm::toggleLyrics,
+                                    onToggleFavorite = nowPlayingVm::toggleFavorite,
                                     onSeekTo = nowPlayingVm::seekTo,
                                 )
                             } else {

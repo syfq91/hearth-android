@@ -1,10 +1,13 @@
 package com.hearth.android.tv
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
@@ -135,5 +138,32 @@ class TvNowPlayingScreenshotTest {
             }
         }
         composeRule.onRoot().captureRoboImage()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `tv now playing favorite button invokes callback`() {
+        var favoriteToggled = false
+        composeRule.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                TvNowPlayingScreen(
+                    uiState = sampleState.copy(isFavorite = false),
+                    onBackClick = {},
+                    onTogglePlayPause = {},
+                    onNext = {},
+                    onPrevious = {},
+                    onToggleShuffle = {},
+                    onCycleRepeat = {},
+                    onRemoveFromQueue = {},
+                    onToggleFavorite = { favoriteToggled = true },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Add to favorites").apply {
+            performSemanticsAction(SemanticsActions.RequestFocus)
+            performKeyInput { pressKey(Key.DirectionCenter) }
+        }
+        assertTrue(favoriteToggled)
     }
 }

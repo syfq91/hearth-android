@@ -15,8 +15,17 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,6 +48,10 @@ fun TvServerConnectionScreen(
     onConnectClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val urlFocusRequester = remember { FocusRequester() }
+    val allowCleartextFocusRequester = remember { FocusRequester() }
+    val connectFocusRequester = remember { FocusRequester() }
+
     Box(
         modifier =
             modifier
@@ -59,29 +72,43 @@ fun TvServerConnectionScreen(
                 style = MaterialTheme.typography.bodyLarge,
             )
 
-            OutlinedTextField(
-                value = uiState.serverUrlInput,
-                onValueChange = onUrlChanged,
-                label = { Text(stringResource(SettingsR.string.server_url_label)) },
-                placeholder = { Text(stringResource(SettingsR.string.server_url_placeholder)) },
-                singleLine = true,
-                enabled = !uiState.isConnecting,
-                isError = uiState.result != null && uiState.result !is ServerConnectionResult.Success,
-                keyboardOptions =
-                    KeyboardOptions(
-                        keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Done,
-                    ),
-                keyboardActions = KeyboardActions(onDone = { onConnectClicked() }),
-                colors =
-                    OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .onPreviewKeyEvent { event ->
+                            if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown) {
+                                allowCleartextFocusRequester.requestFocus()
+                                true
+                            } else {
+                                false
+                            }
+                        },
+            ) {
+                OutlinedTextField(
+                    value = uiState.serverUrlInput,
+                    onValueChange = onUrlChanged,
+                    label = { Text(stringResource(SettingsR.string.server_url_label)) },
+                    placeholder = { Text(stringResource(SettingsR.string.server_url_placeholder)) },
+                    singleLine = true,
+                    enabled = !uiState.isConnecting,
+                    isError = uiState.result != null && uiState.result !is ServerConnectionResult.Success,
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Done,
+                        ),
+                    keyboardActions = KeyboardActions(onDone = { onConnectClicked() }),
+                    colors =
+                        OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                    modifier = Modifier.fillMaxWidth().focusRequester(urlFocusRequester),
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -102,6 +129,13 @@ fun TvServerConnectionScreen(
                     checked = uiState.allowCleartext,
                     onCheckedChange = onAllowCleartextChanged,
                     enabled = !uiState.isConnecting,
+                    modifier =
+                        Modifier
+                            .focusRequester(allowCleartextFocusRequester)
+                            .focusProperties {
+                                up = urlFocusRequester
+                                down = connectFocusRequester
+                            },
                 )
             }
 
@@ -129,6 +163,10 @@ fun TvServerConnectionScreen(
             Button(
                 onClick = onConnectClicked,
                 enabled = !uiState.isConnecting,
+                modifier =
+                    Modifier
+                        .focusRequester(connectFocusRequester)
+                        .focusProperties { up = allowCleartextFocusRequester },
             ) {
                 Text(
                     text =
