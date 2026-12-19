@@ -182,9 +182,16 @@ private fun DownloadedItemCard(
             DownloadMediaType.MUSIC_TRACK -> MediaItemType.ALBUM
             DownloadMediaType.BOOK -> MediaItemType.BOOK
         }
+    val episodeCode =
+        when {
+            item.seasonNumber != null && item.episodeNumber != null ->
+                "S%02dE%02d".format(item.seasonNumber, item.episodeNumber)
+            item.episodeNumber != null -> "E%02d".format(item.episodeNumber)
+            else -> null
+        }
     val displayTitle =
         if (!item.seriesTitle.isNullOrBlank()) {
-            "${item.seriesTitle} — ${item.title}"
+            "${item.seriesTitle} — ${episodeCode ?: item.title}"
         } else {
             item.title
         }
@@ -226,7 +233,7 @@ private fun DownloadedItemCard(
                         DownloadStatus.FAILED -> item.errorMessage ?: stringResource(R.string.downloads_status_failed)
                         DownloadStatus.COMPLETED ->
                             listOfNotNull(
-                                item.subtitle,
+                                item.subtitle?.takeIf { it != episodeCode },
                                 item.totalBytes.takeIf { it > 0L }?.let(::formatBytes),
                             ).joinToString(" • ")
                     }

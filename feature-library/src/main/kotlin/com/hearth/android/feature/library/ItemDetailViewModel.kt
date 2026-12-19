@@ -205,7 +205,10 @@ class ItemDetailViewModel
                         downloadRepository.enqueueVideoDownload(
                             itemId = detail.id,
                             title = detail.title,
-                            subtitle = detail.year?.toString(),
+                            subtitle = detail.episodeCode ?: detail.year?.toString(),
+                            seriesTitle = detail.seriesTitle,
+                            seasonNumber = detail.seasonNumber,
+                            episodeNumber = detail.episodeNumber,
                             artworkUrl = detail.posterUrl,
                         )
 
@@ -226,13 +229,18 @@ class ItemDetailViewModel
 
         fun downloadEpisode(episode: EpisodeInfo) {
             val series = _uiState.value.detail as? MediaDetail.Series ?: return
+            val seasonNumber =
+                series.seasons.firstOrNull { it.id == _uiState.value.selectedSeasonId }?.seasonNumber
+            val episodeCode =
+                seasonNumber?.let { "S%02dE%02d".format(it, episode.episodeNumber) }
+                    ?: "E%02d".format(episode.episodeNumber)
             viewModelScope.launch {
                 downloadRepository.enqueueVideoDownload(
                     itemId = episode.id,
                     title = episode.title,
-                    subtitle = "E%02d".format(episode.episodeNumber),
+                    subtitle = episodeCode,
                     seriesTitle = series.title,
-                    seasonNumber = null,
+                    seasonNumber = seasonNumber,
                     episodeNumber = episode.episodeNumber,
                     parentId = series.id,
                     artworkUrl = series.posterUrl,
