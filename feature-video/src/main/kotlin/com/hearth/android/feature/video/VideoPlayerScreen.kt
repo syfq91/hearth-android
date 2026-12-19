@@ -98,6 +98,7 @@ import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
 import kotlinx.coroutines.delay
 import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private enum class PlayerPickerSheet {
@@ -539,11 +540,11 @@ fun VideoPlayerScreen(
         if (controlsVisible && !isInPictureInPicture) {
             val duration = uiState.playback.durationMs.coerceAtLeast(0L)
             val position = uiState.playback.positionMs.coerceIn(0L, duration.coerceAtLeast(1L))
+            val remainingMs = (duration - position).coerceAtLeast(0L)
             val chapters = uiState.chapters
             val currentChapterTitle = uiState.currentChapter(position)?.title
             val endAtTime =
                 if (duration > 0L) {
-                    val remainingMs = (duration - position).coerceAtLeast(0L)
                     remember(remainingMs / 60_000L, context) {
                         DateFormat.getTimeFormat(context).format(Date(nowMs + remainingMs))
                     }
@@ -680,7 +681,6 @@ fun VideoPlayerScreen(
                                 )
                             }
                         }
-                        val remainingMs = (duration - position).coerceAtLeast(0L)
                         PlayerPill {
                             Text(
                                 text = if (duration > 0L) "-${formatDurationMs(remainingMs)}" else formatDurationMs(0L),
@@ -1147,8 +1147,8 @@ private fun formatDurationMs(ms: Long): String {
     val minutes = (totalSeconds % 3600L) / 60L
     val seconds = totalSeconds % 60L
     return if (hours > 0L) {
-        "%d:%02d:%02d".format(hours, minutes, seconds)
+        String.format(Locale.ROOT, "%d:%02d:%02d", hours, minutes, seconds)
     } else {
-        "%d:%02d".format(minutes, seconds)
+        String.format(Locale.ROOT, "%d:%02d", minutes, seconds)
     }
 }

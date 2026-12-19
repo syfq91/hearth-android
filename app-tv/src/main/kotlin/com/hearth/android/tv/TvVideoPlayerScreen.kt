@@ -72,6 +72,7 @@ import com.hearth.android.core.model.AutoPlayNextMode
 import com.hearth.android.core.model.MediaSegmentType
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
+import com.hearth.android.core.model.formatEpisodeCode
 import com.hearth.android.feature.video.ChapterMarkersOverlay
 import com.hearth.android.feature.video.VideoPlayerUiState
 import kotlinx.coroutines.delay
@@ -380,8 +381,9 @@ fun TvVideoPlayerScreen(
                         text = stringResource(R.string.tv_player_next_episode),
                         style = MaterialTheme.typography.labelLarge,
                     )
+                    val nextCode = formatEpisodeCode(nextEp.seasonNumber, nextEp.episodeNumber)
                     Text(
-                        text = "S${nextEp.seasonNumber}E${nextEp.episodeNumber} • ${nextEp.title}",
+                        text = if (nextCode != null) "$nextCode • ${nextEp.title}" else nextEp.title,
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
