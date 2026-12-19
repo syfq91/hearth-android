@@ -2,6 +2,9 @@ package com.hearth.android.feature.settings
 
 import app.cash.turbine.test
 import com.hearth.android.core.api.AuthRepository
+import com.hearth.android.core.api.DownloadNetworkPolicy
+import com.hearth.android.core.api.DownloadPreferences
+import com.hearth.android.core.api.InMemoryDownloadPreferencesStore
 import com.hearth.android.core.api.InMemoryServerConfigStore
 import com.hearth.android.core.model.AuthState
 import com.hearth.android.core.model.LoginResult
@@ -46,7 +49,12 @@ class SettingsViewModelTest {
                     ServerConfig("http://192.168.0.100:8009", allowCleartext = true, serverVersion = "1.0.0"),
                 )
             val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("1", "testuser", "user")))
-            val vm = SettingsViewModel(authRepo, serverStore)
+            val vm =
+                SettingsViewModel(
+                    authRepo,
+                    serverStore,
+                    downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
+                )
 
             vm.uiState.test {
                 // Skip initial empty emission if any, or advance
@@ -67,7 +75,12 @@ class SettingsViewModelTest {
                     ServerConfig("http://192.168.0.100:8009", allowCleartext = true),
                 )
             val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("1", "testuser", "user")))
-            val vm = SettingsViewModel(authRepo, serverStore)
+            val vm =
+                SettingsViewModel(
+                    authRepo,
+                    serverStore,
+                    downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
+                )
 
             vm.onChangeServerClicked()
             advanceUntilIdle()
@@ -81,7 +94,12 @@ class SettingsViewModelTest {
         runTest {
             val serverStore = InMemoryServerConfigStore()
             val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("1", "testuser", "user")))
-            val vm = SettingsViewModel(authRepo, serverStore)
+            val vm =
+                SettingsViewModel(
+                    authRepo,
+                    serverStore,
+                    downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
+                )
 
             vm.uiState.test {
                 advanceUntilIdle()
@@ -92,6 +110,36 @@ class SettingsViewModelTest {
                 assertFalse(expectMostRecentItem().autoLandscapeVideo)
             }
         }
+
+    @Test
+    fun `wifi only toggle persists preference and reapplies download policy`() =
+        runTest {
+            val serverStore = InMemoryServerConfigStore()
+            val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("1", "testuser", "user")))
+            val downloadPrefs = InMemoryDownloadPreferencesStore(DownloadPreferences(wifiOnly = true))
+            val policy = FakeDownloadNetworkPolicy()
+            val vm =
+                SettingsViewModel(
+                    authRepo,
+                    serverStore,
+                    downloadPreferencesStore = downloadPrefs,
+                    downloadNetworkPolicy = policy,
+                )
+
+            vm.onWifiOnlyDownloadsChanged(false)
+            advanceUntilIdle()
+
+            assertFalse(downloadPrefs.get().wifiOnly)
+            assertEquals(1, policy.reapplyCount)
+        }
+
+    private class FakeDownloadNetworkPolicy : DownloadNetworkPolicy {
+        var reapplyCount = 0
+
+        override suspend fun reapplyWifiOnlyPolicy() {
+            reapplyCount++
+        }
+    }
 
     private class FakeAuthRepo(
         initial: AuthState,

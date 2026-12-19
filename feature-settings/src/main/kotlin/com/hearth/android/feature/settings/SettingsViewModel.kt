@@ -3,6 +3,7 @@ package com.hearth.android.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.AuthRepository
+import com.hearth.android.core.api.DownloadNetworkPolicy
 import com.hearth.android.core.api.DownloadPreferences
 import com.hearth.android.core.api.DownloadPreferencesStore
 import com.hearth.android.core.api.InMemoryDownloadPreferencesStore
@@ -41,6 +42,7 @@ class SettingsViewModel
         private val serverConfigStore: ServerConfigStore,
         private val downloadPreferencesStore: DownloadPreferencesStore = InMemoryDownloadPreferencesStore(),
         private val playbackPreferencesStore: PlaybackPreferencesStore = InMemoryPlaybackPreferencesStore(),
+        private val downloadNetworkPolicy: DownloadNetworkPolicy,
     ) : ViewModel() {
         private val signingOut = MutableStateFlow(false)
 
@@ -73,6 +75,9 @@ class SettingsViewModel
 
         fun onWifiOnlyDownloadsChanged(wifiOnly: Boolean) {
             downloadPreferencesStore.setWifiOnly(wifiOnly)
+            viewModelScope.launch {
+                downloadNetworkPolicy.reapplyWifiOnlyPolicy()
+            }
         }
 
         fun onAutoLandscapeVideoChanged(enabled: Boolean) {

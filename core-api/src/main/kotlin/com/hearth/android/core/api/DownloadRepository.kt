@@ -24,6 +24,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -157,6 +158,7 @@ class HearthDownloadRepository
         private val bookRepository: BookRepository,
         private val preferencesStore: DownloadPreferencesStore,
         private val schedulerOptional: Optional<DownloadScheduler>,
+        private val stateLock: DownloadStateLock,
     ) : DownloadRepository {
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
         private val json = Json { ignoreUnknownKeys = true }
@@ -383,28 +385,32 @@ class HearthDownloadRepository
 
         override suspend fun cancelOrDeleteDownload(itemId: String) {
             withContext(ioDispatcher) {
-                if (schedulerOptional.isPresent) {
-                    schedulerOptional.get().cancelDownload(itemId)
+                stateLock.mutex.withLock {
+                    if (schedulerOptional.isPresent) {
+                        schedulerOptional.get().cancelDownload(itemId)
+                    }
+                    val existing = dao.getById(itemId)?.toDomain()
+                    if (existing != null) {
+                        deleteLocalFilesFor(existing)
+                    }
+                    dao.deleteById(itemId)
                 }
-                val existing = dao.getById(itemId)?.toDomain()
-                if (existing != null) {
-                    deleteLocalFilesFor(existing)
-                }
-                dao.deleteById(itemId)
             }
         }
 
         override suspend fun clearAllDownloads() {
             withContext(ioDispatcher) {
-                val all = dao.getAllOnce().map { it.toDomain() }
-                all.forEach { item ->
-                    if (schedulerOptional.isPresent) {
-                        schedulerOptional.get().cancelDownload(item.itemId)
+                stateLock.mutex.withLock {
+                    val all = dao.getAllOnce().map { it.toDomain() }
+                    all.forEach { item ->
+                        if (schedulerOptional.isPresent) {
+                            schedulerOptional.get().cancelDownload(item.itemId)
+                        }
+                        deleteLocalFilesFor(item)
                     }
-                    deleteLocalFilesFor(item)
+                    dao.deleteAll()
+                    downloadsRoot.deleteRecursively()
                 }
-                dao.deleteAll()
-                downloadsRoot.deleteRecursively()
             }
         }
 
@@ -420,13 +426,15 @@ class HearthDownloadRepository
             totalBytes: Long,
         ) {
             withContext(ioDispatcher) {
-                dao.updateProgress(
-                    itemId = itemId,
-                    status = DownloadStatus.DOWNLOADING.name,
-                    bytesDownloaded = bytesDownloaded,
-                    totalBytes = totalBytes,
-                    errorMessage = null,
-                )
+                stateLock.mutex.withLock {
+                    dao.updateProgress(
+                        itemId = itemId,
+                        status = DownloadStatus.DOWNLOADING.name,
+                        bytesDownloaded = bytesDownloaded,
+                        totalBytes = totalBytes,
+                        errorMessage = null,
+                    )
+                }
             }
         }
 
@@ -437,14 +445,16 @@ class HearthDownloadRepository
             totalBytes: Long,
         ) {
             withContext(ioDispatcher) {
-                dao.markCompleted(
-                    itemId = itemId,
-                    status = DownloadStatus.COMPLETED.name,
-                    localArtworkPath = localArtworkPath,
-                    subtitlesJson = json.encodeToString(subtitles),
-                    bytesDownloaded = totalBytes,
-                    totalBytes = totalBytes,
-                )
+                stateLock.mutex.withLock {
+                    dao.markCompleted(
+                        itemId = itemId,
+                        status = DownloadStatus.COMPLETED.name,
+                        localArtworkPath = localArtworkPath,
+                        subtitlesJson = json.encodeToString(subtitles),
+                        bytesDownloaded = totalBytes,
+                        totalBytes = totalBytes,
+                    )
+                }
             }
         }
 
@@ -455,13 +465,15 @@ class HearthDownloadRepository
             totalBytes: Long,
         ) {
             withContext(ioDispatcher) {
-                dao.updateProgress(
-                    itemId = itemId,
-                    status = DownloadStatus.FAILED.name,
-                    bytesDownloaded = bytesDownloaded,
-                    totalBytes = totalBytes,
-                    errorMessage = errorMessage,
-                )
+                stateLock.mutex.withLock {
+                    dao.updateProgress(
+                        itemId = itemId,
+                        status = DownloadStatus.FAILED.name,
+                        bytesDownloaded = bytesDownloaded,
+                        totalBytes = totalBytes,
+                        errorMessage = errorMessage,
+                    )
+                }
             }
         }
 

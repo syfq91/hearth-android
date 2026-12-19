@@ -17,11 +17,23 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 class MediaDownloadWorker(
     appContext: Context,
@@ -77,6 +89,7 @@ class MediaDownloadWorker(
         } catch (ce: CancellationException) {
             throw ce
         } catch (e: IOException) {
+            currentCoroutineContext().ensureActive()
             val existingTmp = File("${item.localFilePath}.tmp")
             val downloaded = if (existingTmp.exists()) existingTmp.length() else 0L
             downloadRepository.markFailed(
@@ -87,6 +100,7 @@ class MediaDownloadWorker(
             )
             if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             downloadRepository.markFailed(
                 itemId = itemId,
                 errorMessage = e.message ?: "Download failed",
@@ -102,58 +116,101 @@ class MediaDownloadWorker(
         url: String,
         destFile: File,
         onProgress: suspend (downloaded: Long, total: Long) -> Unit,
-    ): Long {
-        val tempFile = File("${destFile.absolutePath}.tmp")
-        val existingBytes = if (tempFile.exists()) tempFile.length() else 0L
+    ): Long =
+        coroutineScope {
+            val tempFile = File("${destFile.absolutePath}.tmp")
+            val existingBytes = if (tempFile.exists()) tempFile.length() else 0L
 
-        val requestBuilder = Request.Builder().url(url)
-        if (existingBytes > 0L) {
-            requestBuilder.header("Range", "bytes=$existingBytes-")
-        }
-
-        okHttp.newCall(requestBuilder.build()).execute().use { response ->
-            if (!response.isSuccessful && response.code != 416) {
-                throw IOException("HTTP ${response.code}")
-            }
-            if (response.code == 416 && tempFile.exists() && tempFile.length() > 0L) {
-                moveTempToDest(tempFile, destFile)
-                return destFile.length()
+            val requestBuilder = Request.Builder().url(url)
+            if (existingBytes > 0L) {
+                requestBuilder.header("Range", "bytes=$existingBytes-")
             }
 
-            val body = response.body ?: throw IOException("Empty response body")
-            val isAppend = response.code == 206 && existingBytes > 0L
-            val contentLength = body.contentLength()
-            val totalBytes =
-                when {
-                    isAppend && contentLength > 0L -> existingBytes + contentLength
-                    contentLength > 0L -> contentLength
-                    else -> -1L
-                }
-            var downloaded = if (isAppend) existingBytes else 0L
-            var lastReportMs = 0L
-
-            onProgress(downloaded, totalBytes.coerceAtLeast(0L))
-
-            body.byteStream().use { input ->
-                FileOutputStream(tempFile, isAppend).use { output ->
-                    val buffer = ByteArray(BUFFER_SIZE)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read == -1) break
-                        output.write(buffer, 0, read)
-                        downloaded += read
-                        val now = System.currentTimeMillis()
-                        if (now - lastReportMs >= PROGRESS_THROTTLE_MS) {
-                            lastReportMs = now
-                            onProgress(downloaded, totalBytes.coerceAtLeast(0L))
-                        }
+            val call = okHttp.newCall(requestBuilder.build())
+            val canceller =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        call.cancel()
                     }
                 }
+            try {
+                call.awaitResponse().use { response ->
+                    if (!response.isSuccessful && response.code != 416) {
+                        throw IOException("HTTP ${response.code}")
+                    }
+                    if (response.code == 416 && tempFile.exists() && tempFile.length() > 0L) {
+                        moveTempToDest(tempFile, destFile)
+                        return@coroutineScope destFile.length()
+                    }
+
+                    val body = response.body ?: throw IOException("Empty response body")
+                    val isAppend = response.code == 206 && existingBytes > 0L
+                    val contentLength = body.contentLength()
+                    val totalBytes =
+                        when {
+                            isAppend && contentLength > 0L -> existingBytes + contentLength
+                            contentLength > 0L -> contentLength
+                            else -> -1L
+                        }
+                    var downloaded = if (isAppend) existingBytes else 0L
+                    var lastReportMs = 0L
+
+                    onProgress(downloaded, totalBytes.coerceAtLeast(0L))
+
+                    body.byteStream().use { input ->
+                        FileOutputStream(tempFile, isAppend).use { output ->
+                            val buffer = ByteArray(BUFFER_SIZE)
+                            while (true) {
+                                currentCoroutineContext().ensureActive()
+                                val read = input.read(buffer)
+                                if (read == -1) break
+                                output.write(buffer, 0, read)
+                                downloaded += read
+                                val now = System.currentTimeMillis()
+                                if (now - lastReportMs >= PROGRESS_THROTTLE_MS) {
+                                    lastReportMs = now
+                                    onProgress(downloaded, totalBytes.coerceAtLeast(0L))
+                                }
+                            }
+                        }
+                    }
+                    moveTempToDest(tempFile, destFile)
+                    return@coroutineScope destFile.length()
+                }
+            } finally {
+                canceller.cancel()
             }
-            moveTempToDest(tempFile, destFile)
-            return destFile.length()
         }
-    }
+
+    private suspend fun Call.awaitResponse(): Response =
+        suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { cancel() }
+            enqueue(
+                object : Callback {
+                    override fun onFailure(
+                        call: Call,
+                        e: IOException,
+                    ) {
+                        if (continuation.isActive) {
+                            continuation.resumeWithException(e)
+                        }
+                    }
+
+                    override fun onResponse(
+                        call: Call,
+                        response: Response,
+                    ) {
+                        if (continuation.isActive) {
+                            continuation.resume(response)
+                        } else {
+                            response.close()
+                        }
+                    }
+                },
+            )
+        }
 
     private fun moveTempToDest(
         tempFile: File,

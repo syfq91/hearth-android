@@ -31,6 +31,21 @@ class WorkManagerDownloadScheduler
             itemId: String,
             wifiOnly: Boolean,
         ) {
+            enqueueDownload(itemId, wifiOnly, ExistingWorkPolicy.KEEP)
+        }
+
+        override fun rescheduleDownload(
+            itemId: String,
+            wifiOnly: Boolean,
+        ) {
+            enqueueDownload(itemId, wifiOnly, ExistingWorkPolicy.REPLACE)
+        }
+
+        private fun enqueueDownload(
+            itemId: String,
+            wifiOnly: Boolean,
+            existingWorkPolicy: ExistingWorkPolicy,
+        ) {
             val networkType = if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
             val request =
                 OneTimeWorkRequestBuilder<MediaDownloadWorker>()
@@ -46,7 +61,7 @@ class WorkManagerDownloadScheduler
 
             workManager.enqueueUniqueWork(
                 workNameFor(itemId),
-                ExistingWorkPolicy.KEEP,
+                existingWorkPolicy,
                 request,
             )
         }

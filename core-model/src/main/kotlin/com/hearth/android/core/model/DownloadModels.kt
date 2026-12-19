@@ -89,6 +89,11 @@ interface DownloadScheduler {
         wifiOnly: Boolean,
     )
 
+    fun rescheduleDownload(
+        itemId: String,
+        wifiOnly: Boolean,
+    )
+
     fun cancelDownload(itemId: String)
 
     fun schedulePendingProgressSync()

@@ -94,6 +94,10 @@ abstract class CoreApiModule {
 
     @Binds
     @Singleton
+    abstract fun bindDownloadNetworkPolicy(impl: HearthDownloadNetworkPolicy): DownloadNetworkPolicy
+
+    @Binds
+    @Singleton
     abstract fun bindCatalogCache(impl: RoomCatalogCache): CatalogCache
 
     @BindsOptionalOf
