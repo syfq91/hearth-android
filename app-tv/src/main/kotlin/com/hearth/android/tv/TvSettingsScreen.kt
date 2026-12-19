@@ -16,7 +16,9 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import com.hearth.android.core.api.AppUpdateStatus
 import com.hearth.android.feature.settings.SettingsUiState
+import kotlin.math.roundToInt
 import com.hearth.android.feature.settings.R as SettingsR
 
 @Composable
@@ -25,6 +27,11 @@ fun TvSettingsScreen(
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
+    appVersionName: String? = null,
+    onAutoCheckUpdatesDailyChanged: ((Boolean) -> Unit)? = null,
+    onCheckForUpdateClicked: (() -> Unit)? = null,
+    onDownloadUpdateClicked: (() -> Unit)? = null,
+    onInstallUpdateClicked: ((String) -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.fillMaxSize().widthIn(max = 680.dp),
@@ -93,6 +100,113 @@ fun TvSettingsScreen(
                             },
                         ),
                 )
+            }
+        }
+
+        if (onAutoCheckUpdatesDailyChanged != null || onCheckForUpdateClicked != null) {
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(SettingsR.string.settings_updates_section),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    appVersionName?.takeIf { it.isNotBlank() }?.let { version ->
+                        TvSettingsRow(
+                            label = stringResource(SettingsR.string.settings_updates_version_label),
+                            value = version,
+                        )
+                    }
+                    when (val status = uiState.updateStatus) {
+                        AppUpdateStatus.Idle -> {
+                            uiState.latestAvailableUpdateVersion?.let { version ->
+                                Text(
+                                    text = stringResource(SettingsR.string.settings_updates_available_format, version),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        }
+                        AppUpdateStatus.Checking ->
+                            Text(
+                                text = stringResource(SettingsR.string.settings_updates_checking),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        AppUpdateStatus.UpToDate ->
+                            Text(
+                                text = stringResource(SettingsR.string.settings_updates_up_to_date),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        is AppUpdateStatus.Available ->
+                            Text(
+                                text = stringResource(SettingsR.string.settings_updates_available_format, status.info.versionName),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        is AppUpdateStatus.Downloading -> {
+                            val pct = status.progress?.let { (it * 100f).roundToInt() }
+                            Text(
+                                text =
+                                    if (pct != null) {
+                                        stringResource(SettingsR.string.settings_updates_downloading_percent_format, pct)
+                                    } else {
+                                        stringResource(SettingsR.string.settings_updates_downloading)
+                                    },
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                        is AppUpdateStatus.ReadyToInstall ->
+                            Text(
+                                text = stringResource(SettingsR.string.settings_updates_ready_format, status.info.versionName),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        is AppUpdateStatus.Error ->
+                            Text(
+                                text = stringResource(SettingsR.string.settings_updates_error_format, status.message),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (onAutoCheckUpdatesDailyChanged != null) {
+                            OutlinedButton(onClick = { onAutoCheckUpdatesDailyChanged(!uiState.autoCheckUpdatesDaily) }) {
+                                val stateLabel =
+                                    stringResource(
+                                        if (uiState.autoCheckUpdatesDaily) {
+                                            SettingsR.string.settings_updates_on
+                                        } else {
+                                            SettingsR.string.settings_updates_off
+                                        },
+                                    )
+                                Text("${stringResource(SettingsR.string.settings_updates_auto_check)}: $stateLabel")
+                            }
+                        }
+                        when (val status = uiState.updateStatus) {
+                            is AppUpdateStatus.Available ->
+                                onDownloadUpdateClicked?.let { onDownload ->
+                                    Button(onClick = onDownload) {
+                                        Text(stringResource(SettingsR.string.settings_updates_download))
+                                    }
+                                }
+                            is AppUpdateStatus.ReadyToInstall ->
+                                onInstallUpdateClicked?.let { onInstall ->
+                                    Button(onClick = { onInstall(status.apkPath) }) {
+                                        Text(stringResource(SettingsR.string.settings_updates_install))
+                                    }
+                                }
+                            AppUpdateStatus.Checking, is AppUpdateStatus.Downloading -> Unit
+                            else ->
+                                onCheckForUpdateClicked?.let { onCheck ->
+                                    Button(onClick = onCheck) {
+                                        Text(stringResource(SettingsR.string.settings_updates_check))
+                                    }
+                                }
+                        }
+                    }
+                }
             }
         }
 

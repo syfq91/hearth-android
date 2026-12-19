@@ -51,4 +51,20 @@
     <string name="settings_playback_section">Playback</string>
     <string name="settings_playback_auto_landscape">Auto landscape for video</string>
     <string name="settings_playback_auto_landscape_subtitle">Automatically rotate to landscape when playing video</string>
+    <string name="settings_updates_section">App updates</string>
+    <string name="settings_updates_version_label">App version</string>
+    <string name="settings_updates_auto_check">Auto-check updates daily</string>
+    <string name="settings_updates_auto_check_subtitle">Check GitHub Releases once a day for new versions</string>
+    <string name="settings_updates_check">Check for updates</string>
+    <string name="settings_updates_checking">Checking for updates…</string>
+    <string name="settings_updates_up_to_date">You are on the latest version</string>
+    <string name="settings_updates_available_format">Update available: v%1$s</string>
+    <string name="settings_updates_download">Download update</string>
+    <string name="settings_updates_downloading">Downloading update…</string>
+    <string name="settings_updates_downloading_percent_format">Downloading update (%1$d%%)…</string>
+    <string name="settings_updates_ready_format">Ready to install v%1$s</string>
+    <string name="settings_updates_install">Install update</string>
+    <string name="settings_updates_error_format">Update error: %1$s</string>
+    <string name="settings_updates_on">On</string>
+    <string name="settings_updates_off">Off</string>
 </resources>

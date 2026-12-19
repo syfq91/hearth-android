@@ -31,6 +31,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hearth.android.core.api.AppUpdateVariant
 import com.hearth.android.core.api.PlaybackPreferences
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.model.DownloadMediaType
@@ -60,7 +61,10 @@ import com.hearth.android.feature.settings.ServerConnectionViewModel
 import com.hearth.android.feature.settings.SettingsViewModel
 import com.hearth.android.feature.video.VideoPlayerScreen
 import com.hearth.android.feature.video.VideoPlayerViewModel
+import com.hearth.android.updates.AppUpdateCheckWorker
+import com.hearth.android.updates.installUpdateApk
 import dagger.hilt.android.AndroidEntryPoint
+import java.io.File
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -513,6 +517,31 @@ class MainActivity : FragmentActivity() {
                                     },
                                     onWifiOnlyDownloadsChanged = settingsVm::onWifiOnlyDownloadsChanged,
                                     onAutoLandscapeVideoChanged = settingsVm::onAutoLandscapeVideoChanged,
+                                    appVersionName =
+                                        runCatching {
+                                            packageManager.getPackageInfo(packageName, 0).versionName
+                                        }.getOrNull(),
+                                    onAutoCheckUpdatesDailyChanged = { enabled ->
+                                        settingsVm.onAutoCheckUpdatesDailyChanged(enabled)
+                                        AppUpdateCheckWorker.setEnabled(applicationContext, enabled)
+                                    },
+                                    onCheckForUpdateClicked = {
+                                        val currentVersion =
+                                            runCatching {
+                                                packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+                                            }.getOrDefault("")
+                                        settingsVm.onCheckForUpdateClicked(
+                                            currentVersion = currentVersion,
+                                            variant = AppUpdateVariant.MOBILE,
+                                            supportedAbis = Build.SUPPORTED_ABIS.toList(),
+                                        )
+                                    },
+                                    onDownloadUpdateClicked = {
+                                        settingsVm.onDownloadUpdateClicked(File(cacheDir, "updates"))
+                                    },
+                                    onInstallUpdateClicked = { apkPath ->
+                                        installUpdateApk(this@MainActivity, apkPath)
+                                    },
                                 )
                             }
                         }

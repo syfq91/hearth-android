@@ -1,11 +1,16 @@
 package com.hearth.android.feature.settings
 
 import app.cash.turbine.test
+import com.hearth.android.core.api.AppUpdateInfo
+import com.hearth.android.core.api.AppUpdateRepository
+import com.hearth.android.core.api.AppUpdateStatus
+import com.hearth.android.core.api.AppUpdateVariant
 import com.hearth.android.core.api.AuthRepository
 import com.hearth.android.core.api.DownloadNetworkPolicy
 import com.hearth.android.core.api.DownloadPreferences
 import com.hearth.android.core.api.InMemoryDownloadPreferencesStore
 import com.hearth.android.core.api.InMemoryServerConfigStore
+import com.hearth.android.core.api.InMemoryUpdatePreferencesStore
 import com.hearth.android.core.model.AuthState
 import com.hearth.android.core.model.LoginResult
 import com.hearth.android.core.model.ServerConfig
@@ -26,6 +31,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
@@ -131,6 +137,68 @@ class SettingsViewModelTest {
 
             assertFalse(downloadPrefs.get().wifiOnly)
             assertEquals(1, policy.reapplyCount)
+        }
+
+    @Test
+    fun `daily update toggle and manual check download flow update state`() =
+        runTest {
+            val updatePrefs = InMemoryUpdatePreferencesStore()
+            val updateInfo =
+                AppUpdateInfo(
+                    tagName = "v0.2.0",
+                    versionName = "0.2.0",
+                    releaseNotes = "Fixes",
+                    assetName = "hearth-mobile-0.2.0-universal.apk",
+                    downloadUrl = "https://github.com/syfq91/hearth-android/releases/download/v0.2.0/hearth-mobile-0.2.0-universal.apk",
+                    sizeBytes = 1024L,
+                    checksumUrl = null,
+                    htmlUrl = null,
+                )
+            val fakeUpdateRepo =
+                object : AppUpdateRepository {
+                    override suspend fun checkForUpdate(
+                        currentVersion: String,
+                        variant: AppUpdateVariant,
+                        supportedAbis: List<String>,
+                    ): Result<AppUpdateInfo?> = Result.success(updateInfo)
+
+                    override suspend fun downloadUpdate(
+                        info: AppUpdateInfo,
+                        targetDir: File,
+                        onProgress: (Float?) -> Unit,
+                    ): Result<File> {
+                        onProgress(0.5f)
+                        return Result.success(File(targetDir, info.assetName))
+                    }
+                }
+            val vm =
+                SettingsViewModel(
+                    FakeAuthRepo(AuthState.Authenticated(UserSession("1", "testuser", "user"))),
+                    InMemoryServerConfigStore(),
+                    downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
+                    updatePreferencesStore = updatePrefs,
+                    appUpdateRepository = fakeUpdateRepo,
+                )
+
+            vm.uiState.test {
+                advanceUntilIdle()
+                assertFalse(expectMostRecentItem().autoCheckUpdatesDaily)
+
+                vm.onAutoCheckUpdatesDailyChanged(true)
+                advanceUntilIdle()
+                assertTrue(expectMostRecentItem().autoCheckUpdatesDaily)
+
+                vm.onCheckForUpdateClicked("0.1.0", AppUpdateVariant.MOBILE, listOf("arm64-v8a"))
+                advanceUntilIdle()
+                val available = expectMostRecentItem().updateStatus
+                assertTrue(available is AppUpdateStatus.Available)
+                assertEquals("0.2.0", updatePrefs.get().latestAvailableVersion)
+
+                vm.onDownloadUpdateClicked(File("/tmp/hearth-updates-test"))
+                advanceUntilIdle()
+                val ready = expectMostRecentItem().updateStatus
+                assertTrue(ready is AppUpdateStatus.ReadyToInstall)
+            }
         }
 
     private class FakeDownloadNetworkPolicy : DownloadNetworkPolicy {

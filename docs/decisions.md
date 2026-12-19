@@ -41,3 +41,10 @@ Recorded after the feasibility study in `docs/android-auto-feasibility.md`. Andr
 - **Root tabs (max ~4 browsable): Downloads, Favorites, Playlists, Recent.** Recent = recently-added albums + most-played. The full A–Z Albums catalogue is not a root tab in the MVP (albums are still reachable via Recent, Favorites and voice search); Artists/Genres are deferred.
 - **Offline-first playback:** when a track exists both as a completed download and on the server, Android Auto queue resolution prefers the local downloaded file and falls back to streaming. Phone/tablet UI playback behaviour is unchanged.
 - **Remote-access guidance:** documentation tells users that streamed car playback needs the server reachable from the car network — VPN (WireGuard/Tailscale) or reverse-proxied HTTPS remote access; downloads are the offline path for LAN-only servers.
+
+## GitHub Releases self-update (confirmed on 2026-12-20)
+
+- Both `app-mobile` and `app-tv` support checking, downloading, and installing updates from `syfq91/hearth-android` GitHub Releases in Settings.
+- **Opt-in by default:** `autoCheckDaily` defaults to `false`; no external requests to GitHub are made unless the user taps **Check for updates** or enables the daily toggle (scheduled via WorkManager).
+- **Security:** HTTPS-only allowlisted GitHub hosts, filename/path-traversal guards, SHA-256 verification against `SHA256SUMS.txt` when available, and `FileProvider` scoped to `cache/updates/`.
+- Both apps declare `REQUEST_INSTALL_PACKAGES` for sideloaded installs (which opens the system "Install unknown apps" setting if not yet granted).

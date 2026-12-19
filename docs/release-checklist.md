@@ -6,11 +6,11 @@ Distribution target: **F-Droid and direct sideload** (per `docs/decisions.md`).
 
 ## 1. Versioning
 
-- Both `app-mobile` and `app-tv` currently set:
+- Both `app-mobile` and `app-tv` currently default to (overridable via `-PhearthVersionCode` / `-PhearthVersionName` in CI):
   - `versionCode = 1`
   - `versionName = "0.1.0"`
-- Both apps share `applicationId = "com.hearth.android"`, so they cannot be installed side-by-side on the same device.
-- When publishing ABI-split APKs to F-Droid or GitHub Releases, bump `versionCode` and `versionName` together in `app-mobile/build.gradle.kts` and `app-tv/build.gradle.kts` (and tag the release `vX.Y.Z`).
+- Application IDs are `com.hearth.android` (mobile) and `com.hearth.android.tv` (TV).
+- The GitHub Actions release workflow (`.github/workflows/release.yml`) publishes signed ABI-split APKs (`hearth-mobile-<version>-<abi>.apk`, `hearth-tv-<version>-<abi>.apk`) and `SHA256SUMS.txt` to GitHub Releases on `v*` tags.
 
 ---
 
@@ -28,7 +28,8 @@ Distribution target: **F-Droid and direct sideload** (per `docs/decisions.md`).
 ## 3. F-Droid & Sideload Checklist
 
 - [x] **No proprietary blobs:** `readium-lcp` is excluded; CBR uses Hearth server-side `/books/{id}/pages/{n}` instead of a proprietary unrar native library.
-- [x] **No telemetry / analytics:** App talks only to the user's configured Hearth server.
+- [x] **No telemetry / analytics:** No telemetry is sent; external requests occur only to `api.github.com` / `github.com` for app updates when the user taps **Check for updates** or enables **Auto-check updates daily** (off by default).
+- [x] **In-app update verification:** Both apps declare `REQUEST_INSTALL_PACKAGES` and a scoped `FileProvider` (`cache/updates/`). `GitHubAppUpdateRepository` enforces HTTPS host allowlisting, sanitizes filenames/paths, and verifies SHA-256 against `SHA256SUMS.txt` when present. Note: F-Droid builds typically strip self-updaters or disable `REQUEST_INSTALL_PACKAGES`.
 - [x] **ABI splits + R8:** `splits.abi` (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`, `isUniversalApk = true`), `isMinifyEnabled = true`, and `isShrinkResources = true` enabled for `release`.
 - [x] **TV Leanback & mobile manifests:** Separate `app-mobile` and `app-tv` APKs with `tv_banner.xml` and `LEANBACK_LAUNCHER` on TV.
 - [ ] **Fastlane / F-Droid metadata:** Add `fastlane/metadata/android/` (short/full description, screenshots, icon) when submitting the F-Droid RFP.

@@ -1,5 +1,6 @@
 package com.hearth.android.tv
 
+import android.os.Build
 import android.os.Bundle
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
@@ -20,6 +21,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import androidx.tv.material3.darkColorScheme
+import com.hearth.android.core.api.AppUpdateVariant
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.ui.input.TriggerKeySynthesizer
@@ -35,7 +37,10 @@ import com.hearth.android.feature.settings.LoginViewModel
 import com.hearth.android.feature.settings.ServerConnectionViewModel
 import com.hearth.android.feature.settings.SettingsViewModel
 import com.hearth.android.feature.video.VideoPlayerViewModel
+import com.hearth.android.tv.updates.AppUpdateCheckWorker
+import com.hearth.android.tv.updates.installUpdateApk
 import dagger.hilt.android.AndroidEntryPoint
+import java.io.File
 
 @AndroidEntryPoint
 class TvMainActivity : ComponentActivity() {
@@ -184,6 +189,31 @@ class TvMainActivity : ComponentActivity() {
                                     settingsUiState = settingsState,
                                     onSignOutClicked = settingsVm::onSignOutClicked,
                                     onChangeServerClicked = settingsVm::onChangeServerClicked,
+                                    appVersionName =
+                                        runCatching {
+                                            packageManager.getPackageInfo(packageName, 0).versionName
+                                        }.getOrNull(),
+                                    onAutoCheckUpdatesDailyChanged = { enabled ->
+                                        settingsVm.onAutoCheckUpdatesDailyChanged(enabled)
+                                        AppUpdateCheckWorker.setEnabled(applicationContext, enabled)
+                                    },
+                                    onCheckForUpdateClicked = {
+                                        val currentVersion =
+                                            runCatching {
+                                                packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+                                            }.getOrDefault("")
+                                        settingsVm.onCheckForUpdateClicked(
+                                            currentVersion = currentVersion,
+                                            variant = AppUpdateVariant.TV,
+                                            supportedAbis = Build.SUPPORTED_ABIS.toList(),
+                                        )
+                                    },
+                                    onDownloadUpdateClicked = {
+                                        settingsVm.onDownloadUpdateClicked(File(cacheDir, "updates"))
+                                    },
+                                    onInstallUpdateClicked = { apkPath ->
+                                        installUpdateApk(this@TvMainActivity, apkPath)
+                                    },
                                     homeUiState = homeState,
                                     libraryListUiState = libraryState,
                                     libraryItemsUiState = itemsState,

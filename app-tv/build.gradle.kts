@@ -115,6 +115,7 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.tv.material)
     implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.media3.ui)
     implementation(libs.coil.compose)
     implementation(libs.hilt.android)

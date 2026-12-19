@@ -121,6 +121,11 @@ fun HearthMobileShell(
     onDownloadEpisode: ((EpisodeInfo) -> Unit)? = null,
     onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)? = null,
     onAutoLandscapeVideoChanged: ((Boolean) -> Unit)? = null,
+    appVersionName: String? = null,
+    onAutoCheckUpdatesDailyChanged: ((Boolean) -> Unit)? = null,
+    onCheckForUpdateClicked: (() -> Unit)? = null,
+    onDownloadUpdateClicked: (() -> Unit)? = null,
+    onInstallUpdateClicked: ((String) -> Unit)? = null,
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(initialDestination) }
     var showFavorites by rememberSaveable { mutableStateOf(false) }
@@ -245,6 +250,11 @@ fun HearthMobileShell(
                     onDownloadEpisode = onDownloadEpisode,
                     onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
                     onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
+                    appVersionName = appVersionName,
+                    onAutoCheckUpdatesDailyChanged = onAutoCheckUpdatesDailyChanged,
+                    onCheckForUpdateClicked = onCheckForUpdateClicked,
+                    onDownloadUpdateClicked = onDownloadUpdateClicked,
+                    onInstallUpdateClicked = onInstallUpdateClicked,
                     modifier = Modifier.weight(1f).fillMaxSize(),
                 )
             }
@@ -331,6 +341,11 @@ fun HearthMobileShell(
                 onDownloadEpisode = onDownloadEpisode,
                 onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
                 onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
+                appVersionName = appVersionName,
+                onAutoCheckUpdatesDailyChanged = onAutoCheckUpdatesDailyChanged,
+                onCheckForUpdateClicked = onCheckForUpdateClicked,
+                onDownloadUpdateClicked = onDownloadUpdateClicked,
+                onInstallUpdateClicked = onInstallUpdateClicked,
                 modifier = Modifier.padding(innerPadding).fillMaxSize(),
             )
         }
@@ -414,6 +429,11 @@ private fun MobileDestinationContent(
     onDownloadEpisode: ((EpisodeInfo) -> Unit)?,
     onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)?,
     onAutoLandscapeVideoChanged: ((Boolean) -> Unit)?,
+    appVersionName: String?,
+    onAutoCheckUpdatesDailyChanged: ((Boolean) -> Unit)?,
+    onCheckForUpdateClicked: (() -> Unit)?,
+    onDownloadUpdateClicked: (() -> Unit)?,
+    onInstallUpdateClicked: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     if (showDownloads) {
@@ -472,6 +492,11 @@ private fun MobileDestinationContent(
             onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
             onOpenDownloadsClicked = onOpenDownloads,
             onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
+            appVersionName = appVersionName,
+            onAutoCheckUpdatesDailyChanged = onAutoCheckUpdatesDailyChanged,
+            onCheckForUpdateClicked = onCheckForUpdateClicked,
+            onDownloadUpdateClicked = onDownloadUpdateClicked,
+            onInstallUpdateClicked = onInstallUpdateClicked,
             modifier = modifier,
         )
         return

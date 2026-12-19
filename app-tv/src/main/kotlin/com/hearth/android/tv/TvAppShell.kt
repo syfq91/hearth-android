@@ -81,6 +81,11 @@ fun TvAppShell(
     nowPlaying: MusicPlaybackState? = null,
     onOpenNowPlaying: () -> Unit = {},
     initialDestination: TvDestination = TvDestination.HOME,
+    appVersionName: String? = null,
+    onAutoCheckUpdatesDailyChanged: ((Boolean) -> Unit)? = null,
+    onCheckForUpdateClicked: (() -> Unit)? = null,
+    onDownloadUpdateClicked: (() -> Unit)? = null,
+    onInstallUpdateClicked: ((String) -> Unit)? = null,
 ) {
     var selectedDestination by rememberSaveable { mutableStateOf(initialDestination) }
     var lastFocusedHomeItemId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -283,6 +288,11 @@ fun TvAppShell(
                     uiState = settingsUiState,
                     onSignOutClicked = onSignOutClicked,
                     onChangeServerClicked = onChangeServerClicked,
+                    appVersionName = appVersionName,
+                    onAutoCheckUpdatesDailyChanged = onAutoCheckUpdatesDailyChanged,
+                    onCheckForUpdateClicked = onCheckForUpdateClicked,
+                    onDownloadUpdateClicked = onDownloadUpdateClicked,
+                    onInstallUpdateClicked = onInstallUpdateClicked,
                     modifier = Modifier.weight(1f).fillMaxSize(),
                 )
             }

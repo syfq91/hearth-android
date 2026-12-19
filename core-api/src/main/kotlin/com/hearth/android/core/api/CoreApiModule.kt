@@ -90,6 +90,14 @@ abstract class CoreApiModule {
 
     @Binds
     @Singleton
+    abstract fun bindUpdatePreferencesStore(impl: SharedPrefsUpdatePreferencesStore): UpdatePreferencesStore
+
+    @Binds
+    @Singleton
+    abstract fun bindAppUpdateRepository(impl: GitHubAppUpdateRepository): AppUpdateRepository
+
+    @Binds
+    @Singleton
     abstract fun bindDownloadRepository(impl: HearthDownloadRepository): DownloadRepository
 
     @Binds

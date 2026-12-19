@@ -11,6 +11,7 @@ Native Android client for the [Hearth](https://github.com/syfq91/hearth) self-ho
 - **Offline Downloads**: Download media for offline playback and sync progress when reconnected.
 - **TV & Gamepad Support**: 10-foot `androidx.tv` UI with D-pad focus restoration, media-remote keys, and full gamepad controls on TV plus playback shortcuts on mobile.
 - **Self-Hosted Friendly**: User-configured server URL, encrypted token storage, and explicit opt-in for plain HTTP on local networks.
+- **App Updates**: Optional GitHub Releases update checker/downloader (with SHA-256 verification via `SHA256SUMS.txt` and an opt-in daily auto-check toggle, off by default).
 
 ## Tech Stack
 
