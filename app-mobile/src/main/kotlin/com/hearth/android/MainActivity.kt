@@ -37,6 +37,7 @@ import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ServerConnectionResult
+import com.hearth.android.core.model.formatMediaDisplayTitle
 import com.hearth.android.core.ui.input.TriggerKeySynthesizer
 import com.hearth.android.core.ui.theme.HearthTheme
 import com.hearth.android.feature.library.DownloadsViewModel
@@ -448,7 +449,15 @@ class MainActivity : FragmentActivity() {
                                         when (downloaded.mediaType) {
                                             DownloadMediaType.VIDEO -> {
                                                 playingItemId = downloaded.itemId
-                                                playerVm.openItem(downloaded.itemId, downloaded.title)
+                                                playerVm.openItem(
+                                                    downloaded.itemId,
+                                                    formatMediaDisplayTitle(
+                                                        downloaded.title,
+                                                        downloaded.seriesTitle,
+                                                        downloaded.seasonNumber,
+                                                        downloaded.episodeNumber,
+                                                    ),
+                                                )
                                             }
                                             DownloadMediaType.MUSIC_TRACK -> {
                                                 val tracks =

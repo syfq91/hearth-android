@@ -37,6 +37,7 @@ import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.formatMediaDisplayTitle
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.feature.library.ItemDetailUiState
 import com.hearth.android.feature.library.R as LibraryR
@@ -80,7 +81,15 @@ fun TvItemDetailScreen(
                             when (val detail = uiState.detail) {
                                 is MediaDetail.Movie ->
                                     if (onPlayClick != null) {
-                                        onPlayClick(detail.id, detail.title)
+                                        onPlayClick(
+                                            detail.id,
+                                            formatMediaDisplayTitle(
+                                                detail.title,
+                                                detail.seriesTitle,
+                                                detail.seasonNumber,
+                                                detail.episodeNumber,
+                                            ),
+                                        )
                                         true
                                     } else {
                                         false
@@ -239,7 +248,17 @@ fun TvItemDetailScreen(
                                             is MediaDetail.Movie -> {
                                                 if (onPlayClick != null) {
                                                     Button(
-                                                        onClick = { onPlayClick(detail.id, detail.title) },
+                                                        onClick = {
+                                                            onPlayClick(
+                                                                detail.id,
+                                                                formatMediaDisplayTitle(
+                                                                    detail.title,
+                                                                    detail.seriesTitle,
+                                                                    detail.seasonNumber,
+                                                                    detail.episodeNumber,
+                                                                ),
+                                                            )
+                                                        },
                                                         modifier = Modifier.focusRequester(primaryActionRequester),
                                                     ) {
                                                         Text(stringResource(LibraryR.string.detail_play_action))

@@ -62,6 +62,7 @@ import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.SeasonInfo
+import com.hearth.android.core.model.formatMediaDisplayTitle
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.theme.HearthTheme
 import kotlin.math.roundToInt
@@ -152,7 +153,19 @@ fun ItemDetailScreen(
                             onPlayFromStartClick =
                                 when (detail) {
                                     is MediaDetail.Movie ->
-                                        onPlayFromStartClick?.let { cb -> ({ cb(detail.id, detail.title) }) }
+                                        onPlayFromStartClick?.let { cb ->
+                                            {
+                                                cb(
+                                                    detail.id,
+                                                    formatMediaDisplayTitle(
+                                                        detail.title,
+                                                        detail.seriesTitle,
+                                                        detail.seasonNumber,
+                                                        detail.episodeNumber,
+                                                    ),
+                                                )
+                                            }
+                                        }
                                     is MediaDetail.Series ->
                                         onPlayFromStartClick?.let { cb ->
                                             uiState.episodes.firstOrNull()?.let { ep ->
@@ -163,7 +176,20 @@ fun ItemDetailScreen(
                                 },
                             onPlayClick =
                                 when (detail) {
-                                    is MediaDetail.Movie -> onPlayClick?.let { cb -> ({ cb(detail.id, detail.title) }) }
+                                    is MediaDetail.Movie ->
+                                        onPlayClick?.let { cb ->
+                                            {
+                                                cb(
+                                                    detail.id,
+                                                    formatMediaDisplayTitle(
+                                                        detail.title,
+                                                        detail.seriesTitle,
+                                                        detail.seasonNumber,
+                                                        detail.episodeNumber,
+                                                    ),
+                                                )
+                                            }
+                                        }
                                     is MediaDetail.Series ->
                                         onPlayClick?.let { cb ->
                                             uiState.episodes.firstOrNull()?.let { ep ->

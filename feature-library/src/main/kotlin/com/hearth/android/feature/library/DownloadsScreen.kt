@@ -34,6 +34,7 @@ import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.DownloadStatus
 import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.formatEpisodeCode
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.theme.HearthTheme
 import java.io.File
@@ -182,13 +183,7 @@ private fun DownloadedItemCard(
             DownloadMediaType.MUSIC_TRACK -> MediaItemType.ALBUM
             DownloadMediaType.BOOK -> MediaItemType.BOOK
         }
-    val episodeCode =
-        when {
-            item.seasonNumber != null && item.episodeNumber != null ->
-                "S%02dE%02d".format(item.seasonNumber, item.episodeNumber)
-            item.episodeNumber != null -> "E%02d".format(item.episodeNumber)
-            else -> null
-        }
+    val episodeCode = formatEpisodeCode(item.seasonNumber, item.episodeNumber)
     val displayTitle =
         if (!item.seriesTitle.isNullOrBlank()) {
             "${item.seriesTitle} — ${episodeCode ?: item.title}"

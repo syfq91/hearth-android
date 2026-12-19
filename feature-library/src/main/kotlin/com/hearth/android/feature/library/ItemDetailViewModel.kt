@@ -8,6 +8,7 @@ import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.formatEpisodeCode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -209,6 +210,7 @@ class ItemDetailViewModel
                             seriesTitle = detail.seriesTitle,
                             seasonNumber = detail.seasonNumber,
                             episodeNumber = detail.episodeNumber,
+                            parentId = detail.seriesId,
                             artworkUrl = detail.posterUrl,
                         )
 
@@ -231,9 +233,7 @@ class ItemDetailViewModel
             val series = _uiState.value.detail as? MediaDetail.Series ?: return
             val seasonNumber =
                 series.seasons.firstOrNull { it.id == _uiState.value.selectedSeasonId }?.seasonNumber
-            val episodeCode =
-                seasonNumber?.let { "S%02dE%02d".format(it, episode.episodeNumber) }
-                    ?: "E%02d".format(episode.episodeNumber)
+            val episodeCode = formatEpisodeCode(seasonNumber, episode.episodeNumber)
             viewModelScope.launch {
                 downloadRepository.enqueueVideoDownload(
                     itemId = episode.id,
