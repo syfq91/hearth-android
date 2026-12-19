@@ -185,7 +185,7 @@ fun TvSearchScreen(
                                     items(items, key = { it.id }) { item ->
                                         Card(
                                             onClick = { onItemClick(item) },
-                                            modifier = Modifier.width(150.dp),
+                                            modifier = Modifier.width(120.dp),
                                         ) {
                                             Column {
                                                 HearthArtworkImage(

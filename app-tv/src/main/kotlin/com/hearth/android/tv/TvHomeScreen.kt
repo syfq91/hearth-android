@@ -164,7 +164,7 @@ private fun TvHomeShelfRow(
             items(items, key = { it.id }) { item ->
                 val cardModifier =
                     Modifier
-                        .width(160.dp)
+                        .width(128.dp)
                         .then(
                             if (item.id == lastFocusedItemId) {
                                 Modifier
