@@ -56,12 +56,6 @@ fun TvItemDetailScreen(
     BackHandler(onBack = onBackClick)
     val primaryActionRequester = remember { FocusRequester() }
 
-    LaunchedEffect(uiState.detail?.id) {
-        if (uiState.detail != null) {
-            runCatching { primaryActionRequester.requestFocus() }
-        }
-    }
-
     Column(
         modifier =
             modifier
@@ -115,66 +109,6 @@ fun TvItemDetailScreen(
                 },
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedButton(onClick = onBackClick) {
-                Text(stringResource(LibraryR.string.library_items_back))
-            }
-            val detail = uiState.detail
-            if (detail != null) {
-                when (detail) {
-                    is MediaDetail.Movie -> {
-                        if (onPlayClick != null) {
-                            Button(
-                                onClick = { onPlayClick(detail.id, detail.title) },
-                                modifier = Modifier.focusRequester(primaryActionRequester),
-                            ) {
-                                Text(stringResource(LibraryR.string.detail_play_action))
-                            }
-                        }
-                    }
-                    is MediaDetail.Series -> {
-                        if (onPlayClick != null) {
-                            uiState.episodes.firstOrNull()?.let { ep ->
-                                Button(
-                                    onClick = { onPlayClick(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}") },
-                                    modifier = Modifier.focusRequester(primaryActionRequester),
-                                ) {
-                                    Text(stringResource(LibraryR.string.detail_play_action))
-                                }
-                            }
-                        }
-                    }
-                    is MediaDetail.Album -> {
-                        if (onPlayAlbum != null) {
-                            Button(
-                                onClick = { onPlayAlbum(detail.id, detail.tracks.firstOrNull()?.id) },
-                                modifier = Modifier.focusRequester(primaryActionRequester),
-                            ) {
-                                Text(stringResource(LibraryR.string.detail_play_action))
-                            }
-                        }
-                    }
-                    is MediaDetail.Book -> Unit
-                }
-            }
-            if (detail != null && onToggleFavorite != null && detail !is MediaDetail.Book) {
-                OutlinedButton(onClick = onToggleFavorite) {
-                    Text(
-                        stringResource(
-                            if (detail.isFavorite) {
-                                LibraryR.string.detail_favorite_remove
-                            } else {
-                                LibraryR.string.detail_favorite_add
-                            },
-                        ),
-                    )
-                }
-            }
-        }
-
         when {
             uiState.isLoading && uiState.detail == null -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -276,6 +210,74 @@ fun TvItemDetailScreen(
                                     }
                                 overview?.let {
                                     Text(text = it, style = MaterialTheme.typography.bodyLarge)
+                                }
+                                val hasPlayAction =
+                                    when (detail) {
+                                        is MediaDetail.Movie -> onPlayClick != null
+                                        is MediaDetail.Series -> onPlayClick != null && uiState.episodes.isNotEmpty()
+                                        is MediaDetail.Album -> onPlayAlbum != null
+                                        is MediaDetail.Book -> false
+                                    }
+                                val hasFavoriteAction = onToggleFavorite != null && detail !is MediaDetail.Book
+                                if (hasPlayAction || hasFavoriteAction) {
+                                    LaunchedEffect(detail.id) {
+                                        runCatching { primaryActionRequester.requestFocus() }
+                                    }
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        when (detail) {
+                                            is MediaDetail.Movie -> {
+                                                if (onPlayClick != null) {
+                                                    Button(
+                                                        onClick = { onPlayClick(detail.id, detail.title) },
+                                                        modifier = Modifier.focusRequester(primaryActionRequester),
+                                                    ) {
+                                                        Text(stringResource(LibraryR.string.detail_play_action))
+                                                    }
+                                                }
+                                            }
+                                            is MediaDetail.Series -> {
+                                                if (onPlayClick != null) {
+                                                    uiState.episodes.firstOrNull()?.let { ep ->
+                                                        Button(
+                                                            onClick = {
+                                                                onPlayClick(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}")
+                                                            },
+                                                            modifier = Modifier.focusRequester(primaryActionRequester),
+                                                        ) {
+                                                            Text(stringResource(LibraryR.string.detail_play_action))
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            is MediaDetail.Album -> {
+                                                if (onPlayAlbum != null) {
+                                                    Button(
+                                                        onClick = { onPlayAlbum(detail.id, detail.tracks.firstOrNull()?.id) },
+                                                        modifier = Modifier.focusRequester(primaryActionRequester),
+                                                    ) {
+                                                        Text(stringResource(LibraryR.string.detail_play_action))
+                                                    }
+                                                }
+                                            }
+                                            is MediaDetail.Book -> Unit
+                                        }
+                                        if (hasFavoriteAction) {
+                                            OutlinedButton(onClick = { onToggleFavorite?.invoke() }) {
+                                                Text(
+                                                    stringResource(
+                                                        if (detail.isFavorite) {
+                                                            LibraryR.string.detail_favorite_remove
+                                                        } else {
+                                                            LibraryR.string.detail_favorite_add
+                                                        },
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
