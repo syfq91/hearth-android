@@ -680,9 +680,10 @@ fun VideoPlayerScreen(
                                 )
                             }
                         }
+                        val remainingMs = (duration - position).coerceAtLeast(0L)
                         PlayerPill {
                             Text(
-                                text = formatDurationMs(duration),
+                                text = if (duration > 0L) "-${formatDurationMs(remainingMs)}" else formatDurationMs(0L),
                                 color = Color.White,
                                 style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
