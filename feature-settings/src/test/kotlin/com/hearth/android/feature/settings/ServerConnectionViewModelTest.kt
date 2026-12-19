@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -82,6 +83,35 @@ class ServerConnectionViewModelTest {
             advanceUntilIdle()
 
             assertEquals(expected, vm.uiState.value.result)
+        }
+
+    @Test
+    fun `local ip auto-toggles allowCleartext unless manually overridden or explicit https`() =
+        runTest {
+            val vm =
+                ServerConnectionViewModel(
+                    serverConnectionRepository = FakeRepo { _, _ -> ServerConnectionResult.CleartextNotAllowed },
+                    serverConfigStore = InMemoryServerConfigStore(),
+                )
+
+            vm.onUrlChanged("192.168.0.100:8009")
+            assertTrue(vm.uiState.value.allowCleartext)
+
+            vm.onUrlChanged("hearth.example.com")
+            assertFalse(vm.uiState.value.allowCleartext)
+
+            vm.onUrlChanged("http://10.0.0.5:8000")
+            assertTrue(vm.uiState.value.allowCleartext)
+
+            vm.onUrlChanged("https://192.168.0.100:8443")
+            assertFalse(vm.uiState.value.allowCleartext)
+
+            vm.onUrlChanged("192.168.0.100:8009")
+            assertTrue(vm.uiState.value.allowCleartext)
+
+            vm.onAllowCleartextChanged(false)
+            vm.onUrlChanged("192.168.0.101:8009")
+            assertFalse(vm.uiState.value.allowCleartext)
         }
 
     private class FakeRepo(

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.ServerConfigStore
 import com.hearth.android.core.api.ServerConnectionRepository
+import com.hearth.android.core.api.ServerUrlValidator
 import com.hearth.android.core.model.ServerConnectionResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,9 +28,12 @@ class ServerConnectionViewModel
         private val serverConnectionRepository: ServerConnectionRepository,
         serverConfigStore: ServerConfigStore,
     ) : ViewModel() {
+        private val existingConfig = serverConfigStore.get()
+        private var allowCleartextManuallySet = existingConfig?.allowCleartext == true
+
         private val _uiState =
             MutableStateFlow(
-                serverConfigStore.get()?.let { existing ->
+                existingConfig?.let { existing ->
                     ServerConnectionUiState(
                         serverUrlInput = existing.baseUrl,
                         allowCleartext = existing.allowCleartext,
@@ -39,10 +43,25 @@ class ServerConnectionViewModel
         val uiState: StateFlow<ServerConnectionUiState> = _uiState.asStateFlow()
 
         fun onUrlChanged(url: String) {
-            _uiState.update { it.copy(serverUrlInput = url, result = null) }
+            val valid = ServerUrlValidator.validate(url) as? ServerUrlValidator.ValidationResult.Valid
+            val shouldAutoAllowCleartext =
+                valid != null && valid.isLocalIp && (!valid.hasExplicitScheme || valid.isCleartext)
+            _uiState.update { state ->
+                state.copy(
+                    serverUrlInput = url,
+                    allowCleartext =
+                        if (allowCleartextManuallySet) {
+                            state.allowCleartext
+                        } else {
+                            shouldAutoAllowCleartext
+                        },
+                    result = null,
+                )
+            }
         }
 
         fun onAllowCleartextChanged(allowed: Boolean) {
+            allowCleartextManuallySet = true
             _uiState.update { it.copy(allowCleartext = allowed, result = null) }
         }
 
