@@ -158,6 +158,7 @@ private fun TvHomeShelfRow(
         Text(text = title, style = MaterialTheme.typography.titleLarge)
         LazyRow(
             state = rowState,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.focusRestorer(),
         ) {
