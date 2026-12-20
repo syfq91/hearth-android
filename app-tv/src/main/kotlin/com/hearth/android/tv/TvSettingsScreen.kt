@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,7 +36,12 @@ fun TvSettingsScreen(
     onInstallUpdateClicked: ((String) -> Unit)? = null,
 ) {
     Column(
-        modifier = modifier.fillMaxSize().widthIn(max = 680.dp),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .widthIn(max = 680.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Surface(
