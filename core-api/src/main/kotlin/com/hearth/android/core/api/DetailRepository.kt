@@ -7,11 +7,14 @@ import com.hearth.android.core.api.generated.apis.PlaybackApi
 import com.hearth.android.core.api.generated.apis.ShowsApi
 import com.hearth.android.core.api.generated.models.BookProgressRequest
 import com.hearth.android.core.api.generated.models.FavoriteRequest
+import com.hearth.android.core.api.generated.models.MediaFileResponse
+import com.hearth.android.core.api.generated.models.ProbeStream
 import com.hearth.android.core.api.generated.models.SeriesDetail
 import com.hearth.android.core.api.generated.models.WatchedRequest
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.MediaStreamSummary
 import com.hearth.android.core.model.SeasonInfo
 import com.hearth.android.core.model.TrackInfo
 import kotlinx.coroutines.CancellationException
@@ -263,9 +266,75 @@ class HearthDetailRepository
                     seriesTitle = item.seriesTitle,
                     seasonNumber = item.seasonNumber,
                     episodeNumber = item.episodeNumber,
+                    mediaStreams =
+                        (item.files?.firstOrNull { it.missing != true } ?: item.files?.firstOrNull())
+                            ?.toMediaStreamSummary()
+                            ?: MediaStreamSummary(),
                 ),
             )
         }
+
+        private fun MediaFileResponse.toMediaStreamSummary(): MediaStreamSummary {
+            val allStreams = streams.orEmpty()
+            val video =
+                allStreams
+                    .filter { it.codecType.equals("video", ignoreCase = true) }
+                    .mapNotNull { it.toVideoSummary() }
+            val audio =
+                allStreams
+                    .filter { it.codecType.equals("audio", ignoreCase = true) }
+                    .mapNotNull { it.toAudioSummary() }
+            val embeddedSubs =
+                allStreams
+                    .filter { it.codecType.equals("subtitle", ignoreCase = true) }
+                    .mapNotNull { it.toSubtitleSummary() }
+            val externalSubs =
+                subtitles.orEmpty().map { sub ->
+                    listOfNotNull(
+                        sub.name.takeIf { it.isNotBlank() },
+                        sub.language?.takeIf { it.isNotBlank() && !sub.name.contains(it, ignoreCase = true) },
+                        sub.format.takeIf { it.isNotBlank() }?.uppercase(),
+                        "External",
+                    ).joinToString(" • ")
+                }
+            return MediaStreamSummary(
+                video = video,
+                audio = audio,
+                subtitles = embeddedSubs + externalSubs,
+            )
+        }
+
+        private fun ProbeStream.toVideoSummary(): String? =
+            listOfNotNull(
+                codecName?.takeIf { it.isNotBlank() }?.uppercase(),
+                if (width != null && height != null) "${width}x$height" else null,
+                hdrFormat?.takeIf { it.isNotBlank() } ?: if (isHdr == true) "HDR" else null,
+                bitRate?.takeIf { it > 0 }?.let { formatBitRate(it) },
+            ).joinToString(" • ").takeIf { it.isNotBlank() }
+
+        private fun ProbeStream.toAudioSummary(): String? =
+            listOfNotNull(
+                title?.takeIf { it.isNotBlank() } ?: language?.takeIf { it.isNotBlank() },
+                codecName?.takeIf { it.isNotBlank() }?.uppercase(),
+                channelLayout?.takeIf { it.isNotBlank() } ?: channels?.takeIf { it > 0 }?.let { "${it}ch" },
+                if (isDefault == true) "Default" else null,
+                if (isForced == true) "Forced" else null,
+            ).joinToString(" • ").takeIf { it.isNotBlank() }
+
+        private fun ProbeStream.toSubtitleSummary(): String? =
+            listOfNotNull(
+                title?.takeIf { it.isNotBlank() } ?: language?.takeIf { it.isNotBlank() },
+                codecName?.takeIf { it.isNotBlank() }?.uppercase(),
+                if (isDefault == true) "Default" else null,
+                if (isForced == true) "Forced" else null,
+            ).joinToString(" • ").takeIf { it.isNotBlank() }
+
+        private fun formatBitRate(bps: Int): String =
+            if (bps >= 1_000_000) {
+                String.format(java.util.Locale.ROOT, "%.1f Mbps", bps / 1_000_000.0)
+            } else {
+                "${bps / 1_000} kbps"
+            }
 
         private suspend fun fetchSeries(
             seriesId: String,

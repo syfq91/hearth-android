@@ -45,9 +45,11 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedIconButton
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.MediaStreamSummary
 import com.hearth.android.core.model.formatMediaDisplayTitle
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.feature.library.ItemDetailUiState
@@ -405,6 +407,12 @@ fun TvItemDetailScreen(
                         }
                     }
 
+                    if (detail is MediaDetail.Movie && !detail.mediaStreams.isEmpty) {
+                        item {
+                            TvMediaStreamsCard(streams = detail.mediaStreams)
+                        }
+                    }
+
                     if (detail is MediaDetail.Series && detail.seasons.isNotEmpty()) {
                         item {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -449,6 +457,64 @@ fun TvItemDetailScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvMediaStreamsCard(streams: MediaStreamSummary) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (streams.video.isNotEmpty()) {
+                TvMediaStreamRow(
+                    label = stringResource(R.string.tv_player_info_video),
+                    values = streams.video,
+                )
+            }
+            if (streams.audio.isNotEmpty()) {
+                TvMediaStreamRow(
+                    label = stringResource(R.string.tv_player_audio),
+                    values = streams.audio,
+                )
+            }
+            if (streams.subtitles.isNotEmpty()) {
+                TvMediaStreamRow(
+                    label = stringResource(R.string.tv_player_subtitles),
+                    values = streams.subtitles,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvMediaStreamRow(
+    label: String,
+    values: List<String>,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(100.dp),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            values.forEach { value ->
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         }
     }

@@ -3,6 +3,7 @@ package com.hearth.android.tv
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,6 +16,7 @@ import androidx.tv.material3.darkColorScheme
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.MediaStreamSummary
 import com.hearth.android.core.model.SearchResults
 import com.hearth.android.feature.library.ItemDetailUiState
 import com.hearth.android.feature.library.SearchResultState
@@ -83,6 +85,12 @@ class TvDetailSearchTest {
                                     title = "Spirited Away",
                                     year = 2001,
                                     positionMs = 120_000L,
+                                    mediaStreams =
+                                        MediaStreamSummary(
+                                            video = listOf("HEVC • 1920x1080 • 8.5 Mbps"),
+                                            audio = listOf("Japanese • AAC • 2ch"),
+                                            subtitles = listOf("English • ASS • External"),
+                                        ),
                                 ),
                         ),
                     onBackClick = {},
@@ -109,6 +117,10 @@ class TvDetailSearchTest {
         composeRule.onNodeWithContentDescription("Add to favorites").performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.onNodeWithContentDescription("Add to favorites").performKeyInput { pressKey(Key.DirectionCenter) }
         assertEquals(true, toggledFavorite)
+
+        composeRule.onNodeWithText("HEVC • 1920x1080 • 8.5 Mbps").assertIsDisplayed()
+        composeRule.onNodeWithText("Japanese • AAC • 2ch").assertIsDisplayed()
+        composeRule.onNodeWithText("English • ASS • External").assertIsDisplayed()
     }
 
     @OptIn(ExperimentalTestApi::class)

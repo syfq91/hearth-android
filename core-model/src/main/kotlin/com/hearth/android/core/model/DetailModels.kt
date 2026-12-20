@@ -53,6 +53,16 @@ data class TrackInfo(
 )
 
 @Serializable
+data class MediaStreamSummary(
+    val video: List<String> = emptyList(),
+    val audio: List<String> = emptyList(),
+    val subtitles: List<String> = emptyList(),
+) {
+    val isEmpty: Boolean
+        get() = video.isEmpty() && audio.isEmpty() && subtitles.isEmpty()
+}
+
+@Serializable
 sealed interface MediaDetail {
     val id: String
     val title: String
@@ -78,6 +88,7 @@ sealed interface MediaDetail {
         val seriesTitle: String? = null,
         val seasonNumber: Int? = null,
         val episodeNumber: Int? = null,
+        val mediaStreams: MediaStreamSummary = MediaStreamSummary(),
     ) : MediaDetail {
         val episodeCode: String?
             get() = formatEpisodeCode(seasonNumber, episodeNumber)
