@@ -1,0 +1,63 @@
+# Changelog
+
+All notable changes to Hearth Android are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [Unreleased]
+
+### Added
+- Playback info button and overlay in both the mobile and TV video players.
+- Video, audio, and subtitle stream details on the TV item detail page, plus backdrop hero, rating, cast, loading spinner, and episode watched state.
+- Media stream card and backdrop hero on the mobile item detail page.
+- Queue jump, reorder, and remove controls on the TV Now Playing screen.
+- Loading spinners and watched badges on TV browse cards.
+- Folder-first browsing for book libraries on mobile.
+- Screenshot tests for TV Favorites, Settings, and movie detail screens, and phone/tablet/TV screenshots in `README.md`.
+
+### Changed
+- Removed the on-screen Back button from the TV library items screen and focused the first grid item instead, relying on remote Back / gamepad `B`.
+- Replaced the Now Playing text label in the TV top bar with album art and reduced the top bar vertical margin.
+- Matched the TV item detail action bar layout to the web UI.
+- Made the TV settings page vertically scrollable.
+- Mapped `*_bytes` OpenAPI integer fields to `Long` in `core-api`.
+
+### Fixed
+- Kept the Libraries tab selected when opening a library on TV.
+- Padded the TV Favorites shelf row to prevent leftmost poster clipping.
+
+## [0.1.2] - 2026-12-20
+
+### Added
+- GitHub Releases self-update with a daily auto-check toggle and documentation.
+- Series title and season/episode code display on the mobile episode detail and downloads pages, with locale-safe episode formatters and `seriesId`/`parentId` propagation.
+- Automatic enabling of "allow insecure HTTP" when entering local IP addresses in settings.
+
+### Changed
+- Show remaining countdown instead of total duration in the mobile video player.
+
+### Fixed
+- Dispatch Android Auto queue mutations on the main thread.
+- Reapply the Wi-Fi-only policy to active and queued downloads.
+- Guard null next-episode codes and deduplicate `remainingMs` formatting.
+- Fix import ordering in `LibraryItemsRepository`.
+
+## [0.1.1] - 2026-12-19
+
+### Changed
+- Removed video player button borders and switched TV video player secondary controls to icons with a remaining duration countdown.
+- Moved TV detail play/favorite buttons under the description and removed the detail screen Back button.
+- Moved the TV Now Playing lyrics button below transport controls and added a favorite button.
+- Reduced TV browse poster sizes by 20%.
+
+### Fixed
+- Added `LazyRow` content padding on TV shelves to prevent focused card clipping.
+
+## [0.1.0] - 2026-12-19
+
+### Added
+- Initial release with signed APK GitHub Release workflow.
+- Mobile and Android TV apps for browsing and playing Hearth movies, TV shows, and music, plus mobile book reading.
