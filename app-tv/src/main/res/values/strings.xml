@@ -12,6 +12,17 @@
     <string name="tv_player_audio">Audio</string>
     <string name="tv_player_subtitles">Subtitles</string>
     <string name="tv_player_quality">Quality</string>
+    <string name="tv_player_info">Playback info</string>
+    <string name="tv_player_info_mode">Mode</string>
+    <string name="tv_player_info_mode_direct">Direct play</string>
+    <string name="tv_player_info_mode_remux">Remux (HLS)</string>
+    <string name="tv_player_info_mode_transcode">Transcode (HLS)</string>
+    <string name="tv_player_info_video">Video</string>
+    <string name="tv_player_info_resolution">Resolution</string>
+    <string name="tv_player_info_reason">Reason</string>
+    <string name="tv_player_info_burn_in">Burn-in subtitles</string>
+    <string name="tv_player_info_yes">Yes</string>
+    <string name="tv_player_info_position">Position</string>
     <string name="tv_player_end_at">End at %1$s</string>
     <string name="tv_player_subtitles_off">Off</string>
     <string name="tv_player_next_episode">Next episode</string>

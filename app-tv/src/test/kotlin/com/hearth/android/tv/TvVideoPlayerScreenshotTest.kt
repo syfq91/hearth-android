@@ -6,10 +6,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
@@ -147,6 +152,35 @@ class TvVideoPlayerScreenshotTest {
             pressKey(Key.MediaFastForward)
         }
         assertEquals(1_510_000L, seekedTo)
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `info button opens playback info overlay`() {
+        composeRule.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                TvVideoPlayerScreen(
+                    uiState = sampleUiState,
+                    playerProvider = { null },
+                    onBackClick = {},
+                    onTogglePlayPause = {},
+                    onSeekTo = {},
+                    onRetryClick = {},
+                )
+            }
+        }
+
+        composeRule
+            .onNodeWithContentDescription("Playback info")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule
+            .onNodeWithContentDescription("Playback info")
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithText("Direct play").assertIsDisplayed()
+        composeRule.onNodeWithText("Japanese • AAC • 2ch").assertIsDisplayed()
+        composeRule.onNodeWithText("English (ASS)").assertIsDisplayed()
+        composeRule.onNodeWithText("Dismiss").performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithText("Direct play").assertDoesNotExist()
     }
 
     private companion object {

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.HighQuality
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
@@ -56,6 +57,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
@@ -70,6 +72,7 @@ import androidx.tv.material3.Text
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.AutoPlayNextMode
 import com.hearth.android.core.model.MediaSegmentType
+import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.core.model.formatEpisodeCode
@@ -83,6 +86,7 @@ private enum class TvPlayerMenu {
     AUDIO,
     SUBTITLES,
     QUALITY,
+    INFO,
 }
 
 @OptIn(UnstableApi::class)
@@ -207,7 +211,7 @@ fun TvVideoPlayerScreen(
                                         null -> TvPlayerMenu.SUBTITLES
                                         TvPlayerMenu.SUBTITLES -> TvPlayerMenu.AUDIO
                                         TvPlayerMenu.AUDIO -> TvPlayerMenu.QUALITY
-                                        TvPlayerMenu.QUALITY -> null
+                                        TvPlayerMenu.QUALITY, TvPlayerMenu.INFO -> null
                                     }
                             }
                             true
@@ -330,6 +334,7 @@ fun TvVideoPlayerScreen(
             onOpenAudioMenu = { activeMenu = TvPlayerMenu.AUDIO },
             onOpenSubtitleMenu = { activeMenu = TvPlayerMenu.SUBTITLES },
             onOpenQualityMenu = { activeMenu = TvPlayerMenu.QUALITY },
+            onOpenInfoMenu = { activeMenu = TvPlayerMenu.INFO },
         )
 
         val activeCredits = uiState.activeCreditsChapter()
@@ -402,6 +407,7 @@ fun TvVideoPlayerScreen(
             TvPlayerMenuOverlay(
                 menu = menu,
                 uiState = uiState,
+                playerProvider = playerProvider,
                 onDismiss = { activeMenu = null },
                 onSelectAudioTrack = {
                     onSelectAudioTrack(it)
@@ -431,6 +437,7 @@ fun TvPlayerControlsOverlay(
     onOpenAudioMenu: () -> Unit,
     onOpenSubtitleMenu: () -> Unit,
     onOpenQualityMenu: () -> Unit,
+    onOpenInfoMenu: () -> Unit = {},
     onSkipPreviousChapter: () -> Unit = {},
     onSkipNextChapter: () -> Unit = {},
     onPlayPreviousEpisode: () -> Unit = {},
@@ -636,6 +643,12 @@ fun TvPlayerControlsOverlay(
                                         "${stringResource(R.string.tv_player_quality)}: ${uiState.quality.displayLabel()}",
                                 )
                             }
+                            IconButton(onClick = onOpenInfoMenu) {
+                                Icon(
+                                    imageVector = Icons.Filled.Info,
+                                    contentDescription = stringResource(R.string.tv_player_info),
+                                )
+                            }
                         }
                     }
                 }
@@ -664,6 +677,7 @@ private fun TvPlayerPill(
 private fun TvPlayerMenuOverlay(
     menu: TvPlayerMenu,
     uiState: VideoPlayerUiState,
+    playerProvider: () -> Player? = { null },
     onDismiss: () -> Unit,
     onSelectAudioTrack: (AudioTrackOption) -> Unit,
     onSelectSubtitleTrack: (SubtitleTrackOption?) -> Unit,
@@ -674,6 +688,13 @@ private fun TvPlayerMenuOverlay(
         runCatching { firstOptionRequester.requestFocus() }
     }
 
+    val infoRows =
+        if (menu == TvPlayerMenu.INFO) {
+            buildPlaybackInfoRows(uiState, playerProvider())
+        } else {
+            emptyList()
+        }
+
     Box(
         modifier =
             Modifier
@@ -682,7 +703,7 @@ private fun TvPlayerMenuOverlay(
                 .padding(48.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Surface(modifier = Modifier.width(420.dp)) {
+        Surface(modifier = Modifier.width(if (menu == TvPlayerMenu.INFO) 520.dp else 420.dp)) {
             Column(
                 modifier = Modifier.padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -694,12 +715,16 @@ private fun TvPlayerMenuOverlay(
                                 TvPlayerMenu.AUDIO -> R.string.tv_player_audio
                                 TvPlayerMenu.SUBTITLES -> R.string.tv_player_subtitles
                                 TvPlayerMenu.QUALITY -> R.string.tv_player_quality
+                                TvPlayerMenu.INFO -> R.string.tv_player_info
                             },
                         ),
                     style = MaterialTheme.typography.headlineSmall,
                 )
 
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(
+                    modifier = Modifier.weight(1f, fill = false),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     when (menu) {
                         TvPlayerMenu.AUDIO -> {
                             val tracks = uiState.session?.audioTracks.orEmpty()
@@ -777,18 +802,124 @@ private fun TvPlayerMenuOverlay(
                                 }
                             }
                         }
+                        TvPlayerMenu.INFO -> {
+                            items(infoRows) { (label, value) ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = value,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(start = 16.dp),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
                 OutlinedButton(
                     onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier =
+                        Modifier.fillMaxWidth().then(
+                            if (menu == TvPlayerMenu.INFO) {
+                                Modifier.focusRequester(firstOptionRequester)
+                            } else {
+                                Modifier
+                            },
+                        ),
                 ) {
                     Text(stringResource(R.string.tv_player_dismiss))
                 }
             }
         }
     }
+}
+
+@Composable
+private fun buildPlaybackInfoRows(
+    uiState: VideoPlayerUiState,
+    player: Player?,
+): List<Pair<String, String>> {
+    val rows = mutableListOf<Pair<String, String>>()
+    val session = uiState.session
+    if (session != null) {
+        val modeLabel =
+            stringResource(
+                when (session.mode) {
+                    PlaybackMode.DIRECT_PLAY -> R.string.tv_player_info_mode_direct
+                    PlaybackMode.REMUX_HLS -> R.string.tv_player_info_mode_remux
+                    PlaybackMode.TRANSCODE_HLS -> R.string.tv_player_info_mode_transcode
+                },
+            )
+        rows += stringResource(R.string.tv_player_info_mode) to modeLabel
+    }
+    rows += stringResource(R.string.tv_player_quality) to uiState.quality.displayLabel()
+    if (session != null && session.reasons.isNotEmpty()) {
+        rows += stringResource(R.string.tv_player_info_reason) to session.reasons.joinToString(", ")
+    }
+    val videoSize = player?.videoSize
+    if (videoSize != null && videoSize.width > 0 && videoSize.height > 0) {
+        rows += stringResource(R.string.tv_player_info_resolution) to "${videoSize.width}x${videoSize.height}"
+    }
+    val videoFormat =
+        player
+            ?.currentTracks
+            ?.groups
+            ?.firstOrNull { it.isSelected && it.type == C.TRACK_TYPE_VIDEO }
+            ?.let { group ->
+                (0 until group.length)
+                    .firstOrNull { group.isTrackSelected(it) }
+                    ?.let { group.getTrackFormat(it) }
+            }
+    if (videoFormat != null) {
+        val details =
+            listOfNotNull(
+                videoFormat.codecs ?: videoFormat.sampleMimeType,
+                videoFormat.frameRate.takeIf { it > 0f }?.let { "${it.toInt()} fps" },
+                videoFormat.bitrate.takeIf { it > 0 }?.let { "${it / 1_000} kbps" },
+            ).joinToString(" • ")
+        if (details.isNotEmpty()) {
+            rows += stringResource(R.string.tv_player_info_video) to details
+        }
+    }
+    val audioTrack = session?.audioTracks?.firstOrNull { it.index == uiState.selectedAudioIndex }
+    if (audioTrack != null) {
+        val audioDetails =
+            listOfNotNull(
+                audioTrack.title ?: audioTrack.language,
+                audioTrack.codec.uppercase(),
+                audioTrack.channels?.let { "${it}ch" },
+            ).joinToString(" • ")
+        rows += stringResource(R.string.tv_player_audio) to audioDetails
+    }
+    val subtitleTrack = session?.subtitleTracks?.firstOrNull { it.id == uiState.selectedSubtitleId }
+    val subtitleValue =
+        if (subtitleTrack != null) {
+            "${subtitleTrack.label} (${subtitleTrack.format.uppercase()})"
+        } else {
+            stringResource(R.string.tv_player_subtitles_off)
+        }
+    rows += stringResource(R.string.tv_player_subtitles) to subtitleValue
+    if (session?.burnInSubtitles == true) {
+        rows += stringResource(R.string.tv_player_info_burn_in) to stringResource(R.string.tv_player_info_yes)
+    }
+    val durationMs = uiState.playback.durationMs.coerceAtLeast(0L)
+    if (durationMs > 0L) {
+        val positionMs = uiState.playback.positionMs.coerceIn(0L, durationMs)
+        rows +=
+            stringResource(R.string.tv_player_info_position) to
+            "${formatTvDuration(positionMs)} / ${formatTvDuration(durationMs)}"
+    }
+    return rows
 }
 
 private fun PlaybackQuality.displayLabel(): String =
