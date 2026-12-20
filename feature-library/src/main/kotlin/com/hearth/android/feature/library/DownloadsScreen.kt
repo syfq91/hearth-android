@@ -1,7 +1,6 @@
 package com.hearth.android.feature.library
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,6 +34,7 @@ import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.formatEpisodeCode
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.components.HearthEmptyState
 import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.theme.HearthTheme
 import java.io.File
@@ -77,19 +77,7 @@ fun DownloadsScreen(
         )
 
         if (uiState.items.isEmpty()) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.downloads_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            HearthEmptyState(message = stringResource(R.string.downloads_empty))
         } else {
             LazyColumn(
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),

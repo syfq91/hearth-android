@@ -19,8 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +47,9 @@ import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.components.HearthEmptyState
+import com.hearth.android.core.ui.components.HearthErrorState
+import com.hearth.android.core.ui.components.HearthLoadingState
 import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.components.artworkAspectRatio
 import com.hearth.android.core.ui.theme.HearthTheme
@@ -117,43 +118,25 @@ fun HomeScreen(
         }
 
         when (uiState) {
-            HomeUiState.Loading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
+            HomeUiState.Loading -> HearthLoadingState()
 
-            HomeUiState.Empty -> {
-                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.home_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            HomeUiState.Empty -> HearthEmptyState(message = stringResource(R.string.home_empty))
 
             is HomeUiState.Error -> {
-                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_error_format, uiState.message),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        Button(onClick = onRetryClick) {
-                            Text(stringResource(R.string.libraries_retry))
-                        }
+                HearthErrorState(
+                    message = stringResource(R.string.home_error_format, uiState.message),
+                    onRetryClick = onRetryClick,
+                    secondaryAction =
                         if (onDownloadsClick != null) {
-                            OutlinedButton(onClick = onDownloadsClick) {
-                                Text(stringResource(R.string.downloads_view_action))
+                            {
+                                OutlinedButton(onClick = onDownloadsClick) {
+                                    Text(stringResource(R.string.downloads_view_action))
+                                }
                             }
-                        }
-                    }
-                }
+                        } else {
+                            null
+                        },
+                )
             }
 
             is HomeUiState.Loaded -> {

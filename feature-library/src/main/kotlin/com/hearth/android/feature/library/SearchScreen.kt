@@ -17,8 +17,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +37,9 @@ import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.PersonResult
 import com.hearth.android.core.model.SearchResults
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.components.HearthEmptyState
+import com.hearth.android.core.ui.components.HearthErrorState
+import com.hearth.android.core.ui.components.HearthLoadingState
 import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.components.artworkAspectRatio
 import com.hearth.android.core.ui.theme.HearthTheme
@@ -90,38 +91,17 @@ fun SearchScreen(
                 }
             }
 
-            SearchResultState.Loading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
+            SearchResultState.Loading -> HearthLoadingState()
 
             is SearchResultState.Empty -> {
-                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.search_empty_format, result.query),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                HearthEmptyState(message = stringResource(R.string.search_empty_format, result.query))
             }
 
             is SearchResultState.Error -> {
-                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.search_error_format, result.message),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        Button(onClick = onSearchSubmitted) {
-                            Text(stringResource(R.string.libraries_retry))
-                        }
-                    }
-                }
+                HearthErrorState(
+                    message = stringResource(R.string.search_error_format, result.message),
+                    onRetryClick = onSearchSubmitted,
+                )
             }
 
             is SearchResultState.Loaded -> {

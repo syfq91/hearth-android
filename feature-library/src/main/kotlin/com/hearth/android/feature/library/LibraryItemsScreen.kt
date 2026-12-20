@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
@@ -41,6 +40,9 @@ import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.components.HearthEmptyState
+import com.hearth.android.core.ui.components.HearthErrorState
+import com.hearth.android.core.ui.components.HearthLoadingState
 import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.theme.HearthTheme
 
@@ -77,45 +79,26 @@ fun LibraryItemsScreen(
         )
 
         when {
-            uiState.isLoading && !hasContent -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
+            uiState.isLoading && !hasContent -> HearthLoadingState()
 
             uiState.errorMessage != null && !hasContent -> {
-                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.library_items_error_format, uiState.errorMessage),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        Button(onClick = onRetryClick) {
-                            Text(stringResource(R.string.libraries_retry))
-                        }
-                    }
-                }
+                HearthErrorState(
+                    message = stringResource(R.string.library_items_error_format, uiState.errorMessage),
+                    onRetryClick = onRetryClick,
+                )
             }
 
             !hasContent -> {
-                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        text =
-                            stringResource(
-                                if (uiState.isInsideFolder) {
-                                    R.string.library_folder_empty
-                                } else {
-                                    R.string.library_items_empty
-                                },
-                            ),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                HearthEmptyState(
+                    message =
+                        stringResource(
+                            if (uiState.isInsideFolder) {
+                                R.string.library_folder_empty
+                            } else {
+                                R.string.library_items_empty
+                            },
+                        ),
+                )
             }
 
             else -> {

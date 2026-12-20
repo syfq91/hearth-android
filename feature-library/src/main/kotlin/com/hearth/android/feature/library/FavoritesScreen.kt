@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +28,9 @@ import com.hearth.android.core.model.HomeShelves
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.components.HearthEmptyState
+import com.hearth.android.core.ui.components.HearthErrorState
+import com.hearth.android.core.ui.components.HearthLoadingState
 import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.components.artworkAspectRatio
 import com.hearth.android.core.ui.theme.HearthTheme
@@ -89,38 +90,21 @@ fun FavoritesScreen(
         )
 
         when (uiState) {
-            HomeUiState.Loading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
+            HomeUiState.Loading -> HearthLoadingState()
 
             is HomeUiState.Error -> {
-                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_error_format, uiState.message),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        Button(onClick = onRetryClick) {
-                            Text(stringResource(R.string.libraries_retry))
-                        }
-                    }
-                }
+                HearthErrorState(
+                    message = stringResource(R.string.home_error_format, uiState.message),
+                    onRetryClick = onRetryClick,
+                )
             }
 
-            HomeUiState.Empty -> {
-                FavoritesEmptyState()
-            }
+            HomeUiState.Empty -> HearthEmptyState(message = stringResource(R.string.favorites_empty))
 
             is HomeUiState.Loaded -> {
                 val favorites = uiState.shelves.favorites
                 if (favorites.isEmpty()) {
-                    FavoritesEmptyState()
+                    HearthEmptyState(message = stringResource(R.string.favorites_empty))
                 } else {
                     LazyColumn(
                         contentPadding = PaddingValues(bottom = 24.dp),
