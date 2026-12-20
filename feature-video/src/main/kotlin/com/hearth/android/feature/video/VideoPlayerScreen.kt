@@ -453,19 +453,15 @@ fun VideoPlayerScreen(
         val activeCredits = uiState.activeCreditsChapter()
         val activeSegment = uiState.activeSegment()
         if (activeSegment != null && activeCredits == null && !uiState.playback.hasEnded && !isInPictureInPicture) {
-            Row(
+            Button(
+                onClick = onSkipSegment,
                 modifier =
                     Modifier
                         .align(Alignment.BottomEnd)
                         .safeDrawingPadding()
-                        .padding(horizontal = 24.dp, vertical = 132.dp)
-                        .background(Color.Black.copy(alpha = 0.8f), MaterialTheme.shapes.medium)
-                        .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                        .padding(horizontal = 24.dp, vertical = 132.dp),
             ) {
-                Button(onClick = onSkipSegment) {
-                    Text(text = stringResource(segmentSkipLabelRes(activeSegment.type)))
-                }
+                Text(text = stringResource(segmentSkipLabelRes(activeSegment.type)))
             }
         }
 

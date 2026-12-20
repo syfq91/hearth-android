@@ -340,12 +340,11 @@ fun TvVideoPlayerScreen(
         val activeCredits = uiState.activeCreditsChapter()
         val activeSegment = uiState.activeSegment()
         if (activeSegment != null && activeCredits == null && !playback.hasEnded && error == null) {
-            TvPlayerPill(
+            Button(
+                onClick = onSkipSegment,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = 48.dp, vertical = 208.dp),
             ) {
-                Button(onClick = onSkipSegment) {
-                    Text(stringResource(tvSegmentSkipLabelRes(activeSegment.type)))
-                }
+                Text(stringResource(tvSegmentSkipLabelRes(activeSegment.type)))
             }
         }
 
