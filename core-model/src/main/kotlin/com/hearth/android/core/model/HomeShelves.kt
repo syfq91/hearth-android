@@ -14,6 +14,7 @@ data class LibraryRecentlyAddedShelf(
 data class HomeShelves(
     val continueWatching: List<MediaItemSummary> = emptyList(),
     val continueReading: List<MediaItemSummary> = emptyList(),
+    val nextUp: List<MediaItemSummary> = emptyList(),
     val favorites: List<MediaItemSummary> = emptyList(),
     val recentAlbums: List<MediaItemSummary> = emptyList(),
     val recentlyAddedByLibrary: List<LibraryRecentlyAddedShelf> = emptyList(),
@@ -22,6 +23,7 @@ data class HomeShelves(
         get() =
             continueWatching.isEmpty() &&
                 continueReading.isEmpty() &&
+                nextUp.isEmpty() &&
                 favorites.isEmpty() &&
                 recentAlbums.isEmpty() &&
                 recentlyAddedByLibrary.isEmpty()

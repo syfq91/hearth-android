@@ -93,9 +93,13 @@ class HearthHomeRepository
                         val shelves =
                             HomeShelves(
                                 continueWatching =
-                                    overview.continueWatching.items.map { it.toMediaItemSummary(baseUrl) },
+                                    overview.continueWatching.items.map {
+                                        it.toMediaItemSummary(baseUrl, preferSeriesPoster = true)
+                                    },
                                 continueReading =
                                     overview.continueReading.items.map { it.toMediaItemSummary(baseUrl) },
+                                nextUp =
+                                    overview.nextUp.items.map { it.toMediaItemSummary(baseUrl) },
                                 favorites =
                                     favResp
                                         .takeIf { it.isSuccessful }

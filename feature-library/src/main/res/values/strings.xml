@@ -35,6 +35,7 @@
     <string name="home_profile">Profile</string>
     <string name="home_continue_watching">Continue watching</string>
     <string name="home_continue_reading">Continue reading</string>
+    <string name="home_next_up">Next up</string>
     <string name="home_recently_added_library">Recently added in %1$s</string>
     <string name="home_open_library">Open %1$s library</string>
     <string name="home_open_music_library">Open music library</string>

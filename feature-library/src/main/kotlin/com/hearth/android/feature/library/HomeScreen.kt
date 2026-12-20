@@ -141,6 +141,7 @@ fun HomeScreen(
                 val hasHomeShelves =
                     shelves.continueWatching.isNotEmpty() ||
                         shelves.continueReading.isNotEmpty() ||
+                        shelves.nextUp.isNotEmpty() ||
                         shelves.recentAlbums.isNotEmpty() ||
                         shelves.recentlyAddedByLibrary.isNotEmpty()
                 if (uiState.isRefreshing) {
@@ -194,6 +195,15 @@ fun HomeScreen(
                                 HomeShelfRow(
                                     title = stringResource(R.string.home_continue_reading),
                                     items = shelves.continueReading,
+                                    onItemClick = onItemClick,
+                                )
+                            }
+                        }
+                        if (shelves.nextUp.isNotEmpty()) {
+                            item {
+                                HomeShelfRow(
+                                    title = stringResource(R.string.home_next_up),
+                                    items = shelves.nextUp,
                                     onItemClick = onItemClick,
                                 )
                             }

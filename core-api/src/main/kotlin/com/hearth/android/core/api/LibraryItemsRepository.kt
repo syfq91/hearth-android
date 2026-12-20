@@ -6,6 +6,7 @@ import com.hearth.android.core.api.generated.models.AlbumSummary
 import com.hearth.android.core.api.generated.models.BookListItem
 import com.hearth.android.core.api.generated.models.ItemSummary
 import com.hearth.android.core.api.generated.models.LibraryFolder
+import com.hearth.android.core.api.generated.models.NextUpEpisode
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.LibraryFolderItem
 import com.hearth.android.core.model.LibraryFolderListing
@@ -247,12 +248,23 @@ internal fun LibraryFolder.toLibraryFolderItem(baseUrl: String): LibraryFolderIt
                 ?: ImageUrlResolver.fromImageId(baseUrl, poster?.id),
     )
 
-internal fun ItemSummary.toMediaItemSummary(baseUrl: String): MediaItemSummary {
+internal fun ItemSummary.toMediaItemSummary(
+    baseUrl: String,
+    preferSeriesPoster: Boolean = false,
+): MediaItemSummary {
     val itemType = MediaItemType.fromApi(type)
     val imageUrl =
-        ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster?.url)
-            ?: ImageUrlResolver.fromImageId(baseUrl, poster?.id)
-            ?: ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, seriesPoster?.url)
+        if (preferSeriesPoster) {
+            ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, seriesPoster?.url)
+                ?: ImageUrlResolver.fromImageId(baseUrl, seriesPoster?.id)
+                ?: ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster?.url)
+                ?: ImageUrlResolver.fromImageId(baseUrl, poster?.id)
+        } else {
+            ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster?.url)
+                ?: ImageUrlResolver.fromImageId(baseUrl, poster?.id)
+                ?: ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, seriesPoster?.url)
+                ?: ImageUrlResolver.fromImageId(baseUrl, seriesPoster?.id)
+        }
     val titleText =
         if (itemType == MediaItemType.EPISODE) {
             seriesTitle?.takeIf { it.isNotBlank() } ?: title
@@ -285,6 +297,33 @@ internal fun ItemSummary.toMediaItemSummary(baseUrl: String): MediaItemSummary {
         watched = watchState.watched == true,
         progressFraction = progress,
         albumId = albumId,
+        libraryId = libraryId,
+    )
+}
+
+internal fun NextUpEpisode.toMediaItemSummary(baseUrl: String): MediaItemSummary {
+    val imageUrl =
+        ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, seriesPoster?.url)
+            ?: ImageUrlResolver.fromImageId(baseUrl, seriesPoster?.id)
+            ?: ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, still?.url)
+            ?: ImageUrlResolver.fromImageId(baseUrl, still?.id)
+    val runtime = runtimeSeconds
+    val pos = watchState.positionMs
+    val progress =
+        if (runtime != null && runtime > 0 && pos != null && pos > 0) {
+            (pos.toFloat() / (runtime * 1000f)).coerceIn(0f, 1f)
+        } else {
+            null
+        }
+    return MediaItemSummary(
+        id = id,
+        title = seriesTitle.takeIf { it.isNotBlank() } ?: title,
+        subtitle = formatEpisodeCode(seasonNumber, episodeNumber),
+        type = MediaItemType.EPISODE,
+        imageUrl = imageUrl,
+        isFavorite = watchState.favorite == true,
+        watched = watchState.watched == true,
+        progressFraction = progress,
         libraryId = libraryId,
     )
 }

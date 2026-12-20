@@ -91,7 +91,11 @@ fun TvHomeScreen(
             val listState = rememberLazyListState()
             val recentlyAddedLibraries =
                 shelves.recentlyAddedByLibrary.filter { it.libraryType != LibraryType.BOOK }
-            if (shelves.continueWatching.isEmpty() && recentlyAddedLibraries.isEmpty() && shelves.recentAlbums.isEmpty()) {
+            if (shelves.continueWatching.isEmpty() &&
+                shelves.nextUp.isEmpty() &&
+                recentlyAddedLibraries.isEmpty() &&
+                shelves.recentAlbums.isEmpty()
+            ) {
                 Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(text = stringResource(LibraryR.string.home_empty), style = MaterialTheme.typography.bodyLarge)
                 }
@@ -107,6 +111,17 @@ fun TvHomeScreen(
                             TvHomeShelfRow(
                                 title = stringResource(LibraryR.string.home_continue_watching),
                                 items = shelves.continueWatching,
+                                lastFocusedItemId = lastFocusedItemId,
+                                onItemFocused = onItemFocused,
+                                onItemClick = onItemClick,
+                            )
+                        }
+                    }
+                    if (shelves.nextUp.isNotEmpty()) {
+                        item(key = "next_up") {
+                            TvHomeShelfRow(
+                                title = stringResource(LibraryR.string.home_next_up),
+                                items = shelves.nextUp,
                                 lastFocusedItemId = lastFocusedItemId,
                                 onItemFocused = onItemFocused,
                                 onItemClick = onItemClick,

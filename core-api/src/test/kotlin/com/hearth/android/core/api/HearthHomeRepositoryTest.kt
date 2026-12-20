@@ -3,6 +3,7 @@ package com.hearth.android.core.api
 import com.hearth.android.core.api.generated.models.AlbumSummary
 import com.hearth.android.core.api.generated.models.ImageResponse
 import com.hearth.android.core.api.generated.models.ItemSummary
+import com.hearth.android.core.api.generated.models.NextUpEpisode
 import com.hearth.android.core.api.generated.models.WatchStateResponse
 import com.hearth.android.core.model.LoginResult
 import com.hearth.android.core.model.MediaItemType
@@ -165,5 +166,53 @@ class HearthHomeRepositoryTest {
     @Test
     fun `legacy music item type maps to album`() {
         assertEquals(MediaItemType.ALBUM, MediaItemType.fromApi("music"))
+    }
+
+    @Test
+    fun `episode item summary prefers series poster when requested`() {
+        val item =
+            ItemSummary(
+                id = "ep-2",
+                title = "Episode Two",
+                sortTitle = "Episode Two",
+                addedAt = "2026-01-01T00:00:00Z",
+                matchState = "matched",
+                watchState = WatchStateResponse(),
+                type = "episode",
+                poster = ImageResponse(id = "ep-img", kind = "poster", url = "/api/v1/images/ep-img", width = 1280, height = 720),
+                seriesPoster = ImageResponse(id = "sr-img", kind = "poster", url = "/api/v1/images/sr-img", width = 600, height = 900),
+            )
+
+        assertEquals(
+            "http://localhost:8000/api/v1/images/sr-img?width=400",
+            item.toMediaItemSummary("http://localhost:8000", preferSeriesPoster = true).imageUrl,
+        )
+        assertEquals(
+            "http://localhost:8000/api/v1/images/ep-img?width=400",
+            item.toMediaItemSummary("http://localhost:8000").imageUrl,
+        )
+    }
+
+    @Test
+    fun `next up episode maps series title code and series poster`() {
+        val nextUp =
+            NextUpEpisode(
+                id = "ep-next",
+                seriesId = "sr-1",
+                seriesTitle = "Frieren",
+                title = "Episode Five",
+                watchState = WatchStateResponse(),
+                seasonNumber = 1,
+                episodeNumber = 5,
+                seriesPoster = ImageResponse(id = "sr-img", kind = "poster", url = "/api/v1/images/sr-img", width = 600, height = 900),
+                still = ImageResponse(id = "ep-still", kind = "still", url = "/api/v1/images/ep-still", width = 1280, height = 720),
+            )
+
+        val summary = nextUp.toMediaItemSummary("http://localhost:8000")
+
+        assertEquals(MediaItemType.EPISODE, summary.type)
+        assertEquals("Frieren", summary.title)
+        assertEquals("S01E05", summary.subtitle)
+        assertEquals("http://localhost:8000/api/v1/images/sr-img?width=400", summary.imageUrl)
     }
 }
