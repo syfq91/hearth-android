@@ -18,8 +18,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -69,6 +72,8 @@ fun TvNowPlayingScreen(
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     onRemoveFromQueue: (Int) -> Unit,
+    onMoveInQueue: (Int, Int) -> Unit = { _, _ -> },
+    onTrackClick: (Int) -> Unit = {},
     onToggleLyrics: () -> Unit = {},
     onToggleFavorite: () -> Unit = {},
     onSeekTo: (Long) -> Unit = {},
@@ -357,33 +362,64 @@ fun TvNowPlayingScreen(
                 ) {
                     itemsIndexed(playback.queue.items) { index, queueTrack ->
                         val isCurrent = index == playback.currentIndex
-                        Card(
-                            onClick = { if (!isCurrent) onRemoveFromQueue(index) },
+                        val lastIndex = playback.queue.items.lastIndex
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Box(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(
-                                        text = "${index + 1}. ${queueTrack.title}",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color =
-                                            if (isCurrent) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurface
-                                            },
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    queueTrack.artistName?.let { artist ->
+                            Card(
+                                onClick = { onTrackClick(index) },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Box(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(
-                                            text = artist,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            text = "${index + 1}. ${queueTrack.title}",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color =
+                                                if (isCurrent) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                },
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
+                                        queueTrack.artistName?.let { artist ->
+                                            Text(
+                                                text = artist,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
                                     }
+                                }
+                            }
+                            if (!isCurrent) {
+                                if (index > 0) {
+                                    IconButton(onClick = { onMoveInQueue(index, index - 1) }) {
+                                        Icon(
+                                            imageVector = Icons.Filled.KeyboardArrowUp,
+                                            contentDescription = stringResource(R.string.tv_music_queue_move_up),
+                                        )
+                                    }
+                                }
+                                if (index < lastIndex) {
+                                    IconButton(onClick = { onMoveInQueue(index, index + 1) }) {
+                                        Icon(
+                                            imageVector = Icons.Filled.KeyboardArrowDown,
+                                            contentDescription = stringResource(R.string.tv_music_queue_move_down),
+                                        )
+                                    }
+                                }
+                                IconButton(onClick = { onRemoveFromQueue(index) }) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = stringResource(R.string.tv_music_queue_remove),
+                                    )
                                 }
                             }
                         }

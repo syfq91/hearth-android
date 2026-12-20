@@ -180,6 +180,8 @@ class TvMainActivity : ComponentActivity() {
                                     onToggleShuffle = nowPlayingVm::toggleShuffle,
                                     onCycleRepeat = nowPlayingVm::cycleRepeatMode,
                                     onRemoveFromQueue = nowPlayingVm::removeFromQueue,
+                                    onMoveInQueue = nowPlayingVm::moveInQueue,
+                                    onTrackClick = nowPlayingVm::playTrackAt,
                                     onToggleLyrics = nowPlayingVm::toggleLyrics,
                                     onToggleFavorite = nowPlayingVm::toggleFavorite,
                                     onSeekTo = nowPlayingVm::seekTo,
