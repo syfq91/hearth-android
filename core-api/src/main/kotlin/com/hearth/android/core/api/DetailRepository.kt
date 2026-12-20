@@ -11,11 +11,13 @@ import com.hearth.android.core.api.generated.models.MediaFileResponse
 import com.hearth.android.core.api.generated.models.ProbeStream
 import com.hearth.android.core.api.generated.models.SeriesDetail
 import com.hearth.android.core.api.generated.models.WatchedRequest
+import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MediaStreamSummary
 import com.hearth.android.core.model.SeasonInfo
+import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.core.model.TrackInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -136,6 +138,10 @@ class HearthDetailRepository
                                 runtimeSeconds = ep.runtimeSeconds,
                                 watched = ep.watchState.watched == true,
                                 positionMs = (ep.watchState.positionMs ?: 0).toLong().coerceAtLeast(0L),
+                                mediaStreams =
+                                    (ep.files?.firstOrNull { it.missing != true } ?: ep.files?.firstOrNull())
+                                        ?.toMediaStreamSummary()
+                                        ?: MediaStreamSummary(),
                             )
                         }
                     Result.success(episodes)
@@ -276,18 +282,14 @@ class HearthDetailRepository
 
         private fun MediaFileResponse.toMediaStreamSummary(): MediaStreamSummary {
             val allStreams = streams.orEmpty()
+            val audioStreams = allStreams.filter { it.codecType.equals("audio", ignoreCase = true) }
+            val embeddedSubtitleStreams = allStreams.filter { it.codecType.equals("subtitle", ignoreCase = true) }
             val video =
                 allStreams
                     .filter { it.codecType.equals("video", ignoreCase = true) }
                     .mapNotNull { it.toVideoSummary() }
-            val audio =
-                allStreams
-                    .filter { it.codecType.equals("audio", ignoreCase = true) }
-                    .mapNotNull { it.toAudioSummary() }
-            val embeddedSubs =
-                allStreams
-                    .filter { it.codecType.equals("subtitle", ignoreCase = true) }
-                    .mapNotNull { it.toSubtitleSummary() }
+            val audio = audioStreams.mapNotNull { it.toAudioSummary() }
+            val embeddedSubs = embeddedSubtitleStreams.mapNotNull { it.toSubtitleSummary() }
             val externalSubs =
                 subtitles.orEmpty().map { sub ->
                     listOfNotNull(
@@ -297,10 +299,49 @@ class HearthDetailRepository
                         "External",
                     ).joinToString(" • ")
                 }
+            val audioTracks =
+                audioStreams.map { stream ->
+                    AudioTrackOption(
+                        index = stream.index,
+                        codec = stream.codecName?.takeIf { it.isNotBlank() } ?: "unknown",
+                        language = stream.language?.takeIf { it.isNotBlank() },
+                        title = stream.title?.takeIf { it.isNotBlank() },
+                        channels = stream.channels,
+                        isDefault = stream.isDefault == true,
+                    )
+                }
+            val embeddedSubtitleTracks =
+                embeddedSubtitleStreams.map { stream ->
+                    SubtitleTrackOption(
+                        id = "emb:${stream.index}",
+                        streamIndex = stream.index,
+                        label =
+                            stream.title?.takeIf { it.isNotBlank() }
+                                ?: stream.language?.takeIf { it.isNotBlank() }
+                                ?: "Subtitle ${stream.index}",
+                        language = stream.language?.takeIf { it.isNotBlank() },
+                        format = stream.codecName?.takeIf { it.isNotBlank() } ?: "vtt",
+                        isExternal = false,
+                        isDefault = stream.isDefault == true,
+                    )
+                }
+            val sidecarSubtitleTracks =
+                subtitles.orEmpty().map { sub ->
+                    SubtitleTrackOption(
+                        id = sub.id,
+                        streamIndex = null,
+                        label = sub.name.ifBlank { sub.language ?: sub.format.uppercase() },
+                        language = sub.language?.takeIf { it.isNotBlank() },
+                        format = sub.format,
+                        isExternal = true,
+                    )
+                }
             return MediaStreamSummary(
                 video = video,
                 audio = audio,
                 subtitles = embeddedSubs + externalSubs,
+                audioTracks = audioTracks,
+                subtitleTracks = embeddedSubtitleTracks + sidecarSubtitleTracks,
             )
         }
 

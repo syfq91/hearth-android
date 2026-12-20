@@ -42,6 +42,7 @@ data class EpisodeInfo(
     val runtimeSeconds: Int? = null,
     val watched: Boolean = false,
     val positionMs: Long = 0L,
+    val mediaStreams: MediaStreamSummary = MediaStreamSummary(),
 )
 
 @Serializable
@@ -57,6 +58,8 @@ data class MediaStreamSummary(
     val video: List<String> = emptyList(),
     val audio: List<String> = emptyList(),
     val subtitles: List<String> = emptyList(),
+    val audioTracks: List<AudioTrackOption> = emptyList(),
+    val subtitleTracks: List<SubtitleTrackOption> = emptyList(),
 ) {
     val isEmpty: Boolean
         get() = video.isEmpty() && audio.isEmpty() && subtitles.isEmpty()

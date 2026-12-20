@@ -19,16 +19,22 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,12 +55,17 @@ import androidx.tv.material3.FilterChip
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.OutlinedIconButton
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MediaStreamSummary
+import com.hearth.android.core.model.PlaybackTrackSelection
+import com.hearth.android.core.model.SubtitleTrackOption
+import com.hearth.android.core.model.displayLabel
 import com.hearth.android.core.model.formatMediaDisplayTitle
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.feature.library.ItemDetailUiState
@@ -73,6 +84,8 @@ fun TvItemDetailScreen(
     onPlayClick: ((itemId: String, title: String) -> Unit)? = null,
     onPlayFromStartClick: ((itemId: String, title: String) -> Unit)? = null,
     onPlayAlbum: ((albumId: String, startTrackId: String?) -> Unit)? = null,
+    onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
+    onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
 ) {
     BackHandler(onBack = onBackClick)
     val primaryActionRequester = remember { FocusRequester() }
@@ -453,7 +466,12 @@ fun TvItemDetailScreen(
 
                     if (detail is MediaDetail.Movie && !detail.mediaStreams.isEmpty) {
                         item {
-                            TvMediaStreamsCard(streams = detail.mediaStreams)
+                            TvMediaStreamsCard(
+                                streams = detail.mediaStreams,
+                                trackSelection = uiState.trackSelection,
+                                onSelectAudioTrack = onSelectAudioTrack,
+                                onSelectSubtitleTrack = onSelectSubtitleTrack,
+                            )
                         }
                     }
 
@@ -567,7 +585,12 @@ fun TvItemDetailScreen(
 }
 
 @Composable
-private fun TvMediaStreamsCard(streams: MediaStreamSummary) {
+private fun TvMediaStreamsCard(
+    streams: MediaStreamSummary,
+    trackSelection: PlaybackTrackSelection = PlaybackTrackSelection(),
+    onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
+    onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
+) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
@@ -582,17 +605,103 @@ private fun TvMediaStreamsCard(streams: MediaStreamSummary) {
                     values = streams.video,
                 )
             }
-            if (streams.audio.isNotEmpty()) {
+            if (streams.audioTracks.size > 1 && onSelectAudioTrack != null) {
+                val selectedAudio =
+                    streams.audioTracks.firstOrNull { it.index == trackSelection.audioTrackIndex }
+                        ?: streams.audioTracks.firstOrNull { it.isDefault }
+                        ?: streams.audioTracks.first()
+                TvTrackDropdownRow(
+                    label = stringResource(R.string.tv_player_audio),
+                    selectedLabel = selectedAudio.displayLabel(),
+                    options = streams.audioTracks.map { it to it.displayLabel() },
+                    onOptionSelected = { track -> onSelectAudioTrack(track) },
+                )
+            } else if (streams.audio.isNotEmpty()) {
                 TvMediaStreamRow(
                     label = stringResource(R.string.tv_player_audio),
                     values = streams.audio,
                 )
             }
-            if (streams.subtitles.isNotEmpty()) {
+            if (streams.subtitleTracks.size > 1 && onSelectSubtitleTrack != null) {
+                val offLabel = stringResource(LibraryR.string.detail_subtitles_off)
+                val selectedSubLabel =
+                    when {
+                        trackSelection.subtitlesDisabled -> offLabel
+                        trackSelection.subtitleTrackId != null ->
+                            streams.subtitleTracks
+                                .firstOrNull { it.id == trackSelection.subtitleTrackId }
+                                ?.displayLabel()
+                                ?: offLabel
+                        else ->
+                            streams.subtitleTracks
+                                .firstOrNull { it.isDefault }
+                                ?.displayLabel()
+                                ?: offLabel
+                    }
+                val options: List<Pair<SubtitleTrackOption?, String>> =
+                    listOf(null to offLabel) + streams.subtitleTracks.map { it to it.displayLabel() }
+                TvTrackDropdownRow(
+                    label = stringResource(R.string.tv_player_subtitles),
+                    selectedLabel = selectedSubLabel,
+                    options = options,
+                    onOptionSelected = { track -> onSelectSubtitleTrack(track) },
+                )
+            } else if (streams.subtitles.isNotEmpty()) {
                 TvMediaStreamRow(
                     label = stringResource(R.string.tv_player_subtitles),
                     values = streams.subtitles,
                 )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun <T> TvTrackDropdownRow(
+    label: String,
+    selectedLabel: String,
+    options: List<Pair<T, String>>,
+    onOptionSelected: (T) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(100.dp),
+        )
+        Box {
+            OutlinedButton(onClick = { expanded = true }) {
+                Text(
+                    text = selectedLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    imageVector = Icons.Filled.ArrowDropDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+            ) {
+                options.forEach { (value, optionLabel) ->
+                    DropdownMenuItem(
+                        text = { Text(text = optionLabel) },
+                        onClick = {
+                            onOptionSelected(value)
+                            expanded = false
+                        },
+                    )
+                }
             }
         }
     }

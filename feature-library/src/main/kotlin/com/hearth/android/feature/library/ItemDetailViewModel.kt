@@ -4,10 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.DetailRepository
 import com.hearth.android.core.api.DownloadRepository
+import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.PlaybackTrackSelection
+import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.core.model.formatEpisodeCode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -27,8 +30,15 @@ data class ItemDetailUiState(
     val downloadItem: DownloadedItem? = null,
     val downloadsByItemId: Map<String, DownloadedItem> = emptyMap(),
     val isEnqueuingDownload: Boolean = false,
+    val trackSelection: PlaybackTrackSelection = PlaybackTrackSelection(),
     val errorMessage: String? = null,
-)
+) {
+    val activeTrackSelection: PlaybackTrackSelection?
+        get() =
+            trackSelection.takeIf {
+                it.audioTrackIndex != null || it.subtitleTrackId != null || it.subtitlesDisabled
+            }
+}
 
 @HiltViewModel
 class ItemDetailViewModel
@@ -126,6 +136,33 @@ class ItemDetailViewModel
             if (_uiState.value.selectedSeasonId == seasonId) return
             _uiState.update { it.copy(selectedSeasonId = seasonId, episodes = emptyList()) }
             loadEpisodes(seasonId)
+        }
+
+        fun selectAudioTrack(track: AudioTrackOption) {
+            _uiState.update { state ->
+                state.copy(trackSelection = state.trackSelection.copy(audioTrackIndex = track.index))
+            }
+        }
+
+        fun selectSubtitleTrack(track: SubtitleTrackOption?) {
+            _uiState.update { state ->
+                state.copy(
+                    trackSelection =
+                        if (track == null) {
+                            state.trackSelection.copy(
+                                subtitleTrackId = null,
+                                subtitleStreamIndex = null,
+                                subtitlesDisabled = true,
+                            )
+                        } else {
+                            state.trackSelection.copy(
+                                subtitleTrackId = track.id,
+                                subtitleStreamIndex = track.streamIndex,
+                                subtitlesDisabled = false,
+                            )
+                        },
+                )
+            }
         }
 
         fun toggleFavorite(onUpdated: () -> Unit = {}) {

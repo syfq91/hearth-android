@@ -36,10 +36,12 @@ import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Tab
 import androidx.tv.material3.TabRow
 import androidx.tv.material3.Text
+import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicPlaybackState
+import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.ItemDetailUiState
@@ -79,6 +81,8 @@ fun TvAppShell(
     onItemClick: (MediaItemSummary) -> Unit = {},
     onBackFromDetail: () -> Unit = {},
     onSeasonSelected: (String) -> Unit = {},
+    onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
+    onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
     onToggleFavorite: () -> Unit = {},
     onToggleWatched: () -> Unit = {},
     onPlayClick: (itemId: String, title: String) -> Unit = { _, _ -> },
@@ -259,6 +263,8 @@ fun TvAppShell(
                 onPlayClick = onPlayClick,
                 onPlayFromStartClick = onPlayFromStartClick,
                 onPlayAlbum = onPlayAlbum,
+                onSelectAudioTrack = onSelectAudioTrack,
+                onSelectSubtitleTrack = onSelectSubtitleTrack,
                 modifier = Modifier.weight(1f).fillMaxSize(),
             )
             return

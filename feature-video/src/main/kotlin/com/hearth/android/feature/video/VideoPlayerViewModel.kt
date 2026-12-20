@@ -23,6 +23,7 @@ import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.PlaybackState
+import com.hearth.android.core.model.PlaybackTrackSelection
 import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.core.model.activeAt
 import com.hearth.android.core.player.HearthPlayerHolder
@@ -147,6 +148,7 @@ class VideoPlayerViewModel
         private var wasEnded: Boolean = false
         private var autoAdvancedForItemId: String? = null
         private var decoderFallbackAttemptedForItemId: String? = null
+        private var subtitlesExplicitlyDisabled: Boolean = false
 
         init {
             viewModelScope.launch {
@@ -258,7 +260,7 @@ class VideoPlayerViewModel
                     prefs = playbackPreferencesStore.get(),
                 ) ?: return
             currentSession.value = updated
-            if (resolved != null) {
+            if (resolved != null && !subtitlesExplicitlyDisabled) {
                 selectedSubtitleId.value = resolved.id
                 playerHolder.selectSubtitleTrack(resolved)
             }
@@ -275,6 +277,7 @@ class VideoPlayerViewModel
             itemId: String,
             title: String,
             startFromBeginning: Boolean = false,
+            initialTrackSelection: PlaybackTrackSelection? = null,
         ) {
             if (activeItemId == itemId && playerHolder.currentPlayerOrNull() != null) return
             activeItemId = itemId
@@ -283,6 +286,10 @@ class VideoPlayerViewModel
             wasEnded = false
             autoAdvancedForItemId = null
             decoderFallbackAttemptedForItemId = null
+            subtitlesExplicitlyDisabled = initialTrackSelection?.subtitlesDisabled == true
+            selectedAudioIndex.value = initialTrackSelection?.audioTrackIndex
+            selectedSubtitleId.value =
+                if (subtitlesExplicitlyDisabled) null else initialTrackSelection?.subtitleTrackId
             previousEpisode.value = null
             nextEpisode.value = null
             nextEpisodeDismissed.value = false
@@ -292,7 +299,16 @@ class VideoPlayerViewModel
             resolveError.value = null
             viewModelScope.launch {
                 val savedPos = if (startFromBeginning) 0L else playbackRepository.getSavedPositionMs(itemId)
-                resolveAndPlay(itemId = itemId, title = title, startPositionMs = savedPos)
+                resolveAndPlay(
+                    itemId = itemId,
+                    title = title,
+                    startPositionMs = savedPos,
+                    audioTrackIndex = initialTrackSelection?.audioTrackIndex,
+                    subtitleTrackIndex =
+                        if (subtitlesExplicitlyDisabled) null else initialTrackSelection?.subtitleStreamIndex,
+                    subtitleId =
+                        if (subtitlesExplicitlyDisabled) null else initialTrackSelection?.subtitleTrackId,
+                )
                 loadEpisodeContext(itemId)
             }
         }
@@ -326,6 +342,9 @@ class VideoPlayerViewModel
             wasEnded = false
             autoAdvancedForItemId = null
             decoderFallbackAttemptedForItemId = null
+            subtitlesExplicitlyDisabled = false
+            selectedAudioIndex.value = null
+            selectedSubtitleId.value = null
             resolving.value = true
             resolveError.value = null
             resolveAndPlay(itemId = target.episodeId, title = target.title, startPositionMs = 0L)
@@ -374,6 +393,7 @@ class VideoPlayerViewModel
         }
 
         fun selectSubtitleTrack(track: SubtitleTrackOption?) {
+            subtitlesExplicitlyDisabled = track == null
             selectedSubtitleId.value = track?.id
             playbackPreferencesStore.saveSubtitlePreference(
                 language = track?.language,
@@ -483,6 +503,7 @@ class VideoPlayerViewModel
             currentSession.value = null
             selectedAudioIndex.value = null
             selectedSubtitleId.value = null
+            subtitlesExplicitlyDisabled = false
             previousEpisode.value = null
             nextEpisode.value = null
             nextEpisodeDismissed.value = false
@@ -674,17 +695,22 @@ class VideoPlayerViewModel
         private fun resolveSubtitleTrack(
             session: PlaybackSession,
             prefs: PlaybackPreferences,
-        ): SubtitleTrackOption? =
-            if (!prefs.subtitlesEnabled) {
+        ): SubtitleTrackOption? {
+            if (subtitlesExplicitlyDisabled) return null
+            val explicitId = selectedSubtitleId.value
+            if (explicitId != null) {
+                session.subtitleTracks.firstOrNull { it.id == explicitId }?.let { return it }
+            }
+            return if (!prefs.subtitlesEnabled) {
                 null
             } else {
-                session.subtitleTracks.firstOrNull { it.id == selectedSubtitleId.value }
-                    ?: prefs.preferredSubtitleLanguage?.let { prefLang ->
-                        session.subtitleTracks.firstOrNull {
-                            it.language?.equals(prefLang, ignoreCase = true) == true
-                        }
+                prefs.preferredSubtitleLanguage?.let { prefLang ->
+                    session.subtitleTracks.firstOrNull {
+                        it.language?.equals(prefLang, ignoreCase = true) == true
                     }
+                }
             }
+        }
 
         private companion object {
             const val PROGRESS_SYNC_INTERVAL_MS = 10_000L

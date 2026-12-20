@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.Library
@@ -42,6 +43,7 @@ import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicPlaybackState
+import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.feature.library.DownloadsScreen
 import com.hearth.android.feature.library.DownloadsUiState
 import com.hearth.android.feature.library.FavoritesScreen
@@ -92,6 +94,8 @@ fun HearthMobileShell(
     onItemClick: (MediaItemSummary) -> Unit = {},
     onBackFromDetail: () -> Unit = {},
     onSeasonSelected: (String) -> Unit = {},
+    onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
+    onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
     onToggleFavorite: () -> Unit = {},
     onToggleWatched: (() -> Unit)? = null,
     onPlayClick: (itemId: String, title: String) -> Unit = { _, _ -> },
@@ -218,6 +222,8 @@ fun HearthMobileShell(
                     onItemClick = onItemClick,
                     onBackFromDetail = onBackFromDetail,
                     onSeasonSelected = onSeasonSelected,
+                    onSelectAudioTrack = onSelectAudioTrack,
+                    onSelectSubtitleTrack = onSelectSubtitleTrack,
                     onToggleFavorite = onToggleFavorite,
                     onToggleWatched = onToggleWatched,
                     onPlayClick = onPlayClick,
@@ -310,6 +316,8 @@ fun HearthMobileShell(
                 onItemClick = onItemClick,
                 onBackFromDetail = onBackFromDetail,
                 onSeasonSelected = onSeasonSelected,
+                onSelectAudioTrack = onSelectAudioTrack,
+                onSelectSubtitleTrack = onSelectSubtitleTrack,
                 onToggleFavorite = onToggleFavorite,
                 onToggleWatched = onToggleWatched,
                 onPlayClick = onPlayClick,
@@ -399,6 +407,8 @@ private fun MobileDestinationContent(
     onItemClick: (MediaItemSummary) -> Unit,
     onBackFromDetail: () -> Unit,
     onSeasonSelected: (String) -> Unit,
+    onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
+    onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
     onToggleFavorite: () -> Unit,
     onToggleWatched: (() -> Unit)?,
     onPlayClick: (itemId: String, title: String) -> Unit,
@@ -450,6 +460,7 @@ private fun MobileDestinationContent(
             onRetryClick = onRetryDownload,
             onDeleteClick = onDeleteDownload,
             onClearAllClick = onClearAllDownloads,
+            onProfileClick = onOpenProfile,
             modifier = modifier,
         )
         return
@@ -471,6 +482,8 @@ private fun MobileDestinationContent(
             onDownloadEpisodeClick = onDownloadEpisode,
             onDeleteDownloadClick = onDeleteDownload,
             onRetryDownloadClick = onRetryDownload,
+            onSelectAudioTrack = onSelectAudioTrack,
+            onSelectSubtitleTrack = onSelectSubtitleTrack,
             modifier = modifier,
         )
         return
@@ -513,6 +526,7 @@ private fun MobileDestinationContent(
             onItemClick = onItemClick,
             onRetryClick = onRetryHomeClick,
             onBackClick = onBackFromFavorites,
+            onProfileClick = onOpenProfile,
             modifier = modifier,
         )
         return
@@ -540,6 +554,7 @@ private fun MobileDestinationContent(
                 onRetryClick = onRetryDownload,
                 onDeleteClick = onDeleteDownload,
                 onClearAllClick = onClearAllDownloads,
+                onProfileClick = onOpenProfile,
                 modifier = modifier,
             )
         }
@@ -604,6 +619,7 @@ private fun MobileDestinationContent(
                     uiState = libraryListUiState,
                     onLibraryClick = onLibraryClick,
                     onRetryClick = onRetryLibrariesClick,
+                    onProfileClick = onOpenProfile,
                     modifier = modifier,
                 )
             }

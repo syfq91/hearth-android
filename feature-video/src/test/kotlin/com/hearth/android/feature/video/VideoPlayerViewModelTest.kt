@@ -18,6 +18,7 @@ import com.hearth.android.core.model.PlaybackNegotiationResult
 import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.PlaybackSession
+import com.hearth.android.core.model.PlaybackTrackSelection
 import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.core.player.HearthPlayerFactory
 import com.hearth.android.core.player.HearthPlayerHolder
@@ -202,6 +203,111 @@ class VideoPlayerViewModelTest {
             advanceUntilIdle()
             assertNull(vm.uiState.value.selectedSubtitleId)
             assertFalse(prefsStore.get().subtitlesEnabled)
+
+            collectJob.cancel()
+            vm.releasePlayer()
+        }
+
+    @Test
+    fun `openItem applies initialTrackSelection including explicit subtitles off`() =
+        runTest {
+            val audioTracks =
+                listOf(
+                    AudioTrackOption(index = 0, codec = "aac", language = "eng"),
+                    AudioTrackOption(index = 1, codec = "aac", language = "jpn"),
+                )
+            val subTracks =
+                listOf(
+                    SubtitleTrackOption("sub-0", 2, "English", "eng", "ass", isExternal = false),
+                    SubtitleTrackOption("sub-1", 3, "Japanese", "jpn", "ass", isExternal = false),
+                )
+            val prefsStore =
+                InMemoryPlaybackPreferencesStore().apply {
+                    saveAudioLanguage("jpn")
+                    saveSubtitlePreference(language = "eng", enabled = true)
+                }
+            val holder =
+                HearthPlayerHolder(
+                    playerFactory =
+                        object : HearthPlayerFactory {
+                            override fun create(): Player = fakePlayer()
+                        },
+                    mainDispatcher = testDispatcher,
+                    mediaItemFactory = { MediaItem.EMPTY },
+                    applyAudioTrackSelection = { _, _ -> },
+                    applySubtitleTrackSelection = { _, _, _ -> },
+                )
+            val negotiatedArgs = mutableListOf<Triple<Int?, Int?, String?>>()
+            val repo =
+                object : PlaybackRepository {
+                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
+                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
+
+                    override suspend fun negotiatePlayback(
+                        itemId: String,
+                        quality: PlaybackQuality,
+                        audioTrackIndex: Int?,
+                        subtitleTrackIndex: Int?,
+                        subtitleId: String?,
+                        startPositionMs: Long,
+                        forceBurnInSubtitles: Boolean,
+                        maxBitrateOverride: Int?,
+                    ): PlaybackNegotiationResult {
+                        negotiatedArgs += Triple(audioTrackIndex, subtitleTrackIndex, subtitleId)
+                        return PlaybackNegotiationResult.Success(
+                            PlaybackSession(
+                                itemId = itemId,
+                                fileId = "file-1",
+                                mode = PlaybackMode.TRANSCODE_HLS,
+                                streamUrl = "http://192.168.0.100:8009/api/v1/hls/s1/master.m3u8",
+                                sessionId = "s1",
+                                audioTracks = audioTracks,
+                                subtitleTracks = subTracks,
+                            ),
+                        )
+                    }
+
+                    override suspend fun seekHlsSession(
+                        sessionId: String,
+                        positionSeconds: Double,
+                    ) = Unit
+
+                    override suspend fun stopHlsSession(sessionId: String) = Unit
+                }
+
+            val vm = VideoPlayerViewModel(holder, repo, prefsStore)
+            val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
+
+            vm.openItem(
+                itemId = "item-1",
+                title = "Spirited Away",
+                initialTrackSelection =
+                    PlaybackTrackSelection(
+                        audioTrackIndex = 0,
+                        subtitleTrackId = "sub-1",
+                        subtitleStreamIndex = 3,
+                    ),
+            )
+            advanceUntilIdle()
+
+            assertEquals(Triple(0, 3, "sub-1"), negotiatedArgs.last())
+            assertEquals(0, vm.uiState.value.selectedAudioIndex)
+            assertEquals("sub-1", vm.uiState.value.selectedSubtitleId)
+
+            vm.releasePlayer()
+            vm.openItem(
+                itemId = "item-2",
+                title = "Princess Mononoke",
+                initialTrackSelection =
+                    PlaybackTrackSelection(
+                        audioTrackIndex = 0,
+                        subtitlesDisabled = true,
+                    ),
+            )
+            advanceUntilIdle()
+
+            assertEquals(Triple(0, null, null), negotiatedArgs.last())
+            assertNull(vm.uiState.value.selectedSubtitleId)
 
             collectJob.cancel()
             vm.releasePlayer()

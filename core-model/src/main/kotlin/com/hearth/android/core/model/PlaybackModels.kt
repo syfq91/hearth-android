@@ -22,14 +22,17 @@ enum class PlaybackQuality {
     UHD_4K,
 }
 
+@Serializable
 data class AudioTrackOption(
     val index: Int,
     val codec: String,
     val language: String? = null,
     val title: String? = null,
     val channels: Int? = null,
+    val isDefault: Boolean = false,
 )
 
+@Serializable
 data class SubtitleTrackOption(
     val id: String,
     val streamIndex: Int? = null,
@@ -38,7 +41,29 @@ data class SubtitleTrackOption(
     val format: String,
     val isExternal: Boolean,
     val url: String? = null,
+    val isDefault: Boolean = false,
 )
+
+/** Track preselection chosen on a detail page and handed to the player. */
+data class PlaybackTrackSelection(
+    val audioTrackIndex: Int? = null,
+    val subtitleTrackId: String? = null,
+    val subtitleStreamIndex: Int? = null,
+    val subtitlesDisabled: Boolean = false,
+)
+
+fun AudioTrackOption.displayLabel(): String =
+    listOfNotNull(
+        title?.takeIf { it.isNotBlank() } ?: language?.takeIf { it.isNotBlank() }?.uppercase(),
+        codec.takeIf { it.isNotBlank() }?.uppercase(),
+        channels?.takeIf { it > 0 }?.let { "${it}ch" },
+    ).joinToString(" • ").ifBlank { "Track ${index + 1}" }
+
+fun SubtitleTrackOption.displayLabel(): String =
+    listOfNotNull(
+        label.takeIf { it.isNotBlank() },
+        format.takeIf { it.isNotBlank() }?.uppercase(),
+    ).joinToString(" • ").ifBlank { "Subtitle" }
 
 /** True for ASS/SSA tracks, which need a styled (libass) renderer. */
 fun SubtitleTrackOption.isAssFormat(): Boolean = format.equals("ass", ignoreCase = true) || format.equals("ssa", ignoreCase = true)

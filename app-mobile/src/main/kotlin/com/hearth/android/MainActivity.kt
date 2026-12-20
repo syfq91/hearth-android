@@ -425,6 +425,8 @@ class MainActivity : FragmentActivity() {
                                     },
                                     onBackFromDetail = { selectedItemId = null },
                                     onSeasonSelected = detailVm::selectSeason,
+                                    onSelectAudioTrack = detailVm::selectAudioTrack,
+                                    onSelectSubtitleTrack = detailVm::selectSubtitleTrack,
                                     onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
                                     onToggleWatched = { detailVm.toggleWatched { homeVm.refresh() } },
                                     onPlayAlbum = { albumId, trackId ->
@@ -433,11 +435,24 @@ class MainActivity : FragmentActivity() {
                                     },
                                     onPlayClick = { itemId, title ->
                                         playingItemId = itemId
-                                        playerVm.openItem(itemId, title)
+                                        val selection =
+                                            detailState.activeTrackSelection?.takeIf { detailState.detail?.id == itemId }
+                                        playerVm.openItem(
+                                            itemId = itemId,
+                                            title = title,
+                                            initialTrackSelection = selection,
+                                        )
                                     },
                                     onPlayFromStartClick = { itemId, title ->
                                         playingItemId = itemId
-                                        playerVm.openItem(itemId, title, startFromBeginning = true)
+                                        val selection =
+                                            detailState.activeTrackSelection?.takeIf { detailState.detail?.id == itemId }
+                                        playerVm.openItem(
+                                            itemId = itemId,
+                                            title = title,
+                                            startFromBeginning = true,
+                                            initialTrackSelection = selection,
+                                        )
                                     },
                                     onReadBook = { bookId, title, formats ->
                                         readingBookId = bookId

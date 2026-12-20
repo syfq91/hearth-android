@@ -2,6 +2,7 @@ package com.hearth.android.feature.library
 
 import com.hearth.android.core.api.DetailRepository
 import com.hearth.android.core.api.DownloadRepository
+import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.DownloadStatus
 import com.hearth.android.core.model.DownloadedItem
@@ -12,6 +13,7 @@ import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.SeasonInfo
+import com.hearth.android.core.model.SubtitleTrackOption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -207,6 +209,46 @@ class ItemDetailViewModelTest {
             assertEquals(2, fromSeries?.seasonNumber)
             assertEquals(3, fromSeries?.episodeNumber)
             assertEquals("S02E03", fromSeries?.subtitle)
+        }
+
+    @Test
+    fun `track selection updates state and resets on load`() =
+        runTest {
+            val movie = MediaDetail.Movie(id = "m1", title = "Spirited Away")
+            val vm = ItemDetailViewModel(FakeDetailRepo(movie, emptyMap()), FakeDownloadRepo())
+            vm.load("m1", MediaItemType.MOVIE)
+            advanceUntilIdle()
+
+            assertEquals(null, vm.uiState.value.activeTrackSelection)
+
+            val audioTrack = AudioTrackOption(index = 2, codec = "aac", language = "eng", title = "English")
+            val subTrack =
+                SubtitleTrackOption(
+                    id = "emb:3",
+                    streamIndex = 3,
+                    label = "Japanese",
+                    language = "jpn",
+                    format = "ass",
+                    isExternal = false,
+                )
+
+            vm.selectAudioTrack(audioTrack)
+            vm.selectSubtitleTrack(subTrack)
+            val selected = vm.uiState.value.activeTrackSelection
+            assertEquals(2, selected?.audioTrackIndex)
+            assertEquals("emb:3", selected?.subtitleTrackId)
+            assertEquals(3, selected?.subtitleStreamIndex)
+            assertFalse(selected?.subtitlesDisabled == true)
+
+            vm.selectSubtitleTrack(null)
+            val disabled = vm.uiState.value.activeTrackSelection
+            assertEquals(2, disabled?.audioTrackIndex)
+            assertEquals(null, disabled?.subtitleTrackId)
+            assertEquals(null, disabled?.subtitleStreamIndex)
+            assertTrue(disabled?.subtitlesDisabled == true)
+
+            vm.load("m1", MediaItemType.MOVIE)
+            assertEquals(null, vm.uiState.value.activeTrackSelection)
         }
 
     private class FakeDownloadRepo : DownloadRepository {

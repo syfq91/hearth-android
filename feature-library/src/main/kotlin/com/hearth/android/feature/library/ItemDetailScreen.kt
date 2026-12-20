@@ -39,17 +39,26 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,15 +67,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.DownloadStatus
 import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MediaStreamSummary
+import com.hearth.android.core.model.PlaybackTrackSelection
 import com.hearth.android.core.model.SeasonInfo
+import com.hearth.android.core.model.SubtitleTrackOption
+import com.hearth.android.core.model.displayLabel
 import com.hearth.android.core.model.formatMediaDisplayTitle
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.components.HearthErrorState
+import com.hearth.android.core.ui.components.HearthLoadingState
 import com.hearth.android.core.ui.theme.HearthTheme
 import kotlin.math.roundToInt
 
@@ -88,6 +103,8 @@ fun ItemDetailScreen(
     onDownloadEpisodeClick: ((EpisodeInfo) -> Unit)? = null,
     onDeleteDownloadClick: ((itemId: String) -> Unit)? = null,
     onRetryDownloadClick: ((itemId: String) -> Unit)? = null,
+    onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
+    onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -104,28 +121,13 @@ fun ItemDetailScreen(
         }
 
         when {
-            uiState.isLoading && uiState.detail == null -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
+            uiState.isLoading && uiState.detail == null -> HearthLoadingState()
 
             uiState.errorMessage != null && uiState.detail == null -> {
-                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.detail_error_format, uiState.errorMessage),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        Button(onClick = onRetryClick) {
-                            Text(stringResource(R.string.libraries_retry))
-                        }
-                    }
-                }
+                HearthErrorState(
+                    message = stringResource(R.string.detail_error_format, uiState.errorMessage),
+                    onRetryClick = onRetryClick,
+                )
             }
 
             uiState.detail != null -> {
@@ -220,7 +222,14 @@ fun ItemDetailScreen(
                                 item { Text(text = overview, style = MaterialTheme.typography.bodyMedium) }
                             }
                             if (!detail.mediaStreams.isEmpty) {
-                                item { MediaStreamsCard(streams = detail.mediaStreams) }
+                                item {
+                                    MediaStreamsCard(
+                                        streams = detail.mediaStreams,
+                                        trackSelection = uiState.trackSelection,
+                                        onSelectAudioTrack = onSelectAudioTrack,
+                                        onSelectSubtitleTrack = onSelectSubtitleTrack,
+                                    )
+                                }
                             }
                             if (detail.cast.isNotEmpty()) {
                                 item {
@@ -898,7 +907,12 @@ private fun EpisodeRow(
 }
 
 @Composable
-private fun MediaStreamsCard(streams: MediaStreamSummary) {
+private fun MediaStreamsCard(
+    streams: MediaStreamSummary,
+    trackSelection: PlaybackTrackSelection = PlaybackTrackSelection(),
+    onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
+    onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
+) {
     Surface(
         tonalElevation = 2.dp,
         shape = MaterialTheme.shapes.medium,
@@ -914,17 +928,107 @@ private fun MediaStreamsCard(streams: MediaStreamSummary) {
                     values = streams.video,
                 )
             }
-            if (streams.audio.isNotEmpty()) {
+            if (streams.audioTracks.size > 1 && onSelectAudioTrack != null) {
+                val selectedAudio =
+                    streams.audioTracks.firstOrNull { it.index == trackSelection.audioTrackIndex }
+                        ?: streams.audioTracks.firstOrNull { it.isDefault }
+                        ?: streams.audioTracks.first()
+                TrackDropdownRow(
+                    label = stringResource(R.string.detail_stream_audio),
+                    selectedLabel = selectedAudio.displayLabel(),
+                    options = streams.audioTracks.map { it to it.displayLabel() },
+                    onOptionSelected = { track -> onSelectAudioTrack(track) },
+                )
+            } else if (streams.audio.isNotEmpty()) {
                 MediaStreamRow(
                     label = stringResource(R.string.detail_stream_audio),
                     values = streams.audio,
                 )
             }
-            if (streams.subtitles.isNotEmpty()) {
+            if (streams.subtitleTracks.size > 1 && onSelectSubtitleTrack != null) {
+                val offLabel = stringResource(R.string.detail_subtitles_off)
+                val selectedSubLabel =
+                    when {
+                        trackSelection.subtitlesDisabled -> offLabel
+                        trackSelection.subtitleTrackId != null ->
+                            streams.subtitleTracks
+                                .firstOrNull { it.id == trackSelection.subtitleTrackId }
+                                ?.displayLabel()
+                                ?: offLabel
+                        else ->
+                            streams.subtitleTracks
+                                .firstOrNull { it.isDefault }
+                                ?.displayLabel()
+                                ?: offLabel
+                    }
+                val options: List<Pair<SubtitleTrackOption?, String>> =
+                    listOf(null to offLabel) + streams.subtitleTracks.map { it to it.displayLabel() }
+                TrackDropdownRow(
+                    label = stringResource(R.string.detail_stream_subtitles),
+                    selectedLabel = selectedSubLabel,
+                    options = options,
+                    onOptionSelected = { track -> onSelectSubtitleTrack(track) },
+                )
+            } else if (streams.subtitles.isNotEmpty()) {
                 MediaStreamRow(
                     label = stringResource(R.string.detail_stream_subtitles),
                     values = streams.subtitles,
                 )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T> TrackDropdownRow(
+    label: String,
+    selectedLabel: String,
+    options: List<Pair<T, String>>,
+    onOptionSelected: (T) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(80.dp),
+        )
+        ExposedDropdownMenuBox(
+            expanded = expanded,
+            onExpandedChange = { expanded = !expanded },
+            modifier = Modifier.weight(1f),
+        ) {
+            OutlinedTextField(
+                value = selectedLabel,
+                onValueChange = {},
+                readOnly = true,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium,
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+            )
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+            ) {
+                options.forEach { (value, optionLabel) ->
+                    DropdownMenuItem(
+                        text = { Text(text = optionLabel) },
+                        onClick = {
+                            onOptionSelected(value)
+                            expanded = false
+                        },
+                    )
+                }
             }
         }
     }
