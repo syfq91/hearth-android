@@ -23,13 +23,17 @@ Native Android client for the [Hearth](https://github.com/syfq91/hearth) self-ho
 
 ### Tablet
 
-| Home | Series Detail |
+| Home | Episode Detail |
 | --- | --- |
-| ![Tablet Home](app-mobile/src/test/screenshots/com.hearth.android.HomeScreenshotTest.tabletHomeShelves.png) | ![Tablet Series Detail](app-mobile/src/test/screenshots/com.hearth.android.ItemDetailScreenshotTest.tabletSeriesDetail.png) |
+| ![Tablet Home](docs/screenshots/tablet-home.png) | ![Tablet Episode Detail](docs/screenshots/tablet-detail.png) |
 
-| Now Playing & Lyrics | Video Player |
+| Now Playing | Lyrics |
 | --- | --- |
-| ![Tablet Now Playing](app-mobile/src/test/screenshots/com.hearth.android.NowPlayingScreenshotTest.tabletNowPlayingLyrics.png) | ![Tablet Video Player](app-mobile/src/test/screenshots/com.hearth.android.VideoPlayerScreenshotTest.tabletVideoPlayerControls.png) |
+| ![Tablet Now Playing](docs/screenshots/tablet-now-playing.png) | ![Tablet Lyrics](docs/screenshots/tablet-now-playing-lyrics.png) |
+
+| Video Player |
+| --- |
+| ![Tablet Video Player](docs/screenshots/tablet-video-player.png) |
 
 ### Android TV
 
