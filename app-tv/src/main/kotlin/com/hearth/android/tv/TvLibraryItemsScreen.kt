@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,7 +39,6 @@ import androidx.tv.material3.Button
 import androidx.tv.material3.Card
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
@@ -61,31 +59,14 @@ fun TvLibraryItemsScreen(
     onItemFocused: (String) -> Unit = {},
 ) {
     BackHandler(onBack = onBackClick)
-    val backButtonFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(uiState.library?.id, lastFocusedItemId) {
-        if (lastFocusedItemId == null) {
-            runCatching { backButtonFocusRequester.requestFocus() }
-        }
-    }
 
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            OutlinedButton(
-                onClick = onBackClick,
-                modifier = Modifier.focusRequester(backButtonFocusRequester),
-            ) {
-                Text(stringResource(LibraryR.string.library_items_back))
-            }
-            Text(
-                text = uiState.library?.name.orEmpty(),
-                style = MaterialTheme.typography.headlineMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Text(
+            text = uiState.library?.name.orEmpty(),
+            style = MaterialTheme.typography.headlineMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
 
         when {
             uiState.isLoading && uiState.items.isEmpty() -> {
@@ -125,8 +106,9 @@ fun TvLibraryItemsScreen(
                 val aspectRatio =
                     if (uiState.library?.type == LibraryType.MUSIC) 1f else 2f / 3f
                 val gridState = rememberLazyGridState()
+                val targetFocusId = lastFocusedItemId ?: uiState.items.firstOrNull()?.id
                 val restoreRequester = remember { FocusRequester() }
-                var restored by remember(lastFocusedItemId) { mutableStateOf(false) }
+                var restored by remember(uiState.library?.id, targetFocusId) { mutableStateOf(false) }
                 LazyVerticalGrid(
                     state = gridState,
                     columns = GridCells.Adaptive(minSize = 144.dp),
@@ -145,7 +127,7 @@ fun TvLibraryItemsScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .then(
-                                    if (item.id == lastFocusedItemId) {
+                                    if (item.id == targetFocusId) {
                                         Modifier
                                             .focusRequester(restoreRequester)
                                             .onGloballyPositioned {

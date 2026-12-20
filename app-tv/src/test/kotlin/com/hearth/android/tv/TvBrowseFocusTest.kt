@@ -131,6 +131,7 @@ class TvBrowseFocusTest {
     @Test
     fun `selecting library in libraries tab stays on libraries tab`() {
         val movies = Library(id = "lib-movies", name = "Movies", type = LibraryType.MOVIE)
+        val firstMovie = MediaItemSummary(id = "m1", title = "Sample Movie", type = MediaItemType.MOVIE)
         composeRule.setContent {
             var selectedLibraryId by remember { mutableStateOf<String?>(null) }
             MaterialTheme(colorScheme = darkColorScheme()) {
@@ -140,7 +141,7 @@ class TvBrowseFocusTest {
                     onChangeServerClicked = {},
                     initialDestination = TvDestination.LIBRARIES,
                     libraryListUiState = LibraryListUiState.Loaded(listOf(movies)),
-                    libraryItemsUiState = LibraryItemsUiState(library = movies),
+                    libraryItemsUiState = LibraryItemsUiState(library = movies, items = listOf(firstMovie)),
                     selectedLibraryId = selectedLibraryId,
                     onLibraryClick = { selectedLibraryId = it.id },
                     onBackFromLibraryItems = { selectedLibraryId = null },
@@ -154,7 +155,8 @@ class TvBrowseFocusTest {
             pressKey(Key.DirectionCenter)
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Back").assertIsDisplayed()
-        composeRule.onNodeWithText("Back").assertIsFocused()
+        composeRule.onNodeWithText("Back").assertDoesNotExist()
+        composeRule.onNodeWithText("Sample Movie").assertIsDisplayed()
+        composeRule.onNodeWithText("Sample Movie").assertIsFocused()
     }
 }
