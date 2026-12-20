@@ -100,7 +100,7 @@ fun TvAppShell(
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(horizontal = 48.dp, vertical = 27.dp)
+                .padding(start = 48.dp, top = 16.dp, end = 48.dp, bottom = 27.dp)
                 .onPreviewKeyEvent { keyEvent ->
                     if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (keyEvent.key) {
@@ -176,7 +176,7 @@ fun TvAppShell(
                         else -> false
                     }
                 },
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
