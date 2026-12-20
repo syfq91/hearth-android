@@ -36,6 +36,7 @@ import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Tab
 import androidx.tv.material3.TabRow
 import androidx.tv.material3.Text
+import com.hearth.android.core.api.SubtitleMode
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
@@ -67,6 +68,16 @@ fun TvAppShell(
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
+    onEditServerClicked: (() -> Unit)? = null,
+    onEditServerUrlChanged: ((String) -> Unit)? = null,
+    onEditLocalUrlChanged: ((String) -> Unit)? = null,
+    onEditAllowCleartextChanged: ((Boolean) -> Unit)? = null,
+    onSaveServerClicked: (() -> Unit)? = null,
+    onCancelEditServerClicked: (() -> Unit)? = null,
+    onPreferredAudioLanguageChanged: ((String?) -> Unit)? = null,
+    onPreferredSubtitleLanguageChanged: ((String?) -> Unit)? = null,
+    onSubtitleModeChanged: ((SubtitleMode) -> Unit)? = null,
+    onResetPlaybackLanguageOverridesClicked: (() -> Unit)? = null,
     homeUiState: HomeUiState = HomeUiState.Loading,
     libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
     libraryItemsUiState: LibraryItemsUiState = LibraryItemsUiState(),
@@ -335,6 +346,16 @@ fun TvAppShell(
                     uiState = settingsUiState,
                     onSignOutClicked = onSignOutClicked,
                     onChangeServerClicked = onChangeServerClicked,
+                    onEditServerClicked = onEditServerClicked,
+                    onEditServerUrlChanged = onEditServerUrlChanged,
+                    onEditLocalUrlChanged = onEditLocalUrlChanged,
+                    onEditAllowCleartextChanged = onEditAllowCleartextChanged,
+                    onSaveServerClicked = onSaveServerClicked,
+                    onCancelEditServerClicked = onCancelEditServerClicked,
+                    onPreferredAudioLanguageChanged = onPreferredAudioLanguageChanged,
+                    onPreferredSubtitleLanguageChanged = onPreferredSubtitleLanguageChanged,
+                    onSubtitleModeChanged = onSubtitleModeChanged,
+                    onResetPlaybackLanguageOverridesClicked = onResetPlaybackLanguageOverridesClicked,
                     appVersionName = appVersionName,
                     onAutoCheckUpdatesDailyChanged = onAutoCheckUpdatesDailyChanged,
                     onCheckForUpdateClicked = onCheckForUpdateClicked,

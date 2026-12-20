@@ -391,6 +391,12 @@ class MainActivity : FragmentActivity() {
                                     settingsUiState = settingsState,
                                     onSignOutClicked = settingsVm::onSignOutClicked,
                                     onChangeServerClicked = settingsVm::onChangeServerClicked,
+                                    onEditServerClicked = settingsVm::onEditServerClicked,
+                                    onEditServerUrlChanged = settingsVm::onEditServerUrlChanged,
+                                    onEditLocalUrlChanged = settingsVm::onEditLocalUrlChanged,
+                                    onEditAllowCleartextChanged = settingsVm::onEditAllowCleartextChanged,
+                                    onSaveServerClicked = settingsVm::onSaveServerClicked,
+                                    onCancelEditServerClicked = settingsVm::onCancelEditServerClicked,
                                     homeUiState = homeState,
                                     libraryListUiState = libraryState,
                                     libraryItemsUiState = itemsState,
@@ -542,6 +548,10 @@ class MainActivity : FragmentActivity() {
                                     },
                                     onWifiOnlyDownloadsChanged = settingsVm::onWifiOnlyDownloadsChanged,
                                     onAutoLandscapeVideoChanged = settingsVm::onAutoLandscapeVideoChanged,
+                                    onPreferredAudioLanguageChanged = settingsVm::onPreferredAudioLanguageChanged,
+                                    onPreferredSubtitleLanguageChanged = settingsVm::onPreferredSubtitleLanguageChanged,
+                                    onSubtitleModeChanged = settingsVm::onSubtitleModeChanged,
+                                    onResetPlaybackLanguageOverridesClicked = settingsVm::onResetPlaybackLanguageOverridesClicked,
                                     appVersionName =
                                         runCatching {
                                             packageManager.getPackageInfo(packageName, 0).versionName

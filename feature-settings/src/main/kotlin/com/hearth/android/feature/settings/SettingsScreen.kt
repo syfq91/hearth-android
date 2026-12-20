@@ -7,12 +7,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -20,9 +27,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hearth.android.core.api.AppUpdateStatus
+import com.hearth.android.core.api.SubtitleMode
+import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
@@ -35,9 +46,19 @@ fun SettingsScreen(
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
     onBackClick: (() -> Unit)? = null,
+    onEditServerClicked: (() -> Unit)? = null,
+    onEditServerUrlChanged: ((String) -> Unit)? = null,
+    onEditLocalUrlChanged: ((String) -> Unit)? = null,
+    onEditAllowCleartextChanged: ((Boolean) -> Unit)? = null,
+    onSaveServerClicked: (() -> Unit)? = null,
+    onCancelEditServerClicked: (() -> Unit)? = null,
     onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)? = null,
     onOpenDownloadsClicked: (() -> Unit)? = null,
     onAutoLandscapeVideoChanged: ((Boolean) -> Unit)? = null,
+    onPreferredAudioLanguageChanged: ((String?) -> Unit)? = null,
+    onPreferredSubtitleLanguageChanged: ((String?) -> Unit)? = null,
+    onSubtitleModeChanged: ((SubtitleMode) -> Unit)? = null,
+    onResetPlaybackLanguageOverridesClicked: (() -> Unit)? = null,
     appVersionName: String? = null,
     onAutoCheckUpdatesDailyChanged: ((Boolean) -> Unit)? = null,
     onCheckForUpdateClicked: (() -> Unit)? = null,
@@ -94,45 +115,141 @@ fun SettingsScreen(
                         text = stringResource(R.string.settings_server_section),
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    SettingsRow(
-                        label = stringResource(R.string.settings_server_url_label),
-                        value = uiState.serverUrl.ifBlank { "-" },
-                    )
-                    if (uiState.localServerUrl.isNotBlank()) {
+                    val editState = uiState.serverEdit
+                    if (editState.isEditing && onSaveServerClicked != null && onCancelEditServerClicked != null) {
+                        OutlinedTextField(
+                            value = editState.serverUrlInput,
+                            onValueChange = { onEditServerUrlChanged?.invoke(it) },
+                            label = { Text(stringResource(R.string.server_url_label)) },
+                            placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
+                            singleLine = true,
+                            enabled = !editState.isSaving,
+                            isError = editState.error is ServerConnectionResult.InvalidUrl,
+                            keyboardOptions =
+                                KeyboardOptions(
+                                    keyboardType = KeyboardType.Uri,
+                                    imeAction = ImeAction.Next,
+                                ),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = editState.localUrlInput,
+                            onValueChange = { onEditLocalUrlChanged?.invoke(it) },
+                            label = { Text(stringResource(R.string.server_local_url_label)) },
+                            placeholder = { Text(stringResource(R.string.server_local_url_placeholder)) },
+                            supportingText = { Text(stringResource(R.string.server_local_url_description)) },
+                            singleLine = true,
+                            enabled = !editState.isSaving,
+                            isError = editState.error is ServerConnectionResult.InvalidLocalUrl,
+                            keyboardOptions =
+                                KeyboardOptions(
+                                    keyboardType = KeyboardType.Uri,
+                                    imeAction = ImeAction.Done,
+                                ),
+                            keyboardActions = KeyboardActions(onDone = { onSaveServerClicked() }),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f).padding(end = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.server_allow_cleartext_label),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Text(
+                                    text = stringResource(R.string.server_allow_cleartext_description),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = editState.allowCleartext,
+                                onCheckedChange = { onEditAllowCleartextChanged?.invoke(it) },
+                                enabled = !editState.isSaving,
+                            )
+                        }
+                        editState.error?.let { error ->
+                            Text(
+                                text = error.toDisplayMessage(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(
+                                onClick = onSaveServerClicked,
+                                enabled = !editState.isSaving,
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (editState.isSaving) R.string.server_connecting else R.string.settings_save_server,
+                                    ),
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = onCancelEditServerClicked,
+                                enabled = !editState.isSaving,
+                            ) {
+                                Text(stringResource(R.string.settings_cancel_edit_server))
+                            }
+                        }
+                    } else {
                         SettingsRow(
-                            label = stringResource(R.string.settings_server_local_url_label),
-                            value = uiState.localServerUrl,
+                            label = stringResource(R.string.settings_server_url_label),
+                            value = uiState.serverUrl.ifBlank { "-" },
                         )
-                    }
-                    uiState.serverVersion?.let { version ->
+                        if (uiState.localServerUrl.isNotBlank()) {
+                            SettingsRow(
+                                label = stringResource(R.string.settings_server_local_url_label),
+                                value = uiState.localServerUrl,
+                            )
+                        }
+                        uiState.serverVersion?.let { version ->
+                            SettingsRow(
+                                label = stringResource(R.string.settings_server_version_label),
+                                value = version,
+                            )
+                        }
+                        uiState.serverVersionWarning?.let { warning ->
+                            Text(
+                                text = warning,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                         SettingsRow(
-                            label = stringResource(R.string.settings_server_version_label),
-                            value = version,
+                            label = stringResource(R.string.settings_server_security_label),
+                            value =
+                                stringResource(
+                                    if (uiState.allowCleartext) {
+                                        R.string.settings_security_http
+                                    } else {
+                                        R.string.settings_security_https
+                                    },
+                                ),
                         )
-                    }
-                    uiState.serverVersionWarning?.let { warning ->
-                        Text(
-                            text = warning,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                    SettingsRow(
-                        label = stringResource(R.string.settings_server_security_label),
-                        value =
-                            stringResource(
-                                if (uiState.allowCleartext) {
-                                    R.string.settings_security_http
-                                } else {
-                                    R.string.settings_security_https
-                                },
-                            ),
-                    )
-                    OutlinedButton(
-                        onClick = onChangeServerClicked,
-                        enabled = !uiState.isSigningOut,
-                    ) {
-                        Text(stringResource(R.string.settings_change_server))
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (onEditServerClicked != null) {
+                                OutlinedButton(
+                                    onClick = onEditServerClicked,
+                                    enabled = !uiState.isSigningOut,
+                                ) {
+                                    Text(stringResource(R.string.settings_edit_server))
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = onChangeServerClicked,
+                                enabled = !uiState.isSigningOut,
+                            ) {
+                                Text(stringResource(R.string.settings_change_server))
+                            }
+                        }
                     }
                 }
             }
@@ -182,7 +299,11 @@ fun SettingsScreen(
                 }
             }
 
-            if (onAutoLandscapeVideoChanged != null) {
+            if (onAutoLandscapeVideoChanged != null ||
+                onPreferredAudioLanguageChanged != null ||
+                onPreferredSubtitleLanguageChanged != null ||
+                onSubtitleModeChanged != null
+            ) {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -192,29 +313,100 @@ fun SettingsScreen(
                             text = stringResource(R.string.settings_playback_section),
                             style = MaterialTheme.typography.titleMedium,
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f).padding(end = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                        if (onAutoLandscapeVideoChanged != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                Column(
+                                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_playback_auto_landscape),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_playback_auto_landscape_subtitle),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = uiState.autoLandscapeVideo,
+                                    onCheckedChange = onAutoLandscapeVideoChanged,
+                                )
+                            }
+                        }
+                        if (onPreferredAudioLanguageChanged != null) {
+                            LanguageChipRow(
+                                label = stringResource(R.string.settings_playback_audio_language),
+                                selectedCode = uiState.preferredAudioLanguage,
+                                onSelect = onPreferredAudioLanguageChanged,
+                            )
+                        }
+                        if (onPreferredSubtitleLanguageChanged != null) {
+                            LanguageChipRow(
+                                label = stringResource(R.string.settings_playback_subtitle_language),
+                                selectedCode = uiState.preferredSubtitleLanguage,
+                                onSelect = onPreferredSubtitleLanguageChanged,
+                            )
+                        }
+                        if (onSubtitleModeChanged != null) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
-                                    text = stringResource(R.string.settings_playback_auto_landscape),
+                                    text = stringResource(R.string.settings_playback_subtitle_mode),
                                     style = MaterialTheme.typography.bodyLarge,
                                 )
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    items(SubtitleMode.entries) { mode ->
+                                        FilterChip(
+                                            selected = uiState.subtitleMode == mode,
+                                            onClick = { onSubtitleModeChanged(mode) },
+                                            label = {
+                                                Text(
+                                                    stringResource(
+                                                        when (mode) {
+                                                            SubtitleMode.SMART -> R.string.settings_playback_subtitle_mode_smart
+                                                            SubtitleMode.ALWAYS -> R.string.settings_playback_subtitle_mode_always
+                                                            SubtitleMode.NEVER -> R.string.settings_playback_subtitle_mode_never
+                                                        },
+                                                    ),
+                                                )
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (onPreferredAudioLanguageChanged != null ||
+                            onPreferredSubtitleLanguageChanged != null ||
+                            onSubtitleModeChanged != null
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 Text(
-                                    text = stringResource(R.string.settings_playback_auto_landscape_subtitle),
+                                    text =
+                                        stringResource(
+                                            if (uiState.hasLocalPlaybackLanguageOverride) {
+                                                R.string.settings_playback_overridden_locally
+                                            } else {
+                                                R.string.settings_playback_using_server_default
+                                            },
+                                        ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                if (uiState.hasLocalPlaybackLanguageOverride && onResetPlaybackLanguageOverridesClicked != null) {
+                                    OutlinedButton(onClick = onResetPlaybackLanguageOverridesClicked) {
+                                        Text(stringResource(R.string.settings_playback_reset_to_server))
+                                    }
+                                }
                             }
-                            Switch(
-                                checked = uiState.autoLandscapeVideo,
-                                onCheckedChange = onAutoLandscapeVideoChanged,
-                            )
                         }
                     }
                 }
@@ -366,6 +558,50 @@ fun SettingsScreen(
         }
     }
 }
+
+@Composable
+private fun LanguageChipRow(
+    label: String,
+    selectedCode: String?,
+    onSelect: (String?) -> Unit,
+) {
+    val autoLabel = stringResource(R.string.settings_playback_language_auto)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(PLAYBACK_LANGUAGE_CODES) { (code, name) ->
+                val isSelected =
+                    if (code == null) {
+                        selectedCode.isNullOrBlank()
+                    } else {
+                        selectedCode.equals(code, ignoreCase = true)
+                    }
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onSelect(code) },
+                    label = { Text(name ?: autoLabel) },
+                )
+            }
+        }
+    }
+}
+
+val PLAYBACK_LANGUAGE_CODES: List<Pair<String?, String?>> =
+    listOf(
+        null to null,
+        "eng" to "English",
+        "jpn" to "Japanese",
+        "spa" to "Spanish",
+        "fra" to "French",
+        "deu" to "German",
+        "kor" to "Korean",
+        "zho" to "Chinese",
+        "msa" to "Malay",
+        "ind" to "Indonesian",
+    )
 
 @Composable
 private fun SettingsRow(

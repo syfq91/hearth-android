@@ -48,6 +48,9 @@
     <string name="settings_server_security_label">Transport</string>
     <string name="settings_security_https">HTTPS (encrypted)</string>
     <string name="settings_security_http">HTTP (cleartext opted in)</string>
+    <string name="settings_edit_server">Edit addresses</string>
+    <string name="settings_save_server">Save</string>
+    <string name="settings_cancel_edit_server">Cancel</string>
     <string name="settings_change_server">Change server</string>
     <string name="settings_downloads_section">Downloads</string>
     <string name="settings_downloads_wifi_only">Wi-Fi only downloads</string>
@@ -56,6 +59,16 @@
     <string name="settings_playback_section">Playback</string>
     <string name="settings_playback_auto_landscape">Auto landscape for video</string>
     <string name="settings_playback_auto_landscape_subtitle">Automatically rotate to landscape when playing video</string>
+    <string name="settings_playback_audio_language">Preferred audio language</string>
+    <string name="settings_playback_subtitle_language">Preferred subtitle language</string>
+    <string name="settings_playback_language_auto">Auto</string>
+    <string name="settings_playback_subtitle_mode">Subtitle mode</string>
+    <string name="settings_playback_subtitle_mode_smart">Smart</string>
+    <string name="settings_playback_subtitle_mode_always">Always</string>
+    <string name="settings_playback_subtitle_mode_never">Never</string>
+    <string name="settings_playback_using_server_default">Using server defaults</string>
+    <string name="settings_playback_overridden_locally">Overridden on this device</string>
+    <string name="settings_playback_reset_to_server">Use server default</string>
     <string name="settings_updates_section">App updates</string>
     <string name="settings_updates_version_label">App version</string>
     <string name="settings_updates_auto_check">Auto-check updates daily</string>

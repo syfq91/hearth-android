@@ -7,11 +7,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
@@ -19,7 +27,11 @@ import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.hearth.android.core.api.AppUpdateStatus
+import com.hearth.android.core.api.SubtitleMode
+import com.hearth.android.core.model.ServerConnectionResult
+import com.hearth.android.feature.settings.PLAYBACK_LANGUAGE_CODES
 import com.hearth.android.feature.settings.SettingsUiState
+import com.hearth.android.feature.settings.toDisplayMessage
 import kotlin.math.roundToInt
 import com.hearth.android.feature.settings.R as SettingsR
 
@@ -29,6 +41,16 @@ fun TvSettingsScreen(
     onSignOutClicked: () -> Unit,
     onChangeServerClicked: () -> Unit,
     modifier: Modifier = Modifier,
+    onEditServerClicked: (() -> Unit)? = null,
+    onEditServerUrlChanged: ((String) -> Unit)? = null,
+    onEditLocalUrlChanged: ((String) -> Unit)? = null,
+    onEditAllowCleartextChanged: ((Boolean) -> Unit)? = null,
+    onSaveServerClicked: (() -> Unit)? = null,
+    onCancelEditServerClicked: (() -> Unit)? = null,
+    onPreferredAudioLanguageChanged: ((String?) -> Unit)? = null,
+    onPreferredSubtitleLanguageChanged: ((String?) -> Unit)? = null,
+    onSubtitleModeChanged: ((SubtitleMode) -> Unit)? = null,
+    onResetPlaybackLanguageOverridesClicked: (() -> Unit)? = null,
     appVersionName: String? = null,
     onAutoCheckUpdatesDailyChanged: ((Boolean) -> Unit)? = null,
     onCheckForUpdateClicked: (() -> Unit)? = null,
@@ -79,34 +101,216 @@ fun TvSettingsScreen(
                     text = stringResource(SettingsR.string.settings_server_section),
                     style = MaterialTheme.typography.titleLarge,
                 )
-                TvSettingsRow(
-                    label = stringResource(SettingsR.string.settings_server_url_label),
-                    value = uiState.serverUrl.ifBlank { "-" },
-                )
-                uiState.serverVersion?.let { version ->
+                val editState = uiState.serverEdit
+                if (editState.isEditing && onSaveServerClicked != null && onCancelEditServerClicked != null) {
+                    val fieldColors =
+                        OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    OutlinedTextField(
+                        value = editState.serverUrlInput,
+                        onValueChange = { onEditServerUrlChanged?.invoke(it) },
+                        label = { Text(stringResource(SettingsR.string.server_url_label)) },
+                        placeholder = { Text(stringResource(SettingsR.string.server_url_placeholder)) },
+                        singleLine = true,
+                        enabled = !editState.isSaving,
+                        isError = editState.error is ServerConnectionResult.InvalidUrl,
+                        keyboardOptions =
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Done,
+                            ),
+                        keyboardActions = KeyboardActions(onDone = { onSaveServerClicked() }),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = editState.localUrlInput,
+                        onValueChange = { onEditLocalUrlChanged?.invoke(it) },
+                        label = { Text(stringResource(SettingsR.string.server_local_url_label)) },
+                        placeholder = { Text(stringResource(SettingsR.string.server_local_url_placeholder)) },
+                        singleLine = true,
+                        enabled = !editState.isSaving,
+                        isError = editState.error is ServerConnectionResult.InvalidLocalUrl,
+                        keyboardOptions =
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Done,
+                            ),
+                        keyboardActions = KeyboardActions(onDone = { onSaveServerClicked() }),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedButton(
+                        onClick = { onEditAllowCleartextChanged?.invoke(!editState.allowCleartext) },
+                        enabled = !editState.isSaving,
+                    ) {
+                        val stateLabel =
+                            stringResource(
+                                if (editState.allowCleartext) {
+                                    SettingsR.string.settings_updates_on
+                                } else {
+                                    SettingsR.string.settings_updates_off
+                                },
+                            )
+                        Text("${stringResource(SettingsR.string.server_allow_cleartext_label)}: $stateLabel")
+                    }
+                    editState.error?.let { error ->
+                        Text(
+                            text = error.toDisplayMessage(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(
+                            onClick = onSaveServerClicked,
+                            enabled = !editState.isSaving,
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (editState.isSaving) SettingsR.string.server_connecting else SettingsR.string.settings_save_server,
+                                ),
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onCancelEditServerClicked,
+                            enabled = !editState.isSaving,
+                        ) {
+                            Text(stringResource(SettingsR.string.settings_cancel_edit_server))
+                        }
+                    }
+                } else {
                     TvSettingsRow(
-                        label = stringResource(SettingsR.string.settings_server_version_label),
-                        value = version,
+                        label = stringResource(SettingsR.string.settings_server_url_label),
+                        value = uiState.serverUrl.ifBlank { "-" },
                     )
+                    if (uiState.localServerUrl.isNotBlank()) {
+                        TvSettingsRow(
+                            label = stringResource(SettingsR.string.settings_server_local_url_label),
+                            value = uiState.localServerUrl,
+                        )
+                    }
+                    uiState.serverVersion?.let { version ->
+                        TvSettingsRow(
+                            label = stringResource(SettingsR.string.settings_server_version_label),
+                            value = version,
+                        )
+                    }
+                    uiState.serverVersionWarning?.let { warning ->
+                        Text(
+                            text = warning,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    TvSettingsRow(
+                        label = stringResource(SettingsR.string.settings_server_security_label),
+                        value =
+                            stringResource(
+                                if (uiState.allowCleartext) {
+                                    SettingsR.string.settings_security_http
+                                } else {
+                                    SettingsR.string.settings_security_https
+                                },
+                            ),
+                    )
+                    if (onEditServerClicked != null) {
+                        OutlinedButton(
+                            onClick = onEditServerClicked,
+                            enabled = !uiState.isSigningOut,
+                        ) {
+                            Text(stringResource(SettingsR.string.settings_edit_server))
+                        }
+                    }
                 }
-                uiState.serverVersionWarning?.let { warning ->
+            }
+        }
+
+        if (onPreferredAudioLanguageChanged != null ||
+            onPreferredSubtitleLanguageChanged != null ||
+            onSubtitleModeChanged != null
+        ) {
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     Text(
-                        text = warning,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        text = stringResource(SettingsR.string.settings_playback_section),
+                        style = MaterialTheme.typography.titleLarge,
                     )
+                    if (onPreferredAudioLanguageChanged != null) {
+                        TvLanguageChoiceRow(
+                            label = stringResource(SettingsR.string.settings_playback_audio_language),
+                            selectedCode = uiState.preferredAudioLanguage,
+                            onSelect = onPreferredAudioLanguageChanged,
+                        )
+                    }
+                    if (onPreferredSubtitleLanguageChanged != null) {
+                        TvLanguageChoiceRow(
+                            label = stringResource(SettingsR.string.settings_playback_subtitle_language),
+                            selectedCode = uiState.preferredSubtitleLanguage,
+                            onSelect = onPreferredSubtitleLanguageChanged,
+                        )
+                    }
+                    if (onSubtitleModeChanged != null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = stringResource(SettingsR.string.settings_playback_subtitle_mode),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(SubtitleMode.entries) { mode ->
+                                    val label =
+                                        stringResource(
+                                            when (mode) {
+                                                SubtitleMode.SMART -> SettingsR.string.settings_playback_subtitle_mode_smart
+                                                SubtitleMode.ALWAYS -> SettingsR.string.settings_playback_subtitle_mode_always
+                                                SubtitleMode.NEVER -> SettingsR.string.settings_playback_subtitle_mode_never
+                                            },
+                                        )
+                                    if (uiState.subtitleMode == mode) {
+                                        Button(onClick = { onSubtitleModeChanged(mode) }) {
+                                            Text(label)
+                                        }
+                                    } else {
+                                        OutlinedButton(onClick = { onSubtitleModeChanged(mode) }) {
+                                            Text(label)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text =
+                                stringResource(
+                                    if (uiState.hasLocalPlaybackLanguageOverride) {
+                                        SettingsR.string.settings_playback_overridden_locally
+                                    } else {
+                                        SettingsR.string.settings_playback_using_server_default
+                                    },
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        if (uiState.hasLocalPlaybackLanguageOverride && onResetPlaybackLanguageOverridesClicked != null) {
+                            OutlinedButton(onClick = onResetPlaybackLanguageOverridesClicked) {
+                                Text(stringResource(SettingsR.string.settings_playback_reset_to_server))
+                            }
+                        }
+                    }
                 }
-                TvSettingsRow(
-                    label = stringResource(SettingsR.string.settings_server_security_label),
-                    value =
-                        stringResource(
-                            if (uiState.allowCleartext) {
-                                SettingsR.string.settings_security_http
-                            } else {
-                                SettingsR.string.settings_security_https
-                            },
-                        ),
-                )
             }
         }
 
@@ -230,6 +434,37 @@ fun TvSettingsScreen(
                 enabled = !uiState.isSigningOut,
             ) {
                 Text(stringResource(SettingsR.string.settings_change_server))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvLanguageChoiceRow(
+    label: String,
+    selectedCode: String?,
+    onSelect: (String?) -> Unit,
+) {
+    val autoLabel = stringResource(SettingsR.string.settings_playback_language_auto)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(PLAYBACK_LANGUAGE_CODES) { (code, name) ->
+                val isSelected =
+                    if (code == null) {
+                        selectedCode.isNullOrBlank()
+                    } else {
+                        selectedCode.equals(code, ignoreCase = true)
+                    }
+                val text = name ?: autoLabel
+                if (isSelected) {
+                    Button(onClick = { onSelect(code) }) { Text(text) }
+                } else {
+                    OutlinedButton(onClick = { onSelect(code) }) { Text(text) }
+                }
             }
         }
     }

@@ -27,6 +27,14 @@ interface ServerConnectionRepository {
     ): ServerConnectionResult
 }
 
+class NoOpServerConnectionRepository : ServerConnectionRepository {
+    override suspend fun connect(
+        rawUrl: String,
+        allowCleartext: Boolean,
+        localRawUrl: String?,
+    ): ServerConnectionResult = ServerConnectionResult.Unreachable("Server connection not configured")
+}
+
 @Singleton
 class HearthServerConnectionRepository
     @Inject

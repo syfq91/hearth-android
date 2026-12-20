@@ -11,9 +11,12 @@ import com.hearth.android.core.api.DownloadPreferences
 import com.hearth.android.core.api.InMemoryDownloadPreferencesStore
 import com.hearth.android.core.api.InMemoryServerConfigStore
 import com.hearth.android.core.api.InMemoryUpdatePreferencesStore
+import com.hearth.android.core.api.ServerConnectionRepository
 import com.hearth.android.core.model.AuthState
 import com.hearth.android.core.model.LoginResult
 import com.hearth.android.core.model.ServerConfig
+import com.hearth.android.core.model.ServerConnectionResult
+import com.hearth.android.core.model.ServerInfo
 import com.hearth.android.core.model.UserSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -204,6 +207,74 @@ class SettingsViewModelTest {
                 advanceUntilIdle()
                 val ready = expectMostRecentItem().updateStatus
                 assertTrue(ready is AppUpdateStatus.ReadyToInstall)
+            }
+        }
+
+    @Test
+    fun `edit server updates config without signing out and reports errors`() =
+        runTest {
+            val serverStore =
+                InMemoryServerConfigStore(
+                    ServerConfig("https://hearth.example.com", allowCleartext = false),
+                )
+            val authState = AuthState.Authenticated(UserSession("1", "testuser", "user"))
+            val authRepo = FakeAuthRepo(authState)
+            var nextResult: ServerConnectionResult =
+                ServerConnectionResult.Unreachable("timeout")
+            val fakeConnRepo =
+                object : ServerConnectionRepository {
+                    override suspend fun connect(
+                        rawUrl: String,
+                        allowCleartext: Boolean,
+                        localRawUrl: String?,
+                    ): ServerConnectionResult {
+                        if (nextResult is ServerConnectionResult.Success) {
+                            serverStore.save(
+                                ServerConfig(
+                                    baseUrl = rawUrl,
+                                    allowCleartext = allowCleartext,
+                                    localBaseUrl = localRawUrl,
+                                    serverVersion = "1.0.0",
+                                ),
+                            )
+                        }
+                        return nextResult
+                    }
+                }
+            val vm =
+                SettingsViewModel(
+                    authRepo,
+                    serverStore,
+                    downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
+                    serverConnectionRepository = fakeConnRepo,
+                )
+
+            vm.uiState.test {
+                advanceUntilIdle()
+                vm.onEditServerClicked()
+                advanceUntilIdle()
+                val editing = expectMostRecentItem().serverEdit
+                assertTrue(editing.isEditing)
+                assertEquals("https://hearth.example.com", editing.serverUrlInput)
+
+                vm.onEditLocalUrlChanged("http://192.168.0.100:8009")
+                vm.onEditAllowCleartextChanged(true)
+                vm.onSaveServerClicked()
+                advanceUntilIdle()
+                val failed = expectMostRecentItem().serverEdit
+                assertTrue(failed.isEditing)
+                assertTrue(failed.error is ServerConnectionResult.Unreachable)
+
+                nextResult =
+                    ServerConnectionResult.Success(
+                        ServerInfo("https://hearth.example.com", "1.0.0", "1"),
+                    )
+                vm.onSaveServerClicked()
+                advanceUntilIdle()
+                val saved = expectMostRecentItem()
+                assertFalse(saved.serverEdit.isEditing)
+                assertEquals("http://192.168.0.100:8009", saved.localServerUrl)
+                assertEquals(authState, authRepo.authState.value)
             }
         }
 

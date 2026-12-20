@@ -78,6 +78,10 @@ abstract class CoreApiModule {
 
     @Binds
     @Singleton
+    abstract fun bindUserPreferencesRepository(impl: HearthUserPreferencesRepository): UserPreferencesRepository
+
+    @Binds
+    @Singleton
     abstract fun bindReaderPreferencesStore(impl: SharedPrefsReaderPreferencesStore): ReaderPreferencesStore
 
     @Binds

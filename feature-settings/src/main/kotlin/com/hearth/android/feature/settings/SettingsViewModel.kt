@@ -13,22 +13,39 @@ import com.hearth.android.core.api.InMemoryDownloadPreferencesStore
 import com.hearth.android.core.api.InMemoryPlaybackPreferencesStore
 import com.hearth.android.core.api.InMemoryUpdatePreferencesStore
 import com.hearth.android.core.api.NoOpAppUpdateRepository
+import com.hearth.android.core.api.NoOpServerConnectionRepository
+import com.hearth.android.core.api.NoOpUserPreferencesRepository
 import com.hearth.android.core.api.PlaybackPreferences
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.api.ServerConfigStore
+import com.hearth.android.core.api.ServerConnectionRepository
+import com.hearth.android.core.api.ServerUrlValidator
 import com.hearth.android.core.api.ServerVersionWarning
+import com.hearth.android.core.api.SubtitleMode
 import com.hearth.android.core.api.UpdatePreferences
 import com.hearth.android.core.api.UpdatePreferencesStore
+import com.hearth.android.core.api.UserPreferencesRepository
 import com.hearth.android.core.model.AuthState
+import com.hearth.android.core.model.ServerConnectionResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
+
+data class ServerEditState(
+    val isEditing: Boolean = false,
+    val serverUrlInput: String = "",
+    val localUrlInput: String = "",
+    val allowCleartext: Boolean = false,
+    val isSaving: Boolean = false,
+    val error: ServerConnectionResult? = null,
+)
 
 data class SettingsUiState(
     val username: String = "",
@@ -38,8 +55,13 @@ data class SettingsUiState(
     val serverVersion: String? = null,
     val serverVersionWarning: String? = null,
     val allowCleartext: Boolean = false,
+    val serverEdit: ServerEditState = ServerEditState(),
     val wifiOnlyDownloads: Boolean = true,
     val autoLandscapeVideo: Boolean = true,
+    val preferredAudioLanguage: String? = null,
+    val preferredSubtitleLanguage: String? = null,
+    val subtitleMode: SubtitleMode = SubtitleMode.SMART,
+    val hasLocalPlaybackLanguageOverride: Boolean = false,
     val autoCheckUpdatesDaily: Boolean = false,
     val latestAvailableUpdateVersion: String? = null,
     val updateStatus: AppUpdateStatus = AppUpdateStatus.Idle,
@@ -57,9 +79,23 @@ class SettingsViewModel
         private val downloadNetworkPolicy: DownloadNetworkPolicy,
         private val updatePreferencesStore: UpdatePreferencesStore = InMemoryUpdatePreferencesStore(),
         private val appUpdateRepository: AppUpdateRepository = NoOpAppUpdateRepository(),
+        private val serverConnectionRepository: ServerConnectionRepository = NoOpServerConnectionRepository(),
+        private val userPreferencesRepository: UserPreferencesRepository = NoOpUserPreferencesRepository(),
     ) : ViewModel() {
         private val signingOut = MutableStateFlow(false)
         private val updateStatus = MutableStateFlow<AppUpdateStatus>(AppUpdateStatus.Idle)
+        private val serverEdit = MutableStateFlow(ServerEditState())
+        private var editAllowCleartextManuallySet = false
+
+        init {
+            viewModelScope.launch {
+                authRepository.authState.collect { state ->
+                    if (state is AuthState.Authenticated) {
+                        userPreferencesRepository.syncServerDefaults()
+                    }
+                }
+            }
+        }
 
         val uiState: StateFlow<SettingsUiState> =
             combine(
@@ -74,7 +110,8 @@ class SettingsViewModel
                 updatePreferencesStore.preferences,
                 signingOut,
                 updateStatus,
-            ) { base, updatePrefs: UpdatePreferences, isSigningOut, currentUpdateStatus ->
+                serverEdit,
+            ) { base, updatePrefs: UpdatePreferences, isSigningOut, currentUpdateStatus, currentServerEdit ->
                 val (authAndServer, downloadPrefs, playbackPrefs) = base
                 val (authState, serverConfig) = authAndServer
                 val user = (authState as? AuthState.Authenticated)?.user
@@ -87,8 +124,14 @@ class SettingsViewModel
                     serverVersionWarning =
                         ServerVersionWarning.evaluate(serverConfig?.serverVersion, serverConfig?.apiVersion),
                     allowCleartext = serverConfig?.allowCleartext == true,
+                    serverEdit = currentServerEdit,
                     wifiOnlyDownloads = downloadPrefs.wifiOnly,
                     autoLandscapeVideo = playbackPrefs.autoLandscapeVideo,
+                    preferredAudioLanguage = playbackPrefs.preferredAudioLanguage,
+                    preferredSubtitleLanguage = playbackPrefs.preferredSubtitleLanguage,
+                    subtitleMode = playbackPrefs.subtitleMode,
+                    hasLocalPlaybackLanguageOverride =
+                        playbackPrefs.hasLocalAudioOverride || playbackPrefs.hasLocalSubtitleOverride,
                     autoCheckUpdatesDaily = updatePrefs.autoCheckDaily,
                     latestAvailableUpdateVersion = updatePrefs.latestAvailableVersion,
                     updateStatus = currentUpdateStatus,
@@ -109,6 +152,26 @@ class SettingsViewModel
 
         fun onAutoLandscapeVideoChanged(enabled: Boolean) {
             playbackPreferencesStore.setAutoLandscapeVideo(enabled)
+        }
+
+        fun onPreferredAudioLanguageChanged(language: String?) {
+            playbackPreferencesStore.saveAudioLanguage(language)
+        }
+
+        fun onPreferredSubtitleLanguageChanged(language: String?) {
+            val current = playbackPreferencesStore.get()
+            playbackPreferencesStore.saveSubtitlePreference(
+                language = language,
+                enabled = current.subtitleMode != SubtitleMode.NEVER,
+            )
+        }
+
+        fun onSubtitleModeChanged(mode: SubtitleMode) {
+            playbackPreferencesStore.saveSubtitleMode(mode)
+        }
+
+        fun onResetPlaybackLanguageOverridesClicked() {
+            playbackPreferencesStore.resetAudioSubtitleOverrides()
         }
 
         fun onAutoCheckUpdatesDailyChanged(enabled: Boolean) {
@@ -171,6 +234,79 @@ class SettingsViewModel
                 } finally {
                     signingOut.value = false
                 }
+            }
+        }
+
+        fun onEditServerClicked() {
+            val existing = serverConfigStore.get()
+            editAllowCleartextManuallySet = existing != null
+            serverEdit.value =
+                ServerEditState(
+                    isEditing = true,
+                    serverUrlInput = existing?.baseUrl.orEmpty(),
+                    localUrlInput = existing?.localBaseUrl.orEmpty(),
+                    allowCleartext = existing?.allowCleartext == true,
+                )
+        }
+
+        fun onCancelEditServerClicked() {
+            if (serverEdit.value.isSaving) return
+            serverEdit.value = ServerEditState()
+        }
+
+        fun onEditServerUrlChanged(url: String) {
+            serverEdit.update { state ->
+                state.copy(
+                    serverUrlInput = url,
+                    allowCleartext = updatedEditAllowCleartext(state.allowCleartext, url, state.localUrlInput),
+                    error = null,
+                )
+            }
+        }
+
+        fun onEditLocalUrlChanged(url: String) {
+            serverEdit.update { state ->
+                state.copy(
+                    localUrlInput = url,
+                    allowCleartext = updatedEditAllowCleartext(state.allowCleartext, state.serverUrlInput, url),
+                    error = null,
+                )
+            }
+        }
+
+        fun onEditAllowCleartextChanged(allowed: Boolean) {
+            editAllowCleartextManuallySet = true
+            serverEdit.update { it.copy(allowCleartext = allowed, error = null) }
+        }
+
+        fun onSaveServerClicked() {
+            val current = serverEdit.value
+            if (!current.isEditing || current.isSaving) return
+            serverEdit.update { it.copy(isSaving = true, error = null) }
+            viewModelScope.launch {
+                val outcome =
+                    serverConnectionRepository.connect(
+                        rawUrl = current.serverUrlInput,
+                        allowCleartext = current.allowCleartext,
+                        localRawUrl = current.localUrlInput.trim().takeIf { it.isNotEmpty() },
+                    )
+                if (outcome is ServerConnectionResult.Success) {
+                    serverEdit.value = ServerEditState()
+                } else {
+                    serverEdit.update { it.copy(isSaving = false, error = outcome) }
+                }
+            }
+        }
+
+        private fun updatedEditAllowCleartext(
+            currentAllowCleartext: Boolean,
+            serverUrl: String,
+            localUrl: String,
+        ): Boolean {
+            if (editAllowCleartextManuallySet) return currentAllowCleartext
+            return listOf(serverUrl, localUrl).any { input ->
+                val valid = ServerUrlValidator.validate(input) as? ServerUrlValidator.ValidationResult.Valid
+                valid != null && valid.isLocalIp && (!valid.hasExplicitScheme || valid.isCleartext)
             }
         }
 

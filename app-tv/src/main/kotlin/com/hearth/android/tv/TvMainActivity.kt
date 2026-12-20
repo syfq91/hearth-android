@@ -192,6 +192,16 @@ class TvMainActivity : ComponentActivity() {
                                     settingsUiState = settingsState,
                                     onSignOutClicked = settingsVm::onSignOutClicked,
                                     onChangeServerClicked = settingsVm::onChangeServerClicked,
+                                    onEditServerClicked = settingsVm::onEditServerClicked,
+                                    onEditServerUrlChanged = settingsVm::onEditServerUrlChanged,
+                                    onEditLocalUrlChanged = settingsVm::onEditLocalUrlChanged,
+                                    onEditAllowCleartextChanged = settingsVm::onEditAllowCleartextChanged,
+                                    onSaveServerClicked = settingsVm::onSaveServerClicked,
+                                    onCancelEditServerClicked = settingsVm::onCancelEditServerClicked,
+                                    onPreferredAudioLanguageChanged = settingsVm::onPreferredAudioLanguageChanged,
+                                    onPreferredSubtitleLanguageChanged = settingsVm::onPreferredSubtitleLanguageChanged,
+                                    onSubtitleModeChanged = settingsVm::onSubtitleModeChanged,
+                                    onResetPlaybackLanguageOverridesClicked = settingsVm::onResetPlaybackLanguageOverridesClicked,
                                     appVersionName =
                                         runCatching {
                                             packageManager.getPackageInfo(packageName, 0).versionName

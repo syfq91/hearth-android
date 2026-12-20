@@ -10,6 +10,7 @@ import com.hearth.android.core.api.DownloadRepository
 import com.hearth.android.core.api.PlaybackPreferences
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.api.PlaybackRepository
+import com.hearth.android.core.api.SubtitleMode
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.AutoPlayNextMode
 import com.hearth.android.core.model.ChapterInfo
@@ -701,14 +702,20 @@ class VideoPlayerViewModel
             if (explicitId != null) {
                 session.subtitleTracks.firstOrNull { it.id == explicitId }?.let { return it }
             }
-            return if (!prefs.subtitlesEnabled) {
-                null
-            } else {
-                prefs.preferredSubtitleLanguage?.let { prefLang ->
-                    session.subtitleTracks.firstOrNull {
-                        it.language?.equals(prefLang, ignoreCase = true) == true
+            return when {
+                !prefs.subtitlesEnabled || prefs.subtitleMode == SubtitleMode.NEVER -> null
+                prefs.subtitleMode == SubtitleMode.ALWAYS ->
+                    prefs.preferredSubtitleLanguage?.let { prefLang ->
+                        session.subtitleTracks.firstOrNull {
+                            it.language?.equals(prefLang, ignoreCase = true) == true
+                        }
+                    } ?: session.subtitleTracks.firstOrNull()
+                else ->
+                    prefs.preferredSubtitleLanguage?.let { prefLang ->
+                        session.subtitleTracks.firstOrNull {
+                            it.language?.equals(prefLang, ignoreCase = true) == true
+                        }
                     }
-                }
             }
         }
 
