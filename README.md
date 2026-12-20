@@ -13,6 +13,34 @@ Native Android client for the [Hearth](https://github.com/syfq91/hearth) self-ho
 - **Self-Hosted Friendly**: User-configured server URL, encrypted token storage, and explicit opt-in for plain HTTP on local networks.
 - **App Updates**: Optional GitHub Releases update checker/downloader (with SHA-256 verification via `SHA256SUMS.txt` and an opt-in daily auto-check toggle, off by default).
 
+## Screenshots
+
+### Phone
+
+| Home | Movie Detail | Now Playing | Video Player |
+| --- | --- | --- | --- |
+| ![Phone Home](app-mobile/src/test/screenshots/com.hearth.android.MobileShellScreenshotTest.phoneBottomBarHome.png) | ![Phone Movie Detail](app-mobile/src/test/screenshots/com.hearth.android.ItemDetailScreenshotTest.phoneMovieDetail.png) | ![Phone Now Playing](app-mobile/src/test/screenshots/com.hearth.android.NowPlayingScreenshotTest.phoneNowPlaying.png) | ![Phone Video Player](app-mobile/src/test/screenshots/com.hearth.android.VideoPlayerScreenshotTest.phoneVideoPlayerControls.png) |
+
+### Tablet
+
+| Home | Series Detail |
+| --- | --- |
+| ![Tablet Home](app-mobile/src/test/screenshots/com.hearth.android.HomeScreenshotTest.tabletHomeShelves.png) | ![Tablet Series Detail](app-mobile/src/test/screenshots/com.hearth.android.ItemDetailScreenshotTest.tabletSeriesDetail.png) |
+
+| Now Playing & Lyrics | Video Player |
+| --- | --- |
+| ![Tablet Now Playing](app-mobile/src/test/screenshots/com.hearth.android.NowPlayingScreenshotTest.tabletNowPlayingLyrics.png) | ![Tablet Video Player](app-mobile/src/test/screenshots/com.hearth.android.VideoPlayerScreenshotTest.tabletVideoPlayerControls.png) |
+
+### Android TV
+
+| Home | Movie Detail |
+| --- | --- |
+| ![TV Home](app-tv/src/test/screenshots/com.hearth.android.tv.TvHomeScreenshotTest.tvHomeShelves.png) | ![TV Movie Detail](app-tv/src/test/screenshots/com.hearth.android.tv.TvItemDetailScreenshotTest.tvMovieDetailWithStreams.png) |
+
+| Now Playing | Video Player |
+| --- | --- |
+| ![TV Now Playing](app-tv/src/test/screenshots/com.hearth.android.tv.TvNowPlayingScreenshotTest.tvNowPlaying.png) | ![TV Video Player](app-tv/src/test/screenshots/com.hearth.android.tv.TvVideoPlayerScreenshotTest.tvVideoPlayerControls.png) |
+
 ## Tech Stack
 
 - **Language & Async**: Kotlin, Coroutines, Flow
