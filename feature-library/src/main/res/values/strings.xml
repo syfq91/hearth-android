@@ -73,4 +73,7 @@
     <string name="downloads_status_downloading">Downloading…</string>
     <string name="downloads_status_paused">Paused</string>
     <string name="downloads_status_failed">Failed</string>
+    <string name="detail_stream_video">Video</string>
+    <string name="detail_stream_audio">Audio</string>
+    <string name="detail_stream_subtitles">Subtitles</string>
 </resources>

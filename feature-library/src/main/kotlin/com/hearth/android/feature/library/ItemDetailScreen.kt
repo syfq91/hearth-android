@@ -1,6 +1,7 @@
 package com.hearth.android.feature.library
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +53,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,6 +63,7 @@ import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.MediaStreamSummary
 import com.hearth.android.core.model.SeasonInfo
 import com.hearth.android.core.model.formatMediaDisplayTitle
 import com.hearth.android.core.ui.components.HearthArtworkImage
@@ -215,6 +218,9 @@ fun ItemDetailScreen(
                             }
                             detail.overview?.let { overview ->
                                 item { Text(text = overview, style = MaterialTheme.typography.bodyMedium) }
+                            }
+                            if (!detail.mediaStreams.isEmpty) {
+                                item { MediaStreamsCard(streams = detail.mediaStreams) }
                             }
                             if (detail.cast.isNotEmpty()) {
                                 item {
@@ -390,98 +396,132 @@ private fun DetailHeader(
             is MediaDetail.Album -> MediaItemType.ALBUM
             is MediaDetail.Book -> MediaItemType.BOOK
         }
+    val backdropUrl =
+        when (detail) {
+            is MediaDetail.Movie -> detail.backdropUrl
+            is MediaDetail.Series -> detail.backdropUrl
+            else -> null
+        }
     val aspect = if (detail is MediaDetail.Album) 1f else 2f / 3f
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val showActionsBesidePoster = maxWidth >= 480.dp
-        val actions: @Composable () -> Unit = {
-            DetailActionButtons(
-                detail = detail,
-                onPlayClick = onPlayClick,
-                onPlayFromStartClick = onPlayFromStartClick,
-                hasOngoingProgress = hasOngoingProgress,
-                downloadItem = downloadItem,
-                albumDownloads = albumDownloads,
-                isEnqueuingDownload = isEnqueuingDownload,
-                onToggleFavorite = onToggleFavorite,
-                onToggleWatched = onToggleWatched,
-                onDownloadClick = onDownloadClick,
-                onDeleteDownloadClick = onDeleteDownloadClick,
-                onRetryDownloadClick = onRetryDownloadClick,
-                stackActions = !showActionsBesidePoster,
-            )
-        }
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
+    Box(modifier = Modifier.fillMaxWidth()) {
+        if (backdropUrl != null) {
+            val bgColor = MaterialTheme.colorScheme.background
+            Box(modifier = Modifier.matchParentSize()) {
                 HearthArtworkImage(
-                    imageUrl = imageUrl,
-                    contentDescription = detail.title,
+                    imageUrl = backdropUrl,
+                    contentDescription = null,
                     itemType = itemType,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
                     modifier =
                         Modifier
-                            .width(120.dp)
-                            .aspectRatio(aspect)
-                            .clip(MaterialTheme.shapes.medium),
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors =
+                                        listOf(
+                                            bgColor.copy(alpha = 0.55f),
+                                            bgColor.copy(alpha = 0.92f),
+                                            bgColor,
+                                        ),
+                                ),
+                            ),
                 )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+            }
+        }
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val showActionsBesidePoster = maxWidth >= 480.dp
+            val actions: @Composable () -> Unit = {
+                DetailActionButtons(
+                    detail = detail,
+                    onPlayClick = onPlayClick,
+                    onPlayFromStartClick = onPlayFromStartClick,
+                    hasOngoingProgress = hasOngoingProgress,
+                    downloadItem = downloadItem,
+                    albumDownloads = albumDownloads,
+                    isEnqueuingDownload = isEnqueuingDownload,
+                    onToggleFavorite = onToggleFavorite,
+                    onToggleWatched = onToggleWatched,
+                    onDownloadClick = onDownloadClick,
+                    onDeleteDownloadClick = onDeleteDownloadClick,
+                    onRetryDownloadClick = onRetryDownloadClick,
+                    stackActions = !showActionsBesidePoster,
+                )
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    (detail as? MediaDetail.Movie)?.seriesTitle?.takeIf { it.isNotBlank() }?.let { seriesTitle ->
-                        Text(
-                            text = seriesTitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Text(text = detail.title, style = MaterialTheme.typography.headlineSmall)
-                    val meta =
-                        when (detail) {
-                            is MediaDetail.Movie ->
-                                listOfNotNull(
-                                    detail.episodeCode,
-                                    detail.year?.toString(),
-                                    detail.contentRating,
-                                    detail.runtimeSeconds?.let { "${it / 60} min" },
-                                ).joinToString(" • ")
-
-                            is MediaDetail.Series ->
-                                listOfNotNull(
-                                    detail.year?.toString(),
-                                    "${detail.seasons.size} seasons",
-                                ).joinToString(" • ")
-
-                            is MediaDetail.Album ->
-                                listOfNotNull(detail.artistName, detail.year?.toString()).joinToString(" • ")
-
-                            is MediaDetail.Book ->
-                                listOfNotNull(
-                                    detail.authorName,
-                                    detail.year?.toString(),
-                                    detail.pageCount?.let { "$it pages" },
-                                ).joinToString(" • ")
+                    HearthArtworkImage(
+                        imageUrl = imageUrl,
+                        contentDescription = detail.title,
+                        itemType = itemType,
+                        modifier =
+                            Modifier
+                                .width(120.dp)
+                                .aspectRatio(aspect)
+                                .clip(MaterialTheme.shapes.medium),
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        (detail as? MediaDetail.Movie)?.seriesTitle?.takeIf { it.isNotBlank() }?.let { seriesTitle ->
+                            Text(
+                                text = seriesTitle,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
-                    if (meta.isNotBlank()) {
-                        Text(
-                            text = meta,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (showActionsBesidePoster) {
-                        actions()
+                        Text(text = detail.title, style = MaterialTheme.typography.headlineSmall)
+                        val meta =
+                            when (detail) {
+                                is MediaDetail.Movie ->
+                                    listOfNotNull(
+                                        detail.episodeCode,
+                                        detail.year?.toString(),
+                                        detail.contentRating,
+                                        detail.runtimeSeconds?.let { "${it / 60} min" },
+                                    ).joinToString(" • ")
+
+                                is MediaDetail.Series ->
+                                    listOfNotNull(
+                                        detail.year?.toString(),
+                                        "${detail.seasons.size} seasons",
+                                    ).joinToString(" • ")
+
+                                is MediaDetail.Album ->
+                                    listOfNotNull(detail.artistName, detail.year?.toString()).joinToString(" • ")
+
+                                is MediaDetail.Book ->
+                                    listOfNotNull(
+                                        detail.authorName,
+                                        detail.year?.toString(),
+                                        detail.pageCount?.let { "$it pages" },
+                                    ).joinToString(" • ")
+                            }
+                        if (meta.isNotBlank()) {
+                            Text(
+                                text = meta,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (showActionsBesidePoster) {
+                            actions()
+                        }
                     }
                 }
-            }
-            if (!showActionsBesidePoster) {
-                actions()
+                if (!showActionsBesidePoster) {
+                    actions()
+                }
             }
         }
     }
@@ -852,6 +892,65 @@ private fun EpisodeRow(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MediaStreamsCard(streams: MediaStreamSummary) {
+    Surface(
+        tonalElevation = 2.dp,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (streams.video.isNotEmpty()) {
+                MediaStreamRow(
+                    label = stringResource(R.string.detail_stream_video),
+                    values = streams.video,
+                )
+            }
+            if (streams.audio.isNotEmpty()) {
+                MediaStreamRow(
+                    label = stringResource(R.string.detail_stream_audio),
+                    values = streams.audio,
+                )
+            }
+            if (streams.subtitles.isNotEmpty()) {
+                MediaStreamRow(
+                    label = stringResource(R.string.detail_stream_subtitles),
+                    values = streams.subtitles,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MediaStreamRow(
+    label: String,
+    values: List<String>,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(80.dp),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            values.forEach { value ->
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         }
     }
