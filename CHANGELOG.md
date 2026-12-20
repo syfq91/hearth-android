@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [0.1.4] - 2026-12-20
 
 ### Added
 - **Next up** shelf below Continue watching / Continue reading on mobile and TV, mapped from `/api/v1/home` (`next_up`) with `seriesPoster` artwork.
