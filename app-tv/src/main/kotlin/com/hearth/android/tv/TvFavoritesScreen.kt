@@ -8,11 +8,15 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,12 +29,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.Card
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaItemSummary
@@ -55,7 +61,7 @@ fun TvFavoritesScreen(
     when (uiState) {
         HomeUiState.Loading -> {
             Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = stringResource(LibraryR.string.favorites_title), style = MaterialTheme.typography.bodyLarge)
+                CircularProgressIndicator()
             }
         }
 
@@ -163,12 +169,22 @@ private fun TvFavoritesShelfRow(
                     modifier = cardModifier,
                 ) {
                     Column {
-                        HearthArtworkImage(
-                            imageUrl = item.imageUrl,
-                            contentDescription = item.title,
-                            itemType = item.type,
-                            modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type)),
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type))) {
+                            HearthArtworkImage(
+                                imageUrl = item.imageUrl,
+                                contentDescription = item.title,
+                                itemType = item.type,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            if (item.watched) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
+                                    tint = Color.Red,
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
+                                )
+                            }
+                        }
                         Column(
                             modifier = Modifier.padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp),

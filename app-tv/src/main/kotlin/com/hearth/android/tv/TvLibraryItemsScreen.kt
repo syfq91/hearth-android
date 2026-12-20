@@ -10,10 +10,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,12 +31,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.Card
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
@@ -84,10 +90,7 @@ fun TvLibraryItemsScreen(
         when {
             uiState.isLoading && uiState.items.isEmpty() -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = uiState.library?.name.orEmpty(),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
+                    CircularProgressIndicator()
                 }
             }
 
@@ -162,12 +165,22 @@ fun TvLibraryItemsScreen(
                             modifier = cardModifier,
                         ) {
                             Column {
-                                HearthArtworkImage(
-                                    imageUrl = item.imageUrl,
-                                    contentDescription = item.title,
-                                    itemType = item.type,
-                                    modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio),
-                                )
+                                Box(modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio)) {
+                                    HearthArtworkImage(
+                                        imageUrl = item.imageUrl,
+                                        contentDescription = item.title,
+                                        itemType = item.type,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                    if (item.watched) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Check,
+                                            contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
+                                            tint = Color.Red,
+                                            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
+                                        )
+                                    }
+                                }
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(
                                         text = item.title,
