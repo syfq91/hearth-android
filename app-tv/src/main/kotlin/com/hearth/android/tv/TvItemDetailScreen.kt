@@ -1,6 +1,7 @@
 package com.hearth.android.tv
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,6 +24,8 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -30,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -136,7 +141,7 @@ fun TvItemDetailScreen(
         when {
             uiState.isLoading && uiState.detail == null -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = stringResource(LibraryR.string.libraries_title), style = MaterialTheme.typography.bodyLarge)
+                    CircularProgressIndicator()
                 }
             }
 
@@ -180,142 +185,151 @@ fun TvItemDetailScreen(
                                 is MediaDetail.Album -> MediaItemType.ALBUM
                                 is MediaDetail.Book -> MediaItemType.BOOK
                             }
-                        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                            HearthArtworkImage(
-                                imageUrl = imageUrl,
-                                contentDescription = detail.title,
-                                itemType = itemType,
-                                modifier =
-                                    Modifier
-                                        .width(160.dp)
-                                        .aspectRatio(if (detail is MediaDetail.Album) 1f else 2f / 3f)
-                                        .clip(MaterialTheme.shapes.medium),
-                            )
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                (detail as? MediaDetail.Movie)?.seriesTitle?.takeIf { it.isNotBlank() }?.let { seriesTitle ->
-                                    Text(
-                                        text = seriesTitle,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        val backdropUrl =
+                            when (detail) {
+                                is MediaDetail.Movie -> detail.backdropUrl
+                                is MediaDetail.Series -> detail.backdropUrl
+                                else -> null
+                            }
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            if (backdropUrl != null) {
+                                val bgColor = MaterialTheme.colorScheme.background
+                                Box(modifier = Modifier.matchParentSize()) {
+                                    HearthArtworkImage(
+                                        imageUrl = backdropUrl,
+                                        contentDescription = null,
+                                        itemType = itemType,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxSize()
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        colors =
+                                                            listOf(
+                                                                bgColor.copy(alpha = 0.55f),
+                                                                bgColor.copy(alpha = 0.90f),
+                                                                bgColor,
+                                                            ),
+                                                    ),
+                                                ),
                                     )
                                 }
-                                Text(text = detail.title, style = MaterialTheme.typography.headlineLarge)
-                                val meta =
-                                    when (detail) {
-                                        is MediaDetail.Movie ->
-                                            listOfNotNull(
-                                                detail.episodeCode,
-                                                detail.year?.toString(),
-                                                detail.runtimeSeconds?.let { "${it / 60}m" },
-                                                detail.genres
-                                                    .take(3)
-                                                    .joinToString(", ")
-                                                    .takeIf { it.isNotBlank() },
-                                            ).joinToString(" • ")
-                                        is MediaDetail.Series ->
-                                            listOfNotNull(
-                                                detail.year?.toString(),
-                                                "${detail.seasons.size} seasons",
-                                                detail.genres
-                                                    .take(3)
-                                                    .joinToString(", ")
-                                                    .takeIf { it.isNotBlank() },
-                                            ).joinToString(" • ")
-                                        is MediaDetail.Album ->
-                                            listOfNotNull(detail.artistName, detail.year?.toString()).joinToString(" • ")
-                                        is MediaDetail.Book ->
-                                            listOfNotNull(detail.authorName, detail.year?.toString()).joinToString(" • ")
+                            }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                            ) {
+                                HearthArtworkImage(
+                                    imageUrl = imageUrl,
+                                    contentDescription = detail.title,
+                                    itemType = itemType,
+                                    modifier =
+                                        Modifier
+                                            .width(160.dp)
+                                            .aspectRatio(if (detail is MediaDetail.Album) 1f else 2f / 3f)
+                                            .clip(MaterialTheme.shapes.medium),
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    (detail as? MediaDetail.Movie)?.seriesTitle?.takeIf { it.isNotBlank() }?.let { seriesTitle ->
+                                        Text(
+                                            text = seriesTitle,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
                                     }
-                                if (meta.isNotBlank()) {
-                                    Text(
-                                        text = meta,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                val overview =
-                                    when (detail) {
-                                        is MediaDetail.Movie -> detail.overview
-                                        is MediaDetail.Series -> detail.overview
-                                        is MediaDetail.Album -> null
-                                        is MediaDetail.Book -> detail.overview
-                                    }
-                                overview?.let {
-                                    Text(text = it, style = MaterialTheme.typography.bodyLarge)
-                                }
-                                val hasOngoingProgress =
-                                    when (detail) {
-                                        is MediaDetail.Movie -> detail.positionMs > 0L
-                                        is MediaDetail.Series -> (uiState.episodes.firstOrNull()?.positionMs ?: 0L) > 0L
-                                        else -> false
-                                    }
-                                val hasPlayAction =
-                                    when (detail) {
-                                        is MediaDetail.Movie -> onPlayClick != null
-                                        is MediaDetail.Series -> onPlayClick != null && uiState.episodes.isNotEmpty()
-                                        is MediaDetail.Album -> onPlayAlbum != null
-                                        is MediaDetail.Book -> false
-                                    }
-                                val hasWatchedAction =
-                                    onToggleWatched != null && (detail is MediaDetail.Movie || detail is MediaDetail.Series)
-                                val hasFavoriteAction = onToggleFavorite != null && detail !is MediaDetail.Book
-                                if (hasPlayAction || hasWatchedAction || hasFavoriteAction) {
-                                    LaunchedEffect(detail.id) {
-                                        runCatching { primaryActionRequester.requestFocus() }
-                                    }
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        val primaryLabel =
-                                            stringResource(
-                                                if (hasOngoingProgress) {
-                                                    LibraryR.string.detail_resume_action
-                                                } else {
-                                                    LibraryR.string.detail_play_action
-                                                },
-                                            )
+                                    Text(text = detail.title, style = MaterialTheme.typography.headlineLarge)
+                                    val meta =
                                         when (detail) {
-                                            is MediaDetail.Movie -> {
-                                                val displayTitle =
-                                                    formatMediaDisplayTitle(
-                                                        detail.title,
-                                                        detail.seriesTitle,
-                                                        detail.seasonNumber,
-                                                        detail.episodeNumber,
-                                                    )
-                                                if (onPlayClick != null) {
-                                                    Button(
-                                                        onClick = { onPlayClick(detail.id, displayTitle) },
-                                                        modifier = Modifier.focusRequester(primaryActionRequester),
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Filled.PlayArrow,
-                                                            contentDescription = null,
-                                                            modifier = Modifier.size(18.dp),
+                                            is MediaDetail.Movie ->
+                                                listOfNotNull(
+                                                    detail.episodeCode,
+                                                    detail.year?.toString(),
+                                                    detail.contentRating?.takeIf { it.isNotBlank() },
+                                                    detail.rating?.let { "★ %.1f".format(it) },
+                                                    detail.runtimeSeconds?.let { "${it / 60}m" },
+                                                    detail.genres
+                                                        .take(3)
+                                                        .joinToString(", ")
+                                                        .takeIf { it.isNotBlank() },
+                                                ).joinToString(" • ")
+                                            is MediaDetail.Series ->
+                                                listOfNotNull(
+                                                    detail.year?.toString(),
+                                                    "${detail.seasons.size} seasons",
+                                                    detail.genres
+                                                        .take(3)
+                                                        .joinToString(", ")
+                                                        .takeIf { it.isNotBlank() },
+                                                ).joinToString(" • ")
+                                            is MediaDetail.Album ->
+                                                listOfNotNull(detail.artistName, detail.year?.toString()).joinToString(" • ")
+                                            is MediaDetail.Book ->
+                                                listOfNotNull(detail.authorName, detail.year?.toString()).joinToString(" • ")
+                                        }
+                                    if (meta.isNotBlank()) {
+                                        Text(
+                                            text = meta,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    val overview =
+                                        when (detail) {
+                                            is MediaDetail.Movie -> detail.overview
+                                            is MediaDetail.Series -> detail.overview
+                                            is MediaDetail.Album -> null
+                                            is MediaDetail.Book -> detail.overview
+                                        }
+                                    overview?.let {
+                                        Text(text = it, style = MaterialTheme.typography.bodyLarge)
+                                    }
+                                    val hasOngoingProgress =
+                                        when (detail) {
+                                            is MediaDetail.Movie -> detail.positionMs > 0L
+                                            is MediaDetail.Series -> (uiState.episodes.firstOrNull()?.positionMs ?: 0L) > 0L
+                                            else -> false
+                                        }
+                                    val hasPlayAction =
+                                        when (detail) {
+                                            is MediaDetail.Movie -> onPlayClick != null
+                                            is MediaDetail.Series -> onPlayClick != null && uiState.episodes.isNotEmpty()
+                                            is MediaDetail.Album -> onPlayAlbum != null
+                                            is MediaDetail.Book -> false
+                                        }
+                                    val hasWatchedAction =
+                                        onToggleWatched != null && (detail is MediaDetail.Movie || detail is MediaDetail.Series)
+                                    val hasFavoriteAction = onToggleFavorite != null && detail !is MediaDetail.Book
+                                    if (hasPlayAction || hasWatchedAction || hasFavoriteAction) {
+                                        LaunchedEffect(detail.id) {
+                                            runCatching { primaryActionRequester.requestFocus() }
+                                        }
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            val primaryLabel =
+                                                stringResource(
+                                                    if (hasOngoingProgress) {
+                                                        LibraryR.string.detail_resume_action
+                                                    } else {
+                                                        LibraryR.string.detail_play_action
+                                                    },
+                                                )
+                                            when (detail) {
+                                                is MediaDetail.Movie -> {
+                                                    val displayTitle =
+                                                        formatMediaDisplayTitle(
+                                                            detail.title,
+                                                            detail.seriesTitle,
+                                                            detail.seasonNumber,
+                                                            detail.episodeNumber,
                                                         )
-                                                        Spacer(modifier = Modifier.width(6.dp))
-                                                        Text(primaryLabel)
-                                                    }
-                                                }
-                                                if (hasOngoingProgress && onPlayFromStartClick != null) {
-                                                    OutlinedIconButton(
-                                                        onClick = { onPlayFromStartClick(detail.id, displayTitle) },
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Filled.Replay,
-                                                            contentDescription =
-                                                                stringResource(LibraryR.string.detail_restart_action),
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                            is MediaDetail.Series -> {
-                                                uiState.episodes.firstOrNull()?.let { ep ->
-                                                    val epTitle = "${detail.title} - E${ep.episodeNumber} ${ep.title}"
                                                     if (onPlayClick != null) {
                                                         Button(
-                                                            onClick = { onPlayClick(ep.id, epTitle) },
+                                                            onClick = { onPlayClick(detail.id, displayTitle) },
                                                             modifier = Modifier.focusRequester(primaryActionRequester),
                                                         ) {
                                                             Icon(
@@ -329,7 +343,7 @@ fun TvItemDetailScreen(
                                                     }
                                                     if (hasOngoingProgress && onPlayFromStartClick != null) {
                                                         OutlinedIconButton(
-                                                            onClick = { onPlayFromStartClick(ep.id, epTitle) },
+                                                            onClick = { onPlayFromStartClick(detail.id, displayTitle) },
                                                         ) {
                                                             Icon(
                                                                 imageVector = Icons.Filled.Replay,
@@ -339,66 +353,96 @@ fun TvItemDetailScreen(
                                                         }
                                                     }
                                                 }
-                                            }
-                                            is MediaDetail.Album -> {
-                                                if (onPlayAlbum != null) {
-                                                    Button(
-                                                        onClick = { onPlayAlbum(detail.id, detail.tracks.firstOrNull()?.id) },
-                                                        modifier = Modifier.focusRequester(primaryActionRequester),
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Filled.PlayArrow,
-                                                            contentDescription = null,
-                                                            modifier = Modifier.size(18.dp),
-                                                        )
-                                                        Spacer(modifier = Modifier.width(6.dp))
-                                                        Text(stringResource(LibraryR.string.detail_play_action))
+                                                is MediaDetail.Series -> {
+                                                    uiState.episodes.firstOrNull()?.let { ep ->
+                                                        val epTitle = "${detail.title} - E${ep.episodeNumber} ${ep.title}"
+                                                        if (onPlayClick != null) {
+                                                            Button(
+                                                                onClick = { onPlayClick(ep.id, epTitle) },
+                                                                modifier = Modifier.focusRequester(primaryActionRequester),
+                                                            ) {
+                                                                Icon(
+                                                                    imageVector = Icons.Filled.PlayArrow,
+                                                                    contentDescription = null,
+                                                                    modifier = Modifier.size(18.dp),
+                                                                )
+                                                                Spacer(modifier = Modifier.width(6.dp))
+                                                                Text(primaryLabel)
+                                                            }
+                                                        }
+                                                        if (hasOngoingProgress && onPlayFromStartClick != null) {
+                                                            OutlinedIconButton(
+                                                                onClick = { onPlayFromStartClick(ep.id, epTitle) },
+                                                            ) {
+                                                                Icon(
+                                                                    imageVector = Icons.Filled.Replay,
+                                                                    contentDescription =
+                                                                        stringResource(LibraryR.string.detail_restart_action),
+                                                                )
+                                                            }
+                                                        }
                                                     }
                                                 }
-                                            }
-                                            is MediaDetail.Book -> Unit
-                                        }
-                                        if (hasWatchedAction) {
-                                            val isWatched =
-                                                when (detail) {
-                                                    is MediaDetail.Movie -> detail.watched
-                                                    is MediaDetail.Series -> detail.watched
-                                                    else -> false
+                                                is MediaDetail.Album -> {
+                                                    if (onPlayAlbum != null) {
+                                                        Button(
+                                                            onClick = { onPlayAlbum(detail.id, detail.tracks.firstOrNull()?.id) },
+                                                            modifier = Modifier.focusRequester(primaryActionRequester),
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Filled.PlayArrow,
+                                                                contentDescription = null,
+                                                                modifier = Modifier.size(18.dp),
+                                                            )
+                                                            Spacer(modifier = Modifier.width(6.dp))
+                                                            Text(stringResource(LibraryR.string.detail_play_action))
+                                                        }
+                                                    }
                                                 }
-                                            OutlinedIconButton(onClick = { onToggleWatched?.invoke() }) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Check,
-                                                    contentDescription =
-                                                        stringResource(
-                                                            if (isWatched) {
-                                                                LibraryR.string.detail_mark_unplayed
-                                                            } else {
-                                                                LibraryR.string.detail_mark_played
-                                                            },
-                                                        ),
-                                                    tint = if (isWatched) Color.Red else LocalContentColor.current,
-                                                )
+                                                is MediaDetail.Book -> Unit
                                             }
-                                        }
-                                        if (hasFavoriteAction) {
-                                            OutlinedIconButton(onClick = { onToggleFavorite?.invoke() }) {
-                                                Icon(
-                                                    imageVector =
-                                                        if (detail.isFavorite) {
-                                                            Icons.Filled.Favorite
-                                                        } else {
-                                                            Icons.Filled.FavoriteBorder
-                                                        },
-                                                    contentDescription =
-                                                        stringResource(
+                                            if (hasWatchedAction) {
+                                                val isWatched =
+                                                    when (detail) {
+                                                        is MediaDetail.Movie -> detail.watched
+                                                        is MediaDetail.Series -> detail.watched
+                                                        else -> false
+                                                    }
+                                                OutlinedIconButton(onClick = { onToggleWatched?.invoke() }) {
+                                                    Icon(
+                                                        imageVector = Icons.Filled.Check,
+                                                        contentDescription =
+                                                            stringResource(
+                                                                if (isWatched) {
+                                                                    LibraryR.string.detail_mark_unplayed
+                                                                } else {
+                                                                    LibraryR.string.detail_mark_played
+                                                                },
+                                                            ),
+                                                        tint = if (isWatched) Color.Red else LocalContentColor.current,
+                                                    )
+                                                }
+                                            }
+                                            if (hasFavoriteAction) {
+                                                OutlinedIconButton(onClick = { onToggleFavorite?.invoke() }) {
+                                                    Icon(
+                                                        imageVector =
                                                             if (detail.isFavorite) {
-                                                                LibraryR.string.detail_favorite_remove
+                                                                Icons.Filled.Favorite
                                                             } else {
-                                                                LibraryR.string.detail_favorite_add
+                                                                Icons.Filled.FavoriteBorder
                                                             },
-                                                        ),
-                                                    tint = if (detail.isFavorite) Color.Red else LocalContentColor.current,
-                                                )
+                                                        contentDescription =
+                                                            stringResource(
+                                                                if (detail.isFavorite) {
+                                                                    LibraryR.string.detail_favorite_remove
+                                                                } else {
+                                                                    LibraryR.string.detail_favorite_add
+                                                                },
+                                                            ),
+                                                        tint = if (detail.isFavorite) Color.Red else LocalContentColor.current,
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -410,6 +454,28 @@ fun TvItemDetailScreen(
                     if (detail is MediaDetail.Movie && !detail.mediaStreams.isEmpty) {
                         item {
                             TvMediaStreamsCard(streams = detail.mediaStreams)
+                        }
+                    }
+
+                    val cast =
+                        when (detail) {
+                            is MediaDetail.Movie -> detail.cast
+                            is MediaDetail.Series -> detail.cast
+                            else -> emptyList()
+                        }
+                    if (cast.isNotEmpty()) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = stringResource(LibraryR.string.detail_cast_heading),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    text = cast.joinToString(", "),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
 
@@ -427,17 +493,55 @@ fun TvItemDetailScreen(
                             }
                         }
                         items(uiState.episodes, key = { it.id }) { ep ->
+                            val epProgress =
+                                ep.runtimeSeconds
+                                    ?.takeIf { it > 0 && ep.positionMs > 0L }
+                                    ?.let { (ep.positionMs.toFloat() / (it * 1000f)).coerceIn(0f, 1f) }
                             androidx.tv.material3.Card(
                                 onClick = {
                                     onPlayClick?.invoke(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}")
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(
-                                    text = "${ep.episodeNumber}. ${ep.title}",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    modifier = Modifier.padding(16.dp),
-                                )
+                                Column {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Text(
+                                            text = "${ep.episodeNumber}. ${ep.title}",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            ep.runtimeSeconds?.takeIf { it > 0 }?.let { sec ->
+                                                Text(
+                                                    text = "${sec / 60}m",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            if (ep.watched) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Check,
+                                                    contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
+                                                    tint = Color.Red,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (epProgress != null && !ep.watched) {
+                                        LinearProgressIndicator(
+                                            progress = { epProgress },
+                                            modifier = Modifier.fillMaxWidth().height(3.dp),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
