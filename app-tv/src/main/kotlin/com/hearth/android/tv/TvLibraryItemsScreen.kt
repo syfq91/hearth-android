@@ -55,13 +55,22 @@ fun TvLibraryItemsScreen(
     onItemFocused: (String) -> Unit = {},
 ) {
     BackHandler(onBack = onBackClick)
+    val backButtonFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(uiState.library?.id, lastFocusedItemId) {
+        if (lastFocusedItemId == null) {
+            runCatching { backButtonFocusRequester.requestFocus() }
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            OutlinedButton(onClick = onBackClick) {
+            OutlinedButton(
+                onClick = onBackClick,
+                modifier = Modifier.focusRequester(backButtonFocusRequester),
+            ) {
                 Text(stringResource(LibraryR.string.library_items_back))
             }
             Text(

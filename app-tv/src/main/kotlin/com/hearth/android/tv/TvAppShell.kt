@@ -13,9 +13,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -50,6 +52,7 @@ enum class TvDestination(
     SETTINGS(R.string.nav_settings),
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TvAppShell(
     settingsUiState: SettingsUiState,
@@ -96,6 +99,7 @@ fun TvAppShell(
     var lastFocusedLibraryItemId by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedIndex = TvDestination.entries.indexOf(selectedDestination)
     val tabRowFocusRequester = remember { FocusRequester() }
+    val tabFocusRequesters = remember { List(TvDestination.entries.size) { FocusRequester() } }
     val focusManager = LocalFocusManager.current
 
     Column(
@@ -187,13 +191,19 @@ fun TvAppShell(
         ) {
             TabRow(
                 selectedTabIndex = selectedIndex,
-                modifier = Modifier.focusRequester(tabRowFocusRequester),
+                modifier =
+                    Modifier
+                        .focusRequester(tabRowFocusRequester)
+                        .focusProperties {
+                            onEnter = { tabFocusRequesters[selectedIndex].requestFocus() }
+                        },
             ) {
                 TvDestination.entries.forEachIndexed { index, destination ->
                     Tab(
                         selected = index == selectedIndex,
                         onFocus = { selectedDestination = destination },
                         onClick = { selectedDestination = destination },
+                        modifier = Modifier.focusRequester(tabFocusRequesters[index]),
                     ) {
                         Text(
                             text = stringResource(destination.labelRes),

@@ -1,12 +1,18 @@
 package com.hearth.android.tv
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
@@ -17,7 +23,9 @@ import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.feature.library.HomeUiState
+import com.hearth.android.feature.library.LibraryItemsUiState
 import com.hearth.android.feature.library.LibraryListUiState
+import com.hearth.android.feature.settings.SettingsUiState
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -117,5 +125,36 @@ class TvBrowseFocusTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Latest Show").assertIsFocused()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `selecting library in libraries tab stays on libraries tab`() {
+        val movies = Library(id = "lib-movies", name = "Movies", type = LibraryType.MOVIE)
+        composeRule.setContent {
+            var selectedLibraryId by remember { mutableStateOf<String?>(null) }
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                TvAppShell(
+                    settingsUiState = SettingsUiState(),
+                    onSignOutClicked = {},
+                    onChangeServerClicked = {},
+                    initialDestination = TvDestination.LIBRARIES,
+                    libraryListUiState = LibraryListUiState.Loaded(listOf(movies)),
+                    libraryItemsUiState = LibraryItemsUiState(library = movies),
+                    selectedLibraryId = selectedLibraryId,
+                    onLibraryClick = { selectedLibraryId = it.id },
+                    onBackFromLibraryItems = { selectedLibraryId = null },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Movies").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Movies").performKeyInput {
+            pressKey(Key.DirectionCenter)
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Back").assertIsDisplayed()
+        composeRule.onNodeWithText("Back").assertIsFocused()
     }
 }
