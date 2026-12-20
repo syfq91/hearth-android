@@ -1,0 +1,92 @@
+package com.hearth.android.core.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.ui.theme.HearthSpacing
+import com.hearth.android.core.ui.theme.HearthTheme
+
+@Composable
+fun HearthMediaItemCard(
+    item: MediaItemSummary,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    aspectRatio: Float = artworkAspectRatio(item.type),
+    titleMaxLines: Int = 1,
+) {
+    ElevatedCard(
+        onClick = onClick,
+        modifier = modifier,
+    ) {
+        Column {
+            HearthArtworkImage(
+                imageUrl = item.imageUrl,
+                contentDescription = item.title,
+                itemType = item.type,
+                modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio),
+            )
+            item.progressFraction?.let { progress ->
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Column(
+                modifier = Modifier.padding(HearthSpacing.CardTextPadding),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = titleMaxLines,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                item.subtitle?.let { subtitle ->
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HearthMediaItemCardPreview() {
+    HearthTheme {
+        Surface {
+            HearthMediaItemCard(
+                item =
+                    MediaItemSummary(
+                        id = "1",
+                        title = "Spirited Away",
+                        subtitle = "2001",
+                        type = MediaItemType.MOVIE,
+                        progressFraction = 0.45f,
+                    ),
+                onClick = {},
+                modifier = Modifier.width(136.dp),
+            )
+        }
+    }
+}

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -46,12 +44,11 @@ import com.hearth.android.core.model.HomeShelves
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
-import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.components.HearthEmptyState
 import com.hearth.android.core.ui.components.HearthErrorState
 import com.hearth.android.core.ui.components.HearthLoadingState
+import com.hearth.android.core.ui.components.HearthMediaItemCard
 import com.hearth.android.core.ui.components.HearthPageHeader
-import com.hearth.android.core.ui.components.artworkAspectRatio
 import com.hearth.android.core.ui.theme.HearthTheme
 
 @Composable
@@ -270,42 +267,11 @@ private fun HomeShelfRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(items, key = { it.id }) { item ->
-                ElevatedCard(
+                HearthMediaItemCard(
+                    item = item,
                     onClick = { onItemClick(item) },
                     modifier = Modifier.width(136.dp),
-                ) {
-                    Column {
-                        HearthArtworkImage(
-                            imageUrl = item.imageUrl,
-                            contentDescription = item.title,
-                            itemType = item.type,
-                            modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type)),
-                        )
-                        item.progressFraction?.let { progress ->
-                            LinearProgressIndicator(
-                                progress = { progress },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Text(
-                                text = item.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            item.subtitle?.let { sub ->
-                                Text(
-                                    text = sub,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                }
+                )
             }
         }
     }

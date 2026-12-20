@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,7 +42,9 @@ import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.components.HearthEmptyState
 import com.hearth.android.core.ui.components.HearthErrorState
 import com.hearth.android.core.ui.components.HearthLoadingState
+import com.hearth.android.core.ui.components.HearthMediaItemCard
 import com.hearth.android.core.ui.components.HearthPageHeader
+import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 
 @Composable
@@ -106,7 +107,7 @@ fun LibraryItemsScreen(
                     if (uiState.library?.type == LibraryType.MUSIC) 1f else 2f / 3f
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 136.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize(),
@@ -222,45 +223,13 @@ private fun MediaItemGridCard(
     aspectRatio: Float,
     onClick: () -> Unit,
 ) {
-    ElevatedCard(
+    HearthMediaItemCard(
+        item = item,
         onClick = onClick,
+        aspectRatio = aspectRatio,
+        titleMaxLines = 2,
         modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column {
-            HearthArtworkImage(
-                imageUrl = item.imageUrl,
-                contentDescription = item.title,
-                itemType = item.type,
-                modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio),
-            )
-            item.progressFraction?.let { progress ->
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            Column(
-                modifier = Modifier.padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                item.subtitle?.let { subtitle ->
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
+    )
 }
 
 @Preview(showBackground = true)
