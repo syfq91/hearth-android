@@ -35,6 +35,7 @@ import com.hearth.android.core.api.AppUpdateVariant
 import com.hearth.android.core.api.PlaybackPreferences
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.model.DownloadMediaType
+import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ServerConnectionResult
@@ -398,11 +399,19 @@ class MainActivity : FragmentActivity() {
                                     selectedItemId = selectedItemId,
                                     onLibraryClick = { library ->
                                         selectedLibraryId = library.id
-                                        itemsVm.openLibrary(library)
+                                        itemsVm.openLibrary(
+                                            library = library,
+                                            browseByFolder = library.type == LibraryType.BOOK,
+                                        )
                                     },
-                                    onBackFromLibraryItems = { selectedLibraryId = null },
+                                    onBackFromLibraryItems = {
+                                        if (!itemsVm.navigateUp()) {
+                                            selectedLibraryId = null
+                                        }
+                                    },
                                     onLoadMoreLibraryItems = itemsVm::loadNextPage,
                                     onRetryLibraryItemsClick = itemsVm::refresh,
+                                    onLibraryFolderClick = itemsVm::openFolder,
                                     onItemClick = { item ->
                                         val trackAlbumId = item.albumId
                                         if (item.type == MediaItemType.TRACK && trackAlbumId != null) {

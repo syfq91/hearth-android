@@ -37,6 +37,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.Library
+import com.hearth.android.core.model.LibraryFolderItem
 import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
@@ -87,6 +88,7 @@ fun HearthMobileShell(
     onBackFromLibraryItems: () -> Unit = {},
     onLoadMoreLibraryItems: () -> Unit = {},
     onRetryLibraryItemsClick: () -> Unit = {},
+    onLibraryFolderClick: (LibraryFolderItem) -> Unit = {},
     onItemClick: (MediaItemSummary) -> Unit = {},
     onBackFromDetail: () -> Unit = {},
     onSeasonSelected: (String) -> Unit = {},
@@ -212,6 +214,7 @@ fun HearthMobileShell(
                     onBackFromLibraryItems = onBackFromLibraryItems,
                     onLoadMoreLibraryItems = onLoadMoreLibraryItems,
                     onRetryLibraryItemsClick = onRetryLibraryItemsClick,
+                    onLibraryFolderClick = onLibraryFolderClick,
                     onItemClick = onItemClick,
                     onBackFromDetail = onBackFromDetail,
                     onSeasonSelected = onSeasonSelected,
@@ -303,6 +306,7 @@ fun HearthMobileShell(
                 onBackFromLibraryItems = onBackFromLibraryItems,
                 onLoadMoreLibraryItems = onLoadMoreLibraryItems,
                 onRetryLibraryItemsClick = onRetryLibraryItemsClick,
+                onLibraryFolderClick = onLibraryFolderClick,
                 onItemClick = onItemClick,
                 onBackFromDetail = onBackFromDetail,
                 onSeasonSelected = onSeasonSelected,
@@ -391,6 +395,7 @@ private fun MobileDestinationContent(
     onBackFromLibraryItems: () -> Unit,
     onLoadMoreLibraryItems: () -> Unit,
     onRetryLibraryItemsClick: () -> Unit,
+    onLibraryFolderClick: (LibraryFolderItem) -> Unit,
     onItemClick: (MediaItemSummary) -> Unit,
     onBackFromDetail: () -> Unit,
     onSeasonSelected: (String) -> Unit,
@@ -590,6 +595,7 @@ private fun MobileDestinationContent(
                         onItemClick = onItemClick,
                         onLoadMore = onLoadMoreLibraryItems,
                         onRetryClick = onRetryLibraryItemsClick,
+                        onFolderClick = onLibraryFolderClick,
                         modifier = modifier,
                     )
                 }

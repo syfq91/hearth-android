@@ -52,6 +52,27 @@ data class MediaItemSummary(
 )
 
 /**
+ * A subfolder inside a book library.
+ */
+@Serializable
+data class LibraryFolderItem(
+    val name: String,
+    val path: String,
+    val itemCount: Int,
+    val imageUrl: String? = null,
+)
+
+/**
+ * Subfolders at one directory level of a book library.
+ */
+@Serializable
+data class LibraryFolderListing(
+    val path: String,
+    val parent: String? = null,
+    val folders: List<LibraryFolderItem> = emptyList(),
+)
+
+/**
  * One page of media items from cursor or offset pagination.
  */
 @Serializable

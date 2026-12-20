@@ -5,7 +5,10 @@ import com.hearth.android.core.api.generated.apis.ItemsApi
 import com.hearth.android.core.api.generated.models.AlbumSummary
 import com.hearth.android.core.api.generated.models.BookListItem
 import com.hearth.android.core.api.generated.models.ItemSummary
+import com.hearth.android.core.api.generated.models.LibraryFolder
 import com.hearth.android.core.model.Library
+import com.hearth.android.core.model.LibraryFolderItem
+import com.hearth.android.core.model.LibraryFolderListing
 import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
@@ -34,6 +37,18 @@ interface LibraryItemsRepository {
         offset: Int = 0,
         limit: Int = 40,
     ): Result<PagedItems>
+
+    suspend fun getFolders(
+        library: Library,
+        path: String? = null,
+    ): Result<LibraryFolderListing> = Result.success(LibraryFolderListing(path = path.orEmpty()))
+
+    suspend fun getFolderItemsPage(
+        library: Library,
+        folder: String?,
+        cursor: String? = null,
+        limit: Int = 40,
+    ): Result<PagedItems> = getItemsPage(library = library, cursor = cursor, limit = limit)
 }
 
 @Singleton
@@ -137,7 +152,100 @@ class HearthLibraryItemsRepository
                     HearthNetworkErrorMapper.failure(e)
                 }
             }
+
+        override suspend fun getFolders(
+            library: Library,
+            path: String?,
+        ): Result<LibraryFolderListing> =
+            withContext(ioDispatcher) {
+                try {
+                    val baseUrl =
+                        serviceFactory.activeBaseUrl()
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val itemsApi =
+                        serviceFactory.createAuthenticatedService(ItemsApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val response =
+                        itemsApi.listLibraryFoldersApiV1LibrariesLibraryIdFoldersGet(
+                            libraryId = library.id,
+                            path = path?.takeIf { it.isNotEmpty() },
+                        )
+                    if (!response.isSuccessful) {
+                        return@withContext HearthNetworkErrorMapper.httpResult(
+                            response.code(),
+                            "HTTP ${response.code()}: ${response.message()}",
+                        )
+                    }
+                    val body = response.body()
+                    Result.success(
+                        LibraryFolderListing(
+                            path = body?.path.orEmpty(),
+                            parent = body?.parent,
+                            folders = body?.folders.orEmpty().map { it.toLibraryFolderItem(baseUrl) },
+                        ),
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    HearthNetworkErrorMapper.failure(e)
+                }
+            }
+
+        override suspend fun getFolderItemsPage(
+            library: Library,
+            folder: String?,
+            cursor: String?,
+            limit: Int,
+        ): Result<PagedItems> =
+            withContext(ioDispatcher) {
+                try {
+                    val baseUrl =
+                        serviceFactory.activeBaseUrl()
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val itemsApi =
+                        serviceFactory.createAuthenticatedService(ItemsApi::class.java)
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                    val response =
+                        itemsApi.listLibraryItemsApiV1LibrariesLibraryIdItemsGet(
+                            libraryId = library.id,
+                            sort = null,
+                            limit = limit,
+                            cursor = cursor,
+                            folder = folder?.takeIf { it.isNotEmpty() },
+                        )
+                    if (!response.isSuccessful) {
+                        return@withContext HearthNetworkErrorMapper.httpResult(
+                            response.code(),
+                            "HTTP ${response.code()}: ${response.message()}",
+                        )
+                    }
+                    val body = response.body()
+                    val items = body?.items.orEmpty()
+                    Result.success(
+                        PagedItems(
+                            items = items.map { it.toMediaItemSummary(baseUrl) },
+                            nextCursor = body?.nextCursor,
+                            hasMore = body?.hasMore == true,
+                            total = body?.total,
+                        ),
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: IOException) {
+                    HearthNetworkErrorMapper.failure(e)
+                }
+            }
     }
+
+internal fun LibraryFolder.toLibraryFolderItem(baseUrl: String): LibraryFolderItem =
+    LibraryFolderItem(
+        name = name,
+        path = path,
+        itemCount = itemCount,
+        imageUrl =
+            ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster?.url)
+                ?: ImageUrlResolver.fromImageId(baseUrl, poster?.id),
+    )
 
 internal fun ItemSummary.toMediaItemSummary(baseUrl: String): MediaItemSummary {
     val itemType = MediaItemType.fromApi(type)
