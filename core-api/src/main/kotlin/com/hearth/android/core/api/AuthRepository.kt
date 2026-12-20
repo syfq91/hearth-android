@@ -53,6 +53,17 @@ class HearthAuthRepository
     ) : AuthRepository {
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
+        private val endpointSelector =
+            ServerEndpointSelector(
+                serverConfigStore = serverConfigStore,
+                probeLocal = { config -> probeLocalEndpoint(baseOkHttpClient, config) },
+            )
+        private val endpointRoutingInterceptor =
+            EndpointRoutingInterceptor(
+                serverConfigStore = serverConfigStore,
+                endpointSelector = endpointSelector,
+            )
+
         private val _authState = MutableStateFlow<AuthState>(AuthState.Loading)
         override val authState: StateFlow<AuthState> = _authState.asStateFlow()
 
@@ -238,6 +249,7 @@ class HearthAuthRepository
                     .newBuilder()
                     .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .addInterceptor(endpointRoutingInterceptor)
                     .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
             return ApiClient(
                 baseUrl = baseUrl,
@@ -261,6 +273,7 @@ class HearthAuthRepository
                     .newBuilder()
                     .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .addInterceptor(endpointRoutingInterceptor)
                     .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
                     .addInterceptor(AuthInterceptor(tokenStore))
                     .authenticator(authenticator)

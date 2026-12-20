@@ -16,6 +16,7 @@ import javax.inject.Inject
 
 data class ServerConnectionUiState(
     val serverUrlInput: String = "",
+    val localUrlInput: String = "",
     val allowCleartext: Boolean = false,
     val isConnecting: Boolean = false,
     val result: ServerConnectionResult? = null,
@@ -36,6 +37,7 @@ class ServerConnectionViewModel
                 existingConfig?.let { existing ->
                     ServerConnectionUiState(
                         serverUrlInput = existing.baseUrl,
+                        localUrlInput = existing.localBaseUrl.orEmpty(),
                         allowCleartext = existing.allowCleartext,
                     )
                 } ?: ServerConnectionUiState(),
@@ -43,18 +45,20 @@ class ServerConnectionViewModel
         val uiState: StateFlow<ServerConnectionUiState> = _uiState.asStateFlow()
 
         fun onUrlChanged(url: String) {
-            val valid = ServerUrlValidator.validate(url) as? ServerUrlValidator.ValidationResult.Valid
-            val shouldAutoAllowCleartext =
-                valid != null && valid.isLocalIp && (!valid.hasExplicitScheme || valid.isCleartext)
             _uiState.update { state ->
                 state.copy(
                     serverUrlInput = url,
-                    allowCleartext =
-                        if (allowCleartextManuallySet) {
-                            state.allowCleartext
-                        } else {
-                            shouldAutoAllowCleartext
-                        },
+                    allowCleartext = updatedAllowCleartext(state.allowCleartext, url, state.localUrlInput),
+                    result = null,
+                )
+            }
+        }
+
+        fun onLocalUrlChanged(url: String) {
+            _uiState.update { state ->
+                state.copy(
+                    localUrlInput = url,
+                    allowCleartext = updatedAllowCleartext(state.allowCleartext, state.serverUrlInput, url),
                     result = null,
                 )
             }
@@ -75,8 +79,21 @@ class ServerConnectionViewModel
                     serverConnectionRepository.connect(
                         rawUrl = current.serverUrlInput,
                         allowCleartext = current.allowCleartext,
+                        localRawUrl = current.localUrlInput.trim().takeIf { it.isNotEmpty() },
                     )
                 _uiState.update { it.copy(isConnecting = false, result = outcome) }
+            }
+        }
+
+        private fun updatedAllowCleartext(
+            currentAllowCleartext: Boolean,
+            serverUrl: String,
+            localUrl: String,
+        ): Boolean {
+            if (allowCleartextManuallySet) return currentAllowCleartext
+            return listOf(serverUrl, localUrl).any { input ->
+                val valid = ServerUrlValidator.validate(input) as? ServerUrlValidator.ValidationResult.Valid
+                valid != null && valid.isLocalIp && (!valid.hasExplicitScheme || valid.isCleartext)
             }
         }
     }

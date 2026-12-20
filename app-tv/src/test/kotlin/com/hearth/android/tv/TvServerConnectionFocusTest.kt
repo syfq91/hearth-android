@@ -40,18 +40,23 @@ class TvServerConnectionFocusTest {
                 TvServerConnectionScreen(
                     uiState = ServerConnectionUiState(allowCleartext = allowCleartext),
                     onUrlChanged = {},
+                    onLocalUrlChanged = {},
                     onAllowCleartextChanged = { allowCleartext = it },
                     onConnectClicked = {},
                 )
             }
         }
 
-        val urlField = composeRule.onNode(hasSetTextAction())
+        val urlField = composeRule.onAllNodes(hasSetTextAction())[0]
         urlField.performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitForIdle()
         urlField.assertIsFocused()
 
         urlField.performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.waitForIdle()
+        composeRule.onAllNodes(hasSetTextAction())[1].assertIsFocused()
+
+        composeRule.onAllNodes(hasSetTextAction())[1].performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.waitForIdle()
         composeRule.onNode(isToggleable()).assertIsFocused()
 

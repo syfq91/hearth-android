@@ -151,6 +151,113 @@ class HearthServerConnectionRepositoryTest {
             }.build()
 
     @Test
+    fun `invalid local address returns InvalidLocalUrl without saving`() =
+        runTest {
+            val result =
+                repository.connect(
+                    rawUrl = "https://hearth.example.com",
+                    allowCleartext = true,
+                    localRawUrl = "ftp://192.168.0.100",
+                )
+            assertEquals(
+                ServerConnectionResult.InvalidLocalUrl(UrlValidationError.UNSUPPORTED_SCHEME),
+                result,
+            )
+            assertNull(store.get())
+        }
+
+    @Test
+    fun `local http address without opt-in returns CleartextNotAllowed`() =
+        runTest {
+            val result =
+                repository.connect(
+                    rawUrl = "https://hearth.example.com",
+                    allowCleartext = false,
+                    localRawUrl = "http://192.168.0.100:8009",
+                )
+            assertEquals(ServerConnectionResult.CleartextNotAllowed, result)
+            assertNull(store.get())
+        }
+
+    @Test
+    fun `connect saves primary and local addresses and probes both`() =
+        runTest {
+            val attemptedUrls = mutableListOf<String>()
+            val client = fakeProbeClient(attemptedUrls) { null }
+            val repo = HearthServerConnectionRepository(store, client)
+
+            val result =
+                repo.connect(
+                    rawUrl = "hearth.example.com",
+                    allowCleartext = true,
+                    localRawUrl = "http://192.168.0.100:8009",
+                )
+
+            assertTrue("Expected Success, got $result", result is ServerConnectionResult.Success)
+            assertEquals("https://hearth.example.com", store.get()?.baseUrl)
+            assertEquals("http://192.168.0.100:8009", store.get()?.localBaseUrl)
+            assertEquals(
+                listOf(
+                    "https://hearth.example.com/api/v1/health",
+                    "https://hearth.example.com/api/v1/version",
+                    "http://192.168.0.100:8009/api/v1/health",
+                    "http://192.168.0.100:8009/api/v1/version",
+                ),
+                attemptedUrls,
+            )
+        }
+
+    @Test
+    fun `connect succeeds through local address when primary is unreachable`() =
+        runTest {
+            val attemptedUrls = mutableListOf<String>()
+            val client =
+                fakeProbeClient(attemptedUrls) { url ->
+                    if (url.startsWith("https://hearth.example.com")) {
+                        throw IOException("domain unreachable")
+                    }
+                    null
+                }
+            val repo = HearthServerConnectionRepository(store, client)
+
+            val result =
+                repo.connect(
+                    rawUrl = "https://hearth.example.com",
+                    allowCleartext = true,
+                    localRawUrl = "http://192.168.0.100:8009",
+                )
+
+            assertTrue("Expected Success, got $result", result is ServerConnectionResult.Success)
+            assertEquals("https://hearth.example.com", store.get()?.baseUrl)
+            assertEquals("http://192.168.0.100:8009", store.get()?.localBaseUrl)
+        }
+
+    @Test
+    fun `connect still succeeds through primary when local address is unreachable`() =
+        runTest {
+            val attemptedUrls = mutableListOf<String>()
+            val client =
+                fakeProbeClient(attemptedUrls) { url ->
+                    if (url.startsWith("http://192.168.0.100")) {
+                        throw IOException("local unreachable")
+                    }
+                    null
+                }
+            val repo = HearthServerConnectionRepository(store, client)
+
+            val result =
+                repo.connect(
+                    rawUrl = "https://hearth.example.com",
+                    allowCleartext = true,
+                    localRawUrl = "http://192.168.0.100:8009",
+                )
+
+            assertTrue("Expected Success, got $result", result is ServerConnectionResult.Success)
+            assertEquals("https://hearth.example.com", store.get()?.baseUrl)
+            assertEquals("http://192.168.0.100:8009", store.get()?.localBaseUrl)
+        }
+
+    @Test
     fun `live server connects and persists config`() =
         runTest {
             val rawUrl =

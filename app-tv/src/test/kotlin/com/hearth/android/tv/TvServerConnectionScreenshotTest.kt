@@ -41,6 +41,7 @@ class TvServerConnectionScreenshotTest {
                                     ),
                             ),
                         onUrlChanged = {},
+                        onLocalUrlChanged = {},
                         onAllowCleartextChanged = {},
                         onConnectClicked = {},
                     )

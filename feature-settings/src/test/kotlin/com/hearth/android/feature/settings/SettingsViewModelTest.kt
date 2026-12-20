@@ -52,7 +52,12 @@ class SettingsViewModelTest {
         runTest {
             val serverStore =
                 InMemoryServerConfigStore(
-                    ServerConfig("http://192.168.0.100:8009", allowCleartext = true, serverVersion = "1.0.0"),
+                    ServerConfig(
+                        "http://192.168.0.100:8009",
+                        allowCleartext = true,
+                        localBaseUrl = "http://192.168.0.101:8009",
+                        serverVersion = "1.0.0",
+                    ),
                 )
             val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("1", "testuser", "user")))
             val vm =
@@ -69,6 +74,7 @@ class SettingsViewModelTest {
                 assertEquals("testuser", latest.username)
                 assertEquals("user", latest.role)
                 assertEquals("http://192.168.0.100:8009", latest.serverUrl)
+                assertEquals("http://192.168.0.101:8009", latest.localServerUrl)
                 assertEquals("1.0.0", latest.serverVersion)
             }
         }

@@ -45,6 +45,7 @@ class EncryptedServerConfigStore
             prefs.putStrings(
                 mapOf(
                     KEY_BASE_URL to config.baseUrl,
+                    KEY_LOCAL_BASE_URL to config.localBaseUrl.orEmpty(),
                     KEY_ALLOW_CLEARTEXT to config.allowCleartext.toString(),
                     KEY_SERVER_VERSION to config.serverVersion,
                     KEY_API_VERSION to config.apiVersion,
@@ -65,6 +66,7 @@ class EncryptedServerConfigStore
             return ServerConfig(
                 baseUrl = baseUrl,
                 allowCleartext = allowCleartext,
+                localBaseUrl = prefs.getString(KEY_LOCAL_BASE_URL)?.takeIf { it.isNotBlank() },
                 serverVersion = version,
                 apiVersion = prefs.getString(KEY_API_VERSION),
             )
@@ -73,6 +75,7 @@ class EncryptedServerConfigStore
         private companion object {
             const val PREFS_NAME = "hearth_server_config_v2"
             const val KEY_BASE_URL = "base_url"
+            const val KEY_LOCAL_BASE_URL = "local_base_url"
             const val KEY_ALLOW_CLEARTEXT = "allow_cleartext"
             const val KEY_SERVER_VERSION = "server_version"
             const val KEY_API_VERSION = "api_version"

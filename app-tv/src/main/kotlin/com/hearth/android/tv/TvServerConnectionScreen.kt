@@ -44,11 +44,13 @@ import com.hearth.android.feature.settings.R as SettingsR
 fun TvServerConnectionScreen(
     uiState: ServerConnectionUiState,
     onUrlChanged: (String) -> Unit,
+    onLocalUrlChanged: (String) -> Unit,
     onAllowCleartextChanged: (Boolean) -> Unit,
     onConnectClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val urlFocusRequester = remember { FocusRequester() }
+    val localUrlFocusRequester = remember { FocusRequester() }
     val allowCleartextFocusRequester = remember { FocusRequester() }
     val connectFocusRequester = remember { FocusRequester() }
 
@@ -78,7 +80,7 @@ fun TvServerConnectionScreen(
                         .fillMaxWidth()
                         .onPreviewKeyEvent { event ->
                             if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown) {
-                                allowCleartextFocusRequester.requestFocus()
+                                localUrlFocusRequester.requestFocus()
                                 true
                             } else {
                                 false
@@ -110,6 +112,50 @@ fun TvServerConnectionScreen(
                 )
             }
 
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .onPreviewKeyEvent { event ->
+                            if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown) {
+                                allowCleartextFocusRequester.requestFocus()
+                                true
+                            } else {
+                                false
+                            }
+                        },
+            ) {
+                OutlinedTextField(
+                    value = uiState.localUrlInput,
+                    onValueChange = onLocalUrlChanged,
+                    label = { Text(stringResource(SettingsR.string.server_local_url_label)) },
+                    placeholder = { Text(stringResource(SettingsR.string.server_local_url_placeholder)) },
+                    singleLine = true,
+                    enabled = !uiState.isConnecting,
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Done,
+                        ),
+                    keyboardActions = KeyboardActions(onDone = { onConnectClicked() }),
+                    colors =
+                        OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .focusRequester(localUrlFocusRequester)
+                            .focusProperties {
+                                up = urlFocusRequester
+                                down = allowCleartextFocusRequester
+                            },
+                )
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -133,7 +179,7 @@ fun TvServerConnectionScreen(
                         Modifier
                             .focusRequester(allowCleartextFocusRequester)
                             .focusProperties {
-                                up = urlFocusRequester
+                                up = localUrlFocusRequester
                                 down = connectFocusRequester
                             },
                 )

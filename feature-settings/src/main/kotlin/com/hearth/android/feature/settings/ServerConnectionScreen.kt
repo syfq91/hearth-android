@@ -39,6 +39,7 @@ import com.hearth.android.core.ui.theme.HearthTheme
 fun ServerConnectionScreen(
     uiState: ServerConnectionUiState,
     onUrlChanged: (String) -> Unit,
+    onLocalUrlChanged: (String) -> Unit,
     onAllowCleartextChanged: (Boolean) -> Unit,
     onConnectClicked: () -> Unit,
     modifier: Modifier = Modifier,
@@ -70,6 +71,24 @@ fun ServerConnectionScreen(
                 onValueChange = onUrlChanged,
                 label = { Text(stringResource(R.string.server_url_label)) },
                 placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
+                singleLine = true,
+                enabled = !uiState.isConnecting,
+                isError = uiState.result != null && uiState.result !is ServerConnectionResult.Success,
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Done,
+                    ),
+                keyboardActions = KeyboardActions(onDone = { onConnectClicked() }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            OutlinedTextField(
+                value = uiState.localUrlInput,
+                onValueChange = onLocalUrlChanged,
+                label = { Text(stringResource(R.string.server_local_url_label)) },
+                placeholder = { Text(stringResource(R.string.server_local_url_placeholder)) },
+                supportingText = { Text(stringResource(R.string.server_local_url_description)) },
                 singleLine = true,
                 enabled = !uiState.isConnecting,
                 isError = uiState.result != null && uiState.result !is ServerConnectionResult.Success,
@@ -176,6 +195,7 @@ private fun ServerConnectionScreenPreview() {
                             ),
                     ),
                 onUrlChanged = {},
+                onLocalUrlChanged = {},
                 onAllowCleartextChanged = {},
                 onConnectClicked = {},
             )

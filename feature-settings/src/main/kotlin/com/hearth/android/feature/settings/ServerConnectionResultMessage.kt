@@ -19,12 +19,13 @@ fun ServerConnectionResult.toDisplayMessage(): String =
         }
 
         is ServerConnectionResult.InvalidUrl ->
-            when (reason) {
-                UrlValidationError.EMPTY -> stringResource(R.string.server_error_empty)
-                UrlValidationError.UNSUPPORTED_SCHEME -> stringResource(R.string.server_error_unsupported_scheme)
-                UrlValidationError.INVALID_FORMAT -> stringResource(R.string.server_error_invalid_format)
-                UrlValidationError.MISSING_HOST -> stringResource(R.string.server_error_missing_host)
-            }
+            stringResource(reason.messageResource())
+
+        is ServerConnectionResult.InvalidLocalUrl ->
+            stringResource(
+                R.string.server_error_local_format,
+                stringResource(reason.messageResource()),
+            )
 
         ServerConnectionResult.CleartextNotAllowed ->
             stringResource(R.string.server_error_cleartext_not_allowed)
@@ -34,4 +35,12 @@ fun ServerConnectionResult.toDisplayMessage(): String =
 
         is ServerConnectionResult.ServerError ->
             stringResource(R.string.server_error_http_format, statusCode, message)
+    }
+
+private fun UrlValidationError.messageResource(): Int =
+    when (this) {
+        UrlValidationError.EMPTY -> R.string.server_error_empty
+        UrlValidationError.UNSUPPORTED_SCHEME -> R.string.server_error_unsupported_scheme
+        UrlValidationError.INVALID_FORMAT -> R.string.server_error_invalid_format
+        UrlValidationError.MISSING_HOST -> R.string.server_error_missing_host
     }

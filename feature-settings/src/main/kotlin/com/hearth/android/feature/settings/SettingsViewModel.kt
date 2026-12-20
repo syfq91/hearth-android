@@ -34,6 +34,7 @@ data class SettingsUiState(
     val username: String = "",
     val role: String = "",
     val serverUrl: String = "",
+    val localServerUrl: String = "",
     val serverVersion: String? = null,
     val serverVersionWarning: String? = null,
     val allowCleartext: Boolean = false,
@@ -81,6 +82,7 @@ class SettingsViewModel
                     username = user?.username.orEmpty(),
                     role = user?.role.orEmpty(),
                     serverUrl = serverConfig?.baseUrl.orEmpty(),
+                    localServerUrl = serverConfig?.localBaseUrl.orEmpty(),
                     serverVersion = serverConfig?.serverVersion,
                     serverVersionWarning =
                         ServerVersionWarning.evaluate(serverConfig?.serverVersion, serverConfig?.apiVersion),

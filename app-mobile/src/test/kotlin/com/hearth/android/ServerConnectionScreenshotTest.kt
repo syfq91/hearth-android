@@ -41,6 +41,7 @@ class ServerConnectionScreenshotTest {
                                     ),
                             ),
                         onUrlChanged = {},
+                        onLocalUrlChanged = {},
                         onAllowCleartextChanged = {},
                         onConnectClicked = {},
                     )
@@ -63,6 +64,7 @@ class ServerConnectionScreenshotTest {
                                 result = ServerConnectionResult.CleartextNotAllowed,
                             ),
                         onUrlChanged = {},
+                        onLocalUrlChanged = {},
                         onAllowCleartextChanged = {},
                         onConnectClicked = {},
                     )
@@ -86,6 +88,7 @@ class ServerConnectionScreenshotTest {
                                 result = ServerConnectionResult.Unreachable("Connection timed out"),
                             ),
                         onUrlChanged = {},
+                        onLocalUrlChanged = {},
                         onAllowCleartextChanged = {},
                         onConnectClicked = {},
                     )

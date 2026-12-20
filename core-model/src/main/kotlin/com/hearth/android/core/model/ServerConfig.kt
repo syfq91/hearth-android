@@ -6,6 +6,7 @@ package com.hearth.android.core.model
 data class ServerConfig(
     val baseUrl: String,
     val allowCleartext: Boolean,
+    val localBaseUrl: String? = null,
     val serverVersion: String? = null,
     val apiVersion: String? = null,
 )
@@ -30,6 +31,10 @@ sealed interface ServerConnectionResult {
     ) : ServerConnectionResult
 
     data class InvalidUrl(
+        val reason: UrlValidationError,
+    ) : ServerConnectionResult
+
+    data class InvalidLocalUrl(
         val reason: UrlValidationError,
     ) : ServerConnectionResult
 

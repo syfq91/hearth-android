@@ -2,6 +2,7 @@ package com.hearth.android.feature.settings
 
 import com.hearth.android.core.api.InMemoryServerConfigStore
 import com.hearth.android.core.api.ServerConnectionRepository
+import com.hearth.android.core.model.ServerConfig
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.model.ServerInfo
 import com.hearth.android.core.model.UrlValidationError
@@ -42,7 +43,7 @@ class ServerConnectionViewModelTest {
                 )
             val vm =
                 ServerConnectionViewModel(
-                    serverConnectionRepository = FakeRepo { _, _ -> expected },
+                    serverConnectionRepository = FakeRepo { _, _, _ -> expected },
                     serverConfigStore = InMemoryServerConfigStore(),
                 )
             vm.onUrlChanged("http://192.168.0.100:8009")
@@ -60,7 +61,7 @@ class ServerConnectionViewModelTest {
             val expected = ServerConnectionResult.InvalidUrl(UrlValidationError.EMPTY)
             val vm =
                 ServerConnectionViewModel(
-                    serverConnectionRepository = FakeRepo { _, _ -> expected },
+                    serverConnectionRepository = FakeRepo { _, _, _ -> expected },
                     serverConfigStore = InMemoryServerConfigStore(),
                 )
             vm.onConnectClicked()
@@ -75,7 +76,7 @@ class ServerConnectionViewModelTest {
             val expected = ServerConnectionResult.Unreachable("Connection refused")
             val vm =
                 ServerConnectionViewModel(
-                    serverConnectionRepository = FakeRepo { _, _ -> expected },
+                    serverConnectionRepository = FakeRepo { _, _, _ -> expected },
                     serverConfigStore = InMemoryServerConfigStore(),
                 )
             vm.onUrlChanged("https://unreachable.local")
@@ -90,7 +91,7 @@ class ServerConnectionViewModelTest {
         runTest {
             val vm =
                 ServerConnectionViewModel(
-                    serverConnectionRepository = FakeRepo { _, _ -> ServerConnectionResult.CleartextNotAllowed },
+                    serverConnectionRepository = FakeRepo { _, _, _ -> ServerConnectionResult.CleartextNotAllowed },
                     serverConfigStore = InMemoryServerConfigStore(),
                 )
 
@@ -114,12 +115,58 @@ class ServerConnectionViewModelTest {
             assertFalse(vm.uiState.value.allowCleartext)
         }
 
+    @Test
+    fun `existing local address prefills the field`() {
+        val vm =
+            ServerConnectionViewModel(
+                serverConnectionRepository = FakeRepo { _, _, _ -> ServerConnectionResult.CleartextNotAllowed },
+                serverConfigStore =
+                    InMemoryServerConfigStore(
+                        ServerConfig(
+                            baseUrl = "https://hearth.example.com",
+                            allowCleartext = true,
+                            localBaseUrl = "http://192.168.0.100:8009",
+                        ),
+                    ),
+            )
+
+        assertEquals("https://hearth.example.com", vm.uiState.value.serverUrlInput)
+        assertEquals("http://192.168.0.100:8009", vm.uiState.value.localUrlInput)
+    }
+
+    @Test
+    fun `local address field auto-toggles cleartext and passes local url to repository`() =
+        runTest {
+            var receivedLocalUrl: String? = null
+            val vm =
+                ServerConnectionViewModel(
+                    serverConnectionRepository =
+                        FakeRepo { _, _, localRawUrl ->
+                            receivedLocalUrl = localRawUrl
+                            ServerConnectionResult.CleartextNotAllowed
+                        },
+                    serverConfigStore = InMemoryServerConfigStore(),
+                )
+
+            vm.onUrlChanged("https://hearth.example.com")
+            assertFalse(vm.uiState.value.allowCleartext)
+
+            vm.onLocalUrlChanged("http://192.168.0.100:8009")
+            assertTrue(vm.uiState.value.allowCleartext)
+
+            vm.onConnectClicked()
+            advanceUntilIdle()
+
+            assertEquals("http://192.168.0.100:8009", receivedLocalUrl)
+        }
+
     private class FakeRepo(
-        private val block: suspend (String, Boolean) -> ServerConnectionResult,
+        private val block: suspend (String, Boolean, String?) -> ServerConnectionResult,
     ) : ServerConnectionRepository {
         override suspend fun connect(
             rawUrl: String,
             allowCleartext: Boolean,
-        ): ServerConnectionResult = block(rawUrl, allowCleartext)
+            localRawUrl: String?,
+        ): ServerConnectionResult = block(rawUrl, allowCleartext, localRawUrl)
     }
 }

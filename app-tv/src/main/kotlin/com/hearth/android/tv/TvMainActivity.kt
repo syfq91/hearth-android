@@ -99,6 +99,7 @@ class TvMainActivity : ComponentActivity() {
                             TvServerConnectionScreen(
                                 uiState = uiState,
                                 onUrlChanged = serverVm::onUrlChanged,
+                                onLocalUrlChanged = serverVm::onLocalUrlChanged,
                                 onAllowCleartextChanged = serverVm::onAllowCleartextChanged,
                                 onConnectClicked = serverVm::onConnectClicked,
                             )

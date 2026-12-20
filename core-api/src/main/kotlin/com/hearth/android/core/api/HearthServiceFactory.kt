@@ -38,6 +38,17 @@ class HearthServiceFactory
         private val baseOkHttpClient: OkHttpClient,
         private val sessionExpiryBus: SessionExpiryBus,
     ) {
+        private val endpointSelector =
+            ServerEndpointSelector(
+                serverConfigStore = serverConfigStore,
+                probeLocal = { config -> probeLocalEndpoint(baseOkHttpClient, config) },
+            )
+        private val endpointRoutingInterceptor =
+            EndpointRoutingInterceptor(
+                serverConfigStore = serverConfigStore,
+                endpointSelector = endpointSelector,
+            )
+
         fun activeBaseUrl(): String? = serverConfigStore.get()?.baseUrl
 
         fun createAuthenticatedOkHttpClient(): OkHttpClient {
@@ -55,6 +66,7 @@ class HearthServiceFactory
                 .newBuilder()
                 .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .addInterceptor(endpointRoutingInterceptor)
                 .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
                 .addInterceptor(AuthInterceptor(tokenStore))
                 .authenticator(authenticator)
@@ -79,6 +91,7 @@ class HearthServiceFactory
                     .newBuilder()
                     .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .addInterceptor(endpointRoutingInterceptor)
                     .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
             return ApiClient(
                 baseUrl = baseUrl,

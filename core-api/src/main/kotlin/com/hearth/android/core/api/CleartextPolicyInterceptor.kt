@@ -17,11 +17,14 @@ class CleartextPolicyInterceptor(
         val request = chain.request()
         if (!request.url.isHttps) {
             val config = serverConfigProvider()
-            val allowedHost = config?.baseUrl?.toHttpUrlOrNull()?.host
+            val allowedHosts =
+                listOfNotNull(
+                    config?.baseUrl?.toHttpUrlOrNull()?.host,
+                    config?.localBaseUrl?.toHttpUrlOrNull()?.host,
+                )
             val isExplicitlyAllowed =
                 config?.allowCleartext == true &&
-                    allowedHost != null &&
-                    request.url.host.equals(allowedHost, ignoreCase = true)
+                    allowedHosts.any { it.equals(request.url.host, ignoreCase = true) }
             if (!isExplicitlyAllowed) {
                 throw CleartextNotPermittedException(
                     "Cleartext HTTP to ${request.url.host} requires explicit user opt-in.",

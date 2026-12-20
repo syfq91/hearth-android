@@ -199,6 +199,7 @@ class MainActivity : FragmentActivity() {
                             ServerConnectionScreen(
                                 uiState = uiState,
                                 onUrlChanged = serverVm::onUrlChanged,
+                                onLocalUrlChanged = serverVm::onLocalUrlChanged,
                                 onAllowCleartextChanged = serverVm::onAllowCleartextChanged,
                                 onConnectClicked = serverVm::onConnectClicked,
                                 modifier = Modifier.safeDrawingPadding(),

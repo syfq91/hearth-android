@@ -112,6 +112,12 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_server_url_label),
                     value = uiState.serverUrl.ifBlank { "-" },
                 )
+                if (uiState.localServerUrl.isNotBlank()) {
+                    SettingsRow(
+                        label = stringResource(R.string.settings_server_local_url_label),
+                        value = uiState.localServerUrl,
+                    )
+                }
                 uiState.serverVersion?.let { version ->
                     SettingsRow(
                         label = stringResource(R.string.settings_server_version_label),
@@ -406,6 +412,7 @@ private fun SettingsScreenPreview() {
                         username = "testuser",
                         role = "user",
                         serverUrl = "http://192.168.0.100:8009",
+                        localServerUrl = "http://192.168.0.100:8009",
                         serverVersion = "1.0.0",
                         allowCleartext = true,
                     ),

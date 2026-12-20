@@ -23,6 +23,7 @@ interface ServerConnectionRepository {
     suspend fun connect(
         rawUrl: String,
         allowCleartext: Boolean,
+        localRawUrl: String? = null,
     ): ServerConnectionResult
 }
 
@@ -39,31 +40,84 @@ class HearthServerConnectionRepository
         override suspend fun connect(
             rawUrl: String,
             allowCleartext: Boolean,
+            localRawUrl: String?,
         ): ServerConnectionResult {
             val validation = ServerUrlValidator.validate(rawUrl)
             if (validation is ServerUrlValidator.ValidationResult.Invalid) {
                 return ServerConnectionResult.InvalidUrl(validation.error)
             }
             val valid = validation as ServerUrlValidator.ValidationResult.Valid
-            if (valid.isCleartext && !allowCleartext) {
+
+            val localInput = localRawUrl?.trim().orEmpty()
+            val localValid =
+                if (localInput.isEmpty()) {
+                    null
+                } else {
+                    when (val localValidation = ServerUrlValidator.validate(localInput)) {
+                        is ServerUrlValidator.ValidationResult.Invalid ->
+                            return ServerConnectionResult.InvalidLocalUrl(localValidation.error)
+                        is ServerUrlValidator.ValidationResult.Valid -> localValidation
+                    }
+                }
+
+            if ((valid.isCleartext || localValid?.isCleartext == true) && !allowCleartext) {
                 return ServerConnectionResult.CleartextNotAllowed
             }
 
-            val primaryResult = probeServer(valid.normalizedUrl, allowCleartext)
-            if (!valid.hasExplicitScheme &&
-                primaryResult is ServerConnectionResult.Unreachable &&
-                allowCleartext
-            ) {
-                val httpUrl = "http://${valid.normalizedUrl.removePrefix("https://")}"
-                return probeServer(httpUrl, allowCleartext)
+            val primary = probePreferredEndpoint(valid, allowCleartext)
+            val local = localValid?.let { probePreferredEndpoint(it, allowCleartext) }
+            val primarySuccess = primary.outcome as? EndpointProbe.Success
+            val localSuccess = local?.outcome as? EndpointProbe.Success
+            val chosen = primarySuccess ?: localSuccess
+            if (chosen == null) {
+                return (primary.outcome as EndpointProbe.Failure).result
             }
-            return primaryResult
+
+            val apiVersion = chosen.apiVersion
+            val previousBaseUrl = serverConfigStore.get()?.baseUrl
+            if (previousBaseUrl != null && previousBaseUrl != primary.baseUrl) {
+                catalogCache.clearAll()
+            }
+            serverConfigStore.save(
+                ServerConfig(
+                    baseUrl = primary.baseUrl,
+                    allowCleartext = allowCleartext,
+                    localBaseUrl = local?.baseUrl,
+                    serverVersion = chosen.serverVersion,
+                    apiVersion = apiVersion.ifBlank { null },
+                ),
+            )
+
+            return ServerConnectionResult.Success(
+                ServerInfo(
+                    baseUrl = primary.baseUrl,
+                    version = chosen.serverVersion,
+                    apiVersion = apiVersion,
+                    warning = ServerVersionWarning.evaluate(chosen.serverVersion, apiVersion),
+                ),
+            )
         }
 
-        private suspend fun probeServer(
+        private suspend fun probePreferredEndpoint(
+            valid: ServerUrlValidator.ValidationResult.Valid,
+            allowCleartext: Boolean,
+        ): ProbedEndpoint {
+            val primaryOutcome = probeEndpoint(valid.normalizedUrl, allowCleartext)
+            if (!valid.hasExplicitScheme &&
+                allowCleartext &&
+                primaryOutcome is EndpointProbe.Failure &&
+                primaryOutcome.result is ServerConnectionResult.Unreachable
+            ) {
+                val httpUrl = "http://${valid.normalizedUrl.removePrefix("https://")}"
+                return ProbedEndpoint(httpUrl, probeEndpoint(httpUrl, allowCleartext))
+            }
+            return ProbedEndpoint(valid.normalizedUrl, primaryOutcome)
+        }
+
+        private suspend fun probeEndpoint(
             baseUrl: String,
             allowCleartext: Boolean,
-        ): ServerConnectionResult =
+        ): EndpointProbe =
             withContext(ioDispatcher) {
                 try {
                     val probeConfig = ServerConfig(baseUrl, allowCleartext)
@@ -82,62 +136,68 @@ class HearthServerConnectionRepository
 
                     val healthResponse = systemApi.healthApiV1HealthGet()
                     if (!healthResponse.isSuccessful) {
-                        return@withContext ServerConnectionResult.ServerError(
-                            statusCode = healthResponse.code(),
-                            message = healthResponse.message().ifBlank { "HTTP ${healthResponse.code()}" },
+                        return@withContext EndpointProbe.Failure(
+                            ServerConnectionResult.ServerError(
+                                statusCode = healthResponse.code(),
+                                message = healthResponse.message().ifBlank { "HTTP ${healthResponse.code()}" },
+                            ),
                         )
                     }
 
                     val healthBody = healthResponse.body()
                     if (healthBody == null || healthBody.status != HealthResponse.Status.OK) {
-                        return@withContext ServerConnectionResult.Unreachable(
-                            "Server health check did not report OK.",
+                        return@withContext EndpointProbe.Failure(
+                            ServerConnectionResult.Unreachable(
+                                "Server health check did not report OK.",
+                            ),
                         )
                     }
 
                     val versionResponse = systemApi.versionApiV1VersionGet()
                     if (!versionResponse.isSuccessful) {
-                        return@withContext ServerConnectionResult.ServerError(
-                            statusCode = versionResponse.code(),
-                            message = versionResponse.message().ifBlank { "HTTP ${versionResponse.code()}" },
+                        return@withContext EndpointProbe.Failure(
+                            ServerConnectionResult.ServerError(
+                                statusCode = versionResponse.code(),
+                                message = versionResponse.message().ifBlank { "HTTP ${versionResponse.code()}" },
+                            ),
                         )
                     }
 
                     val versionBody = versionResponse.body()
                     val serverVersion = versionBody?.version ?: healthBody.version
                     val apiVersion = versionBody?.apiVersion.orEmpty()
-
-                    val previousBaseUrl = serverConfigStore.get()?.baseUrl
-                    if (previousBaseUrl != null && previousBaseUrl != baseUrl) {
-                        catalogCache.clearAll()
-                    }
-                    serverConfigStore.save(
-                        ServerConfig(
-                            baseUrl = baseUrl,
-                            allowCleartext = allowCleartext,
-                            serverVersion = serverVersion,
-                            apiVersion = apiVersion.ifBlank { null },
-                        ),
-                    )
-
-                    ServerConnectionResult.Success(
-                        ServerInfo(
-                            baseUrl = baseUrl,
-                            version = serverVersion,
-                            apiVersion = apiVersion,
-                            warning = ServerVersionWarning.evaluate(serverVersion, apiVersion),
-                        ),
+                    EndpointProbe.Success(
+                        serverVersion = serverVersion,
+                        apiVersion = apiVersion,
                     )
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: CleartextNotPermittedException) {
-                    ServerConnectionResult.CleartextNotAllowed
+                    EndpointProbe.Failure(ServerConnectionResult.CleartextNotAllowed)
                 } catch (e: IOException) {
-                    ServerConnectionResult.Unreachable(
-                        e.localizedMessage ?: "Unable to reach server",
+                    EndpointProbe.Failure(
+                        ServerConnectionResult.Unreachable(
+                            e.localizedMessage ?: "Unable to reach server",
+                        ),
                     )
                 }
             }
+
+        private data class ProbedEndpoint(
+            val baseUrl: String,
+            val outcome: EndpointProbe,
+        )
+
+        private sealed interface EndpointProbe {
+            data class Success(
+                val serverVersion: String,
+                val apiVersion: String,
+            ) : EndpointProbe
+
+            data class Failure(
+                val result: ServerConnectionResult,
+            ) : EndpointProbe
+        }
 
         private companion object {
             const val PROBE_TIMEOUT_SECONDS = 8L
