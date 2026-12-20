@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- Audio and subtitle track selection dropdowns on mobile and TV movie/episode detail views when multiple tracks are available, passing selections into playback via `PlaybackTrackSelection`.
+- Shared `HearthPageHeader`, `HearthSpacing`, `HearthLoadingState`, `HearthEmptyState`, `HearthErrorState`, and `HearthMediaItemCard` components in `core-ui`.
+- Profile icon button in the header on all top-level mobile pages (Home, Downloads, Libraries) and Favorites.
+
+### Changed
+- Unified mobile page headers (`Home`, `Downloads`, `Libraries`, `Favorites`, `LibraryItems`, `Search`, `MusicLibrary`, `Settings`) onto `HearthPageHeader`.
+- Replaced duplicated loading, empty, and error states across `feature-library` with the shared `core-ui` state views.
+- Replaced duplicated poster cards in `HomeScreen`, `FavoritesScreen`, and `LibraryItemsScreen` with `HearthMediaItemCard` and aligned library grid horizontal padding to `HearthSpacing.ScreenHorizontal` (`20.dp`).
+
 ## [0.1.3] - 2026-12-20
 
 ### Added

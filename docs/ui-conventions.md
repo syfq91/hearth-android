@@ -1,0 +1,25 @@
+# Shared Mobile UI Conventions
+
+Reusable mobile Compose primitives live in `core-ui` so feature modules stay visually consistent without duplicating boilerplate.
+
+## Spacing (`HearthSpacing`)
+
+Defined in `core-ui/src/main/kotlin/com/hearth/android/core/ui/theme/HearthSpacing.kt`:
+
+- `ScreenHorizontal` (`20.dp`): standard horizontal margin for lists, grids, and header text edges.
+- `HeaderVertical` (`12.dp`) & `HeaderMinHeight` (`48.dp`): ensures every page header has a consistent `72.dp` minimum height.
+- `HeaderIconEdge` (`8.dp`): edge padding on header sides that contain an `IconButton` (accounts for the button's internal touch-target padding).
+- `StatePadding` (`24.dp`): padding around centered empty and error states.
+- `CardTextPadding` (`8.dp`) & `CardItemGap` (`12.dp`): default spacing for media poster cards.
+
+## Components (`core-ui/components`)
+
+- **`HearthPageHeader`**: standard screen header with `headlineMedium` title, optional `subtitle`, optional back button, optional `trailingActions`, and optional `onProfileClick` (`AccountCircle`). Used by `HomeScreen`, `DownloadsScreen`, `LibraryListScreen`, `FavoritesScreen`, `LibraryItemsScreen`, `SearchScreen`, `MusicLibraryScreen`, and `SettingsScreen`.
+- **`HearthLoadingState`**, **`HearthEmptyState`**, **`HearthErrorState`**: centered full-area loading spinner, muted empty message, and error message with retry button (plus optional `secondaryAction`).
+- **`HearthMediaItemCard`**: `ElevatedCard` poster/artwork tile with optional progress bar, title (`titleMaxLines` configurable for shelves vs grids), and single-line subtitle.
+
+## Track preselection on detail views
+
+- `MediaStreamSummary` exposes `audioTracks` and `subtitleTracks` alongside display strings.
+- On mobile (`ItemDetailScreen`) and TV (`TvItemDetailScreen`), when a movie or episode has more than one audio or subtitle track, the static stream row is replaced with a dropdown selector (with an **Off** option for subtitles).
+- Selections are stored in `ItemDetailUiState.trackSelection` (`PlaybackTrackSelection`) and forwarded into `VideoPlayerViewModel.openItem(..., initialTrackSelection = ...)`.
