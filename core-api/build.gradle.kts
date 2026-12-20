@@ -49,12 +49,38 @@ android {
     }
 }
 
+val preparedOpenApiSpec =
+    layout.buildDirectory.file("openapi/hearth-openapi.json")
+
+// FastAPI emits plain {"type": "integer"} for byte counts; mark *_bytes as int64 so >2 GiB files don't overflow Int.
+val prepareOpenApiSpec =
+    tasks.register("prepareOpenApiSpec") {
+        val inputFile = layout.projectDirectory.file("openapi/hearth-openapi.json")
+        inputs.file(inputFile)
+        outputs.file(preparedOpenApiSpec)
+        doLast {
+            val raw = inputFile.asFile.readText()
+            val fixed =
+                raw
+                    .replace(
+                        Regex("""("(?:[a-z0-9_]*_bytes)"\s*:\s*\{[^{}]*?"type"\s*:\s*"integer")(?!\s*,\s*"format")"""),
+                        """$1,"format":"int64"""",
+                    ).replace(
+                        Regex("""("(?:[a-z0-9_]*_bytes)"\s*:\s*\{\s*"anyOf"\s*:\s*\[\s*\{\s*"type"\s*:\s*"integer")(?!\s*,\s*"format")"""),
+                        """$1,"format":"int64"""",
+                    )
+            val outFile = preparedOpenApiSpec.get().asFile
+            outFile.parentFile.mkdirs()
+            outFile.writeText(fixed)
+        }
+    }
+
 openApiGenerate {
     generatorName.set("kotlin")
     library.set("jvm-retrofit2")
     inputSpec.set(
-        layout.projectDirectory
-            .file("openapi/hearth-openapi.json")
+        preparedOpenApiSpec
+            .get()
             .asFile.absolutePath,
     )
     outputDir.set(
@@ -80,6 +106,10 @@ openApiGenerate {
             "supportingFiles" to "",
         ),
     )
+}
+
+tasks.named("openApiGenerate") {
+    dependsOn(prepareOpenApiSpec)
 }
 
 tasks.named("preBuild") {
