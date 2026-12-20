@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.HighQuality
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
@@ -86,6 +87,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
@@ -94,6 +96,7 @@ import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.AutoPlayNextMode
 import com.hearth.android.core.model.ChapterInfo
 import com.hearth.android.core.model.MediaSegmentType
+import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
 import kotlinx.coroutines.delay
@@ -105,6 +108,7 @@ private enum class PlayerPickerSheet {
     AUDIO,
     SUBTITLE,
     QUALITY,
+    INFO,
 }
 
 @OptIn(UnstableApi::class)
@@ -262,7 +266,7 @@ fun VideoPlayerScreen(
                                         null -> PlayerPickerSheet.SUBTITLE
                                         PlayerPickerSheet.SUBTITLE -> PlayerPickerSheet.AUDIO
                                         PlayerPickerSheet.AUDIO -> PlayerPickerSheet.QUALITY
-                                        PlayerPickerSheet.QUALITY -> null
+                                        PlayerPickerSheet.QUALITY, PlayerPickerSheet.INFO -> null
                                     }
                             }
                             true
@@ -723,6 +727,7 @@ fun VideoPlayerScreen(
                                     onOpenAudio = { activePicker = PlayerPickerSheet.AUDIO },
                                     onOpenSubtitles = { activePicker = PlayerPickerSheet.SUBTITLE },
                                     onOpenQuality = { activePicker = PlayerPickerSheet.QUALITY },
+                                    onOpenInfo = { activePicker = PlayerPickerSheet.INFO },
                                     onEnterPictureInPicture = onEnterPictureInPicture ?: {},
                                     modifier = Modifier.align(Alignment.CenterEnd),
                                 )
@@ -761,6 +766,7 @@ fun VideoPlayerScreen(
                                         onOpenAudio = { activePicker = PlayerPickerSheet.AUDIO },
                                         onOpenSubtitles = { activePicker = PlayerPickerSheet.SUBTITLE },
                                         onOpenQuality = { activePicker = PlayerPickerSheet.QUALITY },
+                                        onOpenInfo = { activePicker = PlayerPickerSheet.INFO },
                                         onEnterPictureInPicture = onEnterPictureInPicture ?: {},
                                     )
                                 }
@@ -840,9 +846,124 @@ fun VideoPlayerScreen(
                 )
             }
 
+            PlayerPickerSheet.INFO -> {
+                val infoRows = buildMobilePlaybackInfoRows(uiState, playerProvider())
+                AlertDialog(
+                    onDismissRequest = { activePicker = null },
+                    title = { Text(text = stringResource(R.string.player_info)) },
+                    text = {
+                        Column(
+                            modifier = Modifier.verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            infoRows.forEach { (label, value) ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = value,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(start = 16.dp),
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { activePicker = null }) {
+                            Text(text = stringResource(R.string.player_dismiss))
+                        }
+                    },
+                )
+            }
+
             null -> Unit
         }
     }
+}
+
+@Composable
+private fun buildMobilePlaybackInfoRows(
+    uiState: VideoPlayerUiState,
+    player: Player?,
+): List<Pair<String, String>> {
+    val rows = mutableListOf<Pair<String, String>>()
+    val session = uiState.session
+    if (session != null) {
+        val modeLabel =
+            stringResource(
+                when (session.mode) {
+                    PlaybackMode.DIRECT_PLAY -> R.string.player_info_mode_direct
+                    PlaybackMode.REMUX_HLS -> R.string.player_info_mode_remux
+                    PlaybackMode.TRANSCODE_HLS -> R.string.player_info_mode_transcode
+                },
+            )
+        rows += stringResource(R.string.player_info_mode) to modeLabel
+    }
+    rows += stringResource(R.string.player_quality) to qualityLabel(uiState.quality)
+    if (session != null && session.reasons.isNotEmpty()) {
+        rows += stringResource(R.string.player_info_reason) to session.reasons.joinToString(", ")
+    }
+    val videoSize = player?.videoSize
+    if (videoSize != null && videoSize.width > 0 && videoSize.height > 0) {
+        rows += stringResource(R.string.player_info_resolution) to "${videoSize.width}x${videoSize.height}"
+    }
+    val videoFormat =
+        player
+            ?.currentTracks
+            ?.groups
+            ?.firstOrNull { it.isSelected && it.type == C.TRACK_TYPE_VIDEO }
+            ?.let { group ->
+                (0 until group.length)
+                    .firstOrNull { group.isTrackSelected(it) }
+                    ?.let { group.getTrackFormat(it) }
+            }
+    if (videoFormat != null) {
+        val details =
+            listOfNotNull(
+                videoFormat.codecs ?: videoFormat.sampleMimeType,
+                videoFormat.frameRate.takeIf { it > 0f }?.let { "${it.toInt()} fps" },
+                videoFormat.bitrate.takeIf { it > 0 }?.let { "${it / 1_000} kbps" },
+            ).joinToString(" • ")
+        if (details.isNotEmpty()) {
+            rows += stringResource(R.string.player_info_video) to details
+        }
+    }
+    val audioTrack = session?.audioTracks?.firstOrNull { it.index == uiState.selectedAudioIndex }
+    if (audioTrack != null) {
+        val audioDetails =
+            listOfNotNull(
+                audioTrack.title ?: audioTrack.language,
+                audioTrack.codec.uppercase(),
+                audioTrack.channels?.let { "${it}ch" },
+            ).joinToString(" • ")
+        rows += stringResource(R.string.player_audio_tracks) to audioDetails
+    }
+    val subtitleTrack = session?.subtitleTracks?.firstOrNull { it.id == uiState.selectedSubtitleId }
+    val subtitleValue =
+        if (subtitleTrack != null) {
+            "${subtitleTrack.label} (${subtitleTrack.format.uppercase()})"
+        } else {
+            stringResource(R.string.player_subtitles_off)
+        }
+    rows += stringResource(R.string.player_subtitles) to subtitleValue
+    if (session?.burnInSubtitles == true) {
+        rows += stringResource(R.string.player_info_burn_in) to stringResource(R.string.player_info_yes)
+    }
+    val durationMs = uiState.playback.durationMs.coerceAtLeast(0L)
+    if (durationMs > 0L) {
+        val positionMs = uiState.playback.positionMs.coerceIn(0L, durationMs)
+        rows +=
+            stringResource(R.string.player_info_position) to
+            "${formatDurationMs(positionMs)} / ${formatDurationMs(durationMs)}"
+    }
+    return rows
 }
 
 @Composable
@@ -1059,6 +1180,7 @@ private fun ActionsControlsPill(
     onOpenAudio: () -> Unit,
     onOpenSubtitles: () -> Unit,
     onOpenQuality: () -> Unit,
+    onOpenInfo: () -> Unit = {},
     onEnterPictureInPicture: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1108,6 +1230,13 @@ private fun ActionsControlsPill(
                 Icon(
                     imageVector = Icons.Filled.HighQuality,
                     contentDescription = stringResource(R.string.player_quality),
+                    tint = Color.White,
+                )
+            }
+            PlayerPillIconButton(onClick = onOpenInfo) {
+                Icon(
+                    imageVector = Icons.Filled.Info,
+                    contentDescription = stringResource(R.string.player_info),
                     tint = Color.White,
                 )
             }
