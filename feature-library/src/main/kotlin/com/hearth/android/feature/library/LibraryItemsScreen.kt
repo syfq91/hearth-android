@@ -17,13 +17,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,6 +41,7 @@ import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.theme.HearthTheme
 
 @Composable
@@ -63,38 +62,19 @@ fun LibraryItemsScreen(
     val hasContent = uiState.folders.isNotEmpty() || uiState.items.isNotEmpty()
 
     Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBackClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.library_items_back),
-                )
+        val breadcrumb =
+            if (uiState.isInsideFolder) {
+                val libraryName = uiState.library?.name.orEmpty()
+                val path = uiState.currentFolderPath.orEmpty()
+                if (libraryName.isNotBlank()) "$libraryName / $path" else path
+            } else {
+                null
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = currentFolderName ?: uiState.library?.name.orEmpty(),
-                    style = MaterialTheme.typography.headlineSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (uiState.isInsideFolder) {
-                    val libraryName = uiState.library?.name.orEmpty()
-                    val path = uiState.currentFolderPath.orEmpty()
-                    val breadcrumb =
-                        if (libraryName.isNotBlank()) "$libraryName / $path" else path
-                    Text(
-                        text = breadcrumb,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
+        HearthPageHeader(
+            title = currentFolderName ?: uiState.library?.name.orEmpty(),
+            subtitle = breadcrumb,
+            onBackClick = onBackClick,
+        )
 
         when {
             uiState.isLoading && !hasContent -> {

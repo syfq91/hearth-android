@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -50,6 +49,7 @@ import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.components.artworkAspectRatio
 import com.hearth.android.core.ui.theme.HearthTheme
 
@@ -87,50 +87,33 @@ fun HomeScreen(
 
     Column(modifier = modifier.fillMaxSize().nestedScroll(topBarScrollConnection)) {
         AnimatedVisibility(visible = isTopBarVisible) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.home_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                if (onSearchClick != null || onFavoritesClick != null || onProfileClick != null) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (onFavoritesClick != null) {
-                            IconButton(onClick = onFavoritesClick) {
-                                Icon(
-                                    imageVector = Icons.Filled.Favorite,
-                                    contentDescription = stringResource(R.string.favorites_title),
-                                )
+            HearthPageHeader(
+                title = stringResource(R.string.home_title),
+                onProfileClick = onProfileClick,
+                trailingActions =
+                    if (onFavoritesClick != null || onSearchClick != null) {
+                        {
+                            if (onFavoritesClick != null) {
+                                IconButton(onClick = onFavoritesClick) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Favorite,
+                                        contentDescription = stringResource(R.string.favorites_title),
+                                    )
+                                }
+                            }
+                            if (onSearchClick != null) {
+                                IconButton(onClick = onSearchClick) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Search,
+                                        contentDescription = stringResource(R.string.search_title),
+                                    )
+                                }
                             }
                         }
-                        if (onSearchClick != null) {
-                            IconButton(onClick = onSearchClick) {
-                                Icon(
-                                    imageVector = Icons.Filled.Search,
-                                    contentDescription = stringResource(R.string.search_title),
-                                )
-                            }
-                        }
-                        if (onProfileClick != null) {
-                            IconButton(onClick = onProfileClick) {
-                                Icon(
-                                    imageVector = Icons.Filled.AccountCircle,
-                                    contentDescription = stringResource(R.string.home_profile),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+                    } else {
+                        null
+                    },
+            )
         }
 
         when (uiState) {

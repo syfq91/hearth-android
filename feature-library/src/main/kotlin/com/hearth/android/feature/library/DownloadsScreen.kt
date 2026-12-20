@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
@@ -36,6 +35,7 @@ import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.formatEpisodeCode
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.theme.HearthTheme
 import java.io.File
 
@@ -48,49 +48,33 @@ fun DownloadsScreen(
     onDeleteClick: (String) -> Unit,
     onClearAllClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onProfileClick: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = if (onBackClick != null) 8.dp else 20.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onBackClick != null) {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.library_items_back),
-                        )
-                    }
-                }
-                Column {
-                    Text(
-                        text = stringResource(R.string.downloads_title),
-                        style = MaterialTheme.typography.titleLarge,
+        HearthPageHeader(
+            title = stringResource(R.string.downloads_title),
+            subtitle =
+                if (uiState.totalBytesUsed > 0L) {
+                    stringResource(
+                        R.string.downloads_storage_used_format,
+                        formatBytes(uiState.totalBytesUsed),
                     )
-                    if (uiState.totalBytesUsed > 0L) {
-                        Text(
-                            text =
-                                stringResource(
-                                    R.string.downloads_storage_used_format,
-                                    formatBytes(uiState.totalBytesUsed),
-                                ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                } else {
+                    null
+                },
+            onBackClick = onBackClick,
+            onProfileClick = onProfileClick,
+            trailingActions =
+                if (uiState.items.isNotEmpty()) {
+                    {
+                        TextButton(onClick = onClearAllClick) {
+                            Text(stringResource(R.string.downloads_clear_all))
+                        }
                     }
-                }
-            }
-            if (uiState.items.isNotEmpty()) {
-                TextButton(onClick = onClearAllClick) {
-                    Text(stringResource(R.string.downloads_clear_all))
-                }
-            }
-        }
+                } else {
+                    null
+                },
+        )
 
         if (uiState.items.isEmpty()) {
             Box(

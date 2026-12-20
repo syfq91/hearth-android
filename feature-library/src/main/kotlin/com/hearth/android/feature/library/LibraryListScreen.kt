@@ -34,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.LibraryType
+import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.theme.HearthTheme
 
 @Composable
@@ -42,12 +43,12 @@ fun LibraryListScreen(
     onLibraryClick: (Library) -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onProfileClick: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        Text(
-            text = stringResource(R.string.libraries_title),
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+        HearthPageHeader(
+            title = stringResource(R.string.libraries_title),
+            onProfileClick = onProfileClick,
         )
 
         when (uiState) {
