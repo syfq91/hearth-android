@@ -844,6 +844,7 @@ private fun TvPlayerMenuOverlay(
     }
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 private fun buildPlaybackInfoRows(
     uiState: VideoPlayerUiState,

@@ -888,6 +888,7 @@ fun VideoPlayerScreen(
     }
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 private fun buildMobilePlaybackInfoRows(
     uiState: VideoPlayerUiState,
