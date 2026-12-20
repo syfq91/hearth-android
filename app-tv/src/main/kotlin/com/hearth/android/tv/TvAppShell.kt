@@ -2,10 +2,12 @@ package com.hearth.android.tv
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -26,6 +29,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
@@ -34,7 +38,9 @@ import androidx.tv.material3.TabRow
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicPlaybackState
+import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.ItemDetailUiState
 import com.hearth.android.feature.library.LibraryItemsUiState
@@ -215,8 +221,29 @@ fun TvAppShell(
             }
             val activeTrack = nowPlaying?.currentTrack
             if (activeTrack != null) {
-                OutlinedButton(onClick = onOpenNowPlaying) {
-                    Text("${stringResource(R.string.tv_music_now_playing)}: ${activeTrack.title}")
+                OutlinedButton(
+                    onClick = onOpenNowPlaying,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        HearthArtworkImage(
+                            imageUrl = activeTrack.artworkUrl,
+                            contentDescription = stringResource(R.string.tv_music_now_playing),
+                            itemType = MediaItemType.ALBUM,
+                            modifier =
+                                Modifier
+                                    .size(28.dp)
+                                    .clip(MaterialTheme.shapes.small),
+                        )
+                        Text(
+                            text = activeTrack.title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
