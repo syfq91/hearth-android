@@ -241,10 +241,16 @@ class TvMainActivity : ComponentActivity() {
                                     onBackFromDetail = { selectedItemId = null },
                                     onSeasonSelected = detailVm::selectSeason,
                                     onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
+                                    onToggleWatched = { detailVm.toggleWatched { homeVm.refresh() } },
                                     onPlayClick = { itemId, title ->
                                         nowPlayingVm.releasePlayer()
                                         playingItemId = itemId
                                         playerVm.openItem(itemId, title)
+                                    },
+                                    onPlayFromStartClick = { itemId, title ->
+                                        nowPlayingVm.releasePlayer()
+                                        playingItemId = itemId
+                                        playerVm.openItem(itemId, title, startFromBeginning = true)
                                     },
                                     onPlayAlbum = { albumId, trackId ->
                                         nowPlayingVm.playAlbum(albumId, trackId)

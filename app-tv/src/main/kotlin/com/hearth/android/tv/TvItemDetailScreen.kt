@@ -6,14 +6,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -22,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -32,8 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
+import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.OutlinedIconButton
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
@@ -51,7 +62,9 @@ fun TvItemDetailScreen(
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleFavorite: (() -> Unit)? = null,
+    onToggleWatched: (() -> Unit)? = null,
     onPlayClick: ((itemId: String, title: String) -> Unit)? = null,
+    onPlayFromStartClick: ((itemId: String, title: String) -> Unit)? = null,
     onPlayAlbum: ((albumId: String, startTrackId: String?) -> Unit)? = null,
 ) {
     BackHandler(onBack = onBackClick)
@@ -228,6 +241,12 @@ fun TvItemDetailScreen(
                                 overview?.let {
                                     Text(text = it, style = MaterialTheme.typography.bodyLarge)
                                 }
+                                val hasOngoingProgress =
+                                    when (detail) {
+                                        is MediaDetail.Movie -> detail.positionMs > 0L
+                                        is MediaDetail.Series -> (uiState.episodes.firstOrNull()?.positionMs ?: 0L) > 0L
+                                        else -> false
+                                    }
                                 val hasPlayAction =
                                     when (detail) {
                                         is MediaDetail.Movie -> onPlayClick != null
@@ -235,8 +254,10 @@ fun TvItemDetailScreen(
                                         is MediaDetail.Album -> onPlayAlbum != null
                                         is MediaDetail.Book -> false
                                     }
+                                val hasWatchedAction =
+                                    onToggleWatched != null && (detail is MediaDetail.Movie || detail is MediaDetail.Series)
                                 val hasFavoriteAction = onToggleFavorite != null && detail !is MediaDetail.Book
-                                if (hasPlayAction || hasFavoriteAction) {
+                                if (hasPlayAction || hasWatchedAction || hasFavoriteAction) {
                                     LaunchedEffect(detail.id) {
                                         runCatching { primaryActionRequester.requestFocus() }
                                     }
@@ -244,37 +265,75 @@ fun TvItemDetailScreen(
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
+                                        val primaryLabel =
+                                            stringResource(
+                                                if (hasOngoingProgress) {
+                                                    LibraryR.string.detail_resume_action
+                                                } else {
+                                                    LibraryR.string.detail_play_action
+                                                },
+                                            )
                                         when (detail) {
                                             is MediaDetail.Movie -> {
+                                                val displayTitle =
+                                                    formatMediaDisplayTitle(
+                                                        detail.title,
+                                                        detail.seriesTitle,
+                                                        detail.seasonNumber,
+                                                        detail.episodeNumber,
+                                                    )
                                                 if (onPlayClick != null) {
                                                     Button(
-                                                        onClick = {
-                                                            onPlayClick(
-                                                                detail.id,
-                                                                formatMediaDisplayTitle(
-                                                                    detail.title,
-                                                                    detail.seriesTitle,
-                                                                    detail.seasonNumber,
-                                                                    detail.episodeNumber,
-                                                                ),
-                                                            )
-                                                        },
+                                                        onClick = { onPlayClick(detail.id, displayTitle) },
                                                         modifier = Modifier.focusRequester(primaryActionRequester),
                                                     ) {
-                                                        Text(stringResource(LibraryR.string.detail_play_action))
+                                                        Icon(
+                                                            imageVector = Icons.Filled.PlayArrow,
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(18.dp),
+                                                        )
+                                                        Spacer(modifier = Modifier.width(6.dp))
+                                                        Text(primaryLabel)
+                                                    }
+                                                }
+                                                if (hasOngoingProgress && onPlayFromStartClick != null) {
+                                                    OutlinedIconButton(
+                                                        onClick = { onPlayFromStartClick(detail.id, displayTitle) },
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Filled.Replay,
+                                                            contentDescription =
+                                                                stringResource(LibraryR.string.detail_restart_action),
+                                                        )
                                                     }
                                                 }
                                             }
                                             is MediaDetail.Series -> {
-                                                if (onPlayClick != null) {
-                                                    uiState.episodes.firstOrNull()?.let { ep ->
+                                                uiState.episodes.firstOrNull()?.let { ep ->
+                                                    val epTitle = "${detail.title} - E${ep.episodeNumber} ${ep.title}"
+                                                    if (onPlayClick != null) {
                                                         Button(
-                                                            onClick = {
-                                                                onPlayClick(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}")
-                                                            },
+                                                            onClick = { onPlayClick(ep.id, epTitle) },
                                                             modifier = Modifier.focusRequester(primaryActionRequester),
                                                         ) {
-                                                            Text(stringResource(LibraryR.string.detail_play_action))
+                                                            Icon(
+                                                                imageVector = Icons.Filled.PlayArrow,
+                                                                contentDescription = null,
+                                                                modifier = Modifier.size(18.dp),
+                                                            )
+                                                            Spacer(modifier = Modifier.width(6.dp))
+                                                            Text(primaryLabel)
+                                                        }
+                                                    }
+                                                    if (hasOngoingProgress && onPlayFromStartClick != null) {
+                                                        OutlinedIconButton(
+                                                            onClick = { onPlayFromStartClick(ep.id, epTitle) },
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Filled.Replay,
+                                                                contentDescription =
+                                                                    stringResource(LibraryR.string.detail_restart_action),
+                                                            )
                                                         }
                                                     }
                                                 }
@@ -285,22 +344,58 @@ fun TvItemDetailScreen(
                                                         onClick = { onPlayAlbum(detail.id, detail.tracks.firstOrNull()?.id) },
                                                         modifier = Modifier.focusRequester(primaryActionRequester),
                                                     ) {
+                                                        Icon(
+                                                            imageVector = Icons.Filled.PlayArrow,
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(18.dp),
+                                                        )
+                                                        Spacer(modifier = Modifier.width(6.dp))
                                                         Text(stringResource(LibraryR.string.detail_play_action))
                                                     }
                                                 }
                                             }
                                             is MediaDetail.Book -> Unit
                                         }
+                                        if (hasWatchedAction) {
+                                            val isWatched =
+                                                when (detail) {
+                                                    is MediaDetail.Movie -> detail.watched
+                                                    is MediaDetail.Series -> detail.watched
+                                                    else -> false
+                                                }
+                                            OutlinedIconButton(onClick = { onToggleWatched?.invoke() }) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Check,
+                                                    contentDescription =
+                                                        stringResource(
+                                                            if (isWatched) {
+                                                                LibraryR.string.detail_mark_unplayed
+                                                            } else {
+                                                                LibraryR.string.detail_mark_played
+                                                            },
+                                                        ),
+                                                    tint = if (isWatched) Color.Red else LocalContentColor.current,
+                                                )
+                                            }
+                                        }
                                         if (hasFavoriteAction) {
-                                            OutlinedButton(onClick = { onToggleFavorite?.invoke() }) {
-                                                Text(
-                                                    stringResource(
+                                            OutlinedIconButton(onClick = { onToggleFavorite?.invoke() }) {
+                                                Icon(
+                                                    imageVector =
                                                         if (detail.isFavorite) {
-                                                            LibraryR.string.detail_favorite_remove
+                                                            Icons.Filled.Favorite
                                                         } else {
-                                                            LibraryR.string.detail_favorite_add
+                                                            Icons.Filled.FavoriteBorder
                                                         },
-                                                    ),
+                                                    contentDescription =
+                                                        stringResource(
+                                                            if (detail.isFavorite) {
+                                                                LibraryR.string.detail_favorite_remove
+                                                            } else {
+                                                                LibraryR.string.detail_favorite_add
+                                                            },
+                                                        ),
+                                                    tint = if (detail.isFavorite) Color.Red else LocalContentColor.current,
                                                 )
                                             }
                                         }

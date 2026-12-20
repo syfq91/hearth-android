@@ -43,12 +43,15 @@ class TvItemDetailScreenshotTest {
                                         seasons = listOf(SeasonInfo("sn1", 1, "Season 1", 28)),
                                     ),
                                 selectedSeasonId = "sn1",
-                                episodes = listOf(EpisodeInfo("e1", 1, "The Journey's End")),
+                                episodes = listOf(EpisodeInfo("e1", 1, "The Journey's End", positionMs = 300_000L)),
                             ),
                         onBackClick = {},
                         onSeasonSelected = {},
                         onRetryClick = {},
                         onToggleFavorite = {},
+                        onToggleWatched = {},
+                        onPlayClick = { _, _ -> },
+                        onPlayFromStartClick = { _, _ -> },
                     )
                 }
             }

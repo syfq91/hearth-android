@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
@@ -63,6 +64,51 @@ class TvDetailSearchTest {
             pressKey(Key.DirectionCenter)
         }
         assertEquals("m-1" to "Spirited Away", played)
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `tv movie detail shows resume restart watched and favorite actions`() {
+        var restarted: Pair<String, String>? = null
+        var toggledWatched = false
+        var toggledFavorite = false
+        composeRule.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                TvItemDetailScreen(
+                    uiState =
+                        ItemDetailUiState(
+                            detail =
+                                MediaDetail.Movie(
+                                    id = "m-1",
+                                    title = "Spirited Away",
+                                    year = 2001,
+                                    positionMs = 120_000L,
+                                ),
+                        ),
+                    onBackClick = {},
+                    onSeasonSelected = {},
+                    onRetryClick = {},
+                    onPlayClick = { _, _ -> },
+                    onPlayFromStartClick = { id, title -> restarted = id to title },
+                    onToggleWatched = { toggledWatched = true },
+                    onToggleFavorite = { toggledFavorite = true },
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Resume").assertIsFocused()
+        composeRule.onNodeWithContentDescription("Start from beginning").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onNodeWithContentDescription("Start from beginning").performKeyInput { pressKey(Key.DirectionCenter) }
+        assertEquals("m-1" to "Spirited Away", restarted)
+
+        composeRule.onNodeWithContentDescription("Mark as played").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onNodeWithContentDescription("Mark as played").performKeyInput { pressKey(Key.DirectionCenter) }
+        assertEquals(true, toggledWatched)
+
+        composeRule.onNodeWithContentDescription("Add to favorites").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onNodeWithContentDescription("Add to favorites").performKeyInput { pressKey(Key.DirectionCenter) }
+        assertEquals(true, toggledFavorite)
     }
 
     @OptIn(ExperimentalTestApi::class)
