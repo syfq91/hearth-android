@@ -10,11 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Next up** shelf below Continue watching / Continue reading on mobile and TV, mapped from `/api/v1/home` (`next_up`) with `seriesPoster` artwork.
+- Local server endpoint fallback for switching automatically between primary and local LAN server URLs.
 - Audio and subtitle track selection dropdowns on mobile and TV movie/episode detail views when multiple tracks are available, passing selections into playback via `PlaybackTrackSelection`.
 - Shared `HearthPageHeader`, `HearthSpacing`, `HearthLoadingState`, `HearthEmptyState`, `HearthErrorState`, and `HearthMediaItemCard` components in `core-ui`.
 - Profile icon button in the header on all top-level mobile pages (Home, Downloads, Libraries) and Favorites.
 
 ### Changed
+- Preferred `seriesPoster` (with fallback to `poster`) on Continue watching cards for both mobile and TV.
+- Removed the redundant dark wrapper behind the standalone filled Skip segment button on mobile and TV video players (kept the container on Skip credits since it also holds Dismiss).
+- Updated `README.md` tablet screenshots with real device captures and refreshed `app-mobile` Roborazzi baselines.
 - Unified mobile page headers (`Home`, `Downloads`, `Libraries`, `Favorites`, `LibraryItems`, `Search`, `MusicLibrary`, `Settings`) onto `HearthPageHeader`.
 - Replaced duplicated loading, empty, and error states across `feature-library` with the shared `core-ui` state views.
 - Replaced duplicated poster cards in `HomeScreen`, `FavoritesScreen`, and `LibraryItemsScreen` with `HearthMediaItemCard` and aligned library grid horizontal padding to `HearthSpacing.ScreenHorizontal` (`20.dp`).

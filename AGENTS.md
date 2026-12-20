@@ -115,8 +115,9 @@ If a command does not exist yet, say so rather than inventing success.
 
 1. Work on one vertical slice at a time (UI, ViewModel, repository, tests together).
 2. Use a branch per feature. Keep commits small with clear messages.
-3. Make sure all commands above pass before finishing.
-4. In your final message, summarize what changed, what was tested, and anything left unverified.
+3. Update relevant docs (`docs/`, `README.md`) and `CHANGELOG.md` (`[Unreleased]`) whenever a change is user-facing or alters architecture/conventions.
+4. Make sure all commands above pass before finishing.
+5. In your final message, summarize what changed, what was tested, and anything left unverified.
 
 ## Boundaries: ask the user first
 

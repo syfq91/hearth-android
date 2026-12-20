@@ -23,3 +23,12 @@ Defined in `core-ui/src/main/kotlin/com/hearth/android/core/ui/theme/HearthSpaci
 - `MediaStreamSummary` exposes `audioTracks` and `subtitleTracks` alongside display strings.
 - On mobile (`ItemDetailScreen`) and TV (`TvItemDetailScreen`), when a movie or episode has more than one audio or subtitle track, the static stream row is replaced with a dropdown selector (with an **Off** option for subtitles).
 - Selections are stored in `ItemDetailUiState.trackSelection` (`PlaybackTrackSelection`) and forwarded into `VideoPlayerViewModel.openItem(..., initialTrackSelection = ...)`.
+
+## Home shelves & artwork
+
+- Continue watching (`ItemSummary.toMediaItemSummary(..., preferSeriesPoster = true)`) and Next up (`NextUpEpisode.toMediaItemSummary`) prefer `seriesPoster` over the episode `poster`/`still` so portrait cards are not cropped from landscape thumbnails.
+- The **Next up** shelf renders immediately below Continue watching / Continue reading on mobile (`HomeScreen`) and below Continue watching on TV (`TvHomeScreen`).
+
+## Video player overlays
+
+- The standalone filled Skip segment button (`Skip intro`, `Skip outro`, etc.) renders without an outer dark pill/rounded-rect wrapper on both mobile (`VideoPlayerScreen`) and TV (`TvVideoPlayerScreen`). The dark container is kept on Skip credits because it groups both Skip credits and Dismiss.
