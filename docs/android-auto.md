@@ -67,7 +67,8 @@ streaming whenever the track exists locally.
 - **Downloads** — completed music downloads on the phone.
 - **Favorites** — your favorite albums and tracks.
 - **Playlists** — your Hearth playlists (music tracks).
-- **Recent** — most-played tracks and recently added albums.
+- **Library** — browse **Recent** (most-played tracks and recently added
+  albums), **Albums**, **Artists**, **Songs**, and **Genres**.
 - **Voice / search** — "Play *X* on Hearth" and in-car search cover
   the full library, including albums not listed above.
 - Tapping an album or playlist plays it in order; shuffle/repeat and

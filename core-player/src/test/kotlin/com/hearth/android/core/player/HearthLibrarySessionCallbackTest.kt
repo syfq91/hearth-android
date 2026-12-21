@@ -110,10 +110,82 @@ class HearthLibrarySessionCallbackTest {
 
         assertEquals(LibraryResult.RESULT_SUCCESS, result.resultCode)
         assertEquals(
-            listOf(AutoMediaIds.DOWNLOADS, AutoMediaIds.FAVORITES, AutoMediaIds.PLAYLISTS, AutoMediaIds.RECENT),
+            listOf(AutoMediaIds.DOWNLOADS, AutoMediaIds.FAVORITES, AutoMediaIds.PLAYLISTS, AutoMediaIds.LIBRARY),
             result.value!!.map { it.mediaId },
         )
         assertTrue(result.value!!.all { it.mediaMetadata.isBrowsable == true })
+    }
+
+    @Test
+    fun `library children expose recent albums artists songs and genres`() {
+        val result =
+            callback()
+                .onGetChildren(session, controllerInfo, AutoMediaIds.LIBRARY, 0, 0, null)
+                .get(5, TimeUnit.SECONDS)
+
+        assertEquals(LibraryResult.RESULT_SUCCESS, result.resultCode)
+        assertEquals(
+            listOf(
+                AutoMediaIds.RECENT,
+                AutoMediaIds.ALBUMS,
+                AutoMediaIds.ARTISTS,
+                AutoMediaIds.SONGS,
+                AutoMediaIds.GENRES,
+            ),
+            result.value!!.map { it.mediaId },
+        )
+        assertTrue(result.value!!.all { it.mediaMetadata.isBrowsable == true })
+    }
+
+    @Test
+    fun `albums artists songs and genres browse correctly`() {
+        val artist =
+            com.hearth.android.core.model.MusicArtist(
+                id = "art-1",
+                name = "Artist One",
+                albumCount = 1,
+                trackCount = 2,
+            )
+        val genre =
+            com.hearth.android.core.model.MusicGenre(
+                name = "Rock",
+                albumCount = 1,
+                trackCount = 2,
+            )
+        val alb = album("alb-1", listOf(track("t-1")))
+        val music =
+            FakeMusicRepository(
+                albums = mapOf("alb-1" to alb),
+                pagedAlbums = listOf(alb),
+                pagedArtists = listOf(artist),
+                pagedTracks = listOf(track("t-1")),
+                pagedGenres = listOf(genre),
+            )
+        val cb = callback(musicRepository = music)
+
+        val albumsResult =
+            cb.onGetChildren(session, controllerInfo, AutoMediaIds.ALBUMS, 0, 0, null).get(5, TimeUnit.SECONDS)
+        assertEquals(listOf("album/alb-1"), albumsResult.value!!.map { it.mediaId })
+
+        val artistsResult =
+            cb.onGetChildren(session, controllerInfo, AutoMediaIds.ARTISTS, 0, 0, null).get(5, TimeUnit.SECONDS)
+        assertEquals(listOf("artist/art-1"), artistsResult.value!!.map { it.mediaId })
+
+        val artistAlbumsResult =
+            cb.onGetChildren(session, controllerInfo, "artist/art-1", 0, 0, null).get(5, TimeUnit.SECONDS)
+        assertEquals(listOf("album/alb-1"), artistAlbumsResult.value!!.map { it.mediaId })
+
+        val songsResult =
+            cb.onGetChildren(session, controllerInfo, AutoMediaIds.SONGS, 0, 0, null).get(5, TimeUnit.SECONDS)
+        assertEquals(listOf("track/t-1"), songsResult.value!!.map { it.mediaId })
+
+        val genresResult =
+            cb.onGetChildren(session, controllerInfo, AutoMediaIds.GENRES, 0, 0, null).get(5, TimeUnit.SECONDS)
+        assertEquals(listOf("genre/Rock"), genresResult.value!!.map { it.mediaId })
+
+        val genreAlbumsResult =
+            cb.onGetChildren(session, controllerInfo, "genre/Rock", 0, 0, null).get(5, TimeUnit.SECONDS)
+        assertEquals(listOf("album/alb-1"), genreAlbumsResult.value!!.map { it.mediaId })
     }
 
     @Test
@@ -479,6 +551,10 @@ class HearthLibrarySessionCallbackTest {
         var recentAlbums: List<MusicAlbum> = emptyList(),
         var mostPlayed: MusicMostPlayed = MusicMostPlayed(),
         var searchResult: MusicSearch = MusicSearch(),
+        var pagedAlbums: List<MusicAlbum> = emptyList(),
+        var pagedArtists: List<com.hearth.android.core.model.MusicArtist> = emptyList(),
+        var pagedTracks: List<MusicTrack> = emptyList(),
+        var pagedGenres: List<com.hearth.android.core.model.MusicGenre> = emptyList(),
     ) : MusicRepository {
         override suspend fun getAlbum(albumId: String): Result<MusicAlbum> =
             if (albumFailure) {
@@ -506,25 +582,47 @@ class HearthLibrarySessionCallbackTest {
             offset: Int,
             artistId: String?,
             genre: String?,
-        ): Result<com.hearth.android.core.model.MusicPaged<MusicAlbum>> = Result.failure(UnsupportedOperationException())
+        ): Result<com.hearth.android.core.model.MusicPaged<MusicAlbum>> =
+            Result.success(
+                com.hearth.android.core.model.MusicPaged(
+                    items = pagedAlbums.drop(offset).take(limit),
+                    totalCount = pagedAlbums.size,
+                ),
+            )
 
         override suspend fun getArtists(
             limit: Int,
             offset: Int,
         ): Result<com.hearth.android.core.model.MusicPaged<com.hearth.android.core.model.MusicArtist>> =
-            Result.failure(UnsupportedOperationException())
+            Result.success(
+                com.hearth.android.core.model.MusicPaged(
+                    items = pagedArtists.drop(offset).take(limit),
+                    totalCount = pagedArtists.size,
+                ),
+            )
 
         override suspend fun getTracks(
             limit: Int,
             offset: Int,
             artistId: String?,
-        ): Result<com.hearth.android.core.model.MusicPaged<MusicTrack>> = Result.failure(UnsupportedOperationException())
+        ): Result<com.hearth.android.core.model.MusicPaged<MusicTrack>> =
+            Result.success(
+                com.hearth.android.core.model.MusicPaged(
+                    items = pagedTracks.drop(offset).take(limit),
+                    totalCount = pagedTracks.size,
+                ),
+            )
 
         override suspend fun getGenres(
             limit: Int,
             offset: Int,
         ): Result<com.hearth.android.core.model.MusicPaged<com.hearth.android.core.model.MusicGenre>> =
-            Result.failure(UnsupportedOperationException())
+            Result.success(
+                com.hearth.android.core.model.MusicPaged(
+                    items = pagedGenres.drop(offset).take(limit),
+                    totalCount = pagedGenres.size,
+                ),
+            )
     }
 
     private class FakeHomeRepository(

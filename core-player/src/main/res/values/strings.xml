@@ -4,6 +4,11 @@
     <string name="auto_tab_downloads">Downloads</string>
     <string name="auto_tab_favorites">Favorites</string>
     <string name="auto_tab_playlists">Playlists</string>
+    <string name="auto_tab_library">Library</string>
     <string name="auto_tab_recent">Recent</string>
+    <string name="auto_tab_albums">Albums</string>
+    <string name="auto_tab_artists">Artists</string>
+    <string name="auto_tab_songs">Songs</string>
+    <string name="auto_tab_genres">Genres</string>
     <string name="auto_error_unavailable">Hearth is unavailable. Open Hearth on your phone to check your server and sign-in.</string>
 </resources>

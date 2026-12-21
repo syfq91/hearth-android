@@ -47,9 +47,16 @@ object AutoMediaIds {
     const val DOWNLOADS = "downloads"
     const val FAVORITES = "favorites"
     const val PLAYLISTS = "playlists"
+    const val LIBRARY = "library"
     const val RECENT = "recent"
+    const val ALBUMS = "albums"
+    const val ARTISTS = "artists"
+    const val SONGS = "songs"
+    const val GENRES = "genres"
     const val TRACK_PREFIX = "track/"
     const val ALBUM_PREFIX = "album/"
+    const val ARTIST_PREFIX = "artist/"
+    const val GENRE_PREFIX = "genre/"
     const val PLAYLIST_PREFIX = "playlist/"
 }
 
@@ -223,11 +230,22 @@ class HearthLibrarySessionCallback
                 mediaId.startsWith(AutoMediaIds.PLAYLIST_PREFIX) ->
                     playlistTracks(mediaId.removePrefix(AutoMediaIds.PLAYLIST_PREFIX), downloads)
 
+                mediaId.startsWith(AutoMediaIds.ARTIST_PREFIX) ->
+                    artistTracks(mediaId.removePrefix(AutoMediaIds.ARTIST_PREFIX), downloads)
+
+                mediaId.startsWith(AutoMediaIds.GENRE_PREFIX) ->
+                    genreTracks(mediaId.removePrefix(AutoMediaIds.GENRE_PREFIX), downloads)
+
                 mediaId == AutoMediaIds.DOWNLOADS -> downloads.values.toList()
                 mediaId == AutoMediaIds.FAVORITES -> favoriteTracks(downloads)
                 mediaId == AutoMediaIds.PLAYLISTS -> allPlaylistTracks(downloads)
                 mediaId == AutoMediaIds.RECENT -> recentTracks(downloads)
-                mediaId == AutoMediaIds.ROOT -> emptyList()
+                mediaId == AutoMediaIds.SONGS -> songTracks(downloads)
+                mediaId == AutoMediaIds.ROOT ||
+                    mediaId == AutoMediaIds.LIBRARY ||
+                    mediaId == AutoMediaIds.ALBUMS ||
+                    mediaId == AutoMediaIds.ARTISTS ||
+                    mediaId == AutoMediaIds.GENRES -> emptyList()
                 // Bare track ids (items previously set by playback resumption
                 // use the raw track id as media id) resolve as tracks.
                 else -> listOfNotNull(resolveTrackById(mediaId, downloads))
@@ -288,6 +306,42 @@ class HearthLibrarySessionCallback
             return resolved
         }
 
+        private suspend fun songTracks(downloads: Map<String, MusicTrack>): List<MusicTrack> {
+            val tracks =
+                musicRepository
+                    .getTracks(limit = MAX_LEVEL_ITEMS)
+                    .getOrNull()
+                    ?.items
+                    .orEmpty()
+            return upgradeWithDownloads(tracks, downloads)
+        }
+
+        private suspend fun artistTracks(
+            artistId: String,
+            downloads: Map<String, MusicTrack>,
+        ): List<MusicTrack> {
+            val albums =
+                musicRepository
+                    .getAlbums(limit = EXPANSION_LIMIT, artistId = artistId)
+                    .getOrNull()
+                    ?.items
+                    .orEmpty()
+            return albums.flatMap { albumTracks(it.id, downloads) }
+        }
+
+        private suspend fun genreTracks(
+            genre: String,
+            downloads: Map<String, MusicTrack>,
+        ): List<MusicTrack> {
+            val albums =
+                musicRepository
+                    .getAlbums(limit = EXPANSION_LIMIT, genre = genre)
+                    .getOrNull()
+                    ?.items
+                    .orEmpty()
+            return albums.flatMap { albumTracks(it.id, downloads) }
+        }
+
         internal fun resumptionItems(): MediaSession.MediaItemsWithStartPosition {
             val state = musicPlayer.state.value
             if (state.queue.isEmpty) {
@@ -313,12 +367,23 @@ class HearthLibrarySessionCallback
                         parentId == AutoMediaIds.DOWNLOADS -> downloadsChildren()
                         parentId == AutoMediaIds.FAVORITES -> favoritesChildren()
                         parentId == AutoMediaIds.PLAYLISTS -> playlistsChildren()
+                        parentId == AutoMediaIds.LIBRARY -> libraryChildren()
                         parentId == AutoMediaIds.RECENT -> recentChildren()
+                        parentId == AutoMediaIds.ALBUMS -> albumsChildren()
+                        parentId == AutoMediaIds.ARTISTS -> artistsChildren()
+                        parentId == AutoMediaIds.SONGS -> songsChildren()
+                        parentId == AutoMediaIds.GENRES -> genresChildren()
                         parentId.startsWith(AutoMediaIds.PLAYLIST_PREFIX) ->
                             playlistChildren(parentId.removePrefix(AutoMediaIds.PLAYLIST_PREFIX))
 
                         parentId.startsWith(AutoMediaIds.ALBUM_PREFIX) ->
                             albumChildren(parentId.removePrefix(AutoMediaIds.ALBUM_PREFIX))
+
+                        parentId.startsWith(AutoMediaIds.ARTIST_PREFIX) ->
+                            artistChildren(parentId.removePrefix(AutoMediaIds.ARTIST_PREFIX))
+
+                        parentId.startsWith(AutoMediaIds.GENRE_PREFIX) ->
+                            genreChildren(parentId.removePrefix(AutoMediaIds.GENRE_PREFIX))
 
                         else -> return LibraryResult.ofError(SessionError.ERROR_BAD_VALUE, params)
                     }
@@ -354,11 +419,74 @@ class HearthLibrarySessionCallback
                             null,
                         )
 
+                    mediaId == AutoMediaIds.LIBRARY ->
+                        LibraryResult.ofItem(
+                            browsableItem(mediaId, context.getString(R.string.auto_tab_library)),
+                            null,
+                        )
+
                     mediaId == AutoMediaIds.RECENT ->
                         LibraryResult.ofItem(
                             browsableItem(mediaId, context.getString(R.string.auto_tab_recent)),
                             null,
                         )
+
+                    mediaId == AutoMediaIds.ALBUMS ->
+                        LibraryResult.ofItem(
+                            browsableItem(
+                                mediaId,
+                                context.getString(R.string.auto_tab_albums),
+                                MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS,
+                            ),
+                            null,
+                        )
+
+                    mediaId == AutoMediaIds.ARTISTS ->
+                        LibraryResult.ofItem(
+                            browsableItem(
+                                mediaId,
+                                context.getString(R.string.auto_tab_artists),
+                                MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS,
+                            ),
+                            null,
+                        )
+
+                    mediaId == AutoMediaIds.SONGS ->
+                        LibraryResult.ofItem(
+                            browsableItem(
+                                mediaId,
+                                context.getString(R.string.auto_tab_songs),
+                                MediaMetadata.MEDIA_TYPE_MUSIC,
+                            ),
+                            null,
+                        )
+
+                    mediaId == AutoMediaIds.GENRES ->
+                        LibraryResult.ofItem(
+                            browsableItem(
+                                mediaId,
+                                context.getString(R.string.auto_tab_genres),
+                                MediaMetadata.MEDIA_TYPE_FOLDER_GENRES,
+                            ),
+                            null,
+                        )
+
+                    mediaId.startsWith(AutoMediaIds.ARTIST_PREFIX) -> {
+                        val artistId = mediaId.removePrefix(AutoMediaIds.ARTIST_PREFIX)
+                        val artist =
+                            musicRepository
+                                .getArtists(limit = MAX_LEVEL_ITEMS)
+                                .getOrNull()
+                                ?.items
+                                ?.firstOrNull { it.id == artistId }
+                                ?: return unavailableError(null)
+                        LibraryResult.ofItem(artistItem(artist.id, artist.name, artist.artworkUrl), null)
+                    }
+
+                    mediaId.startsWith(AutoMediaIds.GENRE_PREFIX) -> {
+                        val genreName = mediaId.removePrefix(AutoMediaIds.GENRE_PREFIX)
+                        LibraryResult.ofItem(genreItem(genreName), null)
+                    }
 
                     mediaId.startsWith(AutoMediaIds.TRACK_PREFIX) -> {
                         val trackId = mediaId.removePrefix(AutoMediaIds.TRACK_PREFIX)
@@ -460,6 +588,80 @@ class HearthLibrarySessionCallback
                 trackPart.await() + albumPart.awaitAll()
             }
 
+        internal suspend fun albumsChildren(): List<MediaItem> {
+            val albums =
+                musicRepository.getAlbums(limit = MAX_LEVEL_ITEMS).getOrNull()?.items
+                    ?: throw IllegalStateException("Albums unavailable")
+            return coroutineScope {
+                albums
+                    .take(MAX_LEVEL_ITEMS)
+                    .map { album ->
+                        async(ioDispatcher) {
+                            albumItem(album.id, album.title, album.artistName, album.artworkUrl)
+                        }
+                    }.awaitAll()
+            }
+        }
+
+        internal suspend fun artistsChildren(): List<MediaItem> {
+            val artists =
+                musicRepository.getArtists(limit = MAX_LEVEL_ITEMS).getOrNull()?.items
+                    ?: throw IllegalStateException("Artists unavailable")
+            return coroutineScope {
+                artists
+                    .take(MAX_LEVEL_ITEMS)
+                    .map { artist ->
+                        async(ioDispatcher) {
+                            artistItem(artist.id, artist.name, artist.artworkUrl)
+                        }
+                    }.awaitAll()
+            }
+        }
+
+        internal suspend fun artistChildren(artistId: String): List<MediaItem> {
+            val albums =
+                musicRepository.getAlbums(limit = MAX_LEVEL_ITEMS, artistId = artistId).getOrNull()?.items
+                    ?: throw IllegalStateException("Artist albums unavailable")
+            return coroutineScope {
+                albums
+                    .take(MAX_LEVEL_ITEMS)
+                    .map { album ->
+                        async(ioDispatcher) {
+                            albumItem(album.id, album.title, album.artistName, album.artworkUrl)
+                        }
+                    }.awaitAll()
+            }
+        }
+
+        internal suspend fun songsChildren(): List<MediaItem> {
+            val tracks =
+                musicRepository.getTracks(limit = MAX_LEVEL_ITEMS).getOrNull()?.items
+                    ?: throw IllegalStateException("Songs unavailable")
+            return trackItems(tracks.take(MAX_LEVEL_ITEMS))
+        }
+
+        internal suspend fun genresChildren(): List<MediaItem> {
+            val genres =
+                musicRepository.getGenres(limit = MAX_LEVEL_ITEMS).getOrNull()?.items
+                    ?: throw IllegalStateException("Genres unavailable")
+            return genres.take(MAX_LEVEL_ITEMS).map { genreItem(it.name) }
+        }
+
+        internal suspend fun genreChildren(genre: String): List<MediaItem> {
+            val albums =
+                musicRepository.getAlbums(limit = MAX_LEVEL_ITEMS, genre = genre).getOrNull()?.items
+                    ?: throw IllegalStateException("Genre albums unavailable")
+            return coroutineScope {
+                albums
+                    .take(MAX_LEVEL_ITEMS)
+                    .map { album ->
+                        async(ioDispatcher) {
+                            albumItem(album.id, album.title, album.artistName, album.artworkUrl)
+                        }
+                    }.awaitAll()
+            }
+        }
+
         internal suspend fun albumChildren(albumId: String): List<MediaItem> {
             val album =
                 musicRepository.getAlbum(albumId).getOrNull()
@@ -519,8 +721,36 @@ class HearthLibrarySessionCallback
                     MediaMetadata.MEDIA_TYPE_PLAYLIST,
                 ),
                 browsableItem(
+                    AutoMediaIds.LIBRARY,
+                    context.getString(R.string.auto_tab_library),
+                ),
+            )
+
+        internal fun libraryChildren(): List<MediaItem> =
+            listOf(
+                browsableItem(
                     AutoMediaIds.RECENT,
                     context.getString(R.string.auto_tab_recent),
+                ),
+                browsableItem(
+                    AutoMediaIds.ALBUMS,
+                    context.getString(R.string.auto_tab_albums),
+                    MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS,
+                ),
+                browsableItem(
+                    AutoMediaIds.ARTISTS,
+                    context.getString(R.string.auto_tab_artists),
+                    MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS,
+                ),
+                browsableItem(
+                    AutoMediaIds.SONGS,
+                    context.getString(R.string.auto_tab_songs),
+                    MediaMetadata.MEDIA_TYPE_MUSIC,
+                ),
+                browsableItem(
+                    AutoMediaIds.GENRES,
+                    context.getString(R.string.auto_tab_genres),
+                    MediaMetadata.MEDIA_TYPE_FOLDER_GENRES,
                 ),
             )
 
@@ -576,6 +806,35 @@ class HearthLibrarySessionCallback
                         .build(),
                 ).build()
         }
+
+        internal suspend fun artistItem(
+            artistId: String,
+            name: String,
+            artworkUrl: String?,
+        ): MediaItem {
+            val artwork = artworkBytesFor(artworkUrl)
+            return MediaItem
+                .Builder()
+                .setMediaId(AutoMediaIds.ARTIST_PREFIX + artistId)
+                .setMediaMetadata(
+                    MediaMetadata
+                        .Builder()
+                        .setTitle(name)
+                        .setMediaType(MediaMetadata.MEDIA_TYPE_ARTIST)
+                        .setIsBrowsable(true)
+                        .setIsPlayable(true)
+                        .apply { artwork?.let { setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) } }
+                        .build(),
+                ).build()
+        }
+
+        internal fun genreItem(name: String): MediaItem =
+            browsableItem(
+                AutoMediaIds.GENRE_PREFIX + name,
+                name,
+                MediaMetadata.MEDIA_TYPE_GENRE,
+                playable = true,
+            )
 
         internal suspend fun trackItems(tracks: List<MusicTrack>): List<MediaItem> =
             coroutineScope {
