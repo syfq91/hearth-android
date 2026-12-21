@@ -224,7 +224,7 @@ internal fun parseLatestReleaseUpdate(
 
     val tagName = root["tag_name"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: return null
     val remoteVersion = tagName.removePrefix("v").removePrefix("V")
-    if (compareSemver(remoteVersion, currentVersion) <= 0) return null
+    if (!isNewerAppVersion(remoteVersion, currentVersion)) return null
 
     val assets =
         root["assets"]
@@ -285,6 +285,14 @@ internal fun parseSha256ForAsset(
         }
     }
     return null
+}
+
+fun isNewerAppVersion(
+    candidateVersion: String,
+    currentVersion: String,
+): Boolean {
+    if (candidateVersion.isBlank() || currentVersion.isBlank()) return false
+    return compareSemver(candidateVersion, currentVersion) > 0
 }
 
 internal fun compareSemver(

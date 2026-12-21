@@ -28,6 +28,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.hearth.android.core.api.AppUpdateStatus
 import com.hearth.android.core.api.SubtitleMode
+import com.hearth.android.core.api.isNewerAppVersion
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.feature.settings.PLAYBACK_LANGUAGE_CODES
 import com.hearth.android.feature.settings.SettingsUiState
@@ -335,12 +336,15 @@ fun TvSettingsScreen(
                     }
                     when (val status = uiState.updateStatus) {
                         AppUpdateStatus.Idle -> {
-                            uiState.latestAvailableUpdateVersion?.let { version ->
-                                Text(
-                                    text = stringResource(SettingsR.string.settings_updates_available_format, version),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
+                            uiState.latestAvailableUpdateVersion
+                                ?.takeIf { version ->
+                                    appVersionName?.let { current -> isNewerAppVersion(version, current) } == true
+                                }?.let { version ->
+                                    Text(
+                                        text = stringResource(SettingsR.string.settings_updates_available_format, version),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
                         }
                         AppUpdateStatus.Checking ->
                             Text(

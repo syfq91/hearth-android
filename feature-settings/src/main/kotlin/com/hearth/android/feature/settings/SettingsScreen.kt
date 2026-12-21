@@ -33,6 +33,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hearth.android.core.api.AppUpdateStatus
 import com.hearth.android.core.api.SubtitleMode
+import com.hearth.android.core.api.isNewerAppVersion
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.theme.HearthSpacing
@@ -456,13 +457,16 @@ fun SettingsScreen(
                         }
                         when (val status = uiState.updateStatus) {
                             AppUpdateStatus.Idle -> {
-                                uiState.latestAvailableUpdateVersion?.let { version ->
-                                    Text(
-                                        text = stringResource(R.string.settings_updates_available_format, version),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
+                                uiState.latestAvailableUpdateVersion
+                                    ?.takeIf { version ->
+                                        appVersionName?.let { current -> isNewerAppVersion(version, current) } == true
+                                    }?.let { version ->
+                                        Text(
+                                            text = stringResource(R.string.settings_updates_available_format, version),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
                                 onCheckForUpdateClicked?.let { onCheck ->
                                     OutlinedButton(onClick = onCheck) {
                                         Text(stringResource(R.string.settings_updates_check))

@@ -17,6 +17,17 @@ class AppUpdateRepositoryTest {
     }
 
     @Test
+    fun `isNewerAppVersion ignores equal older and blank versions`() {
+        assertTrue(isNewerAppVersion("0.1.4", "0.1.3"))
+        assertTrue(isNewerAppVersion("v0.2.0", "0.1.4"))
+        assertFalse(isNewerAppVersion("0.1.4", "0.1.4"))
+        assertFalse(isNewerAppVersion("v0.1.4", "0.1.4"))
+        assertFalse(isNewerAppVersion("0.1.3", "0.1.4"))
+        assertFalse(isNewerAppVersion("", "0.1.4"))
+        assertFalse(isNewerAppVersion("0.1.4", ""))
+    }
+
+    @Test
     fun `parseLatestReleaseUpdate selects matching variant and abi`() {
         val json =
             """
