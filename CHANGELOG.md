@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Download action for artist and genre detail views in the mobile music library.
 
 ### Changed
+- Replaced chip rows in mobile Profile > Playback settings with Material 3 dropdowns for audio language, subtitle language, and subtitle mode.
 - Kept artist and genre detail views in place within their respective tabs on mobile music browse, with Back returning to the list before leaving the library.
 - Kept mobile item detail action buttons on a single row, switching to a compact play icon on narrow screens (refreshed `phoneMovieDetail` Roborazzi baseline).
 - Synced `core-api/openapi/hearth-openapi.json` from Hearth server (adds `genre` filter on `/api/v1/tracks`, `genres` on track models, and `start` query parameter on transcode endpoints).
