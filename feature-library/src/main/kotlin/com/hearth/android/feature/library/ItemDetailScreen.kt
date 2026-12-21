@@ -3,7 +3,6 @@ package com.hearth.android.feature.library
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -43,6 +41,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -442,6 +441,7 @@ private fun DetailHeader(
         }
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val showActionsBesidePoster = maxWidth >= 480.dp
+            val isNarrowWidth = maxWidth < 380.dp
             val actions: @Composable () -> Unit = {
                 DetailActionButtons(
                     detail = detail,
@@ -456,7 +456,7 @@ private fun DetailHeader(
                     onDownloadClick = onDownloadClick,
                     onDeleteDownloadClick = onDeleteDownloadClick,
                     onRetryDownloadClick = onRetryDownloadClick,
-                    stackActions = !showActionsBesidePoster,
+                    isNarrowWidth = isNarrowWidth,
                 )
             }
 
@@ -550,42 +550,73 @@ private fun DetailActionButtons(
     onDownloadClick: (() -> Unit)?,
     onDeleteDownloadClick: ((String) -> Unit)?,
     onRetryDownloadClick: ((String) -> Unit)?,
-    stackActions: Boolean = false,
+    isNarrowWidth: Boolean = false,
 ) {
-    val playButton: @Composable () -> Unit = {
-        Button(
-            onClick = { onPlayClick?.invoke() },
-            enabled = onPlayClick != null,
-        ) {
-            Icon(
-                imageVector =
-                    if (detail is MediaDetail.Book) Icons.AutoMirrored.Filled.MenuBook else Icons.Filled.PlayArrow,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text =
-                    when {
-                        detail is MediaDetail.Book && hasOngoingProgress -> {
-                            val progressPercent = detail.progressPercent ?: 0.0
-                            if (progressPercent > 0.0 && progressPercent < 100.0) {
-                                stringResource(R.string.detail_resume_percent_action, progressPercent)
-                            } else {
-                                stringResource(R.string.detail_resume_action)
-                            }
-                        }
+    val showRestart = hasOngoingProgress && onPlayFromStartClick != null
+    val showWatched =
+        (detail is MediaDetail.Movie || detail is MediaDetail.Series || detail is MediaDetail.Book) &&
+            onToggleWatched != null
+    val showFavorite = onToggleFavorite != null
+    val canDownloadBook =
+        detail !is MediaDetail.Book ||
+            detail.formats.any { it.lowercase() in listOf("epub", "cbz", "pdf") }
+    val showDownload = detail !is MediaDetail.Series && onDownloadClick != null && canDownloadBook
+    val actionCount =
+        1 +
+            (if (showRestart) 1 else 0) +
+            (if (showWatched) 1 else 0) +
+            (if (showFavorite) 1 else 0) +
+            (if (showDownload) 1 else 0)
+    val useCompactPlayButton = isNarrowWidth && actionCount >= 4
 
-                        hasOngoingProgress -> stringResource(R.string.detail_resume_action)
-                        detail is MediaDetail.Book -> stringResource(R.string.detail_read_action)
-                        else -> stringResource(R.string.detail_play_action)
-                    },
-                maxLines = 1,
-            )
+    val playIcon =
+        if (detail is MediaDetail.Book) Icons.AutoMirrored.Filled.MenuBook else Icons.Filled.PlayArrow
+    val playLabel =
+        when {
+            detail is MediaDetail.Book && hasOngoingProgress -> {
+                val progressPercent = detail.progressPercent ?: 0.0
+                if (progressPercent > 0.0 && progressPercent < 100.0) {
+                    stringResource(R.string.detail_resume_percent_action, progressPercent)
+                } else {
+                    stringResource(R.string.detail_resume_action)
+                }
+            }
+
+            hasOngoingProgress -> stringResource(R.string.detail_resume_action)
+            detail is MediaDetail.Book -> stringResource(R.string.detail_read_action)
+            else -> stringResource(R.string.detail_play_action)
+        }
+    val playButton: @Composable () -> Unit = {
+        if (useCompactPlayButton) {
+            FilledIconButton(
+                onClick = { onPlayClick?.invoke() },
+                enabled = onPlayClick != null,
+            ) {
+                Icon(
+                    imageVector = playIcon,
+                    contentDescription = playLabel,
+                )
+            }
+        } else {
+            Button(
+                onClick = { onPlayClick?.invoke() },
+                enabled = onPlayClick != null,
+            ) {
+                Icon(
+                    imageVector = playIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = playLabel,
+                    maxLines = 1,
+                )
+            }
         }
     }
     val restartButton: @Composable () -> Unit = {
-        if (hasOngoingProgress && onPlayFromStartClick != null) {
+        if (showRestart && onPlayFromStartClick != null) {
             FilledTonalIconButton(onClick = onPlayFromStartClick) {
                 Icon(
                     imageVector = Icons.Filled.Replay,
@@ -595,9 +626,7 @@ private fun DetailActionButtons(
         }
     }
     val watchedButton: @Composable () -> Unit = {
-        if ((detail is MediaDetail.Movie || detail is MediaDetail.Series || detail is MediaDetail.Book) &&
-            onToggleWatched != null
-        ) {
+        if (showWatched && onToggleWatched != null) {
             val isWatched =
                 when (detail) {
                     is MediaDetail.Movie -> detail.watched
@@ -618,7 +647,7 @@ private fun DetailActionButtons(
         }
     }
     val favoriteButton: @Composable () -> Unit = {
-        if (onToggleFavorite != null) {
+        if (showFavorite && onToggleFavorite != null) {
             FilledTonalIconButton(onClick = onToggleFavorite) {
                 Icon(
                     imageVector = if (detail.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
@@ -632,7 +661,7 @@ private fun DetailActionButtons(
         }
     }
     val downloadButton: @Composable () -> Unit = {
-        if (detail !is MediaDetail.Series && onDownloadClick != null) {
+        if (showDownload && onDownloadClick != null) {
             val effectiveStatus =
                 when (detail) {
                     is MediaDetail.Album -> {
@@ -667,76 +696,39 @@ private fun DetailActionButtons(
                     }
                     else -> downloadItem?.progressFraction
                 }
-            val canDownloadBook =
-                detail !is MediaDetail.Book ||
-                    detail.formats.any { it.lowercase() in listOf("epub", "cbz", "pdf") }
-            if (canDownloadBook) {
-                HeaderDownloadButton(
-                    status = effectiveStatus,
-                    progressFraction = effectiveProgress,
-                    isEnqueuing = isEnqueuingDownload,
-                    onDownloadClick = onDownloadClick,
-                    onDeleteClick = {
-                        if (detail is MediaDetail.Album) {
-                            detail.tracks.forEach { track -> onDeleteDownloadClick?.invoke(track.id) }
-                        } else {
-                            onDeleteDownloadClick?.invoke(detail.id)
-                        }
-                    },
-                    onRetryClick = {
-                        if (detail is MediaDetail.Album) {
-                            detail.tracks.forEach { track -> onRetryDownloadClick?.invoke(track.id) }
-                        } else {
-                            onRetryDownloadClick?.invoke(detail.id)
-                        }
-                    },
-                )
-            }
+            HeaderDownloadButton(
+                status = effectiveStatus,
+                progressFraction = effectiveProgress,
+                isEnqueuing = isEnqueuingDownload,
+                onDownloadClick = onDownloadClick,
+                onDeleteClick = {
+                    if (detail is MediaDetail.Album) {
+                        detail.tracks.forEach { track -> onDeleteDownloadClick?.invoke(track.id) }
+                    } else {
+                        onDeleteDownloadClick?.invoke(detail.id)
+                    }
+                },
+                onRetryClick = {
+                    if (detail is MediaDetail.Album) {
+                        detail.tracks.forEach { track -> onRetryDownloadClick?.invoke(track.id) }
+                    } else {
+                        onRetryDownloadClick?.invoke(detail.id)
+                    }
+                },
+            )
         }
     }
 
-    val showSecondaryActions =
-        (
-            (detail is MediaDetail.Movie || detail is MediaDetail.Series || detail is MediaDetail.Book) &&
-                onToggleWatched != null
-        ) ||
-            onToggleFavorite != null ||
-            (detail !is MediaDetail.Series && onDownloadClick != null)
-    if (stackActions) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                playButton()
-                restartButton()
-            }
-            if (showSecondaryActions) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    watchedButton()
-                    favoriteButton()
-                    downloadButton()
-                }
-            }
-        }
-    } else {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            playButton()
-            restartButton()
-            watchedButton()
-            favoriteButton()
-            downloadButton()
-        }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        playButton()
+        restartButton()
+        watchedButton()
+        favoriteButton()
+        downloadButton()
     }
 }
 
