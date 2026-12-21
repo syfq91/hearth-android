@@ -605,6 +605,7 @@ class HearthLibrarySessionCallbackTest {
             limit: Int,
             offset: Int,
             artistId: String?,
+            genre: String?,
         ): Result<com.hearth.android.core.model.MusicPaged<MusicTrack>> =
             Result.success(
                 com.hearth.android.core.model.MusicPaged(
