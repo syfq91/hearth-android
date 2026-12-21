@@ -122,6 +122,17 @@ abstract class CoreApiModule {
 
         @Provides
         @Singleton
+        fun provideServerEndpointSelector(
+            serverConfigStore: ServerConfigStore,
+            baseOkHttpClient: OkHttpClient,
+        ): ServerEndpointSelector =
+            ServerEndpointSelector(
+                serverConfigStore = serverConfigStore,
+                probeLocal = { config -> probeLocalEndpoint(baseOkHttpClient, config) },
+            )
+
+        @Provides
+        @Singleton
         fun provideDownloadDatabase(
             @ApplicationContext context: Context,
         ): DownloadDatabase =

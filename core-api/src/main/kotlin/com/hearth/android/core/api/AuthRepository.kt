@@ -48,16 +48,31 @@ class HearthAuthRepository
         private val serverConfigStore: ServerConfigStore,
         private val tokenStore: TokenStore,
         private val baseOkHttpClient: OkHttpClient,
-        private val sessionExpiryBus: SessionExpiryBus = SessionExpiryBus(),
-        private val catalogCache: CatalogCache = NoOpCatalogCache,
+        private val sessionExpiryBus: SessionExpiryBus,
+        private val catalogCache: CatalogCache,
+        endpointSelector: ServerEndpointSelector,
     ) : AuthRepository {
+        constructor(
+            serverConfigStore: ServerConfigStore,
+            tokenStore: TokenStore,
+            baseOkHttpClient: OkHttpClient,
+            sessionExpiryBus: SessionExpiryBus = SessionExpiryBus(),
+            catalogCache: CatalogCache = NoOpCatalogCache,
+        ) : this(
+            serverConfigStore = serverConfigStore,
+            tokenStore = tokenStore,
+            baseOkHttpClient = baseOkHttpClient,
+            sessionExpiryBus = sessionExpiryBus,
+            catalogCache = catalogCache,
+            endpointSelector =
+                ServerEndpointSelector(
+                    serverConfigStore = serverConfigStore,
+                    probeLocal = { config -> probeLocalEndpoint(baseOkHttpClient, config) },
+                ),
+        )
+
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
-        private val endpointSelector =
-            ServerEndpointSelector(
-                serverConfigStore = serverConfigStore,
-                probeLocal = { config -> probeLocalEndpoint(baseOkHttpClient, config) },
-            )
         private val endpointRoutingInterceptor =
             EndpointRoutingInterceptor(
                 serverConfigStore = serverConfigStore,
@@ -82,20 +97,30 @@ class HearthAuthRepository
 
         override suspend fun restoreSession() {
             val serverConfig = serverConfigStore.get()
-            val tokens = tokenStore.getTokens()
-            if (serverConfig == null || tokens == null) {
+            if (serverConfig == null) {
                 _authState.value = AuthState.Unauthenticated
                 return
             }
 
-            val cachedSession =
+            val (tokens, cachedSession) =
                 withContext(ioDispatcher) {
-                    catalogCache.get(
-                        key = CatalogCacheKeys.USER_SESSION,
-                        serverUrl = serverConfig.baseUrl,
-                        serializer = UserSession.serializer(),
-                    )
+                    val storedTokens = tokenStore.getTokens()
+                    val session =
+                        if (storedTokens != null) {
+                            catalogCache.get(
+                                key = CatalogCacheKeys.USER_SESSION,
+                                serverUrl = serverConfig.baseUrl,
+                                serializer = UserSession.serializer(),
+                            )
+                        } else {
+                            null
+                        }
+                    storedTokens to session
                 }
+            if (tokens == null) {
+                _authState.value = AuthState.Unauthenticated
+                return
+            }
             if (cachedSession != null) {
                 _authState.value = AuthState.Authenticated(cachedSession)
             }

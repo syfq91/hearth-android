@@ -182,7 +182,7 @@ class HearthServerConnectionRepositoryTest {
     @Test
     fun `connect saves primary and local addresses and probes both`() =
         runTest {
-            val attemptedUrls = mutableListOf<String>()
+            val attemptedUrls = java.util.Collections.synchronizedList(mutableListOf<String>())
             val client = fakeProbeClient(attemptedUrls) { null }
             val repo = HearthServerConnectionRepository(store, client)
 
@@ -197,20 +197,20 @@ class HearthServerConnectionRepositoryTest {
             assertEquals("https://hearth.example.com", store.get()?.baseUrl)
             assertEquals("http://192.168.0.100:8009", store.get()?.localBaseUrl)
             assertEquals(
-                listOf(
+                setOf(
                     "https://hearth.example.com/api/v1/health",
                     "https://hearth.example.com/api/v1/version",
                     "http://192.168.0.100:8009/api/v1/health",
                     "http://192.168.0.100:8009/api/v1/version",
                 ),
-                attemptedUrls,
+                attemptedUrls.toSet(),
             )
         }
 
     @Test
     fun `connect succeeds through local address when primary is unreachable`() =
         runTest {
-            val attemptedUrls = mutableListOf<String>()
+            val attemptedUrls = java.util.Collections.synchronizedList(mutableListOf<String>())
             val client =
                 fakeProbeClient(attemptedUrls) { url ->
                     if (url.startsWith("https://hearth.example.com")) {
@@ -235,7 +235,7 @@ class HearthServerConnectionRepositoryTest {
     @Test
     fun `connect still succeeds through primary when local address is unreachable`() =
         runTest {
-            val attemptedUrls = mutableListOf<String>()
+            val attemptedUrls = java.util.Collections.synchronizedList(mutableListOf<String>())
             val client =
                 fakeProbeClient(attemptedUrls) { url ->
                     if (url.startsWith("http://192.168.0.100")) {

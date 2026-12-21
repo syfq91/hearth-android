@@ -37,12 +37,25 @@ class HearthServiceFactory
         private val tokenStore: TokenStore,
         private val baseOkHttpClient: OkHttpClient,
         private val sessionExpiryBus: SessionExpiryBus,
+        endpointSelector: ServerEndpointSelector,
     ) {
-        private val endpointSelector =
-            ServerEndpointSelector(
-                serverConfigStore = serverConfigStore,
-                probeLocal = { config -> probeLocalEndpoint(baseOkHttpClient, config) },
-            )
+        constructor(
+            serverConfigStore: ServerConfigStore,
+            tokenStore: TokenStore,
+            baseOkHttpClient: OkHttpClient,
+            sessionExpiryBus: SessionExpiryBus,
+        ) : this(
+            serverConfigStore = serverConfigStore,
+            tokenStore = tokenStore,
+            baseOkHttpClient = baseOkHttpClient,
+            sessionExpiryBus = sessionExpiryBus,
+            endpointSelector =
+                ServerEndpointSelector(
+                    serverConfigStore = serverConfigStore,
+                    probeLocal = { config -> probeLocalEndpoint(baseOkHttpClient, config) },
+                ),
+        )
+
         private val endpointRoutingInterceptor =
             EndpointRoutingInterceptor(
                 serverConfigStore = serverConfigStore,

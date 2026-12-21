@@ -9,6 +9,8 @@ import com.hearth.android.core.model.ServerInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.io.IOException
@@ -72,8 +74,12 @@ class HearthServerConnectionRepository
                 return ServerConnectionResult.CleartextNotAllowed
             }
 
-            val primary = probePreferredEndpoint(valid, allowCleartext)
-            val local = localValid?.let { probePreferredEndpoint(it, allowCleartext) }
+            val (primary, local) =
+                coroutineScope {
+                    val primaryDeferred = async { probePreferredEndpoint(valid, allowCleartext) }
+                    val localDeferred = localValid?.let { async { probePreferredEndpoint(it, allowCleartext) } }
+                    primaryDeferred.await() to localDeferred?.await()
+                }
             val primarySuccess = primary.outcome as? EndpointProbe.Success
             val localSuccess = local?.outcome as? EndpointProbe.Success
             val chosen = primarySuccess ?: localSuccess
