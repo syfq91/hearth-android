@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.1.5] - 2026-12-22
+
+### Added
+- In-place server editing and audio/subtitle language preferences synced with server defaults on mobile and TV settings.
+- Library tab in Android Auto with Albums, Artists, Songs, and Genres browsing.
+- Direct genre filtering on `GET /api/v1/tracks` (`MusicRepository.getTracks(genre = ...)`), displaying tracks directly when selecting a genre in the music library.
+- Download action for artist and genre detail views in the mobile music library.
+
+### Changed
+- Kept artist and genre detail views in place within their respective tabs on mobile music browse, with Back returning to the list before leaving the library.
+- Kept mobile item detail action buttons on a single row, switching to a compact play icon on narrow screens (refreshed `phoneMovieDetail` Roborazzi baseline).
+- Synced `core-api/openapi/hearth-openapi.json` from Hearth server (adds `genre` filter on `/api/v1/tracks`, `genres` on track models, and `start` query parameter on transcode endpoints).
+- Shared endpoint selector across API calls, parallelized primary/local server probes, and moved encrypted token reads off the main thread.
+
+### Fixed
+- Embedded streaming album art for Android Auto dashboard cards.
+- Hid stale cached app update banners in settings when already up to date.
+
 ## [0.1.4] - 2026-12-20
 
 ### Added
