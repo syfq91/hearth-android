@@ -616,11 +616,19 @@ private fun MobileDestinationContent(
                 if (library?.type == LibraryType.MUSIC) {
                     val musicVm: MusicBrowseViewModel = hiltViewModel()
                     val musicState by musicVm.uiState.collectAsState()
+                    val handleMusicBack = {
+                        if (musicState.isShowingArtistDetail || musicState.isShowingGenreDetail) {
+                            musicVm.clearAlbumFilter()
+                        } else {
+                            onBackFromLibraryItems()
+                        }
+                    }
+                    BackHandler(onBack = handleMusicBack)
                     LaunchedEffect(library.id) { musicVm.openLibrary(library) }
                     MusicLibraryScreen(
                         uiState = musicState,
                         title = library.name,
-                        onBackClick = onBackFromLibraryItems,
+                        onBackClick = handleMusicBack,
                         onTabSelected = musicVm::selectTab,
                         onAlbumClick = { album ->
                             onItemClick(
@@ -652,6 +660,7 @@ private fun MobileDestinationContent(
                         onRetryClick = musicVm::retry,
                         onPlayAllClick = { musicVm.playAll(shuffle = false, onPlaybackStarted = onMusicPlaybackStarted) },
                         onShuffleAllClick = { musicVm.playAll(shuffle = true, onPlaybackStarted = onMusicPlaybackStarted) },
+                        onDownloadAllClick = musicVm::downloadAll,
                         modifier = modifier,
                     )
                 } else {

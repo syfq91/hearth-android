@@ -2,6 +2,7 @@ package com.hearth.android.feature.music
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hearth.android.core.api.DownloadRepository
 import com.hearth.android.core.api.MusicRepository
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MusicAlbum
@@ -40,35 +41,57 @@ data class MusicLibraryUiState(
     val isLoading: Boolean = false,
     val isLoadingMore: Boolean = false,
     val errorMessage: String? = null,
-    val artistFilterId: String? = null,
-    val artistFilterName: String? = null,
-    val genreFilter: String? = null,
+    val selectedArtist: MusicArtist? = null,
+    val artistAlbums: List<MusicAlbum> = emptyList(),
+    val artistAlbumsTotal: Int? = null,
+    val selectedGenre: MusicGenre? = null,
+    val genreTracks: List<MusicTrack> = emptyList(),
+    val genreTracksTotal: Int? = null,
     val isResolvingPlayback: Boolean = false,
     val playbackErrorMessage: String? = null,
+    val isQueueingDownloads: Boolean = false,
+    val downloadStatusMessage: String? = null,
+    val downloadErrorMessage: String? = null,
 ) {
+    val isShowingArtistDetail: Boolean
+        get() = selectedTab == MusicBrowseTab.ARTISTS && selectedArtist != null
+
+    val isShowingGenreDetail: Boolean
+        get() = selectedTab == MusicBrowseTab.GENRES && selectedGenre != null
+
     val hasMore: Boolean
         get() =
             when (selectedTab) {
                 MusicBrowseTab.ALBUMS -> albumsTotal?.let { albums.size < it } ?: false
-                MusicBrowseTab.ARTISTS -> artistsTotal?.let { artists.size < it } ?: false
+                MusicBrowseTab.ARTISTS ->
+                    if (selectedArtist != null) {
+                        artistAlbumsTotal?.let { artistAlbums.size < it } ?: false
+                    } else {
+                        artistsTotal?.let { artists.size < it } ?: false
+                    }
                 MusicBrowseTab.SONGS -> tracksTotal?.let { tracks.size < it } ?: false
-                MusicBrowseTab.GENRES -> genresTotal?.let { genres.size < it } ?: false
+                MusicBrowseTab.GENRES ->
+                    if (selectedGenre != null) {
+                        genreTracksTotal?.let { genreTracks.size < it } ?: false
+                    } else {
+                        genresTotal?.let { genres.size < it } ?: false
+                    }
             }
 
     val currentTabItemCount: Int
         get() =
             when (selectedTab) {
                 MusicBrowseTab.ALBUMS -> albums.size
-                MusicBrowseTab.ARTISTS -> artists.size
+                MusicBrowseTab.ARTISTS -> if (selectedArtist != null) artistAlbums.size else artists.size
                 MusicBrowseTab.SONGS -> tracks.size
-                MusicBrowseTab.GENRES -> genres.size
+                MusicBrowseTab.GENRES -> if (selectedGenre != null) genreTracks.size else genres.size
             }
 }
 
 /**
  * Owns the Albums/Artists/Songs/Genres tabs of the music library page.
- * Selecting an artist or a genre switches to Albums filtered by that
- * artist or genre; there is no separate artist or genre detail screen.
+ * Selecting an artist shows that artist's albums, and selecting a genre shows
+ * tracks with that genre, in place within the current tab.
  */
 @HiltViewModel
 class MusicBrowseViewModel
@@ -76,6 +99,7 @@ class MusicBrowseViewModel
     constructor(
         private val repository: MusicRepository,
         private val playerController: MusicPlayerController,
+        private val downloadRepository: DownloadRepository,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(MusicLibraryUiState())
         val uiState: StateFlow<MusicLibraryUiState> = _uiState.asStateFlow()
@@ -91,7 +115,14 @@ class MusicBrowseViewModel
 
         fun selectTab(tab: MusicBrowseTab) {
             if (_uiState.value.selectedTab == tab) return
-            _uiState.update { it.copy(selectedTab = tab, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    selectedTab = tab,
+                    errorMessage = null,
+                    downloadStatusMessage = null,
+                    downloadErrorMessage = null,
+                )
+            }
             if (_uiState.value.currentTabItemCount == 0) {
                 loadFirstPage(tab)
             }
@@ -100,56 +131,110 @@ class MusicBrowseViewModel
         fun selectArtist(artist: MusicArtist) {
             _uiState.update {
                 it.copy(
-                    selectedTab = MusicBrowseTab.ALBUMS,
-                    artistFilterId = artist.id,
-                    artistFilterName = artist.name,
-                    genreFilter = null,
-                    albums = emptyList(),
-                    albumsTotal = null,
+                    selectedTab = MusicBrowseTab.ARTISTS,
+                    selectedArtist = artist,
+                    artistAlbums = emptyList(),
+                    artistAlbumsTotal = null,
+                    isLoading = true,
                     errorMessage = null,
+                    downloadStatusMessage = null,
+                    downloadErrorMessage = null,
                 )
             }
-            loadFirstPage(MusicBrowseTab.ALBUMS)
+            loadArtistAlbums(artistId = artist.id, offset = 0, append = false)
         }
 
         fun selectGenre(genre: MusicGenre) {
             _uiState.update {
                 it.copy(
-                    selectedTab = MusicBrowseTab.ALBUMS,
-                    artistFilterId = null,
-                    artistFilterName = null,
-                    genreFilter = genre.name,
-                    albums = emptyList(),
-                    albumsTotal = null,
+                    selectedTab = MusicBrowseTab.GENRES,
+                    selectedGenre = genre,
+                    genreTracks = emptyList(),
+                    genreTracksTotal = null,
+                    isLoading = true,
                     errorMessage = null,
+                    downloadStatusMessage = null,
+                    downloadErrorMessage = null,
                 )
             }
-            loadFirstPage(MusicBrowseTab.ALBUMS)
+            loadGenreTracks(genreName = genre.name, offset = 0, append = false)
         }
 
         fun clearAlbumFilter() {
-            _uiState.update {
-                it.copy(
-                    artistFilterId = null,
-                    artistFilterName = null,
-                    genreFilter = null,
-                    albums = emptyList(),
-                    albumsTotal = null,
-                    errorMessage = null,
-                )
+            val state = _uiState.value
+            when (state.selectedTab) {
+                MusicBrowseTab.ARTISTS -> {
+                    _uiState.update {
+                        it.copy(
+                            selectedArtist = null,
+                            artistAlbums = emptyList(),
+                            artistAlbumsTotal = null,
+                            errorMessage = null,
+                            downloadStatusMessage = null,
+                            downloadErrorMessage = null,
+                        )
+                    }
+                    if (state.artists.isEmpty()) {
+                        loadFirstPage(MusicBrowseTab.ARTISTS)
+                    }
+                }
+
+                MusicBrowseTab.GENRES -> {
+                    _uiState.update {
+                        it.copy(
+                            selectedGenre = null,
+                            genreTracks = emptyList(),
+                            genreTracksTotal = null,
+                            errorMessage = null,
+                            downloadStatusMessage = null,
+                            downloadErrorMessage = null,
+                        )
+                    }
+                    if (state.genres.isEmpty()) {
+                        loadFirstPage(MusicBrowseTab.GENRES)
+                    }
+                }
+
+                else -> Unit
             }
-            loadFirstPage(MusicBrowseTab.ALBUMS)
         }
 
         fun retry() {
-            loadFirstPage(_uiState.value.selectedTab)
+            val state = _uiState.value
+            when {
+                state.isShowingArtistDetail ->
+                    state.selectedArtist?.let { artist ->
+                        _uiState.update {
+                            it.copy(
+                                artistAlbums = emptyList(),
+                                artistAlbumsTotal = null,
+                                isLoading = true,
+                                errorMessage = null,
+                            )
+                        }
+                        loadArtistAlbums(artistId = artist.id, offset = 0, append = false)
+                    }
+                state.isShowingGenreDetail ->
+                    state.selectedGenre?.let { genre ->
+                        _uiState.update {
+                            it.copy(
+                                genreTracks = emptyList(),
+                                genreTracksTotal = null,
+                                isLoading = true,
+                                errorMessage = null,
+                            )
+                        }
+                        loadGenreTracks(genreName = genre.name, offset = 0, append = false)
+                    }
+                else -> loadFirstPage(state.selectedTab)
+            }
         }
 
         /**
          * Plays the current tab's content as one queue, capped at
          * [MAX_PLAY_ALL_TRACKS] tracks so resolving large libraries stays
          * bounded. Albums are resolved album by album (honouring any
-         * artist/genre filter), Artists via each artist's tracks, Songs
+         * selected artist/genre), Artists via each artist's tracks, Songs
          * directly, and Genres via the albums filed under each genre.
          */
         fun playAll(
@@ -188,44 +273,182 @@ class MusicBrowseViewModel
             }
         }
 
-        private suspend fun resolvePlayAllTracks(state: MusicLibraryUiState): List<MusicTrack> =
-            when (state.selectedTab) {
-                MusicBrowseTab.ALBUMS -> {
-                    val collected = mutableListOf<MusicTrack>()
+        fun downloadAll() {
+            val state = _uiState.value
+            if ((!state.isShowingArtistDetail && !state.isShowingGenreDetail) || state.isQueueingDownloads) {
+                return
+            }
+            viewModelScope.launch {
+                _uiState.update {
+                    it.copy(
+                        isQueueingDownloads = true,
+                        downloadStatusMessage = null,
+                        downloadErrorMessage = null,
+                    )
+                }
+                try {
                     val seen = mutableSetOf<String>()
-                    for (album in state.albums.take(MAX_PLAY_ALL_ALBUMS)) {
-                        if (collected.size >= MAX_PLAY_ALL_TRACKS) break
-                        repository.getAlbum(album.id).onSuccess { detail ->
-                            for (track in detail.tracks) {
-                                if (seen.add(track.id)) collected += track
+                    var queuedCount = 0
+                    var firstError: Throwable? = null
+                    if (state.isShowingArtistDetail) {
+                        for (album in state.artistAlbums.take(MAX_PLAY_ALL_ALBUMS)) {
+                            if (seen.size >= MAX_PLAY_ALL_TRACKS) break
+                            repository
+                                .getAlbum(album.id)
+                                .onSuccess { detail ->
+                                    for (track in detail.tracks) {
+                                        if (seen.size >= MAX_PLAY_ALL_TRACKS) break
+                                        if (seen.add(track.id)) {
+                                            downloadRepository
+                                                .enqueueMusicTrackDownload(
+                                                    track = track,
+                                                    albumTitle = detail.title,
+                                                    artworkUrl = detail.artworkUrl ?: track.artworkUrl,
+                                                ).onSuccess {
+                                                    queuedCount += 1
+                                                }.onFailure { error ->
+                                                    if (firstError == null) firstError = error
+                                                }
+                                        }
+                                    }
+                                }.onFailure { error ->
+                                    if (firstError == null) firstError = error
+                                }
+                        }
+                    } else {
+                        val selectedGenre = state.selectedGenre
+                        val tracks =
+                            if (selectedGenre != null) {
+                                repository
+                                    .getTracks(limit = MAX_PLAY_ALL_TRACKS, offset = 0, genre = selectedGenre.name)
+                                    .onFailure { error -> if (firstError == null) firstError = error }
+                                    .getOrNull()
+                                    ?.items
+                                    .orEmpty()
+                                    .ifEmpty { state.genreTracks }
+                            } else {
+                                state.genreTracks
+                            }
+                        for (track in tracks.take(MAX_PLAY_ALL_TRACKS)) {
+                            if (seen.add(track.id)) {
+                                downloadRepository
+                                    .enqueueMusicTrackDownload(
+                                        track = track,
+                                        albumTitle = track.albumTitle,
+                                        artworkUrl = track.artworkUrl,
+                                    ).onSuccess {
+                                        queuedCount += 1
+                                    }.onFailure { error ->
+                                        if (firstError == null) firstError = error
+                                    }
                             }
                         }
                     }
-                    collected.take(MAX_PLAY_ALL_TRACKS)
-                }
-
-                MusicBrowseTab.ARTISTS -> {
-                    val collected = mutableListOf<MusicTrack>()
-                    val seen = mutableSetOf<String>()
-                    for (artist in state.artists.take(MAX_PLAY_ALL_ARTISTS)) {
-                        if (collected.size >= MAX_PLAY_ALL_TRACKS) break
+                    val selectedArtist = state.selectedArtist
+                    if (queuedCount == 0 && state.isShowingArtistDetail && selectedArtist != null) {
                         repository
-                            .getTracks(limit = MAX_TRACKS_PER_ARTIST, offset = 0, artistId = artist.id)
+                            .getTracks(limit = MAX_PLAY_ALL_TRACKS, offset = 0, artistId = selectedArtist.id)
                             .onSuccess { page ->
                                 for (track in page.items) {
-                                    if (seen.add(track.id)) collected += track
+                                    if (seen.add(track.id)) {
+                                        downloadRepository
+                                            .enqueueMusicTrackDownload(
+                                                track = track,
+                                                albumTitle = track.albumTitle,
+                                                artworkUrl = track.artworkUrl,
+                                            ).onSuccess {
+                                                queuedCount += 1
+                                            }.onFailure { error ->
+                                                if (firstError == null) firstError = error
+                                            }
+                                    }
                                 }
                             }
                     }
-                    collected
-                        .take(MAX_PLAY_ALL_TRACKS)
-                        .ifEmpty {
+                    _uiState.update {
+                        when {
+                            queuedCount > 0 ->
+                                it.copy(
+                                    isQueueingDownloads = false,
+                                    downloadStatusMessage = "Queued $queuedCount tracks for download.",
+                                    downloadErrorMessage = null,
+                                )
+                            firstError != null ->
+                                it.copy(
+                                    isQueueingDownloads = false,
+                                    downloadErrorMessage = firstError?.localizedMessage ?: "Could not queue downloads.",
+                                )
+                            else ->
+                                it.copy(
+                                    isQueueingDownloads = false,
+                                    downloadErrorMessage = "No downloadable tracks found.",
+                                )
+                        }
+                    }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: Exception) {
+                    _uiState.update {
+                        it.copy(
+                            isQueueingDownloads = false,
+                            downloadErrorMessage = e.localizedMessage ?: "Could not queue downloads.",
+                        )
+                    }
+                }
+            }
+        }
+
+        private suspend fun resolveAlbumsTracks(albums: List<MusicAlbum>): List<MusicTrack> {
+            val collected = mutableListOf<MusicTrack>()
+            val seen = mutableSetOf<String>()
+            for (album in albums.take(MAX_PLAY_ALL_ALBUMS)) {
+                if (collected.size >= MAX_PLAY_ALL_TRACKS) break
+                repository.getAlbum(album.id).onSuccess { detail ->
+                    for (track in detail.tracks) {
+                        if (seen.add(track.id)) collected += track
+                    }
+                }
+            }
+            return collected.take(MAX_PLAY_ALL_TRACKS)
+        }
+
+        private suspend fun resolvePlayAllTracks(state: MusicLibraryUiState): List<MusicTrack> =
+            when (state.selectedTab) {
+                MusicBrowseTab.ALBUMS -> resolveAlbumsTracks(state.albums)
+
+                MusicBrowseTab.ARTISTS -> {
+                    val selectedArtist = state.selectedArtist
+                    if (selectedArtist != null) {
+                        resolveAlbumsTracks(state.artistAlbums).ifEmpty {
                             repository
-                                .getTracks(limit = MAX_PLAY_ALL_TRACKS, offset = 0)
+                                .getTracks(limit = MAX_PLAY_ALL_TRACKS, offset = 0, artistId = selectedArtist.id)
                                 .getOrNull()
                                 ?.items
                                 .orEmpty()
                         }
+                    } else {
+                        val collected = mutableListOf<MusicTrack>()
+                        val seen = mutableSetOf<String>()
+                        for (artist in state.artists.take(MAX_PLAY_ALL_ARTISTS)) {
+                            if (collected.size >= MAX_PLAY_ALL_TRACKS) break
+                            repository
+                                .getTracks(limit = MAX_TRACKS_PER_ARTIST, offset = 0, artistId = artist.id)
+                                .onSuccess { page ->
+                                    for (track in page.items) {
+                                        if (seen.add(track.id)) collected += track
+                                    }
+                                }
+                        }
+                        collected
+                            .take(MAX_PLAY_ALL_TRACKS)
+                            .ifEmpty {
+                                repository
+                                    .getTracks(limit = MAX_PLAY_ALL_TRACKS, offset = 0)
+                                    .getOrNull()
+                                    ?.items
+                                    .orEmpty()
+                            }
+                    }
                 }
 
                 MusicBrowseTab.SONGS -> {
@@ -239,26 +462,30 @@ class MusicBrowseViewModel
                 }
 
                 MusicBrowseTab.GENRES -> {
-                    val collected = mutableListOf<MusicTrack>()
-                    val seen = mutableSetOf<String>()
-                    for (genre in state.genres.take(MAX_PLAY_ALL_GENRES)) {
-                        if (collected.size >= MAX_PLAY_ALL_TRACKS) break
-                        val albums =
-                            repository
-                                .getAlbums(limit = MAX_ALBUMS_PER_GENRE, offset = 0, genre = genre.name)
-                                .getOrNull()
-                                ?.items
-                                .orEmpty()
-                        for (album in albums) {
+                    val selectedGenre = state.selectedGenre
+                    if (selectedGenre != null) {
+                        repository
+                            .getTracks(limit = MAX_PLAY_ALL_TRACKS, offset = 0, genre = selectedGenre.name)
+                            .getOrNull()
+                            ?.items
+                            ?.take(MAX_PLAY_ALL_TRACKS)
+                            .orEmpty()
+                            .ifEmpty { state.genreTracks.take(MAX_PLAY_ALL_TRACKS) }
+                    } else {
+                        val collected = mutableListOf<MusicTrack>()
+                        val seen = mutableSetOf<String>()
+                        for (genre in state.genres.take(MAX_PLAY_ALL_GENRES)) {
                             if (collected.size >= MAX_PLAY_ALL_TRACKS) break
-                            repository.getAlbum(album.id).onSuccess { detail ->
-                                for (track in detail.tracks) {
-                                    if (seen.add(track.id)) collected += track
+                            repository
+                                .getTracks(limit = MAX_TRACKS_PER_GENRE, offset = 0, genre = genre.name)
+                                .onSuccess { page ->
+                                    for (track in page.items) {
+                                        if (seen.add(track.id)) collected += track
+                                    }
                                 }
-                            }
                         }
+                        collected.take(MAX_PLAY_ALL_TRACKS)
                     }
-                    collected.take(MAX_PLAY_ALL_TRACKS)
                 }
             }
 
@@ -266,7 +493,17 @@ class MusicBrowseViewModel
             val current = _uiState.value
             if (current.isLoading || current.isLoadingMore || !current.hasMore) return
             _uiState.update { it.copy(isLoadingMore = true) }
-            loadPage(tab = current.selectedTab, offset = current.currentTabItemCount, append = true)
+            when {
+                current.isShowingArtistDetail ->
+                    current.selectedArtist?.let { artist ->
+                        loadArtistAlbums(artistId = artist.id, offset = current.artistAlbums.size, append = true)
+                    }
+                current.isShowingGenreDetail ->
+                    current.selectedGenre?.let { genre ->
+                        loadGenreTracks(genreName = genre.name, offset = current.genreTracks.size, append = true)
+                    }
+                else -> loadPage(tab = current.selectedTab, offset = current.currentTabItemCount, append = true)
+            }
         }
 
         private fun loadFirstPage(tab: MusicBrowseTab) {
@@ -281,18 +518,71 @@ class MusicBrowseViewModel
             loadPage(tab = tab, offset = 0, append = false)
         }
 
+        private fun loadArtistAlbums(
+            artistId: String,
+            offset: Int,
+            append: Boolean,
+        ) {
+            viewModelScope.launch {
+                try {
+                    repository
+                        .getAlbums(limit = PAGE_SIZE, offset = offset, artistId = artistId)
+                        .onSuccess { page ->
+                            _uiState.update { state ->
+                                if (state.selectedArtist?.id != artistId) return@update state
+                                state.copy(
+                                    artistAlbums = if (append) (state.artistAlbums + page.items).distinctBy { it.id } else page.items,
+                                    artistAlbumsTotal = page.totalCount,
+                                    isLoading = false,
+                                    isLoadingMore = false,
+                                    errorMessage = null,
+                                )
+                            }
+                        }.onFailure { error -> failWith(error) }
+                } catch (ce: CancellationException) {
+                    throw ce
+                }
+            }
+        }
+
+        private fun loadGenreTracks(
+            genreName: String,
+            offset: Int,
+            append: Boolean,
+        ) {
+            viewModelScope.launch {
+                try {
+                    repository
+                        .getTracks(limit = PAGE_SIZE, offset = offset, genre = genreName)
+                        .onSuccess { page ->
+                            _uiState.update { state ->
+                                if (state.selectedGenre?.name != genreName) return@update state
+                                state.copy(
+                                    genreTracks = if (append) (state.genreTracks + page.items).distinctBy { it.id } else page.items,
+                                    genreTracksTotal = page.totalCount,
+                                    isLoading = false,
+                                    isLoadingMore = false,
+                                    errorMessage = null,
+                                )
+                            }
+                        }.onFailure { error -> failWith(error) }
+                } catch (ce: CancellationException) {
+                    throw ce
+                }
+            }
+        }
+
         private fun loadPage(
             tab: MusicBrowseTab,
             offset: Int,
             append: Boolean,
         ) {
-            val state = _uiState.value
             viewModelScope.launch {
                 try {
                     when (tab) {
                         MusicBrowseTab.ALBUMS -> {
                             repository
-                                .getAlbums(limit = PAGE_SIZE, offset = offset, artistId = state.artistFilterId, genre = state.genreFilter)
+                                .getAlbums(limit = PAGE_SIZE, offset = offset)
                                 .applyAlbums(tab, append)
                         }
 
@@ -391,6 +681,6 @@ class MusicBrowseViewModel
             const val MAX_PLAY_ALL_ARTISTS = 20
             const val MAX_TRACKS_PER_ARTIST = 20
             const val MAX_PLAY_ALL_GENRES = 5
-            const val MAX_ALBUMS_PER_GENRE = 20
+            const val MAX_TRACKS_PER_GENRE = 40
         }
     }

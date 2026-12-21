@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
@@ -52,6 +55,7 @@ import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.theme.HearthTheme
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MusicLibraryScreen(
     uiState: MusicLibraryUiState,
@@ -68,6 +72,7 @@ fun MusicLibraryScreen(
     onPlayAllClick: () -> Unit,
     onShuffleAllClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onDownloadAllClick: () -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         HearthPageHeader(
@@ -88,18 +93,18 @@ fun MusicLibraryScreen(
             }
         }
 
-        if (uiState.selectedTab == MusicBrowseTab.ALBUMS &&
-            (uiState.artistFilterName != null || uiState.genreFilter != null)
-        ) {
+        if (uiState.isShowingArtistDetail || uiState.isShowingGenreDetail) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text =
-                        uiState.artistFilterName?.let { artist ->
-                            stringResource(R.string.music_filter_artist, artist)
-                        } ?: stringResource(R.string.music_filter_genre, uiState.genreFilter.orEmpty()),
+                        if (uiState.isShowingArtistDetail) {
+                            stringResource(R.string.music_filter_artist, uiState.selectedArtist?.name.orEmpty())
+                        } else {
+                            stringResource(R.string.music_filter_genre, uiState.selectedGenre?.name.orEmpty())
+                        },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -113,10 +118,11 @@ fun MusicLibraryScreen(
         }
 
         if (!uiState.isLoading && uiState.currentTabItemCount > 0) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Button(
                     onClick = onPlayAllClick,
@@ -142,7 +148,21 @@ fun MusicLibraryScreen(
                     SpacerWidth()
                     Text(stringResource(R.string.music_shuffle_all))
                 }
-                if (uiState.isResolvingPlayback) {
+                if (uiState.isShowingArtistDetail || uiState.isShowingGenreDetail) {
+                    OutlinedButton(
+                        onClick = onDownloadAllClick,
+                        enabled = !uiState.isQueueingDownloads,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Download,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        SpacerWidth()
+                        Text(stringResource(R.string.music_download_all))
+                    }
+                }
+                if (uiState.isResolvingPlayback || uiState.isQueueingDownloads) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp))
                 }
             }
@@ -151,6 +171,22 @@ fun MusicLibraryScreen(
                     text = message,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
+            }
+            uiState.downloadErrorMessage?.let { message ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
+            }
+            uiState.downloadStatusMessage?.let { message ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 )
             }
@@ -195,34 +231,58 @@ fun MusicLibraryScreen(
                 when (uiState.selectedTab) {
                     MusicBrowseTab.ALBUMS -> {
                         AlbumsGrid(
-                            uiState = uiState,
+                            albums = uiState.albums,
+                            hasMore = uiState.hasMore,
+                            isLoadingMore = uiState.isLoadingMore,
                             onAlbumClick = onAlbumClick,
                             onLoadMore = onLoadMore,
                         )
                     }
 
                     MusicBrowseTab.ARTISTS -> {
-                        ArtistsList(
-                            uiState = uiState,
-                            onArtistClick = onArtistClick,
-                            onLoadMore = onLoadMore,
-                        )
+                        if (uiState.selectedArtist != null) {
+                            AlbumsGrid(
+                                albums = uiState.artistAlbums,
+                                hasMore = uiState.hasMore,
+                                isLoadingMore = uiState.isLoadingMore,
+                                onAlbumClick = onAlbumClick,
+                                onLoadMore = onLoadMore,
+                            )
+                        } else {
+                            ArtistsList(
+                                uiState = uiState,
+                                onArtistClick = onArtistClick,
+                                onLoadMore = onLoadMore,
+                            )
+                        }
                     }
 
                     MusicBrowseTab.SONGS -> {
                         SongsList(
-                            uiState = uiState,
+                            tracks = uiState.tracks,
+                            hasMore = uiState.hasMore,
+                            isLoadingMore = uiState.isLoadingMore,
                             onTrackClick = onTrackClick,
                             onLoadMore = onLoadMore,
                         )
                     }
 
                     MusicBrowseTab.GENRES -> {
-                        GenresList(
-                            uiState = uiState,
-                            onGenreClick = onGenreClick,
-                            onLoadMore = onLoadMore,
-                        )
+                        if (uiState.selectedGenre != null) {
+                            SongsList(
+                                tracks = uiState.genreTracks,
+                                hasMore = uiState.hasMore,
+                                isLoadingMore = uiState.isLoadingMore,
+                                onTrackClick = onTrackClick,
+                                onLoadMore = onLoadMore,
+                            )
+                        } else {
+                            GenresList(
+                                uiState = uiState,
+                                onGenreClick = onGenreClick,
+                                onLoadMore = onLoadMore,
+                            )
+                        }
                     }
                 }
             }
@@ -232,7 +292,9 @@ fun MusicLibraryScreen(
 
 @Composable
 private fun AlbumsGrid(
-    uiState: MusicLibraryUiState,
+    albums: List<MusicAlbum>,
+    hasMore: Boolean,
+    isLoadingMore: Boolean,
     onAlbumClick: (MusicAlbum) -> Unit,
     onLoadMore: () -> Unit,
 ) {
@@ -243,9 +305,9 @@ private fun AlbumsGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        itemsIndexed(uiState.albums, key = { _, album -> album.id }) { index, album ->
-            if (uiState.hasMore && !uiState.isLoadingMore && index >= uiState.albums.size - 6) {
-                LaunchedEffect(uiState.albums.size) { onLoadMore() }
+        itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->
+            if (hasMore && !isLoadingMore && index >= albums.size - 6) {
+                LaunchedEffect(albums.size) { onLoadMore() }
             }
             ElevatedCard(onClick = { onAlbumClick(album) }) {
                 Column {
@@ -278,7 +340,7 @@ private fun AlbumsGrid(
                 }
             }
         }
-        if (uiState.isLoadingMore) {
+        if (isLoadingMore) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 LoadingMoreRow()
             }
@@ -346,7 +408,9 @@ private fun ArtistsList(
 
 @Composable
 private fun SongsList(
-    uiState: MusicLibraryUiState,
+    tracks: List<MusicTrack>,
+    hasMore: Boolean,
+    isLoadingMore: Boolean,
     onTrackClick: (MusicTrack) -> Unit,
     onLoadMore: () -> Unit,
 ) {
@@ -355,9 +419,9 @@ private fun SongsList(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        itemsIndexed(uiState.tracks, key = { _, track -> track.id }) { index, track ->
-            if (uiState.hasMore && !uiState.isLoadingMore && index >= uiState.tracks.size - 6) {
-                LaunchedEffect(uiState.tracks.size) { onLoadMore() }
+        itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
+            if (hasMore && !isLoadingMore && index >= tracks.size - 6) {
+                LaunchedEffect(tracks.size) { onLoadMore() }
             }
             Row(
                 modifier =
@@ -401,7 +465,7 @@ private fun SongsList(
                 }
             }
         }
-        if (uiState.isLoadingMore) {
+        if (isLoadingMore) {
             item { LoadingMoreRow() }
         }
     }

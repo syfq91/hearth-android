@@ -54,11 +54,12 @@ interface MusicRepository {
         offset: Int = 0,
     ): Result<MusicPaged<MusicArtist>>
 
-    /** Paged playable tracks, optionally filtered by artist. */
+    /** Paged playable tracks, optionally filtered by artist or genre. */
     suspend fun getTracks(
         limit: Int = 50,
         offset: Int = 0,
         artistId: String? = null,
+        genre: String? = null,
     ): Result<MusicPaged<MusicTrack>>
 
     /** Paged genre summaries with album and track counts. */
@@ -336,6 +337,7 @@ class HearthMusicRepository
             limit: Int,
             offset: Int,
             artistId: String?,
+            genre: String?,
         ): Result<MusicPaged<MusicTrack>> =
             withContext(ioDispatcher) {
                 try {
@@ -349,6 +351,7 @@ class HearthMusicRepository
                         api.listTracksApiV1TracksGet(
                             albumId = null,
                             artistId = artistId,
+                            genre = genre,
                             query = null,
                             limit = limit,
                             offset = offset,

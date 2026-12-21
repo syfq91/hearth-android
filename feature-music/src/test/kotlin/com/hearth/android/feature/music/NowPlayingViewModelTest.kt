@@ -295,6 +295,7 @@ class NowPlayingViewModelTest {
             limit: Int,
             offset: Int,
             artistId: String?,
+            genre: String?,
         ): Result<com.hearth.android.core.model.MusicPaged<MusicTrack>> = Result.failure(UnsupportedOperationException())
 
         override suspend fun getGenres(

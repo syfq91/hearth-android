@@ -1,8 +1,12 @@
 package com.hearth.android.feature.music
 
+import com.hearth.android.core.api.DownloadRepository
 import com.hearth.android.core.api.MusicRepository
+import com.hearth.android.core.model.DownloadedItem
+import com.hearth.android.core.model.DownloadedSubtitle
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.LibraryType
+import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicArtist
 import com.hearth.android.core.model.MusicGenre
@@ -13,11 +17,14 @@ import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicSearch
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ParsedLyrics
+import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.player.MusicPlayerController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -43,6 +50,7 @@ class MusicBrowseViewModelTest {
 
     private lateinit var repository: FakeMusicRepository
     private lateinit var playerController: FakeMusicPlayerController
+    private lateinit var downloadRepository: FakeDownloadRepository
     private lateinit var viewModel: MusicBrowseViewModel
 
     @Before
@@ -50,7 +58,8 @@ class MusicBrowseViewModelTest {
         Dispatchers.setMain(dispatcher)
         repository = FakeMusicRepository()
         playerController = FakeMusicPlayerController()
-        viewModel = MusicBrowseViewModel(repository, playerController)
+        downloadRepository = FakeDownloadRepository()
+        viewModel = MusicBrowseViewModel(repository, playerController, downloadRepository)
     }
 
     @After
@@ -90,9 +99,11 @@ class MusicBrowseViewModelTest {
         }
 
     @Test
-    fun selectArtistFiltersAlbumsAndClearRestores() =
+    fun selectArtistShowsAlbumsInArtistsTabAndClearRestores() =
         runTest(dispatcher) {
             viewModel.openLibrary(Library("lib1", "Music", LibraryType.MUSIC))
+            advanceUntilIdle()
+            viewModel.selectTab(MusicBrowseTab.ARTISTS)
             advanceUntilIdle()
 
             viewModel.selectArtist(artist)
@@ -101,21 +112,25 @@ class MusicBrowseViewModelTest {
             assertEquals("ar1", repository.lastArtistId)
             assertNull(repository.lastGenre)
             val filtered = viewModel.uiState.value
-            assertEquals(MusicBrowseTab.ALBUMS, filtered.selectedTab)
-            assertEquals("ar1", filtered.artistFilterId)
-            assertEquals(listOf(album1), filtered.albums)
+            assertEquals(MusicBrowseTab.ARTISTS, filtered.selectedTab)
+            assertEquals(artist, filtered.selectedArtist)
+            assertEquals(listOf(album1), filtered.artistAlbums)
+            assertEquals(listOf(album1, album2), filtered.albums)
 
             viewModel.clearAlbumFilter()
             advanceUntilIdle()
 
-            assertNull(viewModel.uiState.value.artistFilterId)
-            assertEquals(listOf(album1, album2), viewModel.uiState.value.albums)
+            assertEquals(MusicBrowseTab.ARTISTS, viewModel.uiState.value.selectedTab)
+            assertNull(viewModel.uiState.value.selectedArtist)
+            assertEquals(listOf(artist), viewModel.uiState.value.artists)
         }
 
     @Test
-    fun selectGenreFiltersAlbums() =
+    fun selectGenreShowsTracksInGenresTabAndClearRestores() =
         runTest(dispatcher) {
             viewModel.openLibrary(Library("lib1", "Music", LibraryType.MUSIC))
+            advanceUntilIdle()
+            viewModel.selectTab(MusicBrowseTab.GENRES)
             advanceUntilIdle()
 
             viewModel.selectGenre(genre)
@@ -123,8 +138,21 @@ class MusicBrowseViewModelTest {
 
             assertEquals("Rock", repository.lastGenre)
             assertNull(repository.lastArtistId)
-            assertEquals("Rock", viewModel.uiState.value.genreFilter)
-            assertEquals(listOf(album2), viewModel.uiState.value.albums)
+            val filtered = viewModel.uiState.value
+            assertEquals(MusicBrowseTab.GENRES, filtered.selectedTab)
+            assertEquals(genre, filtered.selectedGenre)
+            assertEquals(listOf("t-rock-1"), filtered.genreTracks.map { it.id })
+            assertEquals(1, filtered.genreTracksTotal)
+            assertEquals(1, filtered.currentTabItemCount)
+            assertEquals(listOf(album1, album2), filtered.albums)
+
+            viewModel.clearAlbumFilter()
+            advanceUntilIdle()
+
+            assertEquals(MusicBrowseTab.GENRES, viewModel.uiState.value.selectedTab)
+            assertNull(viewModel.uiState.value.selectedGenre)
+            assertTrue(viewModel.uiState.value.genreTracks.isEmpty())
+            assertEquals(listOf(genre), viewModel.uiState.value.genres)
         }
 
     @Test
@@ -180,6 +208,101 @@ class MusicBrowseViewModelTest {
 
             assertEquals(listOf("t1"), playerController.lastQueue?.items?.map { it.id })
         }
+
+    @Test
+    fun downloadAllOnSelectedArtistEnqueuesAllTracks() =
+        runTest(dispatcher) {
+            viewModel.openLibrary(Library("lib1", "Music", LibraryType.MUSIC))
+            advanceUntilIdle()
+            viewModel.selectTab(MusicBrowseTab.ARTISTS)
+            advanceUntilIdle()
+            viewModel.selectArtist(artist)
+            advanceUntilIdle()
+
+            viewModel.downloadAll()
+            advanceUntilIdle()
+
+            assertEquals(listOf("t-a1-1", "t-a1-2"), downloadRepository.enqueuedTracks.map { it.id })
+            assertEquals("Queued 2 tracks for download.", viewModel.uiState.value.downloadStatusMessage)
+            assertTrue(!viewModel.uiState.value.isQueueingDownloads)
+        }
+
+    private class FakeDownloadRepository : DownloadRepository {
+        val enqueuedTracks = mutableListOf<MusicTrack>()
+
+        override fun observeAllDownloads(): Flow<List<DownloadedItem>> = emptyFlow()
+
+        override fun observeDownload(itemId: String): Flow<DownloadedItem?> = emptyFlow()
+
+        override fun observeByParentId(parentId: String): Flow<List<DownloadedItem>> = emptyFlow()
+
+        override suspend fun getDownload(itemId: String): DownloadedItem? = null
+
+        override suspend fun getCompletedDownload(itemId: String): DownloadedItem? = null
+
+        override suspend fun enqueueVideoDownload(
+            itemId: String,
+            title: String,
+            subtitle: String?,
+            seriesTitle: String?,
+            seasonNumber: Int?,
+            episodeNumber: Int?,
+            parentId: String?,
+            artworkUrl: String?,
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun enqueueMusicTrackDownload(
+            track: MusicTrack,
+            albumTitle: String?,
+            artworkUrl: String?,
+        ): Result<Unit> {
+            enqueuedTracks += track
+            return Result.success(Unit)
+        }
+
+        override suspend fun enqueueAlbumDownload(album: MediaDetail.Album): Result<Unit> = Result.success(Unit)
+
+        override suspend fun enqueueBookDownload(
+            book: MediaDetail.Book,
+            format: String,
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun retryDownload(itemId: String) = Unit
+
+        override suspend fun cancelOrDeleteDownload(itemId: String) = Unit
+
+        override suspend fun clearAllDownloads() = Unit
+
+        override suspend fun totalBytesUsed(): Long = 0L
+
+        override suspend fun markDownloading(
+            itemId: String,
+            bytesDownloaded: Long,
+            totalBytes: Long,
+        ) = Unit
+
+        override suspend fun markCompleted(
+            itemId: String,
+            localArtworkPath: String?,
+            subtitles: List<DownloadedSubtitle>,
+            totalBytes: Long,
+        ) = Unit
+
+        override suspend fun markFailed(
+            itemId: String,
+            errorMessage: String,
+            bytesDownloaded: Long,
+            totalBytes: Long,
+        ) = Unit
+
+        override suspend fun getCompletedMusicTracks(): List<MusicTrack> = emptyList()
+
+        override suspend fun queueOfflineProgress(sync: PendingProgressSync) = Unit
+
+        override suspend fun flushPendingProgress(): Result<Int> = Result.success(0)
+
+        override fun authenticatedOkHttpClient(): Nothing = throw UnsupportedOperationException()
+    }
 
     private class FakeMusicPlayerController : MusicPlayerController {
         private val mutableState = MutableStateFlow(MusicPlaybackState())
@@ -294,9 +417,22 @@ class MusicBrowseViewModelTest {
             limit: Int,
             offset: Int,
             artistId: String?,
-        ): Result<MusicPaged<MusicTrack>> =
-            Result.success(
-                MusicPaged(
+            genre: String?,
+        ): Result<MusicPaged<MusicTrack>> {
+            lastArtistId = artistId
+            lastGenre = genre
+            val items =
+                if (genre != null) {
+                    listOf(
+                        MusicTrack(
+                            id = "t-rock-1",
+                            title = "Rock Song",
+                            albumId = "a2",
+                            artistName = "Artist Two",
+                            streamUrl = "http://localhost/audio/rock-1",
+                        ),
+                    )
+                } else {
                     listOf(
                         MusicTrack(
                             id = "t1",
@@ -305,10 +441,10 @@ class MusicBrowseViewModelTest {
                             artistName = "Artist One",
                             streamUrl = "http://localhost/audio/1",
                         ),
-                    ),
-                    1,
-                ),
-            )
+                    )
+                }
+            return Result.success(MusicPaged(items.drop(offset).take(limit), items.size))
+        }
 
         override suspend fun getGenres(
             limit: Int,
