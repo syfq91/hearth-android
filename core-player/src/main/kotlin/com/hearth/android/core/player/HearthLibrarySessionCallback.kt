@@ -1,9 +1,6 @@
 package com.hearth.android.core.player
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.util.LruCache
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -20,7 +17,6 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.ListeningExecutorService
 import com.google.common.util.concurrent.MoreExecutors
 import com.hearth.android.core.api.DownloadRepository
-import com.hearth.android.core.api.HearthServiceFactory
 import com.hearth.android.core.api.HomeRepository
 import com.hearth.android.core.api.MusicRepository
 import com.hearth.android.core.api.PlaylistRepository
@@ -35,9 +31,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import okhttp3.Request
-import java.io.ByteArrayOutputStream
-import java.io.File
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -83,21 +76,13 @@ class HearthLibrarySessionCallback
         private val homeRepository: HomeRepository,
         private val playlistRepository: PlaylistRepository,
         private val downloadRepository: DownloadRepository,
-        private val serviceFactory: HearthServiceFactory,
+        private val artworkCache: AutoArtworkCache,
     ) : MediaLibrarySession.Callback {
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
         internal var mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
         private val executor: ListeningExecutorService =
             MoreExecutors.listeningDecorator(Executors.newCachedThreadPool())
         private val searchResults = ConcurrentHashMap<String, ImmutableList<MediaItem>>()
-        private val artworkCache =
-            object : LruCache<String, ByteArray>(ARTWORK_CACHE_KB) {
-                override fun sizeOf(
-                    key: String,
-                    value: ByteArray,
-                ): Int = (value.size / 1024).coerceAtLeast(1)
-            }
-        private val artworkClient by lazy { serviceFactory.createAuthenticatedOkHttpClient() }
 
         override fun onGetLibraryRoot(
             session: MediaLibrarySession,
@@ -186,11 +171,15 @@ class HearthLibrarySessionCallback
                 return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0L)
             }
             val clampedIndex = startIndex.coerceIn(0, tracks.lastIndex)
+            // Warm the starting track's cover art before handing items to the
+            // session so Android Auto's dashboard receives embedded JPEG bytes
+            // immediately instead of an unauthenticated artwork URI.
+            artworkCache.getOrFetch(tracks[clampedIndex].artworkUrl)
             withContext(mainDispatcher) {
                 musicPlayer.playQueue(MusicQueue(tracks), clampedIndex)
             }
             return MediaSession.MediaItemsWithStartPosition(
-                tracks.map { it.toPlayerMediaItem() },
+                tracks.map { it.toPlayerMediaItem(artworkCache.getCached(it.artworkUrl)) },
                 clampedIndex,
                 startPositionMs.coerceAtLeast(0L),
             )
@@ -305,7 +294,7 @@ class HearthLibrarySessionCallback
                 return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0L)
             }
             return MediaSession.MediaItemsWithStartPosition(
-                state.queue.items.map { it.toPlayerMediaItem() },
+                state.queue.items.map { it.toPlayerMediaItem(artworkCache.getCached(it.artworkUrl)) },
                 state.currentIndex.coerceIn(0, state.queue.items.lastIndex),
                 state.positionMs.coerceAtLeast(0L),
             )
@@ -644,54 +633,7 @@ class HearthLibrarySessionCallback
          * bytes to embed in [MediaMetadata]. Returns null on any failure
          * — artwork is decorative and must never fail browsing.
          */
-        internal suspend fun artworkBytesFor(url: String?): ByteArray? {
-            if (url.isNullOrBlank()) return null
-            artworkCache.get(url)?.let { return it }
-            val bytes =
-                withContext(ioDispatcher) {
-                    try {
-                        val raw =
-                            if (url.startsWith("file:")) {
-                                File(url.removePrefix("file://").removePrefix("file:")).readBytes()
-                            } else {
-                                val request = Request.Builder().url(url).build()
-                                artworkClient.newCall(request).execute().use { response ->
-                                    if (!response.isSuccessful) null else response.body?.bytes()
-                                }
-                            }
-                        raw?.let { downscaleJpeg(it) }
-                    } catch (e: Exception) {
-                        null
-                    }
-                }
-            if (bytes != null) artworkCache.put(url, bytes)
-            return bytes
-        }
-
-        private fun downscaleJpeg(raw: ByteArray): ByteArray? {
-            val bounds =
-                BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(raw, 0, raw.size, bounds)
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-            var sampleSize = 1
-            var w = bounds.outWidth
-            var h = bounds.outHeight
-            while (w / 2 >= ARTWORK_MAX_DIMENSION_PX && h / 2 >= ARTWORK_MAX_DIMENSION_PX) {
-                w /= 2
-                h /= 2
-                sampleSize *= 2
-            }
-            val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-            val bitmap: Bitmap = BitmapFactory.decodeByteArray(raw, 0, raw.size, options) ?: return null
-            return try {
-                ByteArrayOutputStream().use { out ->
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, ARTWORK_JPEG_QUALITY, out)
-                    out.toByteArray()
-                }
-            } finally {
-                bitmap.recycle()
-            }
-        }
+        internal suspend fun artworkBytesFor(url: String?): ByteArray? = artworkCache.getOrFetch(url)
 
         // endregion
 
@@ -718,8 +660,5 @@ class HearthLibrarySessionCallback
 
             /** Cap on containers expanded when a whole node is played. */
             const val EXPANSION_LIMIT = 10
-            const val ARTWORK_MAX_DIMENSION_PX = 512
-            const val ARTWORK_JPEG_QUALITY = 80
-            const val ARTWORK_CACHE_KB = 4 * 1024
         }
     }

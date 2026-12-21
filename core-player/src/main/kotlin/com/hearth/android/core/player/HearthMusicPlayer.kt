@@ -94,6 +94,7 @@ class HearthMusicPlayer
     constructor(
         @ApplicationContext private val context: Context,
         private val serviceFactory: HearthServiceFactory,
+        private val artworkCache: AutoArtworkCache,
     ) : MusicPlayerController {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -120,6 +121,13 @@ class HearthMusicPlayer
                     reason: Int,
                 ) {
                     val index = player?.currentMediaItemIndex ?: 0
+                    val isSameItemUpdate =
+                        reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED &&
+                            mediaItem?.mediaId == _state.value.currentTrack?.id
+                    if (isSameItemUpdate) {
+                        _state.update { it.copy(currentIndex = index) }
+                        return
+                    }
                     _state.update {
                         it.copy(
                             currentIndex = index,
@@ -128,6 +136,7 @@ class HearthMusicPlayer
                             isDecoderError = false,
                         )
                     }
+                    maybePopulateCurrentArtwork(index)
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
@@ -218,7 +227,9 @@ class HearthMusicPlayer
             autoplay: Boolean,
         ) {
             val active = acquirePlayer()
-            active.setMediaItems(queue.items.map { it.toPlayerMediaItem() })
+            active.setMediaItems(
+                queue.items.map { it.toPlayerMediaItem(artworkCache.getCached(it.artworkUrl)) },
+            )
             val index = startIndex.coerceIn(0, (queue.items.size - 1).coerceAtLeast(0))
             active.seekToDefaultPosition(index)
             active.prepare()
@@ -234,6 +245,7 @@ class HearthMusicPlayer
                     isDecoderError = false,
                 )
             }
+            maybePopulateCurrentArtwork(index)
         }
 
         override fun togglePlayPause() {
@@ -270,7 +282,10 @@ class HearthMusicPlayer
             _state.update { it.copy(queue = newQueue) }
             val active = player
             if (active != null) {
-                active.addMediaItem(current.currentIndex + 1, track.toPlayerMediaItem())
+                active.addMediaItem(
+                    current.currentIndex + 1,
+                    track.toPlayerMediaItem(artworkCache.getCached(track.artworkUrl)),
+                )
             }
         }
 
@@ -278,7 +293,9 @@ class HearthMusicPlayer
             if (tracks.isEmpty()) return
             val current = _state.value
             _state.update { it.copy(queue = current.queue.addToEnd(tracks)) }
-            player?.addMediaItems(tracks.map { it.toPlayerMediaItem() })
+            player?.addMediaItems(
+                tracks.map { it.toPlayerMediaItem(artworkCache.getCached(it.artworkUrl)) },
+            )
         }
 
         override fun removeAt(index: Int) {
@@ -382,6 +399,40 @@ class HearthMusicPlayer
             )
         }
 
+        private fun maybePopulateCurrentArtwork(index: Int) {
+            populateTrackArtwork(index)
+            populateTrackArtwork(index + 1)
+        }
+
+        private fun populateTrackArtwork(index: Int) {
+            val track =
+                _state.value.queue.items
+                    .getOrNull(index) ?: return
+            val url = track.artworkUrl ?: return
+            val cached = artworkCache.getCached(url)
+            if (cached != null) {
+                replaceMediaItemArtworkIfMissing(index, track, cached)
+                return
+            }
+            scope.launch {
+                val bytes = artworkCache.getOrFetch(url) ?: return@launch
+                replaceMediaItemArtworkIfMissing(index, track, bytes)
+            }
+        }
+
+        private fun replaceMediaItemArtworkIfMissing(
+            index: Int,
+            track: MusicTrack,
+            bytes: ByteArray,
+        ) {
+            val active = player ?: return
+            if (index !in 0 until active.mediaItemCount) return
+            val item = active.getMediaItemAt(index)
+            if (item.mediaId != track.id) return
+            if (item.mediaMetadata.artworkData != null) return
+            active.replaceMediaItem(index, track.toPlayerMediaItem(bytes))
+        }
+
         private fun mediaItemDuration(mediaItem: MediaItem?): Long {
             val id = mediaItem?.mediaId ?: return 0L
             return _state.value.queue.items
@@ -418,7 +469,7 @@ internal fun Tracks.hasUnsupportedAudioTrack(): Boolean = !isTypeSupportedOrEmpt
  * the Android Auto library session (playback resumption and resolved
  * playback items), so both surfaces produce identical items.
  */
-internal fun MusicTrack.toPlayerMediaItem(): MediaItem =
+internal fun MusicTrack.toPlayerMediaItem(artworkData: ByteArray? = null): MediaItem =
     MediaItem
         .Builder()
         .setMediaId(id)
@@ -429,8 +480,18 @@ internal fun MusicTrack.toPlayerMediaItem(): MediaItem =
                 .setTitle(title)
                 .setArtist(artistName)
                 .setAlbumTitle(albumTitle)
-                .setArtworkUri(artworkUrl?.let(Uri::parse))
-                .build(),
+                .apply {
+                    if (artworkData != null) {
+                        setArtworkData(artworkData, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+                    } else if (artworkUrl?.startsWith("file:") == true) {
+                        // Local file artwork can be decoded directly without auth.
+                        // Never expose an authenticated http(s):// artwork URI
+                        // without embedded bytes: Android Auto's dashboard may
+                        // cache or attempt to fetch it directly without our
+                        // Bearer token.
+                        setArtworkUri(Uri.parse(artworkUrl))
+                    }
+                }.build(),
         ).build()
 
 /**

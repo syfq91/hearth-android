@@ -37,8 +37,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import okhttp3.OkHttpClient
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -93,7 +95,7 @@ class HearthLibrarySessionCallbackTest {
             homeRepository,
             playlistRepository,
             downloadRepository,
-            factory,
+            AutoArtworkCache(factory),
         ).also { it.mainDispatcher = Dispatchers.Unconfined }
     }
 
@@ -269,6 +271,72 @@ class HearthLibrarySessionCallbackTest {
                 .single()
                 .mediaMetadata.artworkData,
         )
+    }
+
+    @Test
+    fun `toPlayerMediaItem embeds artworkData and omits unauthenticated artworkUri`() {
+        val sample = byteArrayOf(1, 2, 3, 4)
+        val streamingTrack = track("s-1").copy(artworkUrl = "http://192.168.1.10:8009/api/v1/images/cover-1")
+        val downloadedTrack = track("d-1").copy(artworkUrl = "file:///storage/emulated/0/cover-1.jpg")
+
+        val withBytes = streamingTrack.toPlayerMediaItem(artworkData = sample)
+        assertArrayEquals(sample, withBytes.mediaMetadata.artworkData)
+        assertNull(withBytes.mediaMetadata.artworkUri)
+
+        val streamingWithoutBytes = streamingTrack.toPlayerMediaItem(artworkData = null)
+        assertNull(streamingWithoutBytes.mediaMetadata.artworkData)
+        assertNull(streamingWithoutBytes.mediaMetadata.artworkUri)
+
+        val downloadedWithoutBytes = downloadedTrack.toPlayerMediaItem(artworkData = null)
+        assertNull(downloadedWithoutBytes.mediaMetadata.artworkData)
+        assertNotNull(downloadedWithoutBytes.mediaMetadata.artworkUri)
+        assertEquals(downloadedTrack.artworkUrl, downloadedWithoutBytes.mediaMetadata.artworkUri.toString())
+    }
+
+    @Test
+    fun `setMediaItems warms artworkData for the starting track`() {
+        val tempFile = java.io.File.createTempFile("hearth-art-", ".jpg")
+        try {
+            val bitmap =
+                android.graphics.Bitmap.createBitmap(
+                    2,
+                    2,
+                    android.graphics.Bitmap.Config.ARGB_8888,
+                )
+            tempFile.outputStream().use { out ->
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, out)
+            }
+            bitmap.recycle()
+            val artUrl = tempFile.toURI().toString()
+            val controller = FakeController()
+            val music =
+                FakeMusicRepository(
+                    albums =
+                        mapOf(
+                            "album-1" to
+                                album(
+                                    "album-1",
+                                    listOf(
+                                        track("a").copy(artworkUrl = artUrl),
+                                        track("b").copy(artworkUrl = artUrl),
+                                    ),
+                                ),
+                        ),
+                )
+            val cb = callback(musicRepository = music, controller = controller)
+            val item = MediaItem.Builder().setMediaId("album/album-1").build()
+
+            val result =
+                cb.onSetMediaItems(session, controllerInfo, mutableListOf(item), 0, 0L).get(5, TimeUnit.SECONDS)
+
+            val firstMetadata = result.mediaItems[0].mediaMetadata
+            assertNotNull(firstMetadata.artworkData)
+            assertNull(firstMetadata.artworkUri)
+            // Tracks sharing the same album artwork URL reuse the cached bytes.
+            assertArrayEquals(firstMetadata.artworkData, result.mediaItems[1].mediaMetadata.artworkData)
+        } finally {
+            tempFile.delete()
+        }
     }
 
     @Test
