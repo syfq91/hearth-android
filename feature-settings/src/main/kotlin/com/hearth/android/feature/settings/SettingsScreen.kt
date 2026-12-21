@@ -7,23 +7,29 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -341,45 +347,41 @@ fun SettingsScreen(
                             }
                         }
                         if (onPreferredAudioLanguageChanged != null) {
-                            LanguageChipRow(
+                            LanguageDropdown(
                                 label = stringResource(R.string.settings_playback_audio_language),
                                 selectedCode = uiState.preferredAudioLanguage,
                                 onSelect = onPreferredAudioLanguageChanged,
                             )
                         }
                         if (onPreferredSubtitleLanguageChanged != null) {
-                            LanguageChipRow(
+                            LanguageDropdown(
                                 label = stringResource(R.string.settings_playback_subtitle_language),
                                 selectedCode = uiState.preferredSubtitleLanguage,
                                 onSelect = onPreferredSubtitleLanguageChanged,
                             )
                         }
                         if (onSubtitleModeChanged != null) {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    text = stringResource(R.string.settings_playback_subtitle_mode),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    items(SubtitleMode.entries) { mode ->
-                                        FilterChip(
-                                            selected = uiState.subtitleMode == mode,
-                                            onClick = { onSubtitleModeChanged(mode) },
-                                            label = {
-                                                Text(
-                                                    stringResource(
-                                                        when (mode) {
-                                                            SubtitleMode.SMART -> R.string.settings_playback_subtitle_mode_smart
-                                                            SubtitleMode.ALWAYS -> R.string.settings_playback_subtitle_mode_always
-                                                            SubtitleMode.NEVER -> R.string.settings_playback_subtitle_mode_never
-                                                        },
-                                                    ),
-                                                )
+                            val subtitleModeLabels =
+                                SubtitleMode.entries.map { mode ->
+                                    mode to
+                                        stringResource(
+                                            when (mode) {
+                                                SubtitleMode.SMART -> R.string.settings_playback_subtitle_mode_smart
+                                                SubtitleMode.ALWAYS -> R.string.settings_playback_subtitle_mode_always
+                                                SubtitleMode.NEVER -> R.string.settings_playback_subtitle_mode_never
                                             },
                                         )
-                                    }
                                 }
-                            }
+                            SettingsDropdown(
+                                label = stringResource(R.string.settings_playback_subtitle_mode),
+                                selectedLabel =
+                                    subtitleModeLabels
+                                        .firstOrNull { it.first == uiState.subtitleMode }
+                                        ?.second
+                                        .orEmpty(),
+                                options = subtitleModeLabels,
+                                onOptionSelected = onSubtitleModeChanged,
+                            )
                         }
                         if (onPreferredAudioLanguageChanged != null ||
                             onPreferredSubtitleLanguageChanged != null ||
@@ -564,30 +566,74 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun LanguageChipRow(
+private fun LanguageDropdown(
     label: String,
     selectedCode: String?,
     onSelect: (String?) -> Unit,
 ) {
     val autoLabel = stringResource(R.string.settings_playback_language_auto)
+    val options = PLAYBACK_LANGUAGE_CODES.map { (code, name) -> code to (name ?: autoLabel) }
+    val selectedLabel =
+        options
+            .firstOrNull { (code, _) ->
+                if (code == null) {
+                    selectedCode.isNullOrBlank()
+                } else {
+                    selectedCode.equals(code, ignoreCase = true)
+                }
+            }?.second ?: autoLabel
+    SettingsDropdown(
+        label = label,
+        selectedLabel = selectedLabel,
+        options = options,
+        onOptionSelected = onSelect,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T> SettingsDropdown(
+    label: String,
+    selectedLabel: String,
+    options: List<Pair<T, String>>,
+    onOptionSelected: (T) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(PLAYBACK_LANGUAGE_CODES) { (code, name) ->
-                val isSelected =
-                    if (code == null) {
-                        selectedCode.isNullOrBlank()
-                    } else {
-                        selectedCode.equals(code, ignoreCase = true)
-                    }
-                FilterChip(
-                    selected = isSelected,
-                    onClick = { onSelect(code) },
-                    label = { Text(name ?: autoLabel) },
-                )
+        ExposedDropdownMenuBox(
+            expanded = expanded,
+            onExpandedChange = { expanded = !expanded },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            OutlinedTextField(
+                value = selectedLabel,
+                onValueChange = {},
+                readOnly = true,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium,
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+            )
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+            ) {
+                options.forEach { (value, optionLabel) ->
+                    DropdownMenuItem(
+                        text = { Text(text = optionLabel) },
+                        onClick = {
+                            onOptionSelected(value)
+                            expanded = false
+                        },
+                    )
+                }
             }
         }
     }
