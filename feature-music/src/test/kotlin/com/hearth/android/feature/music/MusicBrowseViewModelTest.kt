@@ -151,7 +151,10 @@ class MusicBrowseViewModelTest {
 
             assertEquals(MusicBrowseTab.GENRES, viewModel.uiState.value.selectedTab)
             assertNull(viewModel.uiState.value.selectedGenre)
-            assertTrue(viewModel.uiState.value.genreTracks.isEmpty())
+            assertTrue(
+                viewModel.uiState.value.genreTracks
+                    .isEmpty(),
+            )
             assertEquals(listOf(genre), viewModel.uiState.value.genres)
         }
 
