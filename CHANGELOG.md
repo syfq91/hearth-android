@@ -9,20 +9,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-22
+
 ### Added
 - Current chapter title pill above the seekbar and centered **End at** pill in the bottom control bar on the TV video player, matching mobile.
 - Refresh progress bar (`isRefreshing`) and inline refresh error banner with retry button on TV Home, matching mobile.
+- **Play all** and **Shuffle all** rows on Android Auto browse screens.
+- Chapter page count in the EPUB reader status bar.
+- Design system documentation (`DESIGN.md`).
 
 ### Changed
 - Aligned the TV video player seekbar with mobile: removed the outer dark pill around the full seekbar row and placed individual `TvPlayerPill` wrappers around the current and remaining time labels only.
 - Unified TV player controls and skip auto-hide delay to `4_000L` (4s) to match mobile.
 - Replaced the TV Settings subtitle mode button row with a `DropdownMenu` selector (`TvSettingsDropdownRow`), matching mobile.
+- Defined warm neutral Material 3 surface tokens, replaced raw `Color.Red` active tints with the theme primary token, and wrapped the TV app and screenshot tests in `HearthTvTheme` for M3 parity.
+- Collapsed compact music queue row actions into an overflow menu, merged TV favorite and lyrics actions into the transport row, and refined music tab selection colors and 20dp gutters.
+- Added check leading icons on selected reader filter chips, removed tick dots on the reader font size slider, and updated server connection labels to plain language.
+- Required a confirmation dialog before deleting downloads.
+- Updated Roborazzi baselines for warm theme, TV controls, chips, and UX fixes.
 
 ### Fixed
 - Immediately removed watched videos and finished books from **Continue watching** / **Continue reading** on mobile and TV when completing playback, closing a finished book, or marking an item watched/read from detail (and deferred `homeVm.refresh()` until `ReaderViewModel.closeBook()` finishes syncing progress).
-- Auto-hid mobile Skip segment / Skip credits buttons after 4s when player controls are hidden (reappearing when controls are shown or a new segment starts) and hid them during playback errors, matching TV.
+- Auto-hid mobile and TV Skip segment / Skip credits buttons after 4s when player controls are hidden (reappearing when controls are shown or a new segment starts), removed the TV dismiss action, and hid them during playback errors.
 - Positioned the **Next episode** prompt above the bottom control bar on mobile and TV when controls are visible, and stacked TV's **Skip credits** button above the control bar and Next episode card when both are shown.
 - Showed the mobile **Next episode** prompt during credits (`hasEnded || activeCredits != null`) with an `errorText == null` guard, stacked mobile **Skip credits** above it, and switched **Skip segment** on both mobile and TV to the shared dynamic `controlsBottomOffset`.
+- Shown cover art for downloaded music tracks in the app and queue, hid the watched mark on TV album and track cards, and removed the card stop indicator.
+- Shown URL field error states in settings only for validation or cleartext failures (and on the optional local URL only when non-blank).
+- Fixed TV now-playing progress bar and title wrap, nullable `playback.itemId` handling, cross-module smart cast in `TvHomeScreen`, and ktlint formatting violations.
 
 ## [0.1.5] - 2026-12-22
 
