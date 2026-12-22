@@ -91,7 +91,7 @@ fun ServerConnectionScreen(
                 supportingText = { Text(stringResource(R.string.server_local_url_description)) },
                 singleLine = true,
                 enabled = !uiState.isConnecting,
-                isError = uiState.result != null && uiState.result !is ServerConnectionResult.Success,
+                isError = uiState.localUrlInput.isNotBlank() && uiState.result != null && uiState.result !is ServerConnectionResult.Success,
                 keyboardOptions =
                     KeyboardOptions(
                         keyboardType = KeyboardType.Uri,
