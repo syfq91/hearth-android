@@ -527,35 +527,39 @@ fun TvPlayerControlsOverlay(
             ) {
                 val progress =
                     if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
-                TvPlayerPill(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    TvPlayerPill {
                         Text(
                             text = formatTvDuration(positionMs),
                             style = MaterialTheme.typography.titleSmall,
                             color = Color.White,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                         )
-                        Box(modifier = Modifier.weight(1f)) {
-                            LinearProgressIndicator(
-                                progress = { progress },
-                                modifier = Modifier.fillMaxWidth().height(6.dp),
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth().height(6.dp),
+                        )
+                        if (durationMs > 0L && uiState.chapters.isNotEmpty()) {
+                            ChapterMarkersOverlay(
+                                chapters = uiState.chapters,
+                                durationMs = durationMs,
+                                modifier = Modifier.matchParentSize(),
                             )
-                            if (durationMs > 0L && uiState.chapters.isNotEmpty()) {
-                                ChapterMarkersOverlay(
-                                    chapters = uiState.chapters,
-                                    durationMs = durationMs,
-                                    modifier = Modifier.matchParentSize(),
-                                )
-                            }
                         }
-                        val remainingMs = (durationMs - positionMs).coerceAtLeast(0L)
+                    }
+                    val remainingMs = (durationMs - positionMs).coerceAtLeast(0L)
+                    TvPlayerPill {
                         Text(
                             text = if (durationMs > 0L) "-${formatTvDuration(remainingMs)}" else formatTvDuration(0L),
                             style = MaterialTheme.typography.titleSmall,
                             color = Color.White,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                         )
                     }
                 }
