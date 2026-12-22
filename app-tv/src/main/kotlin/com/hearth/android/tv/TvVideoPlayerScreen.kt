@@ -139,6 +139,21 @@ fun TvVideoPlayerScreen(
         }
     }
 
+    val activeCredits = uiState.activeCreditsChapter()
+    val activeSegment = uiState.activeSegment()
+    val activeSkipKey = activeCredits?.let { "credits:${it.startMs}" } ?: activeSegment?.let { "${it.type}:${it.startMs}" }
+    var skipAutoHidden by remember(activeSkipKey) { mutableStateOf(false) }
+
+    LaunchedEffect(activeSkipKey, controlsVisible, skipAutoHidden) {
+        if (activeSkipKey == null) return@LaunchedEffect
+        if (controlsVisible) {
+            skipAutoHidden = false
+        } else if (!skipAutoHidden) {
+            delay(CONTROLS_HIDE_DELAY_MS)
+            skipAutoHidden = true
+        }
+    }
+
     val playback = uiState.playback
     val durationMs = playback.durationMs.coerceAtLeast(0L)
     val positionMs = playback.positionMs.coerceIn(0L, durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE)
@@ -337,9 +352,8 @@ fun TvVideoPlayerScreen(
             onOpenInfoMenu = { activeMenu = TvPlayerMenu.INFO },
         )
 
-        val activeCredits = uiState.activeCreditsChapter()
-        val activeSegment = uiState.activeSegment()
-        if (activeSegment != null && activeCredits == null && !playback.hasEnded && error == null) {
+        val showSkip = controlsVisible || !skipAutoHidden
+        if (activeSegment != null && activeCredits == null && !playback.hasEnded && error == null && showSkip) {
             Button(
                 onClick = onSkipSegment,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = 48.dp, vertical = 208.dp),
@@ -348,22 +362,12 @@ fun TvVideoPlayerScreen(
             }
         }
 
-        if (activeCredits != null && !playback.hasEnded && error == null) {
-            TvPlayerPill(
+        if (activeCredits != null && !playback.hasEnded && error == null && showSkip) {
+            Button(
+                onClick = onSkipCredits,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = 48.dp, vertical = 148.dp),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Button(onClick = onSkipCredits) {
-                        Text(stringResource(R.string.tv_player_skip_credits))
-                    }
-                    OutlinedButton(onClick = onDismissCredits) {
-                        Text(stringResource(R.string.tv_player_dismiss))
-                    }
-                }
+                Text(stringResource(R.string.tv_player_skip_credits))
             }
         }
 
