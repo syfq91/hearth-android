@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +31,7 @@ import com.hearth.android.core.api.AppUpdateVariant
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.ui.input.TriggerKeySynthesizer
+import com.hearth.android.core.ui.theme.HearthTheme
 import com.hearth.android.feature.library.HomeViewModel
 import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel
@@ -65,6 +67,13 @@ internal val HearthTvDarkColorScheme =
         onSurfaceVariant = Color(0xFFD0C4BC),
     )
 
+@Composable
+internal fun HearthTvTheme(content: @Composable () -> Unit) {
+    HearthTheme(darkTheme = true) {
+        MaterialTheme(colorScheme = HearthTvDarkColorScheme, content = content)
+    }
+}
+
 @AndroidEntryPoint
 class TvMainActivity : ComponentActivity() {
     private val triggerSynthesizer = TriggerKeySynthesizer { window.decorView.dispatchKeyEvent(it) }
@@ -85,7 +94,7 @@ class TvMainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         requestNotificationPermissionIfNeeded()
         setContent {
-            MaterialTheme(colorScheme = HearthTvDarkColorScheme) {
+            HearthTvTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val sessionViewModel: AppSessionViewModel = hiltViewModel()
                     val entryState by sessionViewModel.entryState.collectAsStateWithLifecycle()

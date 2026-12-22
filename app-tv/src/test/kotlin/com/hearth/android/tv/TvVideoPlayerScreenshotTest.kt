@@ -16,8 +16,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.darkColorScheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.PlaybackMode
@@ -105,7 +103,7 @@ class TvVideoPlayerScreenshotTest {
     @Test
     fun tvVideoPlayerControls() {
         composeRule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            HearthTvTheme {
                 Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
                     TvPlayerControlsOverlay(
                         visible = true,
@@ -131,7 +129,7 @@ class TvVideoPlayerScreenshotTest {
         var toggled = false
         var seekedTo: Long? = null
         composeRule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            HearthTvTheme {
                 TvVideoPlayerScreen(
                     uiState = sampleUiState,
                     playerProvider = { null },
@@ -158,7 +156,7 @@ class TvVideoPlayerScreenshotTest {
     @Test
     fun `info button opens playback info overlay`() {
         composeRule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            HearthTvTheme {
                 TvVideoPlayerScreen(
                     uiState = sampleUiState,
                     playerProvider = { null },

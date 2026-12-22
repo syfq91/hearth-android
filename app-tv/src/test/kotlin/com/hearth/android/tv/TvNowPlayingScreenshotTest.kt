@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.hearth.android.core.model.LyricsParser
@@ -68,7 +67,7 @@ class TvNowPlayingScreenshotTest {
     @Test
     fun tvNowPlaying() {
         composeRule.setContent {
-            MaterialTheme(colorScheme = HearthTvDarkColorScheme) {
+            HearthTvTheme {
                 Surface {
                     TvNowPlayingScreen(
                         uiState = sampleState,
@@ -93,7 +92,7 @@ class TvNowPlayingScreenshotTest {
         var nextCalled = false
         var prevCalled = false
         composeRule.setContent {
-            MaterialTheme(colorScheme = HearthTvDarkColorScheme) {
+            HearthTvTheme {
                 Surface {
                     TvNowPlayingScreen(
                         uiState = sampleState,
@@ -128,7 +127,7 @@ class TvNowPlayingScreenshotTest {
                 showLyrics = true,
             )
         composeRule.setContent {
-            MaterialTheme(colorScheme = HearthTvDarkColorScheme) {
+            HearthTvTheme {
                 Surface {
                     TvNowPlayingScreen(
                         uiState = lyricsState,
@@ -151,7 +150,7 @@ class TvNowPlayingScreenshotTest {
     fun `tv now playing favorite button invokes callback`() {
         var favoriteToggled = false
         composeRule.setContent {
-            MaterialTheme(colorScheme = HearthTvDarkColorScheme) {
+            HearthTvTheme {
                 Surface {
                     TvNowPlayingScreen(
                         uiState = sampleState.copy(isFavorite = false),

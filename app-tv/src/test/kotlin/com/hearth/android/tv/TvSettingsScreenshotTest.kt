@@ -6,9 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import androidx.tv.material3.darkColorScheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.hearth.android.feature.settings.SettingsUiState
 import org.junit.Rule
@@ -28,7 +26,7 @@ class TvSettingsScreenshotTest {
     @Test
     fun tvSettings() {
         composeRule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            HearthTvTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     TvSettingsScreen(
                         uiState =

@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import androidx.tv.material3.darkColorScheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.LibraryType
@@ -28,7 +26,7 @@ class TvLibraryListScreenshotTest {
     @Test
     fun tvLibrariesLoaded() {
         composeRule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            HearthTvTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     TvLibraryListScreen(
                         uiState =

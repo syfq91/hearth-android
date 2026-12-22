@@ -13,9 +13,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import androidx.tv.material3.darkColorScheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.hearth.android.feature.settings.SettingsUiState
 import org.junit.Rule
@@ -45,7 +43,7 @@ class TvShellScreenshotTest {
     @Test
     fun tvShellDpadNavigationAndSettings() {
         composeRule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            HearthTvTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     TvAppShell(
                         settingsUiState = sampleSettings,
