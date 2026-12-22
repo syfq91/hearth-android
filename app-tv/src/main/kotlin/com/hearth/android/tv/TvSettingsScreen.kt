@@ -1,11 +1,15 @@
 package com.hearth.android.tv
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -13,15 +17,25 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Surface
@@ -262,33 +276,26 @@ fun TvSettingsScreen(
                         )
                     }
                     if (onSubtitleModeChanged != null) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = stringResource(SettingsR.string.settings_playback_subtitle_mode),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(SubtitleMode.entries) { mode ->
-                                    val label =
-                                        stringResource(
-                                            when (mode) {
-                                                SubtitleMode.SMART -> SettingsR.string.settings_playback_subtitle_mode_smart
-                                                SubtitleMode.ALWAYS -> SettingsR.string.settings_playback_subtitle_mode_always
-                                                SubtitleMode.NEVER -> SettingsR.string.settings_playback_subtitle_mode_never
-                                            },
-                                        )
-                                    if (uiState.subtitleMode == mode) {
-                                        Button(onClick = { onSubtitleModeChanged(mode) }) {
-                                            Text(label)
-                                        }
-                                    } else {
-                                        OutlinedButton(onClick = { onSubtitleModeChanged(mode) }) {
-                                            Text(label)
-                                        }
-                                    }
-                                }
+                        val subtitleModeOptions =
+                            SubtitleMode.entries.map { mode ->
+                                mode to
+                                    stringResource(
+                                        when (mode) {
+                                            SubtitleMode.SMART -> SettingsR.string.settings_playback_subtitle_mode_smart
+                                            SubtitleMode.ALWAYS -> SettingsR.string.settings_playback_subtitle_mode_always
+                                            SubtitleMode.NEVER -> SettingsR.string.settings_playback_subtitle_mode_never
+                                        },
+                                    )
                             }
-                        }
+                        val selectedLabel =
+                            subtitleModeOptions.firstOrNull { it.first == uiState.subtitleMode }?.second
+                                ?: subtitleModeOptions.first().second
+                        TvSettingsDropdownRow(
+                            label = stringResource(SettingsR.string.settings_playback_subtitle_mode),
+                            selectedLabel = selectedLabel,
+                            options = subtitleModeOptions,
+                            onOptionSelected = onSubtitleModeChanged,
+                        )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -468,6 +475,54 @@ private fun TvLanguageChoiceRow(
                     Button(onClick = { onSelect(code) }) { Text(text) }
                 } else {
                     OutlinedButton(onClick = { onSelect(code) }) { Text(text) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> TvSettingsDropdownRow(
+    label: String,
+    selectedLabel: String,
+    options: List<Pair<T, String>>,
+    onOptionSelected: (T) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Box {
+            OutlinedButton(onClick = { expanded = true }) {
+                Text(
+                    text = selectedLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    imageVector = Icons.Filled.ArrowDropDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+            ) {
+                options.forEach { (value, optionLabel) ->
+                    DropdownMenuItem(
+                        text = { Text(optionLabel) },
+                        onClick = {
+                            expanded = false
+                            onOptionSelected(value)
+                        },
+                    )
                 }
             }
         }
