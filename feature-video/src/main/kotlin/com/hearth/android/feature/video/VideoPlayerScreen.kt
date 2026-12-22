@@ -466,6 +466,7 @@ fun VideoPlayerScreen(
         }
 
         val showSkip = controlsVisible || !skipAutoHidden
+        val controlsBottomOffset = if (controlsVisible) 176.dp else 24.dp
         if (activeSegment != null &&
             activeCredits == null &&
             !uiState.playback.hasEnded &&
@@ -479,11 +480,20 @@ fun VideoPlayerScreen(
                     Modifier
                         .align(Alignment.BottomEnd)
                         .safeDrawingPadding()
-                        .padding(horizontal = 24.dp, vertical = 132.dp),
+                        .padding(start = 24.dp, end = 24.dp, bottom = controlsBottomOffset),
             ) {
                 Text(text = stringResource(segmentSkipLabelRes(activeSegment.type)))
             }
         }
+
+        val nextEpisode = uiState.nextEpisode
+        val showNextEpisode =
+            nextEpisode != null &&
+                !uiState.nextEpisodeDismissed &&
+                (uiState.playback.hasEnded || activeCredits != null) &&
+                uiState.autoPlayNextMode != AutoPlayNextMode.NO &&
+                errorText == null &&
+                !isInPictureInPicture
 
         if (activeCredits != null &&
             !uiState.playback.hasEnded &&
@@ -491,12 +501,18 @@ fun VideoPlayerScreen(
             !isInPictureInPicture &&
             showSkip
         ) {
+            val skipCreditsBottom =
+                if (showNextEpisode) {
+                    controlsBottomOffset + 156.dp
+                } else {
+                    controlsBottomOffset
+                }
             Row(
                 modifier =
                     Modifier
                         .align(Alignment.BottomEnd)
                         .safeDrawingPadding()
-                        .padding(horizontal = 24.dp, vertical = 72.dp)
+                        .padding(start = 24.dp, end = 24.dp, bottom = skipCreditsBottom)
                         .background(Color.Black.copy(alpha = 0.8f), MaterialTheme.shapes.medium)
                         .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -515,13 +531,7 @@ fun VideoPlayerScreen(
             }
         }
 
-        val nextEpisode = uiState.nextEpisode
-        if (nextEpisode != null &&
-            !uiState.nextEpisodeDismissed &&
-            uiState.playback.hasEnded &&
-            uiState.autoPlayNextMode != AutoPlayNextMode.NO &&
-            !isInPictureInPicture
-        ) {
+        if (showNextEpisode && nextEpisode != null) {
             Column(
                 modifier =
                     Modifier
@@ -531,7 +541,7 @@ fun VideoPlayerScreen(
                             start = 24.dp,
                             end = 24.dp,
                             top = 24.dp,
-                            bottom = if (controlsVisible) 176.dp else 24.dp,
+                            bottom = controlsBottomOffset,
                         )
                         .background(Color.Black.copy(alpha = 0.85f), MaterialTheme.shapes.medium)
                         .padding(16.dp),
