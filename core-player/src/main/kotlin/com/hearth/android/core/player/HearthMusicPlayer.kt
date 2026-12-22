@@ -181,7 +181,8 @@ class HearthMusicPlayer
                         val fileUri = saveEmbeddedArtwork(track.id, bytes) ?: return@launch
                         _state.update { state ->
                             val idx = state.queue.items.indexOfFirst { it.id == track.id }
-                            if (idx == -1 || !state.queue.items[idx].artworkUrl.isNullOrBlank()) {
+                            val existing = state.queue.items.getOrNull(idx)
+                            if (existing == null || !existing.artworkUrl.isNullOrBlank()) {
                                 state
                             } else {
                                 val updated = state.queue.items.toMutableList()

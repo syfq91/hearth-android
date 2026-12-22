@@ -542,8 +542,7 @@ fun VideoPlayerScreen(
                             end = 24.dp,
                             top = 24.dp,
                             bottom = controlsBottomOffset,
-                        )
-                        .background(Color.Black.copy(alpha = 0.85f), MaterialTheme.shapes.medium)
+                        ).background(Color.Black.copy(alpha = 0.85f), MaterialTheme.shapes.medium)
                         .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {

@@ -68,10 +68,16 @@ fun ServerConnectionScreen(
 
             val isPrimaryError =
                 uiState.result is ServerConnectionResult.InvalidUrl ||
-                    (uiState.result is ServerConnectionResult.CleartextNotAllowed && uiState.serverUrlInput.startsWith("http://", ignoreCase = true))
+                    (
+                        uiState.result is ServerConnectionResult.CleartextNotAllowed &&
+                            uiState.serverUrlInput.startsWith("http://", ignoreCase = true)
+                    )
             val isLocalError =
                 uiState.result is ServerConnectionResult.InvalidLocalUrl ||
-                    (uiState.result is ServerConnectionResult.CleartextNotAllowed && uiState.localUrlInput.startsWith("http://", ignoreCase = true))
+                    (
+                        uiState.result is ServerConnectionResult.CleartextNotAllowed &&
+                            uiState.localUrlInput.startsWith("http://", ignoreCase = true)
+                    )
 
             OutlinedTextField(
                 value = uiState.serverUrlInput,

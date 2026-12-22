@@ -16,22 +16,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.graphics.Color
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import androidx.tv.material3.darkColorScheme
-import com.hearth.android.core.ui.theme.HearthAmberDark
-import com.hearth.android.core.ui.theme.HearthCharcoal
-import com.hearth.android.core.ui.theme.HearthOnDark
-import com.hearth.android.core.ui.theme.HearthSurfaceDark
 import com.hearth.android.core.api.AppUpdateVariant
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.ui.input.TriggerKeySynthesizer
+import com.hearth.android.core.ui.theme.HearthAmberDark
+import com.hearth.android.core.ui.theme.HearthCharcoal
+import com.hearth.android.core.ui.theme.HearthOnDark
+import com.hearth.android.core.ui.theme.HearthSurfaceDark
 import com.hearth.android.core.ui.theme.HearthTheme
 import com.hearth.android.feature.library.HomeViewModel
 import com.hearth.android.feature.library.ItemDetailViewModel
@@ -174,7 +174,7 @@ class TvMainActivity : ComponentActivity() {
                                 LaunchedEffect(playerState.playbackCompleted) {
                                     if (playerState.playbackCompleted) {
                                         val finishedId =
-                                            playerState.playback.itemId.takeIf { it.isNotBlank() } ?: playingItemId
+                                            playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
                                         if (finishedId != null) {
                                             homeVm.removeFromContinueWatching(finishedId)
                                         }
@@ -186,7 +186,7 @@ class TvMainActivity : ComponentActivity() {
                                 BackHandler {
                                     if (playerState.playback.hasEnded || playerState.playbackCompleted) {
                                         val finishedId =
-                                            playerState.playback.itemId.takeIf { it.isNotBlank() } ?: playingItemId
+                                            playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
                                         if (finishedId != null) {
                                             homeVm.removeFromContinueWatching(finishedId)
                                         }
@@ -201,7 +201,7 @@ class TvMainActivity : ComponentActivity() {
                                     onBackClick = {
                                         if (playerState.playback.hasEnded || playerState.playbackCompleted) {
                                             val finishedId =
-                                                playerState.playback.itemId.takeIf { it.isNotBlank() } ?: playingItemId
+                                                playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
                                             if (finishedId != null) {
                                                 homeVm.removeFromContinueWatching(finishedId)
                                             }

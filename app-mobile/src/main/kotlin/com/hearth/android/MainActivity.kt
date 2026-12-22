@@ -275,7 +275,7 @@ class MainActivity : FragmentActivity() {
                                 LaunchedEffect(playerState.playbackCompleted) {
                                     if (playerState.playbackCompleted) {
                                         val finishedId =
-                                            playerState.playback.itemId.takeIf { it.isNotBlank() } ?: playingItemId
+                                            playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
                                         if (finishedId != null) {
                                             homeVm.removeFromContinueWatching(finishedId)
                                         }
@@ -287,7 +287,7 @@ class MainActivity : FragmentActivity() {
                                 BackHandler {
                                     if (playerState.playback.hasEnded || playerState.playbackCompleted) {
                                         val finishedId =
-                                            playerState.playback.itemId.takeIf { it.isNotBlank() } ?: playingItemId
+                                            playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
                                         if (finishedId != null) {
                                             homeVm.removeFromContinueWatching(finishedId)
                                         }
@@ -302,7 +302,7 @@ class MainActivity : FragmentActivity() {
                                     onBackClick = {
                                         if (playerState.playback.hasEnded || playerState.playbackCompleted) {
                                             val finishedId =
-                                                playerState.playback.itemId.takeIf { it.isNotBlank() } ?: playingItemId
+                                                playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
                                             if (finishedId != null) {
                                                 homeVm.removeFromContinueWatching(finishedId)
                                             }

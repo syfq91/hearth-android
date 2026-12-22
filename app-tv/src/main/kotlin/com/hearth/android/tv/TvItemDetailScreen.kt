@@ -431,7 +431,12 @@ fun TvItemDetailScreen(
                                                                     LibraryR.string.detail_mark_played
                                                                 },
                                                             ),
-                                                        tint = if (isWatched) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                                                        tint =
+                                                            if (isWatched) {
+                                                                MaterialTheme.colorScheme.primary
+                                                            } else {
+                                                                LocalContentColor.current
+                                                            },
                                                     )
                                                 }
                                             }
@@ -452,7 +457,12 @@ fun TvItemDetailScreen(
                                                                     LibraryR.string.detail_favorite_add
                                                                 },
                                                             ),
-                                                        tint = if (detail.isFavorite) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                                                        tint =
+                                                            if (detail.isFavorite) {
+                                                                MaterialTheme.colorScheme.primary
+                                                            } else {
+                                                                LocalContentColor.current
+                                                            },
                                                     )
                                                 }
                                             }

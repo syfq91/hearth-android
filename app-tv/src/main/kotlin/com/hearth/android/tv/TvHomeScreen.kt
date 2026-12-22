@@ -115,7 +115,8 @@ fun TvHomeScreen(
                             )
                         }
                     }
-                    if (uiState.refreshErrorMessage != null) {
+                    val refreshErrorMessage = uiState.refreshErrorMessage
+                    if (refreshErrorMessage != null) {
                         item(key = "home_refresh_error") {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
@@ -126,7 +127,7 @@ fun TvHomeScreen(
                                     text =
                                         stringResource(
                                             LibraryR.string.home_refresh_error_format,
-                                            uiState.refreshErrorMessage,
+                                            refreshErrorMessage,
                                         ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
