@@ -527,7 +527,12 @@ fun VideoPlayerScreen(
                     Modifier
                         .align(Alignment.BottomEnd)
                         .safeDrawingPadding()
-                        .padding(24.dp)
+                        .padding(
+                            start = 24.dp,
+                            end = 24.dp,
+                            top = 24.dp,
+                            bottom = if (controlsVisible) 176.dp else 24.dp,
+                        )
                         .background(Color.Black.copy(alpha = 0.85f), MaterialTheme.shapes.medium)
                         .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),

@@ -362,24 +362,44 @@ fun TvVideoPlayerScreen(
             }
         }
 
+        val nextEp = uiState.nextEpisode
+        val showNextEp =
+            nextEp != null &&
+                !uiState.nextEpisodeDismissed &&
+                uiState.autoPlayNextMode != AutoPlayNextMode.NO &&
+                (playback.hasEnded || activeCredits != null) &&
+                error == null
+        val controlsBottomOffset = if (controlsVisible && error == null) 180.dp else 48.dp
+
         if (activeCredits != null && !playback.hasEnded && error == null && showSkip) {
+            val skipCreditsBottom =
+                if (showNextEp) {
+                    controlsBottomOffset + 180.dp
+                } else {
+                    controlsBottomOffset
+                }
             Button(
                 onClick = onSkipCredits,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = 48.dp, vertical = 148.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(start = 48.dp, end = 48.dp, bottom = skipCreditsBottom),
             ) {
                 Text(stringResource(R.string.tv_player_skip_credits))
             }
         }
 
-        val nextEp = uiState.nextEpisode
-        if (nextEp != null &&
-            !uiState.nextEpisodeDismissed &&
-            uiState.autoPlayNextMode != AutoPlayNextMode.NO &&
-            (playback.hasEnded || uiState.activeCreditsChapter() != null) &&
-            error == null
-        ) {
+        if (showNextEp && nextEp != null) {
             Surface(
-                modifier = Modifier.align(Alignment.BottomEnd).padding(48.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(
+                            start = 48.dp,
+                            end = 48.dp,
+                            top = 48.dp,
+                            bottom = controlsBottomOffset,
+                        ),
             ) {
                 Column(
                     modifier = Modifier.padding(24.dp),
