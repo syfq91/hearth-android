@@ -163,21 +163,24 @@ fun TvNowPlayingScreen(
                     itemType = MediaItemType.ALBUM,
                     modifier =
                         Modifier
-                            .width(200.dp)
+                            .width(160.dp)
                             .aspectRatio(1f)
                             .clip(MaterialTheme.shapes.large),
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Text(
                         text = track?.title ?: stringResource(R.string.tv_music_now_playing),
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.headlineSmall,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     track?.artistName?.let { artist ->
                         Text(
                             text = artist,
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -199,6 +202,10 @@ fun TvNowPlayingScreen(
                 if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
             LinearProgressIndicator(
                 progress = { progress },
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
                 modifier = Modifier.fillMaxWidth().height(6.dp),
             )
             Row(

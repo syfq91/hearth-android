@@ -10,7 +10,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.darkColorScheme
+import androidx.tv.material3.Surface
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.hearth.android.core.model.LyricsParser
 import com.hearth.android.core.model.MusicPlaybackState
@@ -68,17 +68,19 @@ class TvNowPlayingScreenshotTest {
     @Test
     fun tvNowPlaying() {
         composeRule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                TvNowPlayingScreen(
-                    uiState = sampleState,
-                    onBackClick = {},
-                    onTogglePlayPause = {},
-                    onNext = {},
-                    onPrevious = {},
-                    onToggleShuffle = {},
-                    onCycleRepeat = {},
-                    onRemoveFromQueue = {},
-                )
+            MaterialTheme(colorScheme = HearthTvDarkColorScheme) {
+                Surface {
+                    TvNowPlayingScreen(
+                        uiState = sampleState,
+                        onBackClick = {},
+                        onTogglePlayPause = {},
+                        onNext = {},
+                        onPrevious = {},
+                        onToggleShuffle = {},
+                        onCycleRepeat = {},
+                        onRemoveFromQueue = {},
+                    )
+                }
             }
         }
         composeRule.onRoot().captureRoboImage()
@@ -91,17 +93,19 @@ class TvNowPlayingScreenshotTest {
         var nextCalled = false
         var prevCalled = false
         composeRule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                TvNowPlayingScreen(
-                    uiState = sampleState,
-                    onBackClick = {},
-                    onTogglePlayPause = { toggled = true },
-                    onNext = { nextCalled = true },
-                    onPrevious = { prevCalled = true },
-                    onToggleShuffle = {},
-                    onCycleRepeat = {},
-                    onRemoveFromQueue = {},
-                )
+            MaterialTheme(colorScheme = HearthTvDarkColorScheme) {
+                Surface {
+                    TvNowPlayingScreen(
+                        uiState = sampleState,
+                        onBackClick = {},
+                        onTogglePlayPause = { toggled = true },
+                        onNext = { nextCalled = true },
+                        onPrevious = { prevCalled = true },
+                        onToggleShuffle = {},
+                        onCycleRepeat = {},
+                        onRemoveFromQueue = {},
+                    )
+                }
             }
         }
 
@@ -124,17 +128,19 @@ class TvNowPlayingScreenshotTest {
                 showLyrics = true,
             )
         composeRule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                TvNowPlayingScreen(
-                    uiState = lyricsState,
-                    onBackClick = {},
-                    onTogglePlayPause = {},
-                    onNext = {},
-                    onPrevious = {},
-                    onToggleShuffle = {},
-                    onCycleRepeat = {},
-                    onRemoveFromQueue = {},
-                )
+            MaterialTheme(colorScheme = HearthTvDarkColorScheme) {
+                Surface {
+                    TvNowPlayingScreen(
+                        uiState = lyricsState,
+                        onBackClick = {},
+                        onTogglePlayPause = {},
+                        onNext = {},
+                        onPrevious = {},
+                        onToggleShuffle = {},
+                        onCycleRepeat = {},
+                        onRemoveFromQueue = {},
+                    )
+                }
             }
         }
         composeRule.onRoot().captureRoboImage()
@@ -145,18 +151,20 @@ class TvNowPlayingScreenshotTest {
     fun `tv now playing favorite button invokes callback`() {
         var favoriteToggled = false
         composeRule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                TvNowPlayingScreen(
-                    uiState = sampleState.copy(isFavorite = false),
-                    onBackClick = {},
-                    onTogglePlayPause = {},
-                    onNext = {},
-                    onPrevious = {},
-                    onToggleShuffle = {},
-                    onCycleRepeat = {},
-                    onRemoveFromQueue = {},
-                    onToggleFavorite = { favoriteToggled = true },
-                )
+            MaterialTheme(colorScheme = HearthTvDarkColorScheme) {
+                Surface {
+                    TvNowPlayingScreen(
+                        uiState = sampleState.copy(isFavorite = false),
+                        onBackClick = {},
+                        onTogglePlayPause = {},
+                        onNext = {},
+                        onPrevious = {},
+                        onToggleShuffle = {},
+                        onCycleRepeat = {},
+                        onRemoveFromQueue = {},
+                        onToggleFavorite = { favoriteToggled = true },
+                    )
+                }
             }
         }
         composeRule.waitForIdle()

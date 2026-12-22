@@ -17,10 +17,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.graphics.Color
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import androidx.tv.material3.darkColorScheme
+import com.hearth.android.core.ui.theme.HearthAmberDark
+import com.hearth.android.core.ui.theme.HearthCharcoal
+import com.hearth.android.core.ui.theme.HearthOnDark
+import com.hearth.android.core.ui.theme.HearthSurfaceDark
 import com.hearth.android.core.api.AppUpdateVariant
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.ServerConnectionResult
@@ -42,6 +47,24 @@ import com.hearth.android.tv.updates.installUpdateApk
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 
+internal val HearthTvDarkColorScheme =
+    darkColorScheme(
+        primary = HearthAmberDark,
+        onPrimary = Color(0xFF3E1800),
+        primaryContainer = Color(0xFF5D2900),
+        onPrimaryContainer = Color(0xFFFFDCC5),
+        secondary = Color(0xFFD7C2B8),
+        onSecondary = Color(0xFF3B2E26),
+        secondaryContainer = Color(0xFF52443C),
+        onSecondaryContainer = Color(0xFFF3DDD2),
+        background = HearthCharcoal,
+        onBackground = HearthOnDark,
+        surface = HearthSurfaceDark,
+        onSurface = HearthOnDark,
+        surfaceVariant = Color(0xFF352F2C),
+        onSurfaceVariant = Color(0xFFD0C4BC),
+    )
+
 @AndroidEntryPoint
 class TvMainActivity : ComponentActivity() {
     private val triggerSynthesizer = TriggerKeySynthesizer { window.decorView.dispatchKeyEvent(it) }
@@ -62,7 +85,7 @@ class TvMainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         requestNotificationPermissionIfNeeded()
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            MaterialTheme(colorScheme = HearthTvDarkColorScheme) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val sessionViewModel: AppSessionViewModel = hiltViewModel()
                     val entryState by sessionViewModel.entryState.collectAsStateWithLifecycle()
