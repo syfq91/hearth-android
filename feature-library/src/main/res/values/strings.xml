@@ -66,6 +66,12 @@
     <string name="downloads_empty">No downloads yet. Download movies, shows, music, or books for offline playback.</string>
     <string name="downloads_view_action">View downloads</string>
     <string name="downloads_clear_all">Clear all</string>
+    <string name="downloads_clear_all_title">Clear all downloads?</string>
+    <string name="downloads_clear_all_message">This will remove all downloaded items from this device.</string>
+    <string name="downloads_delete_title">Delete download?</string>
+    <string name="downloads_delete_message">Remove \"%1$s\" from this device?</string>
+    <string name="downloads_confirm_delete">Delete</string>
+    <string name="downloads_cancel">Cancel</string>
     <string name="downloads_storage_used_format">%1$s used</string>
     <string name="downloads_section_videos">Videos</string>
     <string name="downloads_section_music">Music</string>

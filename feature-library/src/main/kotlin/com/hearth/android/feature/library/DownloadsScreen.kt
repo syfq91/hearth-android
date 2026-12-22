@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,6 +23,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -50,6 +55,9 @@ fun DownloadsScreen(
     modifier: Modifier = Modifier,
     onProfileClick: (() -> Unit)? = null,
 ) {
+    var showClearAllConfirm by remember { mutableStateOf(false) }
+    var pendingDeleteItem by remember { mutableStateOf<DownloadedItem?>(null) }
+
     Column(modifier = modifier.fillMaxSize()) {
         HearthPageHeader(
             title = stringResource(R.string.downloads_title),
@@ -67,7 +75,7 @@ fun DownloadsScreen(
             trailingActions =
                 if (uiState.items.isNotEmpty()) {
                     {
-                        TextButton(onClick = onClearAllClick) {
+                        TextButton(onClick = { showClearAllConfirm = true }) {
                             Text(stringResource(R.string.downloads_clear_all))
                         }
                     }
@@ -96,7 +104,7 @@ fun DownloadsScreen(
                             item = item,
                             onClick = { if (item.isCompleted) onItemClick(item) },
                             onRetryClick = { onRetryClick(item.itemId) },
-                            onDeleteClick = { onDeleteClick(item.itemId) },
+                            onDeleteClick = { pendingDeleteItem = item },
                         )
                     }
                 }
@@ -112,7 +120,7 @@ fun DownloadsScreen(
                             item = item,
                             onClick = { if (item.isCompleted) onItemClick(item) },
                             onRetryClick = { onRetryClick(item.itemId) },
-                            onDeleteClick = { onDeleteClick(item.itemId) },
+                            onDeleteClick = { pendingDeleteItem = item },
                         )
                     }
                 }
@@ -128,12 +136,57 @@ fun DownloadsScreen(
                             item = item,
                             onClick = { if (item.isCompleted) onItemClick(item) },
                             onRetryClick = { onRetryClick(item.itemId) },
-                            onDeleteClick = { onDeleteClick(item.itemId) },
+                            onDeleteClick = { pendingDeleteItem = item },
                         )
                     }
                 }
             }
         }
+    }
+    if (showClearAllConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearAllConfirm = false },
+            title = { Text(stringResource(R.string.downloads_clear_all_title)) },
+            text = { Text(stringResource(R.string.downloads_clear_all_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearAllConfirm = false
+                        onClearAllClick()
+                    },
+                ) {
+                    Text(stringResource(R.string.downloads_clear_all))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearAllConfirm = false }) {
+                    Text(stringResource(R.string.downloads_cancel))
+                }
+            },
+        )
+    }
+
+    pendingDeleteItem?.let { item ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteItem = null },
+            title = { Text(stringResource(R.string.downloads_delete_title)) },
+            text = { Text(stringResource(R.string.downloads_delete_message, item.title)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingDeleteItem = null
+                        onDeleteClick(item.itemId)
+                    },
+                ) {
+                    Text(stringResource(R.string.downloads_confirm_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteItem = null }) {
+                    Text(stringResource(R.string.downloads_cancel))
+                }
+            },
+        )
     }
 }
 
