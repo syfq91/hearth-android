@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-22
+
+### Changed
+- Expanded mobile music library tabs (Albums, Artists, Songs, Genres) to full width using `TabRow` with single-line ellipsis labels.
+- Replaced TV Settings preferred audio and subtitle language button rows with `DropdownMenu` selectors (`TvSettingsDropdownRow`), matching subtitle mode and mobile settings.
+- Moved tablet music player actions beside the track title and dimmed the lyrics button when lyrics are unavailable.
+- Reordered TV music player actions, dimmed the lyrics button when lyrics are unavailable, and switched the back button to icon-only.
+
+### Fixed
+- Always fetched lyrics when downloading music tracks for offline playback.
+
 ## [0.1.6] - 2026-12-22
 
 ### Added
