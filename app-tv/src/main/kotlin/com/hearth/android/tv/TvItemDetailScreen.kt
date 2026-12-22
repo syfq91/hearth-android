@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -432,7 +431,7 @@ fun TvItemDetailScreen(
                                                                     LibraryR.string.detail_mark_played
                                                                 },
                                                             ),
-                                                        tint = if (isWatched) Color.Red else LocalContentColor.current,
+                                                        tint = if (isWatched) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                                                     )
                                                 }
                                             }
@@ -453,7 +452,7 @@ fun TvItemDetailScreen(
                                                                     LibraryR.string.detail_favorite_add
                                                                 },
                                                             ),
-                                                        tint = if (detail.isFavorite) Color.Red else LocalContentColor.current,
+                                                        tint = if (detail.isFavorite) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                                                     )
                                                 }
                                             }
@@ -547,7 +546,7 @@ fun TvItemDetailScreen(
                                                 Icon(
                                                     imageVector = Icons.Filled.Check,
                                                     contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
-                                                    tint = Color.Red,
+                                                    tint = MaterialTheme.colorScheme.primary,
                                                     modifier = Modifier.size(18.dp),
                                                 )
                                             }

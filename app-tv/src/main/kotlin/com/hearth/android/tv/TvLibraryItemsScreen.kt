@@ -30,7 +30,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -158,7 +157,7 @@ fun TvLibraryItemsScreen(
                                         Icon(
                                             imageVector = Icons.Filled.Check,
                                             contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
-                                            tint = Color.Red,
+                                            tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
                                         )
                                     }
