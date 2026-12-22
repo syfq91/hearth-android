@@ -32,6 +32,7 @@ Defined in `core-ui/src/main/kotlin/com/hearth/android/core/ui/theme/HearthSpaci
 ## Video player overlays
 
 - The standalone filled Skip segment button (`Skip intro`, `Skip outro`, etc.) renders without an outer dark pill/rounded-rect wrapper on both mobile (`VideoPlayerScreen`) and TV (`TvVideoPlayerScreen`). The dark container is kept on mobile Skip credits because it groups both Skip credits and Dismiss.
-- On both mobile (`4_000L`) and TV (`5_000L`), Skip segment and Skip credits buttons auto-hide after the controls hide delay when controls are hidden (reappearing when controls are shown or a new segment/credits chapter begins) and are hidden while a playback or resolve error is displayed.
+- On both mobile and TV (`4_000L`), Skip segment and Skip credits buttons auto-hide after the controls hide delay when controls are hidden (reappearing when controls are shown or a new segment/credits chapter begins) and are hidden while a playback or resolve error is displayed.
 - The seekbar floats directly over the video on both mobile and TV; only the current and remaining time labels sit inside translucent dark pills.
-- When controls are visible, the Next episode prompt shifts above the bottom control bar (`176.dp` bottom padding on mobile, `180.dp` on TV). On TV, Skip credits also uses the shared `controlsBottomOffset` and stacks an extra `180.dp` higher when the Next episode card is visible.
+- Both mobile and TV display the current chapter title pill above the seekbar and the centered **End at** pill in the bottom control bar (mobile wide layout).
+- Skip segment, Skip credits, and the Next episode prompt share `controlsBottomOffset` (`176.dp` / `24.dp` on mobile, `180.dp` / `48.dp` on TV). The Next episode prompt appears when `hasEnded || activeCredits != null` and there is no error; Skip credits stacks above it on both mobile (`+ 156.dp`) and TV (`+ 180.dp`) when both are visible.

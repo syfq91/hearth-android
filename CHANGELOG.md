@@ -9,13 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Current chapter title pill above the seekbar and centered **End at** pill in the bottom control bar on the TV video player, matching mobile.
+- Refresh progress bar (`isRefreshing`) and inline refresh error banner with retry button on TV Home, matching mobile.
+
 ### Changed
 - Aligned the TV video player seekbar with mobile: removed the outer dark pill around the full seekbar row and placed individual `TvPlayerPill` wrappers around the current and remaining time labels only.
+- Unified TV player controls and skip auto-hide delay to `4_000L` (4s) to match mobile.
+- Replaced the TV Settings subtitle mode button row with a `DropdownMenu` selector (`TvSettingsDropdownRow`), matching mobile.
 
 ### Fixed
 - Immediately removed watched videos and finished books from **Continue watching** / **Continue reading** on mobile and TV when completing playback, closing a finished book, or marking an item watched/read from detail (and deferred `homeVm.refresh()` until `ReaderViewModel.closeBook()` finishes syncing progress).
 - Auto-hid mobile Skip segment / Skip credits buttons after 4s when player controls are hidden (reappearing when controls are shown or a new segment starts) and hid them during playback errors, matching TV.
 - Positioned the **Next episode** prompt above the bottom control bar on mobile and TV when controls are visible, and stacked TV's **Skip credits** button above the control bar and Next episode card when both are shown.
+- Showed the mobile **Next episode** prompt during credits (`hasEnded || activeCredits != null`) with an `errorText == null` guard, stacked mobile **Skip credits** above it, and switched **Skip segment** on both mobile and TV to the shared dynamic `controlsBottomOffset`.
 
 ## [0.1.5] - 2026-12-22
 
