@@ -126,6 +126,8 @@ class HearthLibrarySessionCallbackTest {
         assertEquals(LibraryResult.RESULT_SUCCESS, result.resultCode)
         assertEquals(
             listOf(
+                "play/${AutoMediaIds.LIBRARY}",
+                "shuffle/${AutoMediaIds.LIBRARY}",
                 AutoMediaIds.RECENT,
                 AutoMediaIds.ALBUMS,
                 AutoMediaIds.ARTISTS,
@@ -134,7 +136,7 @@ class HearthLibrarySessionCallbackTest {
             ),
             result.value!!.map { it.mediaId },
         )
-        assertTrue(result.value!!.all { it.mediaMetadata.isBrowsable == true })
+        assertTrue(result.value!!.drop(2).all { it.mediaMetadata.isBrowsable == true })
     }
 
     @Test
@@ -165,27 +167,45 @@ class HearthLibrarySessionCallbackTest {
 
         val albumsResult =
             cb.onGetChildren(session, controllerInfo, AutoMediaIds.ALBUMS, 0, 0, null).get(5, TimeUnit.SECONDS)
-        assertEquals(listOf("album/alb-1"), albumsResult.value!!.map { it.mediaId })
+        assertEquals(
+            listOf("play/${AutoMediaIds.ALBUMS}", "shuffle/${AutoMediaIds.ALBUMS}", "album/alb-1"),
+            albumsResult.value!!.map { it.mediaId },
+        )
 
         val artistsResult =
             cb.onGetChildren(session, controllerInfo, AutoMediaIds.ARTISTS, 0, 0, null).get(5, TimeUnit.SECONDS)
-        assertEquals(listOf("artist/art-1"), artistsResult.value!!.map { it.mediaId })
+        assertEquals(
+            listOf("play/${AutoMediaIds.ARTISTS}", "shuffle/${AutoMediaIds.ARTISTS}", "artist/art-1"),
+            artistsResult.value!!.map { it.mediaId },
+        )
 
         val artistAlbumsResult =
             cb.onGetChildren(session, controllerInfo, "artist/art-1", 0, 0, null).get(5, TimeUnit.SECONDS)
-        assertEquals(listOf("album/alb-1"), artistAlbumsResult.value!!.map { it.mediaId })
+        assertEquals(
+            listOf("play/artist/art-1", "shuffle/artist/art-1", "album/alb-1"),
+            artistAlbumsResult.value!!.map { it.mediaId },
+        )
 
         val songsResult =
             cb.onGetChildren(session, controllerInfo, AutoMediaIds.SONGS, 0, 0, null).get(5, TimeUnit.SECONDS)
-        assertEquals(listOf("track/t-1"), songsResult.value!!.map { it.mediaId })
+        assertEquals(
+            listOf("play/${AutoMediaIds.SONGS}", "shuffle/${AutoMediaIds.SONGS}", "track/t-1"),
+            songsResult.value!!.map { it.mediaId },
+        )
 
         val genresResult =
             cb.onGetChildren(session, controllerInfo, AutoMediaIds.GENRES, 0, 0, null).get(5, TimeUnit.SECONDS)
-        assertEquals(listOf("genre/Rock"), genresResult.value!!.map { it.mediaId })
+        assertEquals(
+            listOf("play/${AutoMediaIds.GENRES}", "shuffle/${AutoMediaIds.GENRES}", "genre/Rock"),
+            genresResult.value!!.map { it.mediaId },
+        )
 
         val genreAlbumsResult =
             cb.onGetChildren(session, controllerInfo, "genre/Rock", 0, 0, null).get(5, TimeUnit.SECONDS)
-        assertEquals(listOf("album/alb-1"), genreAlbumsResult.value!!.map { it.mediaId })
+        assertEquals(
+            listOf("play/genre/Rock", "shuffle/genre/Rock", "album/alb-1"),
+            genreAlbumsResult.value!!.map { it.mediaId },
+        )
     }
 
     @Test
@@ -206,7 +226,10 @@ class HearthLibrarySessionCallbackTest {
                 .get(5, TimeUnit.SECONDS)
 
         assertEquals(LibraryResult.RESULT_SUCCESS, result.resultCode)
-        assertEquals(listOf("track/d-1", "track/d-2"), result.value!!.map { it.mediaId })
+        assertEquals(
+            listOf("play/${AutoMediaIds.DOWNLOADS}", "shuffle/${AutoMediaIds.DOWNLOADS}", "track/d-1", "track/d-2"),
+            result.value!!.map { it.mediaId },
+        )
         assertFalse(result.value!!.any { it.mediaMetadata.isBrowsable == true })
     }
 
@@ -227,7 +250,10 @@ class HearthLibrarySessionCallbackTest {
                 .onGetChildren(session, controllerInfo, AutoMediaIds.FAVORITES, 0, 0, null)
                 .get(5, TimeUnit.SECONDS)
 
-        assertEquals(listOf("album/alb-1", "track/tr-1"), result.value!!.map { it.mediaId })
+        assertEquals(
+            listOf("play/${AutoMediaIds.FAVORITES}", "shuffle/${AutoMediaIds.FAVORITES}", "album/alb-1", "track/tr-1"),
+            result.value!!.map { it.mediaId },
+        )
     }
 
     @Test
@@ -248,12 +274,18 @@ class HearthLibrarySessionCallbackTest {
         val cb = callback(playlistRepository = playlists)
 
         val listResult = cb.onGetChildren(session, controllerInfo, AutoMediaIds.PLAYLISTS, 0, 0, null).get(5, TimeUnit.SECONDS)
-        assertEquals(listOf("playlist/pl-1"), listResult.value!!.map { it.mediaId })
-        assertEquals(MediaMetadata.MEDIA_TYPE_PLAYLIST, listResult.value!![0].mediaMetadata.mediaType)
+        assertEquals(
+            listOf("play/${AutoMediaIds.PLAYLISTS}", "shuffle/${AutoMediaIds.PLAYLISTS}", "playlist/pl-1"),
+            listResult.value!!.map { it.mediaId },
+        )
+        assertEquals(MediaMetadata.MEDIA_TYPE_PLAYLIST, listResult.value!![2].mediaMetadata.mediaType)
 
         val detailResult =
             cb.onGetChildren(session, controllerInfo, "playlist/pl-1", 0, 0, null).get(5, TimeUnit.SECONDS)
-        assertEquals(listOf("track/t-1", "track/t-2"), detailResult.value!!.map { it.mediaId })
+        assertEquals(
+            listOf("play/playlist/pl-1", "shuffle/playlist/pl-1", "track/t-1", "track/t-2"),
+            detailResult.value!!.map { it.mediaId },
+        )
     }
 
     @Test
@@ -268,7 +300,10 @@ class HearthLibrarySessionCallbackTest {
                 .onGetChildren(session, controllerInfo, AutoMediaIds.RECENT, 0, 0, null)
                 .get(5, TimeUnit.SECONDS)
 
-        assertEquals(listOf("track/hot-1", "album/new-1"), result.value!!.map { it.mediaId })
+        assertEquals(
+            listOf("play/${AutoMediaIds.RECENT}", "shuffle/${AutoMediaIds.RECENT}", "track/hot-1", "album/new-1"),
+            result.value!!.map { it.mediaId },
+        )
     }
 
     @Test
@@ -279,7 +314,10 @@ class HearthLibrarySessionCallbackTest {
                 .onGetChildren(session, controllerInfo, "album/album-1", 0, 0, null)
                 .get(5, TimeUnit.SECONDS)
 
-        assertEquals(listOf("track/a", "track/b"), result.value!!.map { it.mediaId })
+        assertEquals(
+            listOf("play/album/album-1", "shuffle/album/album-1", "track/a", "track/b"),
+            result.value!!.map { it.mediaId },
+        )
     }
 
     @Test
@@ -340,7 +378,7 @@ class HearthLibrarySessionCallbackTest {
         assertEquals(LibraryResult.RESULT_SUCCESS, result.resultCode)
         assertNull(
             result.value!!
-                .single()
+                .first { it.mediaId == "track/w-1" }
                 .mediaMetadata.artworkData,
         )
     }
@@ -512,6 +550,82 @@ class HearthLibrarySessionCallbackTest {
 
         assertEquals(listOf("t-1"), controller.addedTracks.map { it.id })
         assertTrue(returned.isEmpty())
+    }
+
+    @Test
+    fun `empty list omits play and shuffle action items`() {
+        val result =
+            callback(downloadRepository = FakeDownloadRepository(tracks = emptyList()))
+                .onGetChildren(session, controllerInfo, AutoMediaIds.DOWNLOADS, 0, 0, null)
+                .get(5, TimeUnit.SECONDS)
+
+        assertEquals(LibraryResult.RESULT_SUCCESS, result.resultCode)
+        assertTrue(result.value!!.isEmpty())
+    }
+
+    @Test
+    fun `play and shuffle actions resolve tracks across screens`() {
+        val controller = FakeController()
+        val alb = album("album-1", listOf(track("a"), track("b"), track("c")))
+        val music =
+            FakeMusicRepository(
+                albums = mapOf("album-1" to alb),
+                pagedAlbums = listOf(alb),
+                pagedTracks = listOf(track("s1"), track("s2")),
+            )
+        val cb = callback(musicRepository = music, controller = controller)
+
+        val playAlbum =
+            cb
+                .onSetMediaItems(
+                    session,
+                    controllerInfo,
+                    mutableListOf(MediaItem.Builder().setMediaId("play/album/album-1").build()),
+                    0,
+                    0L,
+                ).get(5, TimeUnit.SECONDS)
+        assertEquals(listOf("a", "b", "c"), playAlbum.mediaItems.map { it.mediaId })
+        assertEquals(0, playAlbum.startIndex)
+
+        val shuffleAlbum =
+            cb
+                .onSetMediaItems(
+                    session,
+                    controllerInfo,
+                    mutableListOf(MediaItem.Builder().setMediaId("shuffle/album/album-1").build()),
+                    2,
+                    0L,
+                ).get(5, TimeUnit.SECONDS)
+        assertEquals(setOf("a", "b", "c"), shuffleAlbum.mediaItems.map { it.mediaId }.toSet())
+        assertEquals(0, shuffleAlbum.startIndex)
+
+        val playLibrary =
+            cb
+                .onSetMediaItems(
+                    session,
+                    controllerInfo,
+                    mutableListOf(MediaItem.Builder().setMediaId("play/${AutoMediaIds.LIBRARY}").build()),
+                    0,
+                    0L,
+                ).get(5, TimeUnit.SECONDS)
+        assertEquals(listOf("s1", "s2"), playLibrary.mediaItems.map { it.mediaId })
+
+        val playAlbums =
+            cb
+                .onSetMediaItems(
+                    session,
+                    controllerInfo,
+                    mutableListOf(MediaItem.Builder().setMediaId("play/${AutoMediaIds.ALBUMS}").build()),
+                    0,
+                    0L,
+                ).get(5, TimeUnit.SECONDS)
+        assertEquals(listOf("a", "b", "c"), playAlbums.mediaItems.map { it.mediaId })
+
+        val playItem = cb.onGetItem(session, controllerInfo, "play/${AutoMediaIds.SONGS}").get(5, TimeUnit.SECONDS)
+        assertEquals(LibraryResult.RESULT_SUCCESS, playItem.resultCode)
+        assertEquals("Play all", playItem.value!!.mediaMetadata.title)
+        assertEquals(true, playItem.value!!.mediaMetadata.isPlayable)
+        assertEquals(false, playItem.value!!.mediaMetadata.isBrowsable)
     }
 
     @Test

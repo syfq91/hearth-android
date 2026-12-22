@@ -10,5 +10,7 @@
     <string name="auto_tab_artists">Artists</string>
     <string name="auto_tab_songs">Songs</string>
     <string name="auto_tab_genres">Genres</string>
+    <string name="auto_action_play_all">Play all</string>
+    <string name="auto_action_shuffle_all">Shuffle all</string>
     <string name="auto_error_unavailable">Hearth is unavailable. Open Hearth on your phone to check your server and sign-in.</string>
 </resources>

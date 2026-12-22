@@ -1,7 +1,12 @@
 package com.hearth.android.core.player
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.annotation.DrawableRes
 import androidx.annotation.OptIn
+import androidx.annotation.StringRes
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
@@ -31,6 +36,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -58,6 +64,8 @@ object AutoMediaIds {
     const val ARTIST_PREFIX = "artist/"
     const val GENRE_PREFIX = "genre/"
     const val PLAYLIST_PREFIX = "playlist/"
+    const val PLAY_PREFIX = "play/"
+    const val SHUFFLE_PREFIX = "shuffle/"
 }
 
 /**
@@ -90,6 +98,7 @@ class HearthLibrarySessionCallback
         private val executor: ListeningExecutorService =
             MoreExecutors.listeningDecorator(Executors.newCachedThreadPool())
         private val searchResults = ConcurrentHashMap<String, ImmutableList<MediaItem>>()
+        private val actionIconCache = ConcurrentHashMap<Int, ByteArray>()
 
         override fun onGetLibraryRoot(
             session: MediaLibrarySession,
@@ -173,11 +182,15 @@ class HearthLibrarySessionCallback
             startIndex: Int,
             startPositionMs: Long,
         ): MediaSession.MediaItemsWithStartPosition {
-            val tracks = resolvePlaybackTracks(items)
-            if (tracks.isEmpty()) {
+            val isShuffleAction =
+                items.size == 1 && items[0].mediaId.startsWith(AutoMediaIds.SHUFFLE_PREFIX)
+            val resolved = resolvePlaybackTracks(items)
+            if (resolved.isEmpty()) {
                 return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0L)
             }
-            val clampedIndex = startIndex.coerceIn(0, tracks.lastIndex)
+            val tracks = if (isShuffleAction) resolved.shuffled() else resolved
+            val clampedIndex =
+                if (isShuffleAction) 0 else startIndex.coerceIn(0, tracks.lastIndex)
             // Warm the starting track's cover art before handing items to the
             // session so Android Auto's dashboard receives embedded JPEG bytes
             // immediately instead of an unauthenticated artwork URI.
@@ -219,37 +232,46 @@ class HearthLibrarySessionCallback
         private suspend fun resolveItemTracks(
             mediaId: String,
             downloads: Map<String, MusicTrack>,
-        ): List<MusicTrack> =
-            when {
-                mediaId.startsWith(AutoMediaIds.TRACK_PREFIX) ->
-                    listOfNotNull(resolveTrackById(mediaId.removePrefix(AutoMediaIds.TRACK_PREFIX), downloads))
+        ): List<MusicTrack> {
+            val targetId =
+                when {
+                    mediaId.startsWith(AutoMediaIds.PLAY_PREFIX) ->
+                        mediaId.removePrefix(AutoMediaIds.PLAY_PREFIX)
+                    mediaId.startsWith(AutoMediaIds.SHUFFLE_PREFIX) ->
+                        mediaId.removePrefix(AutoMediaIds.SHUFFLE_PREFIX)
+                    else -> mediaId
+                }
+            return when {
+                targetId.startsWith(AutoMediaIds.TRACK_PREFIX) ->
+                    listOfNotNull(resolveTrackById(targetId.removePrefix(AutoMediaIds.TRACK_PREFIX), downloads))
 
-                mediaId.startsWith(AutoMediaIds.ALBUM_PREFIX) ->
-                    albumTracks(mediaId.removePrefix(AutoMediaIds.ALBUM_PREFIX), downloads)
+                targetId.startsWith(AutoMediaIds.ALBUM_PREFIX) ->
+                    albumTracks(targetId.removePrefix(AutoMediaIds.ALBUM_PREFIX), downloads)
 
-                mediaId.startsWith(AutoMediaIds.PLAYLIST_PREFIX) ->
-                    playlistTracks(mediaId.removePrefix(AutoMediaIds.PLAYLIST_PREFIX), downloads)
+                targetId.startsWith(AutoMediaIds.PLAYLIST_PREFIX) ->
+                    playlistTracks(targetId.removePrefix(AutoMediaIds.PLAYLIST_PREFIX), downloads)
 
-                mediaId.startsWith(AutoMediaIds.ARTIST_PREFIX) ->
-                    artistTracks(mediaId.removePrefix(AutoMediaIds.ARTIST_PREFIX), downloads)
+                targetId.startsWith(AutoMediaIds.ARTIST_PREFIX) ->
+                    artistTracks(targetId.removePrefix(AutoMediaIds.ARTIST_PREFIX), downloads)
 
-                mediaId.startsWith(AutoMediaIds.GENRE_PREFIX) ->
-                    genreTracks(mediaId.removePrefix(AutoMediaIds.GENRE_PREFIX), downloads)
+                targetId.startsWith(AutoMediaIds.GENRE_PREFIX) ->
+                    genreTracks(targetId.removePrefix(AutoMediaIds.GENRE_PREFIX), downloads)
 
-                mediaId == AutoMediaIds.DOWNLOADS -> downloads.values.toList()
-                mediaId == AutoMediaIds.FAVORITES -> favoriteTracks(downloads)
-                mediaId == AutoMediaIds.PLAYLISTS -> allPlaylistTracks(downloads)
-                mediaId == AutoMediaIds.RECENT -> recentTracks(downloads)
-                mediaId == AutoMediaIds.SONGS -> songTracks(downloads)
-                mediaId == AutoMediaIds.ROOT ||
-                    mediaId == AutoMediaIds.LIBRARY ||
-                    mediaId == AutoMediaIds.ALBUMS ||
-                    mediaId == AutoMediaIds.ARTISTS ||
-                    mediaId == AutoMediaIds.GENRES -> emptyList()
+                targetId == AutoMediaIds.DOWNLOADS -> downloads.values.toList()
+                targetId == AutoMediaIds.FAVORITES -> favoriteTracks(downloads)
+                targetId == AutoMediaIds.PLAYLISTS -> allPlaylistTracks(downloads)
+                targetId == AutoMediaIds.RECENT -> recentTracks(downloads)
+                targetId == AutoMediaIds.SONGS ||
+                    targetId == AutoMediaIds.LIBRARY ||
+                    targetId == AutoMediaIds.ARTISTS ||
+                    targetId == AutoMediaIds.GENRES -> songTracks(downloads)
+                targetId == AutoMediaIds.ALBUMS -> allAlbumTracks(downloads)
+                targetId == AutoMediaIds.ROOT -> emptyList()
                 // Bare track ids (items previously set by playback resumption
                 // use the raw track id as media id) resolve as tracks.
-                else -> listOfNotNull(resolveTrackById(mediaId, downloads))
+                else -> listOfNotNull(resolveTrackById(targetId, downloads))
             }
+        }
 
         private suspend fun resolveTrackById(
             trackId: String,
@@ -304,6 +326,16 @@ class HearthLibrarySessionCallback
                 resolved += albumTracks(album.id, downloads)
             }
             return resolved
+        }
+
+        private suspend fun allAlbumTracks(downloads: Map<String, MusicTrack>): List<MusicTrack> {
+            val albums =
+                musicRepository
+                    .getAlbums(limit = EXPANSION_LIMIT)
+                    .getOrNull()
+                    ?.items
+                    .orEmpty()
+            return albums.flatMap { albumTracks(it.id, downloads) }
         }
 
         private suspend fun songTracks(downloads: Map<String, MusicTrack>): List<MusicTrack> {
@@ -390,7 +422,13 @@ class HearthLibrarySessionCallback
                 } catch (e: Exception) {
                     return unavailableError(params)
                 }
-            return LibraryResult.ofItemList(items, params)
+            val resultItems =
+                if (parentId == AutoMediaIds.ROOT) {
+                    items
+                } else {
+                    withPlaybackActions(parentId, items)
+                }
+            return LibraryResult.ofItemList(resultItems, params)
         }
 
         private suspend fun itemResult(mediaId: String): LibraryResult<MediaItem> {
@@ -503,6 +541,18 @@ class HearthLibrarySessionCallback
                                 ?: return unavailableError(null)
                         LibraryResult.ofItem(albumItem(album.id, album.title, album.artistName, album.artworkUrl), null)
                     }
+
+                    mediaId.startsWith(AutoMediaIds.PLAY_PREFIX) ->
+                        LibraryResult.ofItem(
+                            actionItem(mediaId, R.string.auto_action_play_all, R.drawable.ic_auto_play),
+                            null,
+                        )
+
+                    mediaId.startsWith(AutoMediaIds.SHUFFLE_PREFIX) ->
+                        LibraryResult.ofItem(
+                            actionItem(mediaId, R.string.auto_action_shuffle_all, R.drawable.ic_auto_shuffle),
+                            null,
+                        )
 
                     mediaId.startsWith(AutoMediaIds.PLAYLIST_PREFIX) -> {
                         val playlistId = mediaId.removePrefix(AutoMediaIds.PLAYLIST_PREFIX)
@@ -754,6 +804,63 @@ class HearthLibrarySessionCallback
                 ),
             )
 
+        internal fun withPlaybackActions(
+            parentId: String,
+            items: List<MediaItem>,
+        ): List<MediaItem> =
+            if (items.isEmpty()) {
+                emptyList()
+            } else {
+                listOf(
+                    actionItem(
+                        AutoMediaIds.PLAY_PREFIX + parentId,
+                        R.string.auto_action_play_all,
+                        R.drawable.ic_auto_play,
+                    ),
+                    actionItem(
+                        AutoMediaIds.SHUFFLE_PREFIX + parentId,
+                        R.string.auto_action_shuffle_all,
+                        R.drawable.ic_auto_shuffle,
+                    ),
+                ) + items
+            }
+
+        internal fun actionItem(
+            mediaId: String,
+            @StringRes titleRes: Int,
+            @DrawableRes iconRes: Int,
+        ): MediaItem {
+            val icon = actionIconBytes(iconRes)
+            return MediaItem
+                .Builder()
+                .setMediaId(mediaId)
+                .setMediaMetadata(
+                    MediaMetadata
+                        .Builder()
+                        .setTitle(context.getString(titleRes))
+                        .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+                        .setIsBrowsable(false)
+                        .setIsPlayable(true)
+                        .apply { icon?.let { setArtworkData(it, MediaMetadata.PICTURE_TYPE_OTHER) } }
+                        .build(),
+                ).build()
+        }
+
+        private fun actionIconBytes(
+            @DrawableRes iconRes: Int,
+        ): ByteArray? =
+            actionIconCache[iconRes] ?: runCatching {
+                val drawable = ContextCompat.getDrawable(context, iconRes) ?: return null
+                val bitmap = Bitmap.createBitmap(ACTION_ICON_SIZE_PX, ACTION_ICON_SIZE_PX, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bitmap)
+                drawable.setBounds(0, 0, canvas.width, canvas.height)
+                drawable.draw(canvas)
+                val out = ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                bitmap.recycle()
+                out.toByteArray().also { actionIconCache[iconRes] = it }
+            }.getOrNull()
+
         internal fun browsableItem(
             mediaId: String,
             title: String,
@@ -919,5 +1026,6 @@ class HearthLibrarySessionCallback
 
             /** Cap on containers expanded when a whole node is played. */
             const val EXPANSION_LIMIT = 10
+            const val ACTION_ICON_SIZE_PX = 96
         }
     }
