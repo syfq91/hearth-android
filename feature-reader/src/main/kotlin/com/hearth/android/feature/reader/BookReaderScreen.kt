@@ -42,7 +42,9 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -1064,6 +1066,18 @@ fun ReaderSettingsSheet(
                             selected = preferences.theme == theme,
                             onClick = { onThemeSelected(theme) },
                             label = { Text(label) },
+                            leadingIcon =
+                                if (preferences.theme == theme) {
+                                    {
+                                        Icon(
+                                            imageVector = Icons.Filled.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
                         )
                     }
                 }
@@ -1114,6 +1128,18 @@ fun ReaderSettingsSheet(
                                 selected = preferences.fontFamily == family,
                                 onClick = { onFontFamilySelected(family) },
                                 label = { Text(label) },
+                                leadingIcon =
+                                    if (preferences.fontFamily == family) {
+                                        {
+                                            Icon(
+                                                imageVector = Icons.Filled.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
                             )
                         }
                     }
@@ -1130,11 +1156,35 @@ fun ReaderSettingsSheet(
                         selected = preferences.pageTurnMode == ReaderPageTurnMode.PAGINATED,
                         onClick = { onPageTurnModeSelected(ReaderPageTurnMode.PAGINATED) },
                         label = { Text(stringResource(R.string.reader_page_turn_paginated)) },
+                        leadingIcon =
+                            if (preferences.pageTurnMode == ReaderPageTurnMode.PAGINATED) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
                     )
                     FilterChip(
                         selected = preferences.pageTurnMode == ReaderPageTurnMode.SCROLL,
                         onClick = { onPageTurnModeSelected(ReaderPageTurnMode.SCROLL) },
                         label = { Text(stringResource(R.string.reader_page_turn_scroll)) },
+                        leadingIcon =
+                            if (preferences.pageTurnMode == ReaderPageTurnMode.SCROLL) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
                     )
                 }
             }
@@ -1156,6 +1206,18 @@ fun ReaderSettingsSheet(
                             selected = preferences.readerOrientation == orientation,
                             onClick = { onReaderOrientationSelected(orientation) },
                             label = { Text(label) },
+                            leadingIcon =
+                                if (preferences.readerOrientation == orientation) {
+                                    {
+                                        Icon(
+                                            imageVector = Icons.Filled.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
                         )
                     }
                 }
@@ -1185,6 +1247,18 @@ fun ReaderSettingsSheet(
                                 selected = preferences.comicReadingDirection == direction,
                                 onClick = { onComicReadingDirectionSelected(direction) },
                                 label = { Text(label) },
+                                leadingIcon =
+                                    if (preferences.comicReadingDirection == direction) {
+                                        {
+                                            Icon(
+                                                imageVector = Icons.Filled.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
                             )
                         }
                     }
