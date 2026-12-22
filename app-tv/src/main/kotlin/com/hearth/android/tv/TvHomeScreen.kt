@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,6 +108,38 @@ fun TvHomeScreen(
                     verticalArrangement = Arrangement.spacedBy(24.dp),
                     modifier = modifier.fillMaxSize(),
                 ) {
+                    if (uiState.isRefreshing) {
+                        item(key = "home_refreshing") {
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
+                            )
+                        }
+                    }
+                    if (uiState.refreshErrorMessage != null) {
+                        item(key = "home_refresh_error") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text =
+                                        stringResource(
+                                            LibraryR.string.home_refresh_error_format,
+                                            uiState.refreshErrorMessage,
+                                        ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Button(onClick = onRetryClick) {
+                                    Text(stringResource(LibraryR.string.libraries_retry))
+                                }
+                            }
+                        }
+                    }
                     if (shelves.continueWatching.isNotEmpty()) {
                         item(key = "continue_watching") {
                             TvHomeShelfRow(
