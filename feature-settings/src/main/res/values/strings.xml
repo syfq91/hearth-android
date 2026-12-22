@@ -45,9 +45,9 @@
     <string name="settings_server_url_label">Address</string>
     <string name="settings_server_local_url_label">Local network address</string>
     <string name="settings_server_version_label">Version</string>
-    <string name="settings_server_security_label">Transport</string>
+    <string name="settings_server_security_label">Connection</string>
     <string name="settings_security_https">HTTPS (encrypted)</string>
-    <string name="settings_security_http">HTTP (cleartext opted in)</string>
+    <string name="settings_security_http">HTTP (unencrypted, allowed)</string>
     <string name="settings_edit_server">Edit addresses</string>
     <string name="settings_save_server">Save</string>
     <string name="settings_cancel_edit_server">Cancel</string>

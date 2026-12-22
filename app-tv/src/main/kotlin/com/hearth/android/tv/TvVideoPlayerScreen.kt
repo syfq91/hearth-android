@@ -586,17 +586,6 @@ fun TvPlayerControlsOverlay(
                         }
                     }
 
-                    if (endAtTime != null) {
-                        TvPlayerPill(modifier = Modifier.align(Alignment.Center)) {
-                            Text(
-                                text = stringResource(R.string.tv_player_end_at, endAtTime),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                            )
-                        }
-                    }
-
                     TvPlayerPill(modifier = Modifier.align(Alignment.CenterEnd)) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
