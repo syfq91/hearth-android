@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Changed
+- Aligned the TV video player seekbar with mobile: removed the outer dark pill around the full seekbar row and placed individual `TvPlayerPill` wrappers around the current and remaining time labels only.
+
+### Fixed
+- Immediately removed watched videos and finished books from **Continue watching** / **Continue reading** on mobile and TV when completing playback, closing a finished book, or marking an item watched/read from detail (and deferred `homeVm.refresh()` until `ReaderViewModel.closeBook()` finishes syncing progress).
+- Auto-hid mobile Skip segment / Skip credits buttons after 4s when player controls are hidden (reappearing when controls are shown or a new segment starts) and hid them during playback errors, matching TV.
+- Positioned the **Next episode** prompt above the bottom control bar on mobile and TV when controls are visible, and stacked TV's **Skip credits** button above the control bar and Next episode card when both are shown.
+
 ## [0.1.5] - 2026-12-22
 
 ### Added
