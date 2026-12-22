@@ -66,6 +66,13 @@ fun ServerConnectionScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
+            val isPrimaryError =
+                uiState.result is ServerConnectionResult.InvalidUrl ||
+                    (uiState.result is ServerConnectionResult.CleartextNotAllowed && uiState.serverUrlInput.startsWith("http://", ignoreCase = true))
+            val isLocalError =
+                uiState.result is ServerConnectionResult.InvalidLocalUrl ||
+                    (uiState.result is ServerConnectionResult.CleartextNotAllowed && uiState.localUrlInput.startsWith("http://", ignoreCase = true))
+
             OutlinedTextField(
                 value = uiState.serverUrlInput,
                 onValueChange = onUrlChanged,
@@ -73,7 +80,7 @@ fun ServerConnectionScreen(
                 placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
                 singleLine = true,
                 enabled = !uiState.isConnecting,
-                isError = uiState.result != null && uiState.result !is ServerConnectionResult.Success,
+                isError = isPrimaryError,
                 keyboardOptions =
                     KeyboardOptions(
                         keyboardType = KeyboardType.Uri,
@@ -91,7 +98,7 @@ fun ServerConnectionScreen(
                 supportingText = { Text(stringResource(R.string.server_local_url_description)) },
                 singleLine = true,
                 enabled = !uiState.isConnecting,
-                isError = uiState.localUrlInput.isNotBlank() && uiState.result != null && uiState.result !is ServerConnectionResult.Success,
+                isError = isLocalError,
                 keyboardOptions =
                     KeyboardOptions(
                         keyboardType = KeyboardType.Uri,
