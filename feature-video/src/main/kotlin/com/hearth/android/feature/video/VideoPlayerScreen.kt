@@ -173,7 +173,7 @@ fun VideoPlayerScreen(
             controlsVisible = false
             activePicker = null
         } else if (controlsVisible && uiState.playback.isPlaying && activePicker == null) {
-            delay(4_000L)
+            delay(CONTROLS_HIDE_DELAY_MS)
             controlsVisible = false
         }
     }
@@ -182,6 +182,21 @@ fun VideoPlayerScreen(
         if (seekFeedbackText != null) {
             delay(800L)
             seekFeedbackText = null
+        }
+    }
+
+    val activeCredits = uiState.activeCreditsChapter()
+    val activeSegment = uiState.activeSegment()
+    val activeSkipKey = activeCredits?.let { "credits:${it.startMs}" } ?: activeSegment?.let { "${it.type}:${it.startMs}" }
+    var skipAutoHidden by remember(activeSkipKey) { mutableStateOf(false) }
+
+    LaunchedEffect(activeSkipKey, controlsVisible, skipAutoHidden) {
+        if (activeSkipKey == null) return@LaunchedEffect
+        if (controlsVisible) {
+            skipAutoHidden = false
+        } else if (!skipAutoHidden) {
+            delay(CONTROLS_HIDE_DELAY_MS)
+            skipAutoHidden = true
         }
     }
 
@@ -450,9 +465,14 @@ fun VideoPlayerScreen(
             )
         }
 
-        val activeCredits = uiState.activeCreditsChapter()
-        val activeSegment = uiState.activeSegment()
-        if (activeSegment != null && activeCredits == null && !uiState.playback.hasEnded && !isInPictureInPicture) {
+        val showSkip = controlsVisible || !skipAutoHidden
+        if (activeSegment != null &&
+            activeCredits == null &&
+            !uiState.playback.hasEnded &&
+            errorText == null &&
+            !isInPictureInPicture &&
+            showSkip
+        ) {
             Button(
                 onClick = onSkipSegment,
                 modifier =
@@ -465,7 +485,12 @@ fun VideoPlayerScreen(
             }
         }
 
-        if (activeCredits != null && !uiState.playback.hasEnded && !isInPictureInPicture) {
+        if (activeCredits != null &&
+            !uiState.playback.hasEnded &&
+            errorText == null &&
+            !isInPictureInPicture &&
+            showSkip
+        ) {
             Row(
                 modifier =
                     Modifier
@@ -1278,3 +1303,5 @@ private fun formatDurationMs(ms: Long): String {
         String.format(Locale.ROOT, "%d:%02d", minutes, seconds)
     }
 }
+
+private const val CONTROLS_HIDE_DELAY_MS = 4_000L
