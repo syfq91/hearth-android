@@ -175,7 +175,7 @@ private fun TvFavoritesShelfRow(
                                 itemType = item.type,
                                 modifier = Modifier.fillMaxSize(),
                             )
-                            if (item.watched) {
+                            if (item.watched && item.type != MediaItemType.ALBUM && item.type != MediaItemType.TRACK) {
                                 Icon(
                                     imageVector = Icons.Filled.Check,
                                     contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
