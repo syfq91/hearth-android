@@ -1086,9 +1086,8 @@ fun ReaderSettingsSheet(
                 }
                 Slider(
                     value = preferences.fontSizePercent.toFloat(),
-                    onValueChange = { onFontSizePercentSelected(it.roundToInt()) },
+                    onValueChange = { onFontSizePercentSelected((it / 5f).roundToInt() * 5) },
                     valueRange = 60f..250f,
-                    steps = 37,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
