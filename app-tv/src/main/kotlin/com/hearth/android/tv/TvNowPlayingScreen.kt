@@ -227,6 +227,30 @@ fun TvNowPlayingScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        imageVector =
+                            if (uiState.isFavorite) {
+                                Icons.Filled.Favorite
+                            } else {
+                                Icons.Filled.FavoriteBorder
+                            },
+                        contentDescription =
+                            stringResource(
+                                if (uiState.isFavorite) {
+                                    R.string.tv_music_favorite_remove
+                                } else {
+                                    R.string.tv_music_favorite_add
+                                },
+                            ),
+                        tint =
+                            if (uiState.isFavorite) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                    )
+                }
                 IconButton(onClick = onToggleShuffle) {
                     Icon(
                         imageVector = Icons.Filled.Shuffle,
@@ -286,50 +310,28 @@ fun TvNowPlayingScreen(
                             },
                     )
                 }
-                IconButton(onClick = onToggleFavorite) {
+                val hasLyrics = uiState.lyrics != null
+                IconButton(
+                    onClick = onToggleLyrics,
+                    enabled = hasLyrics,
+                ) {
                     Icon(
-                        imageVector =
-                            if (uiState.isFavorite) {
-                                Icons.Filled.Favorite
-                            } else {
-                                Icons.Filled.FavoriteBorder
-                            },
+                        imageVector = Icons.Filled.Lyrics,
                         contentDescription =
                             stringResource(
-                                if (uiState.isFavorite) {
-                                    R.string.tv_music_favorite_remove
+                                if (uiState.showLyrics && hasLyrics) {
+                                    R.string.tv_music_hide_lyrics
                                 } else {
-                                    R.string.tv_music_favorite_add
+                                    R.string.tv_music_show_lyrics
                                 },
                             ),
                         tint =
-                            if (uiState.isFavorite) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                            when {
+                                !hasLyrics -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                uiState.showLyrics -> MaterialTheme.colorScheme.primary
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
                             },
                     )
-                }
-                if (uiState.lyrics != null) {
-                    IconButton(onClick = onToggleLyrics) {
-                        Icon(
-                            imageVector = Icons.Filled.Lyrics,
-                            contentDescription =
-                                stringResource(
-                                    if (uiState.showLyrics) {
-                                        R.string.tv_music_hide_lyrics
-                                    } else {
-                                        R.string.tv_music_show_lyrics
-                                    },
-                                ),
-                            tint =
-                                if (uiState.showLyrics) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                        )
-                    }
                 }
             }
         }
