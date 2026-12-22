@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -457,28 +455,22 @@ private fun TvLanguageChoiceRow(
     onSelect: (String?) -> Unit,
 ) {
     val autoLabel = stringResource(SettingsR.string.settings_playback_language_auto)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(PLAYBACK_LANGUAGE_CODES) { (code, name) ->
-                val isSelected =
-                    if (code == null) {
-                        selectedCode.isNullOrBlank()
-                    } else {
-                        selectedCode.equals(code, ignoreCase = true)
-                    }
-                val text = name ?: autoLabel
-                if (isSelected) {
-                    Button(onClick = { onSelect(code) }) { Text(text) }
+    val options = PLAYBACK_LANGUAGE_CODES.map { (code, name) -> code to (name ?: autoLabel) }
+    val selectedLabel =
+        options
+            .firstOrNull { (code, _) ->
+                if (code == null) {
+                    selectedCode.isNullOrBlank()
                 } else {
-                    OutlinedButton(onClick = { onSelect(code) }) { Text(text) }
+                    selectedCode.equals(code, ignoreCase = true)
                 }
-            }
-        }
-    }
+            }?.second ?: autoLabel
+    TvSettingsDropdownRow(
+        label = label,
+        selectedLabel = selectedLabel,
+        options = options,
+        onOptionSelected = onSelect,
+    )
 }
 
 @Composable
