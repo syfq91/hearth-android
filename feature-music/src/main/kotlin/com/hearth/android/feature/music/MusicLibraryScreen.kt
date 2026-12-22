@@ -31,9 +31,9 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -80,9 +80,8 @@ fun MusicLibraryScreen(
             onBackClick = onBackClick,
         )
 
-        ScrollableTabRow(
+        TabRow(
             selectedTabIndex = uiState.selectedTab.ordinal,
-            edgePadding = 8.dp,
         ) {
             MusicBrowseTab.entries.forEach { tab ->
                 Tab(
@@ -90,7 +89,13 @@ fun MusicLibraryScreen(
                     onClick = { onTabSelected(tab) },
                     selectedContentColor = MaterialTheme.colorScheme.primary,
                     unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    text = { Text(stringResource(tabLabelRes(tab))) },
+                    text = {
+                        Text(
+                            text = stringResource(tabLabelRes(tab)),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                 )
             }
         }
