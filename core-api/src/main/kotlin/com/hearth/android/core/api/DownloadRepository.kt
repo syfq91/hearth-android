@@ -267,6 +267,12 @@ class HearthDownloadRepository
                     val existing = getCompletedDownload(track.id)
                     if (existing != null) return@withContext Result.success(Unit)
 
+                    val lyricsText =
+                        track.lyrics?.takeIf { it.isNotBlank() }
+                            ?: musicRepository
+                                .getLyrics(track.id)
+                                .getOrNull()
+                                ?.toLrcText()
                     val musicDir = File(downloadsRoot, "music").apply { mkdirs() }
                     val localFile = File(musicDir, "${track.id}.audio")
                     val item =
@@ -282,7 +288,7 @@ class HearthDownloadRepository
                             durationMs = track.durationMs,
                             status = DownloadStatus.QUEUED,
                             createdAtMs = System.currentTimeMillis(),
-                            lyrics = track.lyrics,
+                            lyrics = lyricsText,
                         )
                     dao.upsert(item.toEntity())
                     scheduleWorker(track.id)
@@ -303,11 +309,6 @@ class HearthDownloadRepository
                     return@withContext Result.failure(IllegalStateException("Album has no tracks"))
                 }
                 for (track in album.tracks) {
-                    val lyricsText =
-                        musicRepository
-                            .getLyrics(track.id)
-                            .getOrNull()
-                            ?.toLrcText()
                     val musicTrack =
                         MusicTrack(
                             id = track.id,
@@ -319,7 +320,6 @@ class HearthDownloadRepository
                             durationMs = (track.durationSeconds ?: 0) * 1000L,
                             streamUrl = "$baseUrl/api/v1/stream/audio/${track.id}",
                             artworkUrl = album.posterUrl,
-                            lyrics = lyricsText,
                         )
                     enqueueMusicTrackDownload(
                         track = musicTrack,
