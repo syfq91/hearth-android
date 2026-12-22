@@ -40,6 +40,24 @@ class HomeViewModel
             refresh()
         }
 
+        fun removeFromContinueWatching(itemId: String) {
+            val currentLoaded = _uiState.value as? HomeUiState.Loaded ?: return
+            val updated =
+                currentLoaded.shelves.copy(
+                    continueWatching = currentLoaded.shelves.continueWatching.filterNot { it.id == itemId },
+                )
+            _uiState.value = if (updated.isEmpty) HomeUiState.Empty else currentLoaded.copy(shelves = updated)
+        }
+
+        fun removeFromContinueReading(bookId: String) {
+            val currentLoaded = _uiState.value as? HomeUiState.Loaded ?: return
+            val updated =
+                currentLoaded.shelves.copy(
+                    continueReading = currentLoaded.shelves.continueReading.filterNot { it.id == bookId },
+                )
+            _uiState.value = if (updated.isEmpty) HomeUiState.Empty else currentLoaded.copy(shelves = updated)
+        }
+
         fun refresh() {
             val currentLoaded = _uiState.value as? HomeUiState.Loaded
             if (currentLoaded != null) {

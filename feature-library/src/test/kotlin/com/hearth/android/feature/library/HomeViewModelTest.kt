@@ -73,6 +73,38 @@ class HomeViewModelTest {
         }
 
     @Test
+    fun `removeFromContinueWatching immediately removes item and empties state when last`() =
+        runTest {
+            val shelves =
+                HomeShelves(
+                    continueWatching = listOf(MediaItemSummary("1", "Frieren", type = MediaItemType.SERIES)),
+                )
+            val vm = HomeViewModel(FakeHomeRepo { Result.success(shelves) })
+            advanceUntilIdle()
+
+            vm.removeFromContinueWatching("1")
+
+            assertEquals(HomeUiState.Empty, vm.uiState.value)
+        }
+
+    @Test
+    fun `removeFromContinueReading immediately removes only matching book`() =
+        runTest {
+            val book1 = MediaItemSummary("b1", "Spice and Wolf", type = MediaItemType.BOOK)
+            val book2 = MediaItemSummary("b2", "Ascendance of a Bookworm", type = MediaItemType.BOOK)
+            val shelves = HomeShelves(continueReading = listOf(book1, book2))
+            val vm = HomeViewModel(FakeHomeRepo { Result.success(shelves) })
+            advanceUntilIdle()
+
+            vm.removeFromContinueReading("b1")
+
+            assertEquals(
+                HomeUiState.Loaded(HomeShelves(continueReading = listOf(book2))),
+                vm.uiState.value,
+            )
+        }
+
+    @Test
     fun `network failure with cached shelves keeps cached content`() =
         runTest {
             val cached =

@@ -28,6 +28,7 @@ import com.hearth.android.core.ui.theme.HearthCharcoal
 import com.hearth.android.core.ui.theme.HearthOnDark
 import com.hearth.android.core.ui.theme.HearthSurfaceDark
 import com.hearth.android.core.api.AppUpdateVariant
+import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.ui.input.TriggerKeySynthesizer
@@ -172,20 +173,42 @@ class TvMainActivity : ComponentActivity() {
                             if (playingItemId != null) {
                                 LaunchedEffect(playerState.playbackCompleted) {
                                     if (playerState.playbackCompleted) {
+                                        val finishedId =
+                                            playerState.playback.itemId.takeIf { it.isNotBlank() } ?: playingItemId
+                                        if (finishedId != null) {
+                                            homeVm.removeFromContinueWatching(finishedId)
+                                        }
                                         playerVm.releasePlayer()
                                         playingItemId = null
+                                        homeVm.refresh()
                                     }
                                 }
                                 BackHandler {
+                                    if (playerState.playback.hasEnded || playerState.playbackCompleted) {
+                                        val finishedId =
+                                            playerState.playback.itemId.takeIf { it.isNotBlank() } ?: playingItemId
+                                        if (finishedId != null) {
+                                            homeVm.removeFromContinueWatching(finishedId)
+                                        }
+                                    }
                                     playerVm.releasePlayer()
                                     playingItemId = null
+                                    homeVm.refresh()
                                 }
                                 TvVideoPlayerScreen(
                                     uiState = playerState,
                                     playerProvider = playerVm::acquirePlayer,
                                     onBackClick = {
+                                        if (playerState.playback.hasEnded || playerState.playbackCompleted) {
+                                            val finishedId =
+                                                playerState.playback.itemId.takeIf { it.isNotBlank() } ?: playingItemId
+                                            if (finishedId != null) {
+                                                homeVm.removeFromContinueWatching(finishedId)
+                                            }
+                                        }
                                         playerVm.releasePlayer()
                                         playingItemId = null
+                                        homeVm.refresh()
                                     },
                                     onTogglePlayPause = playerVm::togglePlayPause,
                                     onSeekTo = playerVm::seekTo,
@@ -288,7 +311,26 @@ class TvMainActivity : ComponentActivity() {
                                     onSelectAudioTrack = detailVm::selectAudioTrack,
                                     onSelectSubtitleTrack = detailVm::selectSubtitleTrack,
                                     onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
-                                    onToggleWatched = { detailVm.toggleWatched { homeVm.refresh() } },
+                                    onToggleWatched = {
+                                        val detail = detailState.detail
+                                        if (detail != null) {
+                                            val markingWatched =
+                                                when (detail) {
+                                                    is MediaDetail.Movie -> !detail.watched
+                                                    is MediaDetail.Series -> !detail.watched
+                                                    is MediaDetail.Book -> !detail.watched
+                                                    is MediaDetail.Album -> false
+                                                }
+                                            if (markingWatched) {
+                                                if (detail is MediaDetail.Book) {
+                                                    homeVm.removeFromContinueReading(detail.id)
+                                                } else {
+                                                    homeVm.removeFromContinueWatching(detail.id)
+                                                }
+                                            }
+                                        }
+                                        detailVm.toggleWatched { homeVm.refresh() }
+                                    },
                                     onPlayClick = { itemId, title ->
                                         nowPlayingVm.releasePlayer()
                                         playingItemId = itemId

@@ -580,7 +580,7 @@ class ReaderViewModel
             _uiState.update { it.copy(preferences = it.preferences.copy(comicReadingDirection = direction)) }
         }
 
-        fun closeBook() {
+        fun closeBook(onProgressSynced: () -> Unit = {}) {
             syncDebounceJob?.cancel()
             val bookId = _uiState.value.bookId
             val locator = latestLocator
@@ -610,7 +610,10 @@ class ReaderViewModel
                             ),
                         )
                     }
+                    onProgressSynced()
                 }
+            } else {
+                onProgressSynced()
             }
             openJob?.cancel()
             backgroundDownloadJob?.cancel()

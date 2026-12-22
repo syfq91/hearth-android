@@ -32,10 +32,12 @@ import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hearth.android.core.api.AppUpdateVariant
+import com.hearth.android.core.api.BookRepository
 import com.hearth.android.core.api.PlaybackPreferences
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.LibraryType
+import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ServerConnectionResult
@@ -272,20 +274,42 @@ class MainActivity : FragmentActivity() {
                             if (playingItemId != null) {
                                 LaunchedEffect(playerState.playbackCompleted) {
                                     if (playerState.playbackCompleted) {
+                                        val finishedId =
+                                            playerState.playback.itemId.takeIf { it.isNotBlank() } ?: playingItemId
+                                        if (finishedId != null) {
+                                            homeVm.removeFromContinueWatching(finishedId)
+                                        }
                                         playerVm.releasePlayer()
                                         playingItemId = null
+                                        homeVm.refresh()
                                     }
                                 }
                                 BackHandler {
+                                    if (playerState.playback.hasEnded || playerState.playbackCompleted) {
+                                        val finishedId =
+                                            playerState.playback.itemId.takeIf { it.isNotBlank() } ?: playingItemId
+                                        if (finishedId != null) {
+                                            homeVm.removeFromContinueWatching(finishedId)
+                                        }
+                                    }
                                     playerVm.releasePlayer()
                                     playingItemId = null
+                                    homeVm.refresh()
                                 }
                                 VideoPlayerScreen(
                                     uiState = playerState,
                                     playerProvider = playerVm::acquirePlayer,
                                     onBackClick = {
+                                        if (playerState.playback.hasEnded || playerState.playbackCompleted) {
+                                            val finishedId =
+                                                playerState.playback.itemId.takeIf { it.isNotBlank() } ?: playingItemId
+                                            if (finishedId != null) {
+                                                homeVm.removeFromContinueWatching(finishedId)
+                                            }
+                                        }
                                         playerVm.releasePlayer()
                                         playingItemId = null
+                                        homeVm.refresh()
                                     },
                                     onTogglePlayPause = playerVm::togglePlayPause,
                                     onSeekTo = playerVm::seekTo,
@@ -312,16 +336,26 @@ class MainActivity : FragmentActivity() {
                                 )
                             } else if (readingBookId != null) {
                                 BackHandler {
-                                    readerVm.closeBook()
+                                    val closedBookId = readingBookId
+                                    if (closedBookId != null &&
+                                        readerState.currentPercentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD
+                                    ) {
+                                        homeVm.removeFromContinueReading(closedBookId)
+                                    }
+                                    readerVm.closeBook { homeVm.refresh() }
                                     readingBookId = null
-                                    homeVm.refresh()
                                 }
                                 BookReaderScreen(
                                     uiState = readerState,
                                     onBackClick = {
-                                        readerVm.closeBook()
+                                        val closedBookId = readingBookId
+                                        if (closedBookId != null &&
+                                            readerState.currentPercentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD
+                                        ) {
+                                            homeVm.removeFromContinueReading(closedBookId)
+                                        }
+                                        readerVm.closeBook { homeVm.refresh() }
                                         readingBookId = null
-                                        homeVm.refresh()
                                     },
                                     onRetryClick = readerVm::retry,
                                     onToggleControls = readerVm::toggleControls,
@@ -434,7 +468,26 @@ class MainActivity : FragmentActivity() {
                                     onSelectAudioTrack = detailVm::selectAudioTrack,
                                     onSelectSubtitleTrack = detailVm::selectSubtitleTrack,
                                     onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
-                                    onToggleWatched = { detailVm.toggleWatched { homeVm.refresh() } },
+                                    onToggleWatched = {
+                                        val detail = detailState.detail
+                                        if (detail != null) {
+                                            val markingWatched =
+                                                when (detail) {
+                                                    is MediaDetail.Movie -> !detail.watched
+                                                    is MediaDetail.Series -> !detail.watched
+                                                    is MediaDetail.Book -> !detail.watched
+                                                    is MediaDetail.Album -> false
+                                                }
+                                            if (markingWatched) {
+                                                if (detail is MediaDetail.Book) {
+                                                    homeVm.removeFromContinueReading(detail.id)
+                                                } else {
+                                                    homeVm.removeFromContinueWatching(detail.id)
+                                                }
+                                            }
+                                        }
+                                        detailVm.toggleWatched { homeVm.refresh() }
+                                    },
                                     onPlayAlbum = { albumId, trackId ->
                                         nowPlayingVm.playAlbum(albumId, trackId)
                                         showNowPlaying = true
