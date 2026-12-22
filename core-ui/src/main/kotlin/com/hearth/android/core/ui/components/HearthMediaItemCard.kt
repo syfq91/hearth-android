@@ -43,6 +43,8 @@ fun HearthMediaItemCard(
             item.progressFraction?.let { progress ->
                 LinearProgressIndicator(
                     progress = { progress },
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
