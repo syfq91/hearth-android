@@ -200,7 +200,12 @@ private fun DownloadedItemCard(
     val artworkModel =
         item.localArtworkPath?.let { path ->
             val f = File(path)
-            if (f.exists()) f.toURI().toString() else null
+            if (f.exists()) {
+                val raw = f.toURI().toString()
+                if (raw.startsWith("file:///")) raw else raw.replaceFirst("file:/", "file:///")
+            } else {
+                null
+            }
         } ?: item.remoteArtworkUrl
     val artworkType =
         when (item.mediaType) {

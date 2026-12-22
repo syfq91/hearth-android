@@ -38,6 +38,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -167,6 +169,26 @@ class HearthMusicPlayer
                             errorMessage = error.localizedMessage ?: "Playback error",
                             isDecoderError = isAudioDecoderError(error),
                         )
+                    }
+                }
+
+                override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+                    val bytes = mediaMetadata.artworkData ?: return
+                    val current = _state.value
+                    val track = current.currentTrack ?: return
+                    if (!track.artworkUrl.isNullOrBlank()) return
+                    scope.launch {
+                        val fileUri = saveEmbeddedArtwork(track.id, bytes) ?: return@launch
+                        _state.update { state ->
+                            val idx = state.queue.items.indexOfFirst { it.id == track.id }
+                            if (idx == -1 || !state.queue.items[idx].artworkUrl.isNullOrBlank()) {
+                                state
+                            } else {
+                                val updated = state.queue.items.toMutableList()
+                                updated[idx] = updated[idx].copy(artworkUrl = fileUri)
+                                state.copy(queue = MusicQueue(items = updated))
+                            }
+                        }
                     }
                 }
 
@@ -432,6 +454,22 @@ class HearthMusicPlayer
             if (item.mediaMetadata.artworkData != null) return
             active.replaceMediaItem(index, track.toPlayerMediaItem(bytes))
         }
+
+        private suspend fun saveEmbeddedArtwork(
+            trackId: String,
+            bytes: ByteArray,
+        ): String? =
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val dir = File(context.cacheDir, "embedded_artwork").apply { mkdirs() }
+                    val file = File(dir, "$trackId.jpg")
+                    if (!file.exists() || file.length() == 0L) {
+                        file.writeBytes(bytes)
+                    }
+                    val raw = file.toURI().toString()
+                    if (raw.startsWith("file:///")) raw else raw.replaceFirst("file:/", "file:///")
+                }.getOrNull()
+            }
 
         private fun mediaItemDuration(mediaItem: MediaItem?): Long {
             val id = mediaItem?.mediaId ?: return 0L

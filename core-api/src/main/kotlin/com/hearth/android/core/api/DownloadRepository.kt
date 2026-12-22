@@ -498,9 +498,10 @@ class HearthDownloadRepository
                             lyrics = item.lyrics,
                             streamUrl = File(item.localFilePath).toURI().toString(),
                             artworkUrl =
-                                item.localArtworkPath?.let { path ->
-                                    File(path).toURI().toString()
-                                },
+                                item.localArtworkPath
+                                    ?.takeIf { File(it).exists() }
+                                    ?.let { File(it).toFileUriString() }
+                                    ?: item.remoteArtworkUrl,
                         )
                     }
             }
@@ -581,5 +582,10 @@ class HearthDownloadRepository
                 File("${item.localFilePath}.tmp").delete()
             }
             item.localArtworkPath?.let { File(it).delete() }
+        }
+
+        private fun File.toFileUriString(): String {
+            val raw = toURI().toString()
+            return if (raw.startsWith("file:///")) raw else raw.replaceFirst("file:/", "file:///")
         }
     }

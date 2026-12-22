@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
+import android.media.MediaMetadataRetriever
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
@@ -11,6 +12,7 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import com.hearth.android.R
 import com.hearth.android.core.api.DownloadRepository
+import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.DownloadedSubtitle
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -77,7 +79,13 @@ class MediaDownloadWorker(
                 )
 
             val savedSubs = downloadSubtitles(okHttp, item.subtitles)
-            val savedArtwork = downloadArtwork(okHttp, itemId, item.remoteArtworkUrl)
+            val savedArtwork =
+                downloadArtwork(okHttp, itemId, item.remoteArtworkUrl)
+                    ?: if (item.mediaType == DownloadMediaType.MUSIC_TRACK) {
+                        extractEmbeddedArtwork(itemId, destFile)
+                    } else {
+                        null
+                    }
 
             downloadRepository.markCompleted(
                 itemId = itemId,
@@ -260,6 +268,27 @@ class MediaDownloadWorker(
                 targetFile.absolutePath
             }
         }.getOrNull()
+    }
+
+    private fun extractEmbeddedArtwork(
+        itemId: String,
+        audioFile: File,
+    ): String? {
+        if (!audioFile.exists() || audioFile.length() == 0L) return null
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(audioFile.absolutePath)
+            val bytes = retriever.embeddedPicture ?: return null
+            if (bytes.isEmpty()) return null
+            val artworkDir = File(applicationContext.filesDir, "downloads/artwork").apply { mkdirs() }
+            val targetFile = File(artworkDir, "$itemId.jpg")
+            targetFile.writeBytes(bytes)
+            targetFile.absolutePath
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { retriever.release() }
+        }
     }
 
     private fun ensureNotificationChannel() {

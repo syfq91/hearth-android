@@ -514,12 +514,24 @@ class MainActivity : FragmentActivity() {
                                                                         .toURI()
                                                                         .toString(),
                                                                 artworkUrl =
-                                                                    item.localArtworkPath?.let { path ->
-                                                                        java.io
-                                                                            .File(path)
-                                                                            .toURI()
-                                                                            .toString()
-                                                                    },
+                                                                    item.localArtworkPath
+                                                                        ?.takeIf {
+                                                                            java.io
+                                                                                .File(it)
+                                                                                .exists()
+                                                                        }?.let { path ->
+                                                                            val raw =
+                                                                                java.io
+                                                                                    .File(path)
+                                                                                    .toURI()
+                                                                                    .toString()
+                                                                            if (raw.startsWith("file:///")) {
+                                                                                raw
+                                                                            } else {
+                                                                                raw.replaceFirst("file:/", "file:///")
+                                                                            }
+                                                                        }
+                                                                        ?: item.remoteArtworkUrl,
                                                             )
                                                         }
                                                 nowPlayingVm.playOfflineTracks(tracks, downloaded.itemId)

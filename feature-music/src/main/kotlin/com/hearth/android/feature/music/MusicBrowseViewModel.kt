@@ -329,13 +329,20 @@ class MusicBrowseViewModel
                             } else {
                                 state.genreTracks
                             }
+                        val albumArtworkCache = mutableMapOf<String, String?>()
                         for (track in tracks.take(MAX_PLAY_ALL_TRACKS)) {
                             if (seen.add(track.id)) {
+                                val resolvedArtwork =
+                                    track.artworkUrl ?: track.albumId?.let { albumId ->
+                                        albumArtworkCache.getOrPut(albumId) {
+                                            repository.getAlbum(albumId).getOrNull()?.artworkUrl
+                                        }
+                                    }
                                 downloadRepository
                                     .enqueueMusicTrackDownload(
                                         track = track,
                                         albumTitle = track.albumTitle,
-                                        artworkUrl = track.artworkUrl,
+                                        artworkUrl = resolvedArtwork,
                                     ).onSuccess {
                                         queuedCount += 1
                                     }.onFailure { error ->
@@ -349,13 +356,20 @@ class MusicBrowseViewModel
                         repository
                             .getTracks(limit = MAX_PLAY_ALL_TRACKS, offset = 0, artistId = selectedArtist.id)
                             .onSuccess { page ->
+                                val albumArtworkCache = mutableMapOf<String, String?>()
                                 for (track in page.items) {
                                     if (seen.add(track.id)) {
+                                        val resolvedArtwork =
+                                            track.artworkUrl ?: track.albumId?.let { albumId ->
+                                                albumArtworkCache.getOrPut(albumId) {
+                                                    repository.getAlbum(albumId).getOrNull()?.artworkUrl
+                                                }
+                                            }
                                         downloadRepository
                                             .enqueueMusicTrackDownload(
                                                 track = track,
                                                 albumTitle = track.albumTitle,
-                                                artworkUrl = track.artworkUrl,
+                                                artworkUrl = resolvedArtwork,
                                             ).onSuccess {
                                                 queuedCount += 1
                                             }.onFailure { error ->
