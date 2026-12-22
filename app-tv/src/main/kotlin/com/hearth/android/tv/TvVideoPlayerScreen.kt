@@ -353,10 +353,14 @@ fun TvVideoPlayerScreen(
         )
 
         val showSkip = controlsVisible || !skipAutoHidden
+        val controlsBottomOffset = if (controlsVisible && error == null) 180.dp else 48.dp
         if (activeSegment != null && activeCredits == null && !playback.hasEnded && error == null && showSkip) {
             Button(
                 onClick = onSkipSegment,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = 48.dp, vertical = 208.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(start = 48.dp, end = 48.dp, bottom = controlsBottomOffset),
             ) {
                 Text(stringResource(tvSegmentSkipLabelRes(activeSegment.type)))
             }
@@ -369,7 +373,6 @@ fun TvVideoPlayerScreen(
                 uiState.autoPlayNextMode != AutoPlayNextMode.NO &&
                 (playback.hasEnded || activeCredits != null) &&
                 error == null
-        val controlsBottomOffset = if (controlsVisible && error == null) 180.dp else 48.dp
 
         if (activeCredits != null && !playback.hasEnded && error == null && showSkip) {
             val skipCreditsBottom =
@@ -525,6 +528,19 @@ fun TvPlayerControlsOverlay(
                 modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                val currentChapterTitle = uiState.currentChapter(positionMs)?.title
+                if (currentChapterTitle != null) {
+                    TvPlayerPill {
+                        Text(
+                            text = currentChapterTitle,
+                            color = Color.White.copy(alpha = 0.9f),
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                        )
+                    }
+                }
                 val progress =
                     if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
                 Row(
@@ -611,6 +627,17 @@ fun TvPlayerControlsOverlay(
                                     )
                                 }
                             }
+                        }
+                    }
+
+                    if (endAtTime != null) {
+                        TvPlayerPill(modifier = Modifier.align(Alignment.Center)) {
+                            Text(
+                                text = stringResource(R.string.tv_player_end_at, endAtTime),
+                                color = Color.White.copy(alpha = 0.9f),
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
                         }
                     }
 
@@ -968,4 +995,4 @@ private fun formatTvDuration(ms: Long): String {
 }
 
 private const val SEEK_STEP_MS = 10_000L
-private const val CONTROLS_HIDE_DELAY_MS = 5_000L
+private const val CONTROLS_HIDE_DELAY_MS = 4_000L
