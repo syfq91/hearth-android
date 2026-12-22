@@ -150,6 +150,8 @@ fun BookReaderScreen(
         percentage: Double,
         chapterTitle: String?,
         position: Int?,
+        href: String?,
+        progression: Double?,
     ) -> Unit,
     onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},
     onFontFamilySelected: (ReaderFontFamily) -> Unit = {},
@@ -181,10 +183,16 @@ fun BookReaderScreen(
 
     var activeNavigator by remember { mutableStateOf<Navigator?>(null) }
     val statusPageLabel =
-        if (uiState.totalPages > 0) {
-            stringResource(R.string.reader_page_indicator, uiState.currentPage, uiState.totalPages)
-        } else {
-            null
+        when {
+            uiState.format == ReaderFormat.EPUB && uiState.totalPagesInChapter > 0 ->
+                stringResource(
+                    R.string.reader_page_indicator,
+                    uiState.currentPageInChapter.coerceAtLeast(1),
+                    uiState.totalPagesInChapter,
+                )
+            uiState.totalPages > 0 ->
+                stringResource(R.string.reader_page_indicator, uiState.currentPage, uiState.totalPages)
+            else -> null
         }
     val hasActiveContent =
         !uiState.isLoading &&
@@ -251,6 +259,8 @@ fun BookReaderScreen(
                                         pct,
                                         locator.title,
                                         locator.locations.position,
+                                        locator.href.toString(),
+                                        locator.locations.progression,
                                     )
                                 },
                                 modifier = Modifier.fillMaxSize(),

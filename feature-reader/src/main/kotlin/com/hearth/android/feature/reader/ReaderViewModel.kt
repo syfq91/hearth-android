@@ -50,6 +50,8 @@ data class ReaderUiState(
     val cbzEntries: List<String> = emptyList(),
     val totalPages: Int = 0,
     val currentPage: Int = 1,
+    val currentPageInChapter: Int = 0,
+    val totalPagesInChapter: Int = 0,
     val currentPercentage: Double = 0.0,
     val currentChapterTitle: String? = null,
     val toc: List<BookTocEntry> = emptyList(),
@@ -89,6 +91,7 @@ class ReaderViewModel
         private var latestLocator: String? = null
         private var latestPercentage: Double = 0.0
         private var lastSyncedLocator: String? = null
+        private var chapterPositions: Map<String, List<Int>> = emptyMap()
 
         fun openBook(
             bookId: String,
@@ -111,6 +114,8 @@ class ReaderViewModel
                     initialLocator = null,
                     cbzArchivePath = null,
                     cbzEntries = emptyList(),
+                    currentPageInChapter = 0,
+                    totalPagesInChapter = 0,
                     currentPercentage = 0.0,
                     currentChapterTitle = null,
                     toc = emptyList(),
@@ -277,6 +282,23 @@ class ReaderViewModel
             val positions = publicationLoader.getPositions(publication)
             val initialLocator = ReadingLocatorMapper.resolveInitialLocator(savedProgress, positions)
             val toc = ReadiumPublicationManager.extractToc(publication)
+            chapterPositions =
+                if (effectiveFormat == ReaderFormat.EPUB) {
+                    ReadingLocatorMapper.buildChapterPositionRanges(positions)
+                } else {
+                    emptyMap()
+                }
+            val initialChapterPage =
+                if (effectiveFormat == ReaderFormat.EPUB) {
+                    ReadingLocatorMapper.resolveChapterPage(
+                        href = initialLocator?.href?.toString(),
+                        position = initialLocator?.locations?.position,
+                        progression = initialLocator?.locations?.progression,
+                        chapterPositions = chapterPositions,
+                    )
+                } else {
+                    null
+                }
             latestLocator = savedProgress?.locator
             lastSyncedLocator = syncedBaseline
             latestPercentage = savedProgress?.percentage ?: 0.0
@@ -286,6 +308,8 @@ class ReaderViewModel
                     publication = publication,
                     initialLocator = initialLocator,
                     totalPages = positions.size,
+                    currentPageInChapter = initialChapterPage?.currentPage ?: 0,
+                    totalPagesInChapter = initialChapterPage?.totalPages ?: 0,
                     currentPercentage = latestPercentage,
                     toc = toc,
                     errorMessage = null,
@@ -405,8 +429,21 @@ class ReaderViewModel
             percentage: Double,
             chapterTitle: String?,
             position: Int? = null,
+            href: String? = null,
+            progression: Double? = null,
         ) {
             val clamped = percentage.coerceIn(0.0, 100.0)
+            val chapterPage =
+                if (_uiState.value.format == ReaderFormat.EPUB) {
+                    ReadingLocatorMapper.resolveChapterPage(
+                        href = href,
+                        position = position,
+                        progression = progression,
+                        chapterPositions = chapterPositions,
+                    )
+                } else {
+                    null
+                }
             latestLocator = locatorJson
             latestPercentage = clamped
             persistLocalProgress(_uiState.value.bookId, locatorJson, clamped)
@@ -416,6 +453,8 @@ class ReaderViewModel
                     currentChapterTitle = chapterTitle ?: it.currentChapterTitle,
                     currentPage =
                         position?.coerceIn(1, it.totalPages.coerceAtLeast(1)) ?: it.currentPage,
+                    currentPageInChapter = chapterPage?.currentPage ?: it.currentPageInChapter,
+                    totalPagesInChapter = chapterPage?.totalPages ?: it.totalPagesInChapter,
                 )
             }
             scheduleProgressSync()
@@ -579,11 +618,14 @@ class ReaderViewModel
             latestLocator = null
             lastSyncedLocator = null
             latestPercentage = 0.0
+            chapterPositions = emptyMap()
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     publication = null,
                     initialLocator = null,
+                    currentPageInChapter = 0,
+                    totalPagesInChapter = 0,
                     toc = emptyList(),
                     showControls = false,
                     showToc = false,

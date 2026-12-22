@@ -64,4 +64,45 @@ object ReadingLocatorMapper {
     }
 
     fun formatPageLocator(pageNumber: Int): String = "page:${pageNumber.coerceAtLeast(1)}"
+
+    data class ChapterPage(
+        val currentPage: Int,
+        val totalPages: Int,
+    )
+
+    fun buildChapterPositionRanges(positions: List<Locator>): Map<String, List<Int>> =
+        positions
+            .groupBy { it.href.toString().substringBefore('#') }
+            .mapValues { (_, locators) ->
+                locators.mapNotNull { it.locations.position }.sorted()
+            }.filterValues { it.isNotEmpty() }
+
+    fun resolveChapterPage(
+        href: String?,
+        position: Int?,
+        progression: Double?,
+        chapterPositions: Map<String, List<Int>>,
+    ): ChapterPage? {
+        if (href == null) return null
+        val positions = chapterPositions[href.substringBefore('#')] ?: return null
+        if (positions.isEmpty()) return null
+        val total = positions.size
+        val current =
+            when {
+                position != null -> {
+                    val idx = positions.indexOf(position)
+                    if (idx >= 0) {
+                        idx + 1
+                    } else {
+                        positions.count { it <= position }.coerceIn(1, total)
+                    }
+                }
+                progression != null -> {
+                    val clamped = progression.coerceIn(0.0, 1.0)
+                    (kotlin.math.floor(clamped * total).toInt() + 1).coerceIn(1, total)
+                }
+                else -> 1
+            }
+        return ChapterPage(currentPage = current, totalPages = total)
+    }
 }

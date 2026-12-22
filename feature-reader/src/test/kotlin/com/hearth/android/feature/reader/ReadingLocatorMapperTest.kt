@@ -85,6 +85,36 @@ class ReadingLocatorMapperTest {
         assertEquals("page:7", ReadingLocatorMapper.formatPageLocator(7))
     }
 
+    @Test
+    fun `resolveChapterPage maps positions and progression within a chapter`() {
+        val positions =
+            listOf(
+                locator("ch1.xhtml", 0.0, 1),
+                locator("ch1.xhtml", 0.1, 2),
+                locator("ch2.xhtml", 0.2, 3),
+                locator("ch2.xhtml", 0.4, 4),
+                locator("ch2.xhtml", 0.6, 5),
+                locator("ch2.xhtml", 0.8, 6),
+            )
+        val ranges = ReadingLocatorMapper.buildChapterPositionRanges(positions)
+
+        assertEquals(
+            ReadingLocatorMapper.ChapterPage(2, 4),
+            ReadingLocatorMapper.resolveChapterPage("ch2.xhtml#sec1", position = 4, progression = null, ranges),
+        )
+        assertEquals(
+            ReadingLocatorMapper.ChapterPage(3, 4),
+            ReadingLocatorMapper.resolveChapterPage("ch2.xhtml", position = null, progression = 0.5, ranges),
+        )
+        assertEquals(
+            ReadingLocatorMapper.ChapterPage(4, 4),
+            ReadingLocatorMapper.resolveChapterPage("ch2.xhtml", position = null, progression = 1.0, ranges),
+        )
+        assertNull(
+            ReadingLocatorMapper.resolveChapterPage("missing.xhtml", position = 1, progression = 0.0, ranges),
+        )
+    }
+
     private fun locator(
         href: String,
         totalProgression: Double,
