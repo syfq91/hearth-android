@@ -330,32 +330,29 @@ private fun WideNowPlayingHero(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TrackTitleBlock(track = track)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TrackTitleBlock(track = track, modifier = Modifier.weight(1f))
+                LyricsActionButton(hasLyrics = hasLyrics, onToggleLyrics = onToggleLyrics)
+                FavoriteActionButton(isFavorite = isFavorite, onToggleFavorite = onToggleFavorite)
+            }
             InlineProgressSection(
                 playback = playback,
                 onSeekTo = onSeekTo,
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TransportControls(
-                    playback = playback,
-                    onTogglePlayPause = onTogglePlayPause,
-                    onNext = onNext,
-                    onPrevious = onPrevious,
-                    onToggleShuffle = onToggleShuffle,
-                    onCycleRepeat = onCycleRepeat,
-                    playButtonSize = 56.dp,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    LyricsActionButton(hasLyrics = hasLyrics, onToggleLyrics = onToggleLyrics)
-                    FavoriteActionButton(isFavorite = isFavorite, onToggleFavorite = onToggleFavorite)
-                }
-            }
+            TransportControls(
+                playback = playback,
+                onTogglePlayPause = onTogglePlayPause,
+                onNext = onNext,
+                onPrevious = onPrevious,
+                onToggleShuffle = onToggleShuffle,
+                onCycleRepeat = onCycleRepeat,
+                playButtonSize = 56.dp,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier,
+            )
         }
     }
 }
@@ -425,12 +422,19 @@ private fun LyricsActionButton(
     hasLyrics: Boolean,
     onToggleLyrics: () -> Unit,
 ) {
-    if (!hasLyrics) return
-    IconButton(onClick = onToggleLyrics) {
+    IconButton(
+        onClick = onToggleLyrics,
+        enabled = hasLyrics,
+    ) {
         Icon(
             imageVector = Icons.Filled.Lyrics,
             contentDescription = stringResource(R.string.music_show_lyrics),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint =
+                if (hasLyrics) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                },
         )
     }
 }
