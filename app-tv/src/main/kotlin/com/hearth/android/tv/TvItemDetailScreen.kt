@@ -77,6 +77,7 @@ fun TvItemDetailScreen(
     onBackClick: () -> Unit,
     onSeasonSelected: (String) -> Unit,
     onRetryClick: () -> Unit,
+    onRetryEpisodesClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     onToggleFavorite: (() -> Unit)? = null,
     onToggleWatched: (() -> Unit)? = null,
@@ -517,6 +518,25 @@ fun TvItemDetailScreen(
                                         onClick = { onSeasonSelected(season.id) },
                                     ) {
                                         Text(season.title)
+                                    }
+                                }
+                            }
+                        }
+                        val episodesError = uiState.episodesErrorMessage
+                        if (episodesError != null && !uiState.isLoadingEpisodes) {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        text =
+                                            stringResource(
+                                                LibraryR.string.detail_episodes_error_format,
+                                                episodesError,
+                                            ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                    Button(onClick = onRetryEpisodesClick) {
+                                        Text(stringResource(LibraryR.string.libraries_retry))
                                     }
                                 }
                             }

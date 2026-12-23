@@ -30,6 +30,7 @@ import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -254,6 +255,7 @@ class ItemDetailViewModelTest {
         }
 
     private class FakeDownloadRepo : DownloadRepository {
+        var failEnqueue: Boolean = false
         private val items = MutableStateFlow<List<DownloadedItem>>(emptyList())
 
         override fun observeAllDownloads(): Flow<List<DownloadedItem>> = items
@@ -277,6 +279,7 @@ class ItemDetailViewModelTest {
             parentId: String?,
             artworkUrl: String?,
         ): Result<Unit> {
+            if (failEnqueue) return Result.failure(IllegalStateException("No space left"))
             items.value =
                 items.value +
                 DownloadedItem(
@@ -344,6 +347,62 @@ class ItemDetailViewModelTest {
 
         override fun authenticatedOkHttpClient(): OkHttpClient = OkHttpClient()
     }
+
+    @Test
+    fun `episode load failure exposes retryable error and retryEpisodes reloads`() =
+        runTest {
+            val series =
+                MediaDetail.Series(
+                    id = "s1",
+                    title = "Frieren",
+                    seasons = listOf(SeasonInfo("season-1", 1, "Season 1", 1)),
+                )
+            val ep1 = EpisodeInfo("e1", 1, "Episode 1")
+            var fail = true
+            val vm =
+                ItemDetailViewModel(
+                    FakeDetailRepo(
+                        detail = series,
+                        episodesBySeason = mapOf("season-1" to listOf(ep1)),
+                        onGetEpisodes = {
+                            if (fail) {
+                                Result.failure(IllegalStateException("offline"))
+                            } else {
+                                Result.success(listOf(ep1))
+                            }
+                        },
+                    ),
+                    FakeDownloadRepo(),
+                )
+
+            vm.load("s1", MediaItemType.SERIES)
+            advanceUntilIdle()
+            val failedState = vm.uiState.value
+            assertEquals("offline", failedState.episodesErrorMessage)
+            assertTrue(failedState.episodes.isEmpty())
+
+            fail = false
+            vm.retryEpisodes()
+            advanceUntilIdle()
+            assertNull(vm.uiState.value.episodesErrorMessage)
+            assertEquals(listOf(ep1), vm.uiState.value.episodes)
+        }
+
+    @Test
+    fun `failed download start is exposed as an error`() =
+        runTest {
+            val movie = MediaDetail.Movie(id = "m1", title = "Spirited Away")
+            val repo = FakeDownloadRepo().apply { failEnqueue = true }
+            val vm = ItemDetailViewModel(FakeDetailRepo(movie, emptyMap()), repo)
+            vm.load("m1", MediaItemType.MOVIE)
+            advanceUntilIdle()
+
+            vm.downloadDetail()
+            advanceUntilIdle()
+
+            assertEquals("No space left", vm.uiState.value.downloadErrorMessage)
+            assertFalse(vm.uiState.value.isEnqueuingDownload)
+        }
 
     @Test
     fun `late detail response for a previous item is ignored`() =

@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -140,6 +141,25 @@ fun LibraryItemsScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 CircularProgressIndicator()
+                            }
+                        }
+                    }
+
+                    if (uiState.errorMessage != null && !uiState.isLoadingMore) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.library_items_error_format, uiState.errorMessage),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                                TextButton(onClick = onLoadMore) {
+                                    Text(stringResource(R.string.libraries_retry))
+                                }
                             }
                         }
                     }

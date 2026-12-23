@@ -112,7 +112,7 @@ class LibraryItemsViewModel
             val library = current.library ?: return
             if (current.isLoading || current.isLoadingMore || !current.hasMore) return
 
-            _uiState.update { it.copy(isLoadingMore = true) }
+            _uiState.update { it.copy(isLoadingMore = true, errorMessage = null) }
             viewModelScope.launch {
                 val result =
                     if (browseByFolder) {
@@ -147,6 +147,7 @@ class LibraryItemsViewModel
                                 isLoadingMore = false,
                                 hasMore = page.hasMore,
                                 nextCursor = page.nextCursor,
+                                errorMessage = null,
                             )
                         }
                     }.onFailure { error ->

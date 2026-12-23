@@ -588,6 +588,7 @@ class MainActivity : FragmentActivity() {
                                         readerVm.openBook(bookId, title, formats)
                                     },
                                     onRetryDetailClick = detailVm::retry,
+                                    onRetryEpisodesClick = detailVm::retryEpisodes,
                                     onRetryLibrariesClick = libraryVm::refresh,
                                     onRetryHomeClick = homeVm::refresh,
                                     onSearchQueryChanged = searchVm::onQueryChanged,

@@ -32,6 +32,8 @@ data class ItemDetailUiState(
     val isEnqueuingDownload: Boolean = false,
     val trackSelection: PlaybackTrackSelection = PlaybackTrackSelection(),
     val errorMessage: String? = null,
+    val episodesErrorMessage: String? = null,
+    val downloadErrorMessage: String? = null,
 ) {
     val activeTrackSelection: PlaybackTrackSelection?
         get() =
@@ -248,52 +250,71 @@ class ItemDetailViewModel
         fun downloadDetail() {
             val detail = _uiState.value.detail ?: return
             if (_uiState.value.isEnqueuingDownload) return
-            _uiState.update { it.copy(isEnqueuingDownload = true) }
+            _uiState.update { it.copy(isEnqueuingDownload = true, downloadErrorMessage = null) }
             viewModelScope.launch {
-                when (detail) {
-                    is MediaDetail.Movie ->
-                        downloadRepository.enqueueVideoDownload(
-                            itemId = detail.id,
-                            title = detail.title,
-                            subtitle = detail.episodeCode ?: detail.year?.toString(),
-                            seriesTitle = detail.seriesTitle,
-                            seasonNumber = detail.seasonNumber,
-                            episodeNumber = detail.episodeNumber,
-                            parentId = detail.seriesId,
-                            artworkUrl = detail.posterUrl,
-                        )
+                val result =
+                    when (detail) {
+                        is MediaDetail.Movie ->
+                            downloadRepository.enqueueVideoDownload(
+                                itemId = detail.id,
+                                title = detail.title,
+                                subtitle = detail.episodeCode ?: detail.year?.toString(),
+                                seriesTitle = detail.seriesTitle,
+                                seasonNumber = detail.seasonNumber,
+                                episodeNumber = detail.episodeNumber,
+                                parentId = detail.seriesId,
+                                artworkUrl = detail.posterUrl,
+                            )
 
-                    is MediaDetail.Album -> downloadRepository.enqueueAlbumDownload(detail)
+                        is MediaDetail.Album -> downloadRepository.enqueueAlbumDownload(detail)
 
-                    is MediaDetail.Book -> {
-                        val format = selectDownloadableBookFormat(detail.formats)
-                        if (format != null) {
-                            downloadRepository.enqueueBookDownload(detail, format)
+                        is MediaDetail.Book -> {
+                            val format = selectDownloadableBookFormat(detail.formats)
+                            if (format != null) {
+                                downloadRepository.enqueueBookDownload(detail, format)
+                            } else {
+                                Result.failure(IllegalStateException("Unsupported book format"))
+                            }
                         }
-                    }
 
-                    is MediaDetail.Series -> Unit
+                        is MediaDetail.Series -> Result.success(Unit)
+                    }
+                _uiState.update { state ->
+                    state.copy(
+                        isEnqueuingDownload = false,
+                        downloadErrorMessage =
+                            result.exceptionOrNull()?.let { it.localizedMessage ?: "Could not start download" },
+                    )
                 }
-                _uiState.update { it.copy(isEnqueuingDownload = false) }
             }
         }
 
         fun downloadEpisode(episode: EpisodeInfo) {
             val series = _uiState.value.detail as? MediaDetail.Series ?: return
+            if (_uiState.value.isEnqueuingDownload) return
+            _uiState.update { it.copy(isEnqueuingDownload = true, downloadErrorMessage = null) }
             val seasonNumber =
                 series.seasons.firstOrNull { it.id == _uiState.value.selectedSeasonId }?.seasonNumber
             val episodeCode = formatEpisodeCode(seasonNumber, episode.episodeNumber)
             viewModelScope.launch {
-                downloadRepository.enqueueVideoDownload(
-                    itemId = episode.id,
-                    title = episode.title,
-                    subtitle = episodeCode,
-                    seriesTitle = series.title,
-                    seasonNumber = seasonNumber,
-                    episodeNumber = episode.episodeNumber,
-                    parentId = series.id,
-                    artworkUrl = series.posterUrl,
-                )
+                val result =
+                    downloadRepository.enqueueVideoDownload(
+                        itemId = episode.id,
+                        title = episode.title,
+                        subtitle = episodeCode,
+                        seriesTitle = series.title,
+                        seasonNumber = seasonNumber,
+                        episodeNumber = episode.episodeNumber,
+                        parentId = series.id,
+                        artworkUrl = series.posterUrl,
+                    )
+                _uiState.update { state ->
+                    state.copy(
+                        isEnqueuingDownload = false,
+                        downloadErrorMessage =
+                            result.exceptionOrNull()?.let { it.localizedMessage ?: "Could not start download" },
+                    )
+                }
             }
         }
 
@@ -314,10 +335,15 @@ class ItemDetailViewModel
             return listOf("epub", "cbz", "pdf").firstOrNull { it in normalized }
         }
 
+        fun retryEpisodes() {
+            val seasonId = _uiState.value.selectedSeasonId ?: return
+            loadEpisodes(seasonId)
+        }
+
         private fun loadEpisodes(seasonId: String) {
             episodesSeasonId = seasonId
             episodesJob?.cancel()
-            _uiState.update { it.copy(isLoadingEpisodes = true) }
+            _uiState.update { it.copy(isLoadingEpisodes = true, episodesErrorMessage = null) }
             episodesJob =
                 viewModelScope.launch {
                     val itemId = lastItemId
@@ -331,13 +357,19 @@ class ItemDetailViewModel
                                 it.copy(
                                     isLoadingEpisodes = false,
                                     episodes = episodes,
+                                    episodesErrorMessage = null,
                                 )
                             }
-                        }.onFailure {
+                        }.onFailure { error ->
                             if (lastItemId != itemId || _uiState.value.selectedSeasonId != seasonId) {
                                 return@onFailure
                             }
-                            _uiState.update { it.copy(isLoadingEpisodes = false) }
+                            _uiState.update {
+                                it.copy(
+                                    isLoadingEpisodes = false,
+                                    episodesErrorMessage = error.localizedMessage ?: "Could not load episodes",
+                                )
+                            }
                         }
                 }
         }

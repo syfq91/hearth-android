@@ -422,6 +422,7 @@ class TvMainActivity : ComponentActivity() {
                                         showNowPlaying = true
                                     },
                                     onRetryDetailClick = detailVm::retry,
+                                    onRetryEpisodesClick = detailVm::retryEpisodes,
                                     onRetryLibrariesClick = libraryVm::refresh,
                                     onRetryHomeClick = homeVm::refresh,
                                     onSearchQueryChanged = searchVm::onQueryChanged,

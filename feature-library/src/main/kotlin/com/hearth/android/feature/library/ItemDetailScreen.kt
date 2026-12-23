@@ -53,6 +53,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +91,7 @@ fun ItemDetailScreen(
     onBackClick: () -> Unit,
     onSeasonSelected: (String) -> Unit,
     onRetryClick: () -> Unit,
+    onRetryEpisodesClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     onToggleFavorite: (() -> Unit)? = null,
     onToggleWatched: (() -> Unit)? = null,
@@ -211,6 +213,16 @@ fun ItemDetailScreen(
                         )
                     }
 
+                    uiState.downloadErrorMessage?.let { message ->
+                        item {
+                            Text(
+                                text = stringResource(R.string.detail_download_error_format, message),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+
                     when (detail) {
                         is MediaDetail.Movie -> {
                             if (detail.genres.isNotEmpty()) {
@@ -283,6 +295,23 @@ fun ItemDetailScreen(
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             CircularProgressIndicator()
+                                        }
+                                    }
+                                } else if (uiState.episodesErrorMessage != null) {
+                                    item {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(
+                                                text =
+                                                    stringResource(
+                                                        R.string.detail_episodes_error_format,
+                                                        uiState.episodesErrorMessage,
+                                                    ),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.error,
+                                            )
+                                            TextButton(onClick = onRetryEpisodesClick) {
+                                                Text(stringResource(R.string.libraries_retry))
+                                            }
                                         }
                                     }
                                 } else {

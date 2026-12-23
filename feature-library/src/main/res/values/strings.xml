@@ -26,6 +26,8 @@
     <string name="detail_mark_unplayed">Mark as unplayed</string>
     <string name="detail_seasons_heading">Seasons</string>
     <string name="detail_episodes_heading">Episodes</string>
+    <string name="detail_episodes_error_format">Could not load episodes: %1$s</string>
+    <string name="detail_download_error_format">Could not start download: %1$s</string>
     <string name="detail_tracks_heading">Tracks</string>
     <string name="detail_cast_heading">Cast</string>
     <string name="detail_formats_format">Formats: %1$s</string>
