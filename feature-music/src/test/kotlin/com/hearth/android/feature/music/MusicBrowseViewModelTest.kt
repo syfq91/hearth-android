@@ -19,6 +19,7 @@ import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ParsedLyrics
 import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.player.MusicPlayerController
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -96,6 +98,25 @@ class MusicBrowseViewModelTest {
             viewModel.selectTab(MusicBrowseTab.GENRES)
             advanceUntilIdle()
             assertEquals(listOf(genre), viewModel.uiState.value.genres)
+        }
+
+    @Test
+    fun `late albums response does not switch back to the selected tab`() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            repository.albumsGate = gate
+            viewModel.openLibrary(Library("lib1", "Music", LibraryType.MUSIC))
+            runCurrent()
+
+            viewModel.selectTab(MusicBrowseTab.SONGS)
+            advanceUntilIdle()
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(MusicBrowseTab.SONGS, state.selectedTab)
+            assertEquals(listOf(track), state.tracks)
+            assertTrue(!state.isLoading)
         }
 
     @Test
@@ -355,6 +376,7 @@ class MusicBrowseViewModelTest {
     private class FakeMusicRepository : MusicRepository {
         var lastArtistId: String? = null
         var lastGenre: String? = null
+        var albumsGate: CompletableDeferred<Unit>? = null
 
         private val allAlbums =
             listOf(
@@ -399,6 +421,7 @@ class MusicBrowseViewModelTest {
             artistId: String?,
             genre: String?,
         ): Result<MusicPaged<MusicAlbum>> {
+            albumsGate?.await()
             lastArtistId = artistId
             lastGenre = genre
             val filtered =

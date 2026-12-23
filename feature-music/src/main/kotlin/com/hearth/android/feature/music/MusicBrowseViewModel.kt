@@ -14,6 +14,7 @@ import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.player.MusicPlayerController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -105,19 +106,29 @@ class MusicBrowseViewModel
         val uiState: StateFlow<MusicLibraryUiState> = _uiState.asStateFlow()
 
         private var openedLibraryId: String? = null
+        private var pageJob: Job? = null
+        private var filterJob: Job? = null
 
         fun openLibrary(library: Library) {
             if (openedLibraryId == library.id) return
             openedLibraryId = library.id
+            pageJob?.cancel()
+            filterJob?.cancel()
             _uiState.value = MusicLibraryUiState()
             loadFirstPage(MusicBrowseTab.ALBUMS)
         }
 
         fun selectTab(tab: MusicBrowseTab) {
             if (_uiState.value.selectedTab == tab) return
+            pageJob?.cancel()
+            pageJob = null
+            filterJob?.cancel()
+            filterJob = null
             _uiState.update {
                 it.copy(
                     selectedTab = tab,
+                    isLoading = false,
+                    isLoadingMore = false,
                     errorMessage = null,
                     downloadStatusMessage = null,
                     downloadErrorMessage = null,
@@ -129,6 +140,8 @@ class MusicBrowseViewModel
         }
 
         fun selectArtist(artist: MusicArtist) {
+            pageJob?.cancel()
+            pageJob = null
             _uiState.update {
                 it.copy(
                     selectedTab = MusicBrowseTab.ARTISTS,
@@ -145,6 +158,8 @@ class MusicBrowseViewModel
         }
 
         fun selectGenre(genre: MusicGenre) {
+            pageJob?.cancel()
+            pageJob = null
             _uiState.update {
                 it.copy(
                     selectedTab = MusicBrowseTab.GENRES,
@@ -164,11 +179,15 @@ class MusicBrowseViewModel
             val state = _uiState.value
             when (state.selectedTab) {
                 MusicBrowseTab.ARTISTS -> {
+                    filterJob?.cancel()
+                    filterJob = null
                     _uiState.update {
                         it.copy(
                             selectedArtist = null,
                             artistAlbums = emptyList(),
                             artistAlbumsTotal = null,
+                            isLoading = false,
+                            isLoadingMore = false,
                             errorMessage = null,
                             downloadStatusMessage = null,
                             downloadErrorMessage = null,
@@ -180,11 +199,15 @@ class MusicBrowseViewModel
                 }
 
                 MusicBrowseTab.GENRES -> {
+                    filterJob?.cancel()
+                    filterJob = null
                     _uiState.update {
                         it.copy(
                             selectedGenre = null,
                             genreTracks = emptyList(),
                             genreTracksTotal = null,
+                            isLoading = false,
+                            isLoadingMore = false,
                             errorMessage = null,
                             downloadStatusMessage = null,
                             downloadErrorMessage = null,
@@ -521,6 +544,7 @@ class MusicBrowseViewModel
         }
 
         private fun loadFirstPage(tab: MusicBrowseTab) {
+            pageJob?.cancel()
             _uiState.update { state ->
                 when (tab) {
                     MusicBrowseTab.ALBUMS -> state.copy(albums = emptyList(), albumsTotal = null, isLoading = true, errorMessage = null)
@@ -537,26 +561,28 @@ class MusicBrowseViewModel
             offset: Int,
             append: Boolean,
         ) {
-            viewModelScope.launch {
-                try {
-                    repository
-                        .getAlbums(limit = PAGE_SIZE, offset = offset, artistId = artistId)
-                        .onSuccess { page ->
-                            _uiState.update { state ->
-                                if (state.selectedArtist?.id != artistId) return@update state
-                                state.copy(
-                                    artistAlbums = if (append) (state.artistAlbums + page.items).distinctBy { it.id } else page.items,
-                                    artistAlbumsTotal = page.totalCount,
-                                    isLoading = false,
-                                    isLoadingMore = false,
-                                    errorMessage = null,
-                                )
-                            }
-                        }.onFailure { error -> failWith(error) }
-                } catch (ce: CancellationException) {
-                    throw ce
+            filterJob?.cancel()
+            filterJob =
+                viewModelScope.launch {
+                    try {
+                        repository
+                            .getAlbums(limit = PAGE_SIZE, offset = offset, artistId = artistId)
+                            .onSuccess { page ->
+                                _uiState.update { state ->
+                                    if (state.selectedArtist?.id != artistId) return@update state
+                                    state.copy(
+                                        artistAlbums = if (append) (state.artistAlbums + page.items).distinctBy { it.id } else page.items,
+                                        artistAlbumsTotal = page.totalCount,
+                                        isLoading = false,
+                                        isLoadingMore = false,
+                                        errorMessage = null,
+                                    )
+                                }
+                            }.onFailure { error -> failWith(error) { it.selectedArtist?.id == artistId } }
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    }
                 }
-            }
         }
 
         private fun loadGenreTracks(
@@ -564,26 +590,28 @@ class MusicBrowseViewModel
             offset: Int,
             append: Boolean,
         ) {
-            viewModelScope.launch {
-                try {
-                    repository
-                        .getTracks(limit = PAGE_SIZE, offset = offset, genre = genreName)
-                        .onSuccess { page ->
-                            _uiState.update { state ->
-                                if (state.selectedGenre?.name != genreName) return@update state
-                                state.copy(
-                                    genreTracks = if (append) (state.genreTracks + page.items).distinctBy { it.id } else page.items,
-                                    genreTracksTotal = page.totalCount,
-                                    isLoading = false,
-                                    isLoadingMore = false,
-                                    errorMessage = null,
-                                )
-                            }
-                        }.onFailure { error -> failWith(error) }
-                } catch (ce: CancellationException) {
-                    throw ce
+            filterJob?.cancel()
+            filterJob =
+                viewModelScope.launch {
+                    try {
+                        repository
+                            .getTracks(limit = PAGE_SIZE, offset = offset, genre = genreName)
+                            .onSuccess { page ->
+                                _uiState.update { state ->
+                                    if (state.selectedGenre?.name != genreName) return@update state
+                                    state.copy(
+                                        genreTracks = if (append) (state.genreTracks + page.items).distinctBy { it.id } else page.items,
+                                        genreTracksTotal = page.totalCount,
+                                        isLoading = false,
+                                        isLoadingMore = false,
+                                        errorMessage = null,
+                                    )
+                                }
+                            }.onFailure { error -> failWith(error) { it.selectedGenre?.name == genreName } }
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    }
                 }
-            }
         }
 
         private fun loadPage(
@@ -591,31 +619,33 @@ class MusicBrowseViewModel
             offset: Int,
             append: Boolean,
         ) {
-            viewModelScope.launch {
-                try {
-                    when (tab) {
-                        MusicBrowseTab.ALBUMS -> {
-                            repository
-                                .getAlbums(limit = PAGE_SIZE, offset = offset)
-                                .applyAlbums(tab, append)
-                        }
+            pageJob?.cancel()
+            pageJob =
+                viewModelScope.launch {
+                    try {
+                        when (tab) {
+                            MusicBrowseTab.ALBUMS -> {
+                                repository
+                                    .getAlbums(limit = PAGE_SIZE, offset = offset)
+                                    .applyAlbums(tab, append)
+                            }
 
-                        MusicBrowseTab.ARTISTS -> {
-                            repository.getArtists(limit = PAGE_SIZE, offset = offset).applyArtists(append)
-                        }
+                            MusicBrowseTab.ARTISTS -> {
+                                repository.getArtists(limit = PAGE_SIZE, offset = offset).applyArtists(tab, append)
+                            }
 
-                        MusicBrowseTab.SONGS -> {
-                            repository.getTracks(limit = PAGE_SIZE, offset = offset).applyTracks(append)
-                        }
+                            MusicBrowseTab.SONGS -> {
+                                repository.getTracks(limit = PAGE_SIZE, offset = offset).applyTracks(tab, append)
+                            }
 
-                        MusicBrowseTab.GENRES -> {
-                            repository.getGenres(limit = PAGE_SIZE, offset = offset).applyGenres(append)
+                            MusicBrowseTab.GENRES -> {
+                                repository.getGenres(limit = PAGE_SIZE, offset = offset).applyGenres(tab, append)
+                            }
                         }
+                    } catch (ce: CancellationException) {
+                        throw ce
                     }
-                } catch (ce: CancellationException) {
-                    throw ce
                 }
-            }
         }
 
         private fun Result<MusicPaged<MusicAlbum>>.applyAlbums(
@@ -624,8 +654,8 @@ class MusicBrowseViewModel
         ) {
             onSuccess { page ->
                 _uiState.update { state ->
+                    if (state.selectedTab != tab) return@update state
                     state.copy(
-                        selectedTab = tab,
                         albums = if (append) (state.albums + page.items).distinctBy { it.id } else page.items,
                         albumsTotal = page.totalCount,
                         isLoading = false,
@@ -633,12 +663,16 @@ class MusicBrowseViewModel
                         errorMessage = null,
                     )
                 }
-            }.onFailure { error -> failWith(error) }
+            }.onFailure { error -> failWith(error) { it.selectedTab == tab } }
         }
 
-        private fun Result<MusicPaged<MusicArtist>>.applyArtists(append: Boolean) {
+        private fun Result<MusicPaged<MusicArtist>>.applyArtists(
+            tab: MusicBrowseTab,
+            append: Boolean,
+        ) {
             onSuccess { page ->
                 _uiState.update { state ->
+                    if (state.selectedTab != tab) return@update state
                     state.copy(
                         artists = if (append) (state.artists + page.items).distinctBy { it.id } else page.items,
                         artistsTotal = page.totalCount,
@@ -647,12 +681,16 @@ class MusicBrowseViewModel
                         errorMessage = null,
                     )
                 }
-            }.onFailure { error -> failWith(error) }
+            }.onFailure { error -> failWith(error) { it.selectedTab == tab } }
         }
 
-        private fun Result<MusicPaged<MusicTrack>>.applyTracks(append: Boolean) {
+        private fun Result<MusicPaged<MusicTrack>>.applyTracks(
+            tab: MusicBrowseTab,
+            append: Boolean,
+        ) {
             onSuccess { page ->
                 _uiState.update { state ->
+                    if (state.selectedTab != tab) return@update state
                     state.copy(
                         tracks = if (append) (state.tracks + page.items).distinctBy { it.id } else page.items,
                         tracksTotal = page.totalCount,
@@ -661,12 +699,16 @@ class MusicBrowseViewModel
                         errorMessage = null,
                     )
                 }
-            }.onFailure { error -> failWith(error) }
+            }.onFailure { error -> failWith(error) { it.selectedTab == tab } }
         }
 
-        private fun Result<MusicPaged<MusicGenre>>.applyGenres(append: Boolean) {
+        private fun Result<MusicPaged<MusicGenre>>.applyGenres(
+            tab: MusicBrowseTab,
+            append: Boolean,
+        ) {
             onSuccess { page ->
                 _uiState.update { state ->
+                    if (state.selectedTab != tab) return@update state
                     state.copy(
                         genres = if (append) (state.genres + page.items).distinctBy { it.name } else page.items,
                         genresTotal = page.totalCount,
@@ -675,16 +717,23 @@ class MusicBrowseViewModel
                         errorMessage = null,
                     )
                 }
-            }.onFailure { error -> failWith(error) }
+            }.onFailure { error -> failWith(error) { it.selectedTab == tab } }
         }
 
-        private fun failWith(error: Throwable) {
-            _uiState.update {
-                it.copy(
-                    isLoading = false,
-                    isLoadingMore = false,
-                    errorMessage = error.localizedMessage ?: "Unknown error",
-                )
+        private fun failWith(
+            error: Throwable,
+            isRelevant: (MusicLibraryUiState) -> Boolean = { true },
+        ) {
+            _uiState.update { state ->
+                if (!isRelevant(state)) {
+                    state
+                } else {
+                    state.copy(
+                        isLoading = false,
+                        isLoadingMore = false,
+                        errorMessage = error.localizedMessage ?: "Unknown error",
+                    )
+                }
             }
         }
 
