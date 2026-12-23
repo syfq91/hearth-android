@@ -94,7 +94,7 @@ class CatalogCacheTest {
                 assertEquals(detail, cache.get(key, serverA, MediaDetail.serializer()))
             }
 
-            val session = UserSession("u1", "alice", "admin")
+            val session = UserSession("alice", "admin")
             cache.put(CatalogCacheKeys.USER_SESSION, serverA, UserSession.serializer(), session)
             assertEquals(session, cache.get(CatalogCacheKeys.USER_SESSION, serverA, UserSession.serializer()))
             assertEquals(EpisodeInfo("e1", 1, "Pilot"), EpisodeInfo("e1", 1, "Pilot"))
@@ -103,7 +103,7 @@ class CatalogCacheTest {
     @Test
     fun `returns null for different serverUrl, corrupt json, and after clearAll`() =
         runTest {
-            val session = UserSession("u1", "alice", "user")
+            val session = UserSession("alice", "user")
             cache.put(CatalogCacheKeys.USER_SESSION, serverA, UserSession.serializer(), session)
             assertNull(cache.get(CatalogCacheKeys.USER_SESSION, serverB, UserSession.serializer()))
 

@@ -19,7 +19,6 @@ data class AuthTokens(
  */
 @Serializable
 data class UserSession(
-    val userId: String,
     val username: String,
     val role: String,
 )

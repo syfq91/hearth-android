@@ -38,7 +38,7 @@ class LoginViewModelTest {
     @Test
     fun `successful login clears password and sets Success`() =
         runTest {
-            val session = UserSession("1", "testuser", "user")
+            val session = UserSession("testuser", "user")
             val vm =
                 LoginViewModel(
                     authRepository = FakeAuthRepo { _, _, _ -> LoginResult.Success(session) },
@@ -75,7 +75,7 @@ class LoginViewModelTest {
     fun `remember me defaults to true and unchecked value reaches repository`() =
         runTest {
             var capturedRememberMe: Boolean? = null
-            val session = UserSession("1", "testuser", "user")
+            val session = UserSession("testuser", "user")
             val vm =
                 LoginViewModel(
                     authRepository =

@@ -52,7 +52,7 @@ class AppSessionViewModelTest {
     @Test
     fun `server configured and authenticated emits Ready`() =
         runTest {
-            val user = UserSession("1", "testuser", "user")
+            val user = UserSession("testuser", "user")
             val vm =
                 AppSessionViewModel(
                     serverConfigStore = InMemoryServerConfigStore(ServerConfig("http://192.168.0.100:8009", true)),
@@ -67,7 +67,7 @@ class AppSessionViewModelTest {
     @Test
     fun `session expiry after Ready emits NeedsAuth`() =
         runTest {
-            val user = UserSession("1", "testuser", "user")
+            val user = UserSession("testuser", "user")
             val authRepository = FakeAuthRepo(AuthState.Authenticated(user))
             val vm =
                 AppSessionViewModel(

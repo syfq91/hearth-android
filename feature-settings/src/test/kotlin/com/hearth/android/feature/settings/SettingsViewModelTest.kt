@@ -62,7 +62,7 @@ class SettingsViewModelTest {
                         serverVersion = "1.0.0",
                     ),
                 )
-            val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("1", "testuser", "user")))
+            val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user")))
             val vm =
                 SettingsViewModel(
                     authRepo,
@@ -89,7 +89,7 @@ class SettingsViewModelTest {
                 InMemoryServerConfigStore(
                     ServerConfig("http://192.168.0.100:8009", allowCleartext = true),
                 )
-            val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("1", "testuser", "user")))
+            val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user")))
             val vm =
                 SettingsViewModel(
                     authRepo,
@@ -108,7 +108,7 @@ class SettingsViewModelTest {
     fun `autoLandscapeVideo defaults to true and updates on toggle`() =
         runTest {
             val serverStore = InMemoryServerConfigStore()
-            val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("1", "testuser", "user")))
+            val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user")))
             val vm =
                 SettingsViewModel(
                     authRepo,
@@ -130,7 +130,7 @@ class SettingsViewModelTest {
     fun `wifi only toggle persists preference and reapplies download policy`() =
         runTest {
             val serverStore = InMemoryServerConfigStore()
-            val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("1", "testuser", "user")))
+            val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user")))
             val downloadPrefs = InMemoryDownloadPreferencesStore(DownloadPreferences(wifiOnly = true))
             val policy = FakeDownloadNetworkPolicy()
             val vm =
@@ -181,7 +181,7 @@ class SettingsViewModelTest {
                 }
             val vm =
                 SettingsViewModel(
-                    FakeAuthRepo(AuthState.Authenticated(UserSession("1", "testuser", "user"))),
+                    FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user"))),
                     InMemoryServerConfigStore(),
                     downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
                     updatePreferencesStore = updatePrefs,
@@ -216,7 +216,7 @@ class SettingsViewModelTest {
                 InMemoryServerConfigStore(
                     ServerConfig("https://hearth.example.com", allowCleartext = false),
                 )
-            val authState = AuthState.Authenticated(UserSession("1", "testuser", "user"))
+            val authState = AuthState.Authenticated(UserSession("testuser", "user"))
             val authRepo = FakeAuthRepo(authState)
             var nextResult: ServerConnectionResult =
                 ServerConnectionResult.Unreachable("timeout")

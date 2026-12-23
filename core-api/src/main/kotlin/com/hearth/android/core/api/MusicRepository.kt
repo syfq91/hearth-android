@@ -546,7 +546,6 @@ class HearthMusicRepository
                 isFavorite = isFavorite,
                 transcodeStreamUrl = transcodeUrl,
                 channels = channels,
-                sampleRate = sampleRate,
             )
         }
     }

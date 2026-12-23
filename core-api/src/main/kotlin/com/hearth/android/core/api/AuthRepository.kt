@@ -133,7 +133,6 @@ class HearthAuthRepository
                     if (body != null) {
                         val session =
                             UserSession(
-                                userId = body.id,
                                 username = body.username,
                                 role = body.role,
                             )
@@ -222,7 +221,6 @@ class HearthAuthRepository
 
                     val session =
                         UserSession(
-                            userId = userBody.id,
                             username = userBody.username,
                             role = userBody.role,
                         )

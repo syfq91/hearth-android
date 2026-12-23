@@ -25,7 +25,6 @@ data class MusicTrack(
      */
     val transcodeStreamUrl: String? = null,
     val channels: Int? = null,
-    val sampleRate: Int? = null,
     /**
      * Lyrics snapshot captured at download time (raw LRC or plain text),
      * for offline playback. Streamed tracks leave this null; their lyrics
