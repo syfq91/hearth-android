@@ -272,6 +272,7 @@ class HearthDetailRepository
                     seriesTitle = item.seriesTitle,
                     seasonNumber = item.seasonNumber,
                     episodeNumber = item.episodeNumber,
+                    libraryId = item.libraryId,
                     mediaStreams =
                         (item.files?.firstOrNull { it.missing != true } ?: item.files?.firstOrNull())
                             ?.toMediaStreamSummary()
@@ -419,6 +420,7 @@ class HearthDetailRepository
                             .map { it.name },
                     isFavorite = series.watchState.favorite == true,
                     watched = series.watchState.watched == true,
+                    libraryId = series.libraryId,
                 ),
             )
         }
@@ -497,6 +499,7 @@ class HearthDetailRepository
                     progressPercent = book.progress?.percentage?.toDouble(),
                     isFavorite = false,
                     watched = book.progress?.completed == true,
+                    libraryId = book.libraryId,
                 ),
             )
         }

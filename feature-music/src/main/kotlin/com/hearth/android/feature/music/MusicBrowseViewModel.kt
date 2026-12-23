@@ -106,12 +106,14 @@ class MusicBrowseViewModel
         val uiState: StateFlow<MusicLibraryUiState> = _uiState.asStateFlow()
 
         private var openedLibraryId: String? = null
+        private var openedLibraryName: String? = null
         private var pageJob: Job? = null
         private var filterJob: Job? = null
 
         fun openLibrary(library: Library) {
             if (openedLibraryId == library.id) return
             openedLibraryId = library.id
+            openedLibraryName = library.name
             pageJob?.cancel()
             filterJob?.cancel()
             _uiState.value = MusicLibraryUiState()
@@ -338,6 +340,8 @@ class MusicBrowseViewModel
                                                     track = track,
                                                     albumTitle = detail.title,
                                                     artworkUrl = detail.artworkUrl ?: track.artworkUrl,
+                                                    libraryId = openedLibraryId,
+                                                    libraryName = openedLibraryName,
                                                 ).onSuccess {
                                                     queuedCount += 1
                                                 }.onFailure { error ->
@@ -377,6 +381,8 @@ class MusicBrowseViewModel
                                         track = track,
                                         albumTitle = track.albumTitle,
                                         artworkUrl = resolvedArtwork,
+                                        libraryId = openedLibraryId,
+                                        libraryName = openedLibraryName,
                                     ).onSuccess {
                                         queuedCount += 1
                                     }.onFailure { error ->
@@ -404,6 +410,8 @@ class MusicBrowseViewModel
                                                 track = track,
                                                 albumTitle = track.albumTitle,
                                                 artworkUrl = resolvedArtwork,
+                                                libraryId = openedLibraryId,
+                                                libraryName = openedLibraryName,
                                             ).onSuccess {
                                                 queuedCount += 1
                                             }.onFailure { error ->

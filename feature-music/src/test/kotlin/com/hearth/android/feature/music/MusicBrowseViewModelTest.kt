@@ -273,12 +273,16 @@ class MusicBrowseViewModelTest {
             episodeNumber: Int?,
             parentId: String?,
             artworkUrl: String?,
+            libraryId: String?,
+            libraryName: String?,
         ): Result<Unit> = Result.success(Unit)
 
         override suspend fun enqueueMusicTrackDownload(
             track: MusicTrack,
             albumTitle: String?,
             artworkUrl: String?,
+            libraryId: String?,
+            libraryName: String?,
         ): Result<Unit> {
             enqueuedTracks += track
             return Result.success(Unit)

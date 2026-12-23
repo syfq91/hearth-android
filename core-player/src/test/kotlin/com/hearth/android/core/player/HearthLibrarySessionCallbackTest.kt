@@ -780,12 +780,16 @@ class HearthLibrarySessionCallbackTest {
             episodeNumber: Int?,
             parentId: String?,
             artworkUrl: String?,
+            libraryId: String?,
+            libraryName: String?,
         ): Result<Unit> = Result.success(Unit)
 
         override suspend fun enqueueMusicTrackDownload(
             track: MusicTrack,
             albumTitle: String?,
             artworkUrl: String?,
+            libraryId: String?,
+            libraryName: String?,
         ): Result<Unit> = Result.success(Unit)
 
         override suspend fun enqueueAlbumDownload(album: MediaDetail.Album): Result<Unit> = Result.success(Unit)

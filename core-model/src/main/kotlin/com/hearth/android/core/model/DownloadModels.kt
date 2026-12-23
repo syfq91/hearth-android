@@ -39,6 +39,8 @@ data class DownloadedItem(
     val seasonNumber: Int? = null,
     val episodeNumber: Int? = null,
     val parentId: String? = null,
+    val libraryId: String? = null,
+    val libraryName: String? = null,
     val fileId: String? = null,
     val remoteUrl: String,
     val remoteArtworkUrl: String? = null,

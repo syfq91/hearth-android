@@ -339,6 +339,7 @@ class ItemDetailViewModel
                                 episodeNumber = detail.episodeNumber,
                                 parentId = detail.seriesId,
                                 artworkUrl = detail.posterUrl,
+                                libraryId = detail.libraryId,
                             )
 
                         is MediaDetail.Album -> downloadRepository.enqueueAlbumDownload(detail)
@@ -382,6 +383,7 @@ class ItemDetailViewModel
                         episodeNumber = episode.episodeNumber,
                         parentId = series.id,
                         artworkUrl = series.posterUrl,
+                        libraryId = series.libraryId,
                     )
                 _uiState.update { state ->
                     state.copy(

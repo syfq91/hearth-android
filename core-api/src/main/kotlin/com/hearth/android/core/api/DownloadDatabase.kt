@@ -45,6 +45,8 @@ data class DownloadedItemEntity(
     val errorMessage: String?,
     val createdAtMs: Long,
     val lyrics: String? = null,
+    val libraryId: String? = null,
+    val libraryName: String? = null,
 )
 
 @Entity(tableName = "pending_progress")
@@ -120,7 +122,7 @@ interface DownloadDao {
 
 @Database(
     entities = [DownloadedItemEntity::class, PendingProgressEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class DownloadDatabase : RoomDatabase() {
@@ -131,6 +133,14 @@ abstract class DownloadDatabase : RoomDatabase() {
             object : Migration(1, 2) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL("ALTER TABLE downloads ADD COLUMN lyrics TEXT")
+                }
+            }
+
+        val MIGRATION_2_3 =
+            object : Migration(2, 3) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE downloads ADD COLUMN libraryId TEXT")
+                    db.execSQL("ALTER TABLE downloads ADD COLUMN libraryName TEXT")
                 }
             }
     }
@@ -163,6 +173,8 @@ internal fun DownloadedItemEntity.toDomain(): DownloadedItem =
         errorMessage = errorMessage,
         createdAtMs = createdAtMs,
         lyrics = lyrics,
+        libraryId = libraryId,
+        libraryName = libraryName,
     )
 
 internal fun DownloadedItem.toEntity(): DownloadedItemEntity =
@@ -190,6 +202,8 @@ internal fun DownloadedItem.toEntity(): DownloadedItemEntity =
         errorMessage = errorMessage,
         createdAtMs = createdAtMs,
         lyrics = lyrics,
+        libraryId = libraryId,
+        libraryName = libraryName,
     )
 
 internal fun PendingProgressEntity.toDomain(): PendingProgressSync =

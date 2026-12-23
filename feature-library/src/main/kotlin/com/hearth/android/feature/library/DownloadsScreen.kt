@@ -1,5 +1,6 @@
 package com.hearth.android.feature.library
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,21 +10,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -39,7 +34,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.DownloadStatus
 import com.hearth.android.core.model.DownloadedItem
+import com.hearth.android.core.model.Library
+import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.formatEpisodeCode
 import com.hearth.android.core.model.toFileUriString
@@ -68,111 +64,111 @@ fun DownloadsScreen(
     modifier: Modifier = Modifier,
     onFavoritesClick: (() -> Unit)? = null,
     onSearchClick: (() -> Unit)? = null,
-    onProfileClick: (() -> Unit)? = null,
-    selectedMediaType: DownloadMediaType? = null,
-    onLibraryClick: (DownloadMediaType) -> Unit = {},
+    onLibraryClick: (String) -> Unit = {},
     onBackFromLibrary: () -> Unit = {},
+    onProfileClick: (() -> Unit)? = null,
 ) {
     var showClearAllConfirm by rememberSaveable { mutableStateOf(false) }
     var pendingDeleteItem by remember { mutableStateOf<DownloadedItem?>(null) }
+    val selectedLibrary = uiState.selectedLibrary
 
-    val activeItems = selectedMediaType?.let(uiState::itemsFor).orEmpty()
-    val effectiveMediaType = selectedMediaType?.takeIf { activeItems.isNotEmpty() }
-    val activeBytes = activeItems.sumOf { it.totalBytes.coerceAtLeast(0L) }
+    if (selectedLibrary != null) {
+        BackHandler(onBack = onBackFromLibrary)
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
-        HearthPageHeader(
-            title =
-                if (effectiveMediaType != null) {
-                    stringResource(effectiveMediaType.labelRes())
-                } else {
-                    stringResource(R.string.downloads_title)
-                },
-            subtitle =
-                if (effectiveMediaType != null) {
-                    val countLabel =
-                        pluralStringResource(
-                            R.plurals.library_folder_item_count,
-                            activeItems.size,
-                            activeItems.size,
-                        )
-                    if (activeBytes > 0L) {
-                        "$countLabel • ${formatBytes(activeBytes)}"
-                    } else {
-                        countLabel
-                    }
-                } else if (uiState.totalBytesUsed > 0L) {
-                    stringResource(
-                        R.string.downloads_storage_used_format,
-                        formatBytes(uiState.totalBytesUsed),
-                    )
-                } else {
-                    null
-                },
-            onBackClick = if (effectiveMediaType != null) onBackFromLibrary else onBackClick,
-            onProfileClick = if (effectiveMediaType != null) null else onProfileClick,
-            trailingActions =
-                if (effectiveMediaType == null &&
-                    (uiState.items.isNotEmpty() || onFavoritesClick != null || onSearchClick != null)
-                ) {
-                    {
-                        if (uiState.items.isNotEmpty()) {
-                            TextButton(onClick = { showClearAllConfirm = true }) {
-                                Text(stringResource(R.string.downloads_clear_all))
-                            }
-                        }
-                        if (onFavoritesClick != null) {
-                            IconButton(onClick = onFavoritesClick) {
-                                Icon(
-                                    imageVector = Icons.Filled.Favorite,
-                                    contentDescription = stringResource(R.string.favorites_title),
-                                )
-                            }
-                        }
-                        if (onSearchClick != null) {
-                            IconButton(onClick = onSearchClick) {
-                                Icon(
-                                    imageVector = Icons.Filled.Search,
-                                    contentDescription = stringResource(R.string.search_title),
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    null
-                },
-        )
+        if (selectedLibrary != null) {
+            val countLabel =
+                pluralStringResource(
+                    R.plurals.library_folder_item_count,
+                    selectedLibrary.items.size,
+                    selectedLibrary.items.size,
+                )
+            val librarySubtitle =
+                listOfNotNull(
+                    countLabel,
+                    selectedLibrary.totalBytes.takeIf { it > 0L }?.let(::formatBytes),
+                ).joinToString(" • ")
 
-        if (uiState.items.isEmpty()) {
-            HearthEmptyState(message = stringResource(R.string.downloads_empty))
-        } else if (effectiveMediaType == null) {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 160.dp),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                items(uiState.libraryGroups, key = { it.mediaType.name }) { group ->
-                    DownloadLibraryCard(
-                        group = group,
-                        onClick = { onLibraryClick(group.mediaType) },
-                    )
-                }
-            }
-        } else {
+            HearthPageHeader(
+                title = downloadedLibraryTitle(selectedLibrary),
+                subtitle = librarySubtitle,
+                onBackClick = onBackFromLibrary,
+                onProfileClick = onProfileClick,
+            )
+
             LazyColumn(
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(activeItems, key = { it.itemId }) { item ->
+                items(selectedLibrary.items, key = { it.itemId }) { item ->
                     DownloadedItemCard(
                         item = item,
                         onClick = { if (item.isCompleted) onItemClick(item) },
                         onRetryClick = { onRetryClick(item.itemId) },
                         onDeleteClick = { pendingDeleteItem = item },
                     )
+                }
+            }
+        } else {
+            HearthPageHeader(
+                title = stringResource(R.string.downloads_title),
+                subtitle =
+                    if (uiState.totalBytesUsed > 0L) {
+                        stringResource(
+                            R.string.downloads_storage_used_format,
+                            formatBytes(uiState.totalBytesUsed),
+                        )
+                    } else {
+                        null
+                    },
+                onBackClick = onBackClick,
+                onProfileClick = onProfileClick,
+                trailingActions =
+                    if (uiState.items.isNotEmpty() || onFavoritesClick != null || onSearchClick != null) {
+                        {
+                            if (uiState.items.isNotEmpty()) {
+                                TextButton(onClick = { showClearAllConfirm = true }) {
+                                    Text(stringResource(R.string.downloads_clear_all))
+                                }
+                            }
+                            if (onFavoritesClick != null) {
+                                IconButton(onClick = onFavoritesClick) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Favorite,
+                                        contentDescription = stringResource(R.string.favorites_title),
+                                    )
+                                }
+                            }
+                            if (onSearchClick != null) {
+                                IconButton(onClick = onSearchClick) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Search,
+                                        contentDescription = stringResource(R.string.search_title),
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        null
+                    },
+            )
+
+            if (uiState.libraryGroups.isEmpty()) {
+                HearthEmptyState(message = stringResource(R.string.downloads_empty))
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(uiState.libraryGroups, key = { it.key }) { group ->
+                        DownloadedLibraryCard(
+                            group = group,
+                            onClick = { onLibraryClick(group.key) },
+                        )
+                    }
                 }
             }
         }
@@ -225,66 +221,79 @@ fun DownloadsScreen(
 }
 
 @Composable
-private fun DownloadLibraryCard(
-    group: DownloadLibraryGroup,
+private fun downloadedLibraryTitle(group: DownloadedLibraryGroup): String {
+    group.libraryName?.let { return it }
+    val fallbackRes =
+        when (group.fallbackMediaType) {
+            DownloadMediaType.VIDEO -> R.string.downloads_section_videos
+            DownloadMediaType.MUSIC_TRACK -> R.string.downloads_section_music
+            DownloadMediaType.BOOK -> R.string.downloads_section_books
+            null -> group.libraryType.labelRes()
+        }
+    return stringResource(fallbackRes)
+}
+
+@Composable
+private fun DownloadedLibraryCard(
+    group: DownloadedLibraryGroup,
     onClick: () -> Unit,
 ) {
-    ElevatedCard(
+    val countLabel =
+        pluralStringResource(
+            R.plurals.library_folder_item_count,
+            group.items.size,
+            group.items.size,
+        )
+    val meta =
+        listOfNotNull(
+            countLabel,
+            group.totalBytes.takeIf { it > 0L }?.let(::formatBytes),
+        ).joinToString(" • ")
+
+    Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Icon(
-                imageVector = group.mediaType.icon(),
+                imageVector = group.libraryType.icon(),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(32.dp),
             )
-            Text(
-                text = stringResource(group.mediaType.labelRes()),
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val countLabel =
-                pluralStringResource(
-                    R.plurals.library_folder_item_count,
-                    group.itemCount,
-                    group.itemCount,
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = downloadedLibraryTitle(group),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-            val metaText =
-                if (group.totalBytes > 0L) {
-                    "$countLabel • ${formatBytes(group.totalBytes)}"
-                } else {
-                    countLabel
-                }
-            Text(
-                text = metaText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
-
-private fun DownloadMediaType.icon(): ImageVector =
-    when (this) {
-        DownloadMediaType.VIDEO -> Icons.Filled.Movie
-        DownloadMediaType.MUSIC_TRACK -> Icons.Filled.MusicNote
-        DownloadMediaType.BOOK -> Icons.AutoMirrored.Filled.MenuBook
-    }
-
-private fun DownloadMediaType.labelRes(): Int =
-    when (this) {
-        DownloadMediaType.VIDEO -> R.string.downloads_section_videos
-        DownloadMediaType.MUSIC_TRACK -> R.string.downloads_section_music
-        DownloadMediaType.BOOK -> R.string.downloads_section_books
-    }
 
 @Composable
 private fun DownloadedItemCard(
@@ -413,12 +422,17 @@ private fun formatBytes(bytes: Long): String {
 
 @Preview(showBackground = true)
 @Composable
-private fun DownloadsScreenPreview() {
+private fun DownloadsScreenLibrariesPreview() {
     HearthTheme {
         Surface {
             DownloadsScreen(
                 uiState =
                     DownloadsUiState(
+                        libraries =
+                            listOf(
+                                Library("lib-movies", "Movies", LibraryType.MOVIE),
+                                Library("lib-anime", "Anime", LibraryType.TV),
+                            ),
                         items =
                             listOf(
                                 DownloadedItem(
@@ -426,6 +440,8 @@ private fun DownloadsScreenPreview() {
                                     mediaType = DownloadMediaType.VIDEO,
                                     title = "Spirited Away",
                                     subtitle = "2001",
+                                    libraryId = "lib-movies",
+                                    libraryName = "Movies",
                                     remoteUrl = "",
                                     localFilePath = "/tmp/1.bin",
                                     totalBytes = 1_500_000_000L,
@@ -433,16 +449,16 @@ private fun DownloadsScreenPreview() {
                                 ),
                                 DownloadedItem(
                                     itemId = "2",
-                                    mediaType = DownloadMediaType.BOOK,
-                                    title = "Dune",
-                                    subtitle = "Frank Herbert",
+                                    mediaType = DownloadMediaType.MUSIC_TRACK,
+                                    title = "Path",
+                                    subtitle = "Apocalyptica",
                                     remoteUrl = "",
-                                    localFilePath = "/tmp/2.epub",
-                                    totalBytes = 4_200_000L,
+                                    localFilePath = "/tmp/2.audio",
+                                    totalBytes = 9_500_000L,
                                     status = DownloadStatus.COMPLETED,
                                 ),
                             ),
-                        totalBytesUsed = 1_504_200_000L,
+                        totalBytesUsed = 1_509_500_000L,
                     ),
                 onBackClick = {},
                 onItemClick = {},
@@ -456,12 +472,16 @@ private fun DownloadsScreenPreview() {
 
 @Preview(showBackground = true)
 @Composable
-private fun DownloadsScreenLibraryDetailPreview() {
+private fun DownloadsScreenSelectedLibraryPreview() {
     HearthTheme {
         Surface {
             DownloadsScreen(
                 uiState =
                     DownloadsUiState(
+                        libraries =
+                            listOf(
+                                Library("lib-movies", "Movies", LibraryType.MOVIE),
+                            ),
                         items =
                             listOf(
                                 DownloadedItem(
@@ -469,6 +489,8 @@ private fun DownloadsScreenLibraryDetailPreview() {
                                     mediaType = DownloadMediaType.VIDEO,
                                     title = "Spirited Away",
                                     subtitle = "2001",
+                                    libraryId = "lib-movies",
+                                    libraryName = "Movies",
                                     remoteUrl = "",
                                     localFilePath = "/tmp/1.bin",
                                     totalBytes = 1_500_000_000L,
@@ -476,13 +498,13 @@ private fun DownloadsScreenLibraryDetailPreview() {
                                 ),
                             ),
                         totalBytesUsed = 1_500_000_000L,
+                        selectedLibraryKey = "lib:lib-movies",
                     ),
                 onBackClick = {},
                 onItemClick = {},
                 onRetryClick = {},
                 onDeleteClick = {},
                 onClearAllClick = {},
-                selectedMediaType = DownloadMediaType.VIDEO,
             )
         }
     }

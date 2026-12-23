@@ -1,10 +1,12 @@
 package com.hearth.android.feature.library
 
 import com.hearth.android.core.api.DownloadRepository
+import com.hearth.android.core.api.LibraryRepository
 import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.DownloadStatus
 import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.DownloadedSubtitle
+import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.PendingProgressSync
@@ -42,7 +44,7 @@ class DownloadsViewModelTest {
     fun `disk usage is only recomputed when items or status change`() =
         runTest(dispatcher) {
             val repo = CountingDownloadRepository()
-            val vm = DownloadsViewModel(repo)
+            val vm = DownloadsViewModel(repo, FakeLibraryRepository())
             advanceUntilIdle()
             assertEquals(1, repo.totalBytesUsedCalls)
 
@@ -101,12 +103,16 @@ class DownloadsViewModelTest {
             episodeNumber: Int?,
             parentId: String?,
             artworkUrl: String?,
+            libraryId: String?,
+            libraryName: String?,
         ): Result<Unit> = Result.success(Unit)
 
         override suspend fun enqueueMusicTrackDownload(
             track: MusicTrack,
             albumTitle: String?,
             artworkUrl: String?,
+            libraryId: String?,
+            libraryName: String?,
         ): Result<Unit> = Result.success(Unit)
 
         override suspend fun enqueueAlbumDownload(album: MediaDetail.Album): Result<Unit> = Result.success(Unit)
@@ -154,5 +160,11 @@ class DownloadsViewModelTest {
         override suspend fun flushPendingProgress(): Result<Int> = Result.success(0)
 
         override fun authenticatedOkHttpClient(): OkHttpClient = OkHttpClient()
+    }
+
+    private class FakeLibraryRepository : LibraryRepository {
+        override suspend fun getLibraries(): Result<List<Library>> = Result.success(emptyList())
+
+        override suspend fun getCachedLibraries(): List<Library>? = null
     }
 }

@@ -92,6 +92,7 @@ sealed interface MediaDetail {
         val seriesTitle: String? = null,
         val seasonNumber: Int? = null,
         val episodeNumber: Int? = null,
+        val libraryId: String? = null,
         val mediaStreams: MediaStreamSummary = MediaStreamSummary(),
     ) : MediaDetail {
         val episodeCode: String?
@@ -111,6 +112,7 @@ sealed interface MediaDetail {
         val cast: List<String> = emptyList(),
         override val isFavorite: Boolean = false,
         val watched: Boolean = false,
+        val libraryId: String? = null,
     ) : MediaDetail
 
     @Serializable
@@ -123,6 +125,7 @@ sealed interface MediaDetail {
         val posterUrl: String? = null,
         val tracks: List<TrackInfo> = emptyList(),
         override val isFavorite: Boolean = false,
+        val libraryId: String? = null,
     ) : MediaDetail
 
     @Serializable
@@ -140,5 +143,6 @@ sealed interface MediaDetail {
         val progressPercent: Double? = null,
         override val isFavorite: Boolean = false,
         val watched: Boolean = false,
+        val libraryId: String? = null,
     ) : MediaDetail
 }

@@ -7,6 +7,8 @@ import com.hearth.android.core.model.DownloadScheduler
 import com.hearth.android.core.model.DownloadStatus
 import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.DownloadedSubtitle
+import com.hearth.android.core.model.Library
+import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.PendingProgressSync
@@ -59,12 +61,16 @@ interface DownloadRepository {
         episodeNumber: Int? = null,
         parentId: String? = null,
         artworkUrl: String? = null,
+        libraryId: String? = null,
+        libraryName: String? = null,
     ): Result<Unit>
 
     suspend fun enqueueMusicTrackDownload(
         track: MusicTrack,
         albumTitle: String? = null,
         artworkUrl: String? = null,
+        libraryId: String? = null,
+        libraryName: String? = null,
     ): Result<Unit>
 
     suspend fun enqueueAlbumDownload(album: MediaDetail.Album): Result<Unit>
@@ -158,6 +164,7 @@ class HearthDownloadRepository
         private val playbackRepository: PlaybackRepository,
         private val musicRepository: MusicRepository,
         private val bookRepository: BookRepository,
+        private val libraryRepository: LibraryRepository,
         private val preferencesStore: DownloadPreferencesStore,
         private val schedulerOptional: Optional<DownloadScheduler>,
         private val stateLock: DownloadStateLock,
@@ -196,6 +203,8 @@ class HearthDownloadRepository
             episodeNumber: Int?,
             parentId: String?,
             artworkUrl: String?,
+            libraryId: String?,
+            libraryName: String?,
         ): Result<Unit> =
             withContext(ioDispatcher) {
                 try {
@@ -228,6 +237,7 @@ class HearthDownloadRepository
                     val videoDir = File(downloadsRoot, "videos/${sanitizePathSegment(itemId)}").apply { mkdirs() }
                     val localVideoFile = File(videoDir, "${sanitizePathSegment(session.fileId)}.bin")
                     val downloadedSubs = downloadableSubtitles(session, videoDir)
+                    val resolvedLibraryName = resolveLibraryName(libraryId, libraryName)
 
                     val item =
                         DownloadedItem(
@@ -239,6 +249,8 @@ class HearthDownloadRepository
                             seasonNumber = seasonNumber,
                             episodeNumber = episodeNumber,
                             parentId = parentId,
+                            libraryId = libraryId,
+                            libraryName = resolvedLibraryName,
                             fileId = session.fileId,
                             remoteUrl = remoteUrl,
                             remoteArtworkUrl = artworkUrl,
@@ -263,6 +275,8 @@ class HearthDownloadRepository
             track: MusicTrack,
             albumTitle: String?,
             artworkUrl: String?,
+            libraryId: String?,
+            libraryName: String?,
         ): Result<Unit> =
             withContext(ioDispatcher) {
                 try {
@@ -277,6 +291,7 @@ class HearthDownloadRepository
                                 ?.toLrcText()
                     val musicDir = File(downloadsRoot, "music").apply { mkdirs() }
                     val localFile = File(musicDir, "${sanitizePathSegment(track.id)}.audio")
+                    val resolvedLibrary = resolveMusicLibrary(libraryId, libraryName)
                     val item =
                         DownloadedItem(
                             itemId = track.id,
@@ -284,6 +299,8 @@ class HearthDownloadRepository
                             title = track.title,
                             subtitle = albumTitle ?: track.artistName,
                             parentId = track.albumId,
+                            libraryId = resolvedLibrary?.first,
+                            libraryName = resolvedLibrary?.second,
                             remoteUrl = track.streamUrl,
                             remoteArtworkUrl = artworkUrl ?: track.artworkUrl,
                             localFilePath = localFile.absolutePath,
@@ -327,6 +344,7 @@ class HearthDownloadRepository
                         track = musicTrack,
                         albumTitle = album.title,
                         artworkUrl = album.posterUrl,
+                        libraryId = album.libraryId,
                     )
                 }
                 Result.success(Unit)
@@ -348,12 +366,15 @@ class HearthDownloadRepository
                     val booksDir = File(downloadsRoot, "books").apply { mkdirs() }
                     val localFile = File(booksDir, "${sanitizePathSegment(book.id)}.${sanitizePathSegment(normalizedFormat)}")
                     val remoteUrl = "$baseUrl/api/v1/books/${book.id}/file/$normalizedFormat"
+                    val resolvedLibraryName = resolveLibraryName(book.libraryId, null)
                     val item =
                         DownloadedItem(
                             itemId = book.id,
                             mediaType = DownloadMediaType.BOOK,
                             title = book.title,
                             subtitle = book.authorName ?: normalizedFormat.uppercase(),
+                            libraryId = book.libraryId,
+                            libraryName = resolvedLibraryName,
                             remoteUrl = remoteUrl,
                             remoteArtworkUrl = book.coverUrl,
                             localFilePath = localFile.absolutePath,
@@ -548,6 +569,30 @@ class HearthDownloadRepository
             }
 
         override fun authenticatedOkHttpClient(): OkHttpClient = serviceFactory.createAuthenticatedOkHttpClient()
+
+        private suspend fun cachedOrRemoteLibraries(): List<Library> =
+            libraryRepository.getCachedLibraries()
+                ?: libraryRepository.getLibraries().getOrNull().orEmpty()
+
+        private suspend fun resolveLibraryName(
+            libraryId: String?,
+            explicitName: String?,
+        ): String? {
+            if (!explicitName.isNullOrBlank()) return explicitName
+            if (libraryId.isNullOrBlank()) return null
+            return cachedOrRemoteLibraries().firstOrNull { it.id == libraryId }?.name
+        }
+
+        private suspend fun resolveMusicLibrary(
+            libraryId: String?,
+            explicitName: String?,
+        ): Pair<String?, String?>? {
+            if (!libraryId.isNullOrBlank()) {
+                return libraryId to resolveLibraryName(libraryId, explicitName)
+            }
+            val musicLib = cachedOrRemoteLibraries().firstOrNull { it.type == LibraryType.MUSIC } ?: return null
+            return musicLib.id to musicLib.name
+        }
 
         private fun scheduleWorker(itemId: String) {
             if (schedulerOptional.isPresent) {

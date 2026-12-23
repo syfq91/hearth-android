@@ -89,6 +89,7 @@ class HearthBookRepository
                             publisher = book.publisher,
                             coverUrl = ImageUrlResolver.fromImageId(baseUrl, book.coverImageId),
                             progressPercent = book.progress?.percentage?.toDouble(),
+                            libraryId = book.libraryId,
                         ),
                     )
                 } catch (ce: CancellationException) {

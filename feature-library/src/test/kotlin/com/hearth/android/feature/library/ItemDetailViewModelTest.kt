@@ -278,6 +278,8 @@ class ItemDetailViewModelTest {
             episodeNumber: Int?,
             parentId: String?,
             artworkUrl: String?,
+            libraryId: String?,
+            libraryName: String?,
         ): Result<Unit> {
             if (failEnqueue) return Result.failure(IllegalStateException("No space left"))
             items.value =
@@ -291,6 +293,8 @@ class ItemDetailViewModelTest {
                     seasonNumber = seasonNumber,
                     episodeNumber = episodeNumber,
                     parentId = parentId,
+                    libraryId = libraryId,
+                    libraryName = libraryName,
                     remoteUrl = "http://localhost/stream/$itemId",
                     localFilePath = "/tmp/$itemId.bin",
                     status = DownloadStatus.QUEUED,
@@ -302,6 +306,8 @@ class ItemDetailViewModelTest {
             track: MusicTrack,
             albumTitle: String?,
             artworkUrl: String?,
+            libraryId: String?,
+            libraryName: String?,
         ): Result<Unit> = Result.success(Unit)
 
         override suspend fun enqueueAlbumDownload(album: MediaDetail.Album): Result<Unit> = Result.success(Unit)

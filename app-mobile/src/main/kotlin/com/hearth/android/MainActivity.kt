@@ -638,7 +638,12 @@ class MainActivity : FragmentActivity() {
                                     downloadsUiState = downloadsState,
                                     showDownloads = showDownloads,
                                     onOpenDownloads = { showDownloads = true },
-                                    onBackFromDownloads = { showDownloads = false },
+                                    onBackFromDownloads = {
+                                        downloadsVm.clearSelectedLibrary()
+                                        showDownloads = false
+                                    },
+                                    onSelectDownloadLibrary = downloadsVm::selectLibrary,
+                                    onBackFromDownloadLibrary = downloadsVm::clearSelectedLibrary,
                                     onDownloadItemClick = { downloaded ->
                                         when (downloaded.mediaType) {
                                             DownloadMediaType.VIDEO -> {
