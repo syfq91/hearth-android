@@ -597,16 +597,36 @@ fun TvItemDetailScreen(
                     }
 
                     if (detail is MediaDetail.Album) {
-                        items(detail.tracks, key = { it.id }) { track ->
-                            androidx.tv.material3.Card(
-                                onClick = { onPlayAlbum?.invoke(detail.id, track.id) },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    text = "${track.trackNumber}. ${track.title}",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    modifier = Modifier.padding(16.dp),
-                                )
+                        val discs = detail.tracks.mapNotNull { it.discNumber }.distinct()
+                        val showDiscHeaders = discs.size > 1
+                        val grouped =
+                            if (showDiscHeaders) {
+                                detail.tracks.groupBy { it.discNumber }
+                            } else {
+                                mapOf(null to detail.tracks)
+                            }
+                        grouped.forEach { (discNumber, discTracks) ->
+                            if (showDiscHeaders && discNumber != null) {
+                                item(key = "disc-$discNumber") {
+                                    Text(
+                                        text = stringResource(LibraryR.string.detail_disc_heading, discNumber),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                                    )
+                                }
+                            }
+                            items(discTracks, key = { it.id }) { track ->
+                                androidx.tv.material3.Card(
+                                    onClick = { onPlayAlbum?.invoke(detail.id, track.id) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        text = "${track.trackNumber}. ${track.title}",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        modifier = Modifier.padding(16.dp),
+                                    )
+                                }
                             }
                         }
                     }

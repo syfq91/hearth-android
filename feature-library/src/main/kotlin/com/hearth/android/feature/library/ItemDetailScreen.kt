@@ -343,8 +343,21 @@ fun ItemDetailScreen(
                                 )
                             }
                             item {
+                                val discs = detail.tracks.mapNotNull { it.discNumber }.distinct()
+                                val showDiscHeaders = discs.size > 1
                                 Column(modifier = Modifier.fillMaxWidth()) {
+                                    var lastDisc: Int? = null
                                     detail.tracks.forEach { track ->
+                                        val discNumber = track.discNumber
+                                        if (showDiscHeaders && discNumber != null && discNumber != lastDisc) {
+                                            lastDisc = discNumber
+                                            Text(
+                                                text = stringResource(R.string.detail_disc_heading, discNumber),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                                            )
+                                        }
                                         Row(
                                             modifier =
                                                 Modifier

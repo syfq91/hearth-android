@@ -51,6 +51,7 @@ data class TrackInfo(
     val trackNumber: Int,
     val title: String,
     val durationSeconds: Int? = null,
+    val discNumber: Int? = null,
 )
 
 @Serializable

@@ -431,7 +431,11 @@ private fun TrackTitleBlock(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        val subtitle = listOfNotNull(track.artistName, track.albumTitle).joinToString(" • ")
+        val discLabel =
+            track.discNumber
+                ?.takeIf { it > 1 }
+                ?.let { stringResource(R.string.music_disc_label, it) }
+        val subtitle = listOfNotNull(track.artistName, track.albumTitle, discLabel).joinToString(" • ")
         if (subtitle.isNotBlank()) {
             Text(
                 text = subtitle,
