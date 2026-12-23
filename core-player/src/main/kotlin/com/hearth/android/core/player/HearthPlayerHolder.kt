@@ -128,6 +128,8 @@ class HearthPlayerHolder(
 
     private var player: Player? = null
     private var positionJob: Job? = null
+    private var fontLoadJob: Job? = null
+    private var seekJob: Job? = null
     private var activeSession: PlaybackSession? = null
     private var desiredSubtitleTrack: SubtitleTrackOption? = null
     private var desiredSubtitleOrdinal: Int? = null
@@ -204,6 +206,8 @@ class HearthPlayerHolder(
         onHlsSeek: (suspend (sessionId: String, positionSeconds: Double) -> Unit)? = null,
         onHlsStop: (suspend (sessionId: String) -> Unit)? = null,
     ) {
+        fontLoadJob?.cancel()
+        seekJob?.cancel()
         stopActiveHlsIfAny()
         this.activeSession = session
         this.onHlsSeek = onHlsSeek
@@ -215,9 +219,10 @@ class HearthPlayerHolder(
 
         assSubtitleController.setBypassed(session.burnInSubtitles)
         if (!session.burnInSubtitles && session.attachments.isNotEmpty()) {
-            scope.launch {
-                assSubtitleController.loadFonts(session.attachments)
-            }
+            fontLoadJob =
+                scope.launch {
+                    assSubtitleController.loadFonts(session.attachments)
+                }
         }
 
         val active = acquirePlayer()
@@ -291,11 +296,15 @@ class HearthPlayerHolder(
             // The server must restart ffmpeg at the seek target before the
             // player requests segments there; seeking the player first can
             // hit a not-yet-produced segment and surface a demux error.
-            scope.launch {
-                seekCallback(hlsId, clamped / 1000.0)
-                active.seekTo(clamped)
-                _state.update { it.copy(positionMs = clamped) }
-            }
+            // Cancel a previous in-flight seek so a slow response cannot
+            // overwrite a newer seek target.
+            seekJob?.cancel()
+            seekJob =
+                scope.launch {
+                    seekCallback(hlsId, clamped / 1000.0)
+                    active.seekTo(clamped)
+                    _state.update { it.copy(positionMs = clamped) }
+                }
             return
         }
         active.seekTo(clamped)
@@ -425,6 +434,10 @@ class HearthPlayerHolder(
 
     fun release() {
         stopPositionTicker()
+        fontLoadJob?.cancel()
+        fontLoadJob = null
+        seekJob?.cancel()
+        seekJob = null
         stopActiveHlsIfAny()
         player?.let { active ->
             active.removeListener(listener)

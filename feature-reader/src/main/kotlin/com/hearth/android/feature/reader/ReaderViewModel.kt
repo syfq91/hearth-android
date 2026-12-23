@@ -20,6 +20,8 @@ import com.hearth.android.core.model.ReaderPageTurnMode
 import com.hearth.android.core.model.ReaderPreferences
 import com.hearth.android.core.model.ReaderTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -86,7 +88,10 @@ class ReaderViewModel
         private var openJob: Job? = null
         private var backgroundDownloadJob: Job? = null
         private var syncDebounceJob: Job? = null
-        private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val syncScope =
+            CoroutineScope(
+                SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> },
+            )
         private var lastFormats: List<String> = emptyList()
         private var latestLocator: String? = null
         private var latestPercentage: Double = 0.0
@@ -588,29 +593,35 @@ class ReaderViewModel
             if (bookId.isNotBlank() && locator != null && locator != lastSyncedLocator) {
                 lastSyncedLocator = locator
                 syncScope.launch {
-                    val result =
-                        bookRepository.updateReadingProgress(
-                            bookId = bookId,
-                            locator = locator,
-                            percentage = percentage,
-                            completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
-                            deviceName = Build.MODEL,
-                        )
-                    if (result.isSuccess) {
-                        localProgressStore?.markSynced(bookId, locator)
-                    } else {
-                        downloadRepository?.queueOfflineProgress(
-                            PendingProgressSync(
-                                itemId = bookId,
-                                mediaType = DownloadMediaType.BOOK,
+                    try {
+                        val result =
+                            bookRepository.updateReadingProgress(
+                                bookId = bookId,
                                 locator = locator,
                                 percentage = percentage,
                                 completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
-                                updatedAtMs = System.currentTimeMillis(),
-                            ),
-                        )
+                                deviceName = Build.MODEL,
+                            )
+                        if (result.isSuccess) {
+                            localProgressStore?.markSynced(bookId, locator)
+                        } else {
+                            downloadRepository?.queueOfflineProgress(
+                                PendingProgressSync(
+                                    itemId = bookId,
+                                    mediaType = DownloadMediaType.BOOK,
+                                    locator = locator,
+                                    percentage = percentage,
+                                    completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
+                                    updatedAtMs = System.currentTimeMillis(),
+                                ),
+                            )
+                        }
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (_: Exception) {
+                        // Best effort: the locator is stored locally and retried later.
                     }
-                    onProgressSynced()
+                    withContext(Dispatchers.Main.immediate) { onProgressSynced() }
                 }
             } else {
                 onProgressSynced()
