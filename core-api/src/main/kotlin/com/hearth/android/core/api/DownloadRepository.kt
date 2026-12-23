@@ -17,6 +17,7 @@ import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.isAssFormat
 import com.hearth.android.core.model.resolveAssSubtitleUrl
+import com.hearth.android.core.model.toFileUriString
 import com.hearth.android.core.model.toLrcText
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -496,7 +497,7 @@ class HearthDownloadRepository
                             trackNumber = 1,
                             durationMs = item.durationMs,
                             lyrics = item.lyrics,
-                            streamUrl = File(item.localFilePath).toURI().toString(),
+                            streamUrl = File(item.localFilePath).toFileUriString(),
                             artworkUrl =
                                 item.localArtworkPath
                                     ?.takeIf { File(it).exists() }
@@ -582,10 +583,5 @@ class HearthDownloadRepository
                 File("${item.localFilePath}.tmp").delete()
             }
             item.localArtworkPath?.let { File(it).delete() }
-        }
-
-        private fun File.toFileUriString(): String {
-            val raw = toURI().toString()
-            return if (raw.startsWith("file:///")) raw else raw.replaceFirst("file:/", "file:///")
         }
     }

@@ -27,6 +27,7 @@ import com.hearth.android.core.model.PlaybackState
 import com.hearth.android.core.model.PlaybackTrackSelection
 import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.core.model.activeAt
+import com.hearth.android.core.model.toFileUriString
 import com.hearth.android.core.player.HearthPlayerHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -656,7 +657,7 @@ class VideoPlayerViewModel
                         if (preferDownload) downloadRepository?.getCompletedDownload(itemId) else null
                     if (activeItemId != itemId) return@launch
                     if (downloaded != null) {
-                        val localUri = File(downloaded.localFilePath).toURI().toString()
+                        val localUri = File(downloaded.localFilePath).toFileUriString()
                         val localSubs =
                             downloaded.subtitles.mapNotNull { sub ->
                                 val path = sub.localPath ?: return@mapNotNull null
@@ -669,7 +670,7 @@ class VideoPlayerViewModel
                                     language = sub.language,
                                     format = sub.format ?: "vtt",
                                     isExternal = true,
-                                    url = file.toURI().toString(),
+                                    url = file.toFileUriString(),
                                 )
                             }
                         val offlineSession =

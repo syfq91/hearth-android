@@ -47,6 +47,7 @@ import com.hearth.android.core.model.DownloadStatus
 import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.formatEpisodeCode
+import com.hearth.android.core.model.toFileUriString
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.components.HearthEmptyState
 import com.hearth.android.core.ui.components.HearthPageHeader
@@ -268,15 +269,12 @@ private fun DownloadedItemCard(
     onDeleteClick: () -> Unit,
 ) {
     val artworkModel =
-        item.localArtworkPath?.let { path ->
-            val f = File(path)
-            if (f.exists()) {
-                val raw = f.toURI().toString()
-                if (raw.startsWith("file:///")) raw else raw.replaceFirst("file:/", "file:///")
-            } else {
-                null
-            }
-        } ?: item.remoteArtworkUrl
+        remember(item.localArtworkPath, item.remoteArtworkUrl) {
+            item.localArtworkPath?.let { path ->
+                val f = File(path)
+                if (f.exists()) f.toFileUriString() else null
+            } ?: item.remoteArtworkUrl
+        }
     val artworkType =
         when (item.mediaType) {
             DownloadMediaType.VIDEO -> MediaItemType.MOVIE

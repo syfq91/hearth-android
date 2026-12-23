@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.DownloadRepository
 import com.hearth.android.core.model.DownloadMediaType
+import com.hearth.android.core.model.DownloadStatus
 import com.hearth.android.core.model.DownloadedItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,8 +70,19 @@ class DownloadsViewModel
 
         init {
             viewModelScope.launch {
+                var lastSignature: List<Pair<String, DownloadStatus>>? = null
                 downloadRepository.observeAllDownloads().collect { items ->
-                    val bytesUsed = downloadRepository.totalBytesUsed()
+                    // Progress writes fire the flow twice a second; walking the
+                    // downloads directory for every tick is unnecessary. Only
+                    // recompute disk usage when the item set or a status changes.
+                    val signature = items.map { it.itemId to it.status }
+                    val bytesUsed =
+                        if (signature != lastSignature) {
+                            lastSignature = signature
+                            downloadRepository.totalBytesUsed()
+                        } else {
+                            _uiState.value.totalBytesUsed
+                        }
                     _uiState.update {
                         it.copy(
                             items = items,
