@@ -154,7 +154,6 @@ class SettingsViewModelTest {
             val updatePrefs = InMemoryUpdatePreferencesStore()
             val updateInfo =
                 AppUpdateInfo(
-                    tagName = "v0.2.0",
                     versionName = "0.2.0",
                     releaseNotes = "Fixes",
                     assetName = "hearth-mobile-0.2.0-universal.apk",

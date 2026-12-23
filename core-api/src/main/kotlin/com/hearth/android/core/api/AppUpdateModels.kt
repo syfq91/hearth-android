@@ -8,7 +8,6 @@ enum class AppUpdateVariant(
 }
 
 data class AppUpdateInfo(
-    val tagName: String,
     val versionName: String,
     val releaseNotes: String?,
     val assetName: String,

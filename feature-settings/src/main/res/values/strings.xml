@@ -81,6 +81,7 @@
     <string name="settings_updates_downloading_percent_format">Downloading update (%1$d%%)…</string>
     <string name="settings_updates_ready_format">Ready to install v%1$s</string>
     <string name="settings_updates_install">Install update</string>
+    <string name="settings_updates_view_release">View release</string>
     <string name="settings_updates_error_format">Update error: %1$s</string>
     <string name="settings_updates_on">On</string>
     <string name="settings_updates_off">Off</string>

@@ -100,7 +100,6 @@ class AppUpdateRepositoryTest {
             try {
                 val info =
                     AppUpdateInfo(
-                        tagName = "v0.2.0",
                         versionName = "0.2.0",
                         releaseNotes = null,
                         assetName = "hearth-mobile-0.2.0-arm64-v8a.apk",

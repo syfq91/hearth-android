@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -502,14 +504,34 @@ fun SettingsScreen(
                             }
 
                             is AppUpdateStatus.Available -> {
+                                val uriHandler = LocalUriHandler.current
                                 Text(
                                     text = stringResource(R.string.settings_updates_available_format, status.info.versionName),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
-                                onDownloadUpdateClicked?.let { onDownload ->
-                                    OutlinedButton(onClick = onDownload) {
-                                        Text(stringResource(R.string.settings_updates_download))
+                                val notes =
+                                    status.info.releaseNotes
+                                        ?.trim()
+                                        ?.takeIf { it.isNotEmpty() }
+                                if (notes != null) {
+                                    Text(
+                                        text = notes,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    onDownloadUpdateClicked?.let { onDownload ->
+                                        OutlinedButton(onClick = onDownload) {
+                                            Text(stringResource(R.string.settings_updates_download))
+                                        }
+                                    }
+                                    val releaseUrl = status.info.htmlUrl?.takeIf { it.startsWith("https://") }
+                                    if (releaseUrl != null) {
+                                        TextButton(onClick = { uriHandler.openUri(releaseUrl) }) {
+                                            Text(stringResource(R.string.settings_updates_view_release))
+                                        }
                                     }
                                 }
                             }

@@ -252,7 +252,6 @@ internal fun parseLatestReleaseUpdate(
     if (!GitHubAppUpdateRepository.isAllowedUpdateUrl(selected.second)) return null
 
     return AppUpdateInfo(
-        tagName = tagName,
         versionName = remoteVersion,
         releaseNotes = root["body"]?.jsonPrimitive?.content,
         assetName = selected.first,

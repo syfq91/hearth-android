@@ -361,11 +361,23 @@ fun TvSettingsScreen(
                                 text = stringResource(SettingsR.string.settings_updates_up_to_date),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
-                        is AppUpdateStatus.Available ->
+                        is AppUpdateStatus.Available -> {
                             Text(
                                 text = stringResource(SettingsR.string.settings_updates_available_format, status.info.versionName),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
+                            val notes =
+                                status.info.releaseNotes
+                                    ?.trim()
+                                    ?.takeIf { it.isNotEmpty() }
+                            if (notes != null) {
+                                Text(
+                                    text = notes,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                         is AppUpdateStatus.Downloading -> {
                             val pct = status.progress?.let { (it * 100f).roundToInt() }
                             Text(
