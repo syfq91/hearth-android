@@ -97,6 +97,7 @@ fun NowPlayingScreen(
     onRetryClick: () -> Unit = {},
     onToggleLyrics: () -> Unit = {},
     onToggleFavorite: () -> Unit = {},
+    onArtistClick: ((artistId: String, artistName: String?) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val playback = uiState.playback
@@ -261,6 +262,7 @@ fun NowPlayingScreen(
                                     hasLyrics = uiState.lyrics != null,
                                     onToggleLyrics = onToggleLyrics,
                                     onToggleFavorite = onToggleFavorite,
+                                    onArtistClick = onArtistClick,
                                     onSeekTo = onSeekTo,
                                     onTogglePlayPause = onTogglePlayPause,
                                     onNext = onNext,
@@ -278,6 +280,7 @@ fun NowPlayingScreen(
                                     hasLyrics = uiState.lyrics != null,
                                     onToggleLyrics = onToggleLyrics,
                                     onToggleFavorite = onToggleFavorite,
+                                    onArtistClick = onArtistClick,
                                 )
                             }
                             item {
@@ -332,6 +335,7 @@ private fun WideNowPlayingHero(
     hasLyrics: Boolean,
     onToggleLyrics: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onArtistClick: ((artistId: String, artistName: String?) -> Unit)?,
     onSeekTo: (Long) -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
@@ -361,7 +365,11 @@ private fun WideNowPlayingHero(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TrackTitleBlock(track = track, modifier = Modifier.weight(1f))
+                TrackTitleBlock(
+                    track = track,
+                    onArtistClick = onArtistClick,
+                    modifier = Modifier.weight(1f),
+                )
                 LyricsActionButton(hasLyrics = hasLyrics, onToggleLyrics = onToggleLyrics)
                 FavoriteActionButton(isFavorite = isFavorite, onToggleFavorite = onToggleFavorite)
             }
@@ -391,6 +399,7 @@ private fun NowPlayingHeader(
     hasLyrics: Boolean,
     onToggleLyrics: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onArtistClick: ((artistId: String, artistName: String?) -> Unit)?,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -412,7 +421,11 @@ private fun NowPlayingHeader(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TrackTitleBlock(track = track, modifier = Modifier.weight(1f))
+            TrackTitleBlock(
+                track = track,
+                onArtistClick = onArtistClick,
+                modifier = Modifier.weight(1f),
+            )
             LyricsActionButton(hasLyrics = hasLyrics, onToggleLyrics = onToggleLyrics)
             FavoriteActionButton(isFavorite = isFavorite, onToggleFavorite = onToggleFavorite)
         }
@@ -422,6 +435,7 @@ private fun NowPlayingHeader(
 @Composable
 private fun TrackTitleBlock(
     track: MusicTrack,
+    onArtistClick: ((artistId: String, artistName: String?) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -435,15 +449,40 @@ private fun TrackTitleBlock(
             track.discNumber
                 ?.takeIf { it > 1 }
                 ?.let { stringResource(R.string.music_disc_label, it) }
-        val subtitle = listOfNotNull(track.artistName, track.albumTitle, discLabel).joinToString(" • ")
-        if (subtitle.isNotBlank()) {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        val artistId = track.artistId
+        val artistName = track.artistName
+        if (artistId != null && !artistName.isNullOrBlank() && onArtistClick != null) {
+            val rest = listOfNotNull(track.albumTitle, discLabel).joinToString(" • ")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = artistName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clickable { onArtistClick(artistId, artistName) },
+                )
+                if (rest.isNotBlank()) {
+                    Text(
+                        text = " • $rest",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        } else {
+            val subtitle = listOfNotNull(artistName, track.albumTitle, discLabel).joinToString(" • ")
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

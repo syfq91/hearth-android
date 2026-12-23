@@ -118,6 +118,17 @@ class MusicBrowseViewModel
             loadFirstPage(MusicBrowseTab.ALBUMS)
         }
 
+        fun openArtist(
+            library: Library,
+            artist: MusicArtist,
+        ) {
+            openedLibraryId = library.id
+            pageJob?.cancel()
+            filterJob?.cancel()
+            _uiState.value = MusicLibraryUiState()
+            selectArtist(artist)
+        }
+
         fun selectTab(tab: MusicBrowseTab) {
             if (_uiState.value.selectedTab == tab) return
             pageJob?.cancel()

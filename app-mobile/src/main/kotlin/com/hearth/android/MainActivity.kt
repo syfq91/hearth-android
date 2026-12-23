@@ -41,8 +41,10 @@ import com.hearth.android.core.api.BookRepository
 import com.hearth.android.core.api.PlaybackPreferences
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.model.DownloadMediaType
+import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.MusicArtist
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.model.formatMediaDisplayTitle
 import com.hearth.android.core.model.toOfflineMusicTrack
@@ -52,9 +54,11 @@ import com.hearth.android.feature.library.DownloadsViewModel
 import com.hearth.android.feature.library.HomeViewModel
 import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel
+import com.hearth.android.feature.library.LibraryListUiState
 import com.hearth.android.feature.library.LibraryListViewModel
 import com.hearth.android.feature.library.SearchViewModel
 import com.hearth.android.feature.music.LyricsScreen
+import com.hearth.android.feature.music.MusicBrowseViewModel
 import com.hearth.android.feature.music.NowPlayingScreen
 import com.hearth.android.feature.music.NowPlayingViewModel
 import com.hearth.android.feature.reader.BookReaderScreen
@@ -247,6 +251,7 @@ class MainActivity : FragmentActivity() {
                             val detailState by detailVm.uiState.collectAsStateWithLifecycle()
                             val searchVm: SearchViewModel = hiltViewModel()
                             val searchState by searchVm.uiState.collectAsStateWithLifecycle()
+                            val musicVm: MusicBrowseViewModel = hiltViewModel()
                             val playerState by playerVm.uiState.collectAsStateWithLifecycle()
                             val nowPlayingState by nowPlayingVm.uiState.collectAsStateWithLifecycle()
                             val lyrics = nowPlayingState.lyrics
@@ -451,6 +456,27 @@ class MainActivity : FragmentActivity() {
                                         showNowPlaying = false
                                     },
                                     onToggleFavorite = nowPlayingVm::toggleFavorite,
+                                    onArtistClick = { artistId, artistName ->
+                                        val musicLibrary =
+                                            (libraryState as? LibraryListUiState.Loaded)
+                                                ?.libraries
+                                                ?.firstOrNull { it.type == LibraryType.MUSIC }
+                                        if (musicLibrary != null) {
+                                            showNowPlaying = false
+                                            selectedItemId = null
+                                            selectedLibraryId = musicLibrary.id
+                                            musicVm.openArtist(
+                                                library = musicLibrary,
+                                                artist =
+                                                    MusicArtist(
+                                                        id = artistId,
+                                                        name = artistName.orEmpty(),
+                                                        albumCount = 0,
+                                                        trackCount = 0,
+                                                    ),
+                                            )
+                                        }
+                                    },
                                     modifier = Modifier.safeDrawingPadding(),
                                 )
                             } else if (nowPlayingState.showLyrics && lyrics != null) {
