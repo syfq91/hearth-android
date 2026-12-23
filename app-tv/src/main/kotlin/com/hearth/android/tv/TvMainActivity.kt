@@ -45,6 +45,7 @@ import com.hearth.android.feature.library.SearchViewModel
 import com.hearth.android.feature.music.NowPlayingViewModel
 import com.hearth.android.feature.settings.AppEntryState
 import com.hearth.android.feature.settings.AppSessionViewModel
+import com.hearth.android.feature.settings.AppUpdateDialog
 import com.hearth.android.feature.settings.LoginViewModel
 import com.hearth.android.feature.settings.ServerConnectionViewModel
 import com.hearth.android.feature.settings.SettingsViewModel
@@ -158,6 +159,29 @@ class TvMainActivity : ComponentActivity() {
                         is AppEntryState.Ready -> {
                             val settingsVm: SettingsViewModel = hiltViewModel()
                             val settingsState by settingsVm.uiState.collectAsStateWithLifecycle()
+                            LaunchedEffect(Unit) {
+                                val currentVersion =
+                                    runCatching {
+                                        packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+                                    }.getOrDefault("")
+                                settingsVm.onAppStartedCheckForUpdate(
+                                    currentVersion = currentVersion,
+                                    variant = AppUpdateVariant.TV,
+                                    supportedAbis = Build.SUPPORTED_ABIS.toList(),
+                                )
+                            }
+                            if (settingsState.showUpdateDialog) {
+                                AppUpdateDialog(
+                                    updateStatus = settingsState.updateStatus,
+                                    onDownloadClicked = {
+                                        settingsVm.onDownloadUpdateClicked(File(cacheDir, "updates"))
+                                    },
+                                    onInstallClicked = { apkPath ->
+                                        installUpdateApk(this@TvMainActivity, apkPath)
+                                    },
+                                    onDismiss = settingsVm::onDismissUpdateDialog,
+                                )
+                            }
                             val libraryVm: LibraryListViewModel = hiltViewModel()
                             val libraryState by libraryVm.uiState.collectAsStateWithLifecycle()
                             val homeVm: HomeViewModel = hiltViewModel()

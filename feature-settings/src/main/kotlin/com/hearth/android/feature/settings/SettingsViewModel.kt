@@ -25,6 +25,7 @@ import com.hearth.android.core.api.SubtitleMode
 import com.hearth.android.core.api.UpdatePreferences
 import com.hearth.android.core.api.UpdatePreferencesStore
 import com.hearth.android.core.api.UserPreferencesRepository
+import com.hearth.android.core.api.isNewerAppVersion
 import com.hearth.android.core.model.AuthState
 import com.hearth.android.core.model.ServerConnectionResult
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -65,6 +66,7 @@ data class SettingsUiState(
     val autoCheckUpdatesDaily: Boolean = false,
     val latestAvailableUpdateVersion: String? = null,
     val updateStatus: AppUpdateStatus = AppUpdateStatus.Idle,
+    val showUpdateDialog: Boolean = false,
     val isSigningOut: Boolean = false,
 )
 
@@ -84,8 +86,10 @@ class SettingsViewModel
     ) : ViewModel() {
         private val signingOut = MutableStateFlow(false)
         private val updateStatus = MutableStateFlow<AppUpdateStatus>(AppUpdateStatus.Idle)
+        private val dismissedUpdateVersion = MutableStateFlow<String?>(null)
         private val serverEdit = MutableStateFlow(ServerEditState())
         private var editAllowCleartextManuallySet = false
+        private var autoCheckAttemptedThisSession = false
 
         init {
             viewModelScope.launch {
@@ -108,13 +112,23 @@ class SettingsViewModel
                     Triple(authState to serverConfig, downloadPrefs, playbackPrefs)
                 },
                 updatePreferencesStore.preferences,
-                signingOut,
+                combine(signingOut, dismissedUpdateVersion) { isSigningOut, dismissedVersion ->
+                    isSigningOut to dismissedVersion
+                },
                 updateStatus,
                 serverEdit,
-            ) { base, updatePrefs: UpdatePreferences, isSigningOut, currentUpdateStatus, currentServerEdit ->
+            ) { base, updatePrefs: UpdatePreferences, signOutAndDismissed, currentUpdateStatus, currentServerEdit ->
+                val (isSigningOut, dismissedVersion) = signOutAndDismissed
                 val (authAndServer, downloadPrefs, playbackPrefs) = base
                 val (authState, serverConfig) = authAndServer
                 val user = (authState as? AuthState.Authenticated)?.user
+                val dialogVersion =
+                    when (currentUpdateStatus) {
+                        is AppUpdateStatus.Available -> currentUpdateStatus.info.versionName
+                        is AppUpdateStatus.Downloading -> currentUpdateStatus.info.versionName
+                        is AppUpdateStatus.ReadyToInstall -> currentUpdateStatus.info.versionName
+                        else -> null
+                    }
                 SettingsUiState(
                     username = user?.username.orEmpty(),
                     role = user?.role.orEmpty(),
@@ -135,6 +149,7 @@ class SettingsViewModel
                     autoCheckUpdatesDaily = updatePrefs.autoCheckDaily,
                     latestAvailableUpdateVersion = updatePrefs.latestAvailableVersion,
                     updateStatus = currentUpdateStatus,
+                    showUpdateDialog = dialogVersion != null && dialogVersion != dismissedVersion,
                     isSigningOut = isSigningOut,
                 )
             }.stateIn(
@@ -178,6 +193,46 @@ class SettingsViewModel
             updatePreferencesStore.setAutoCheckDaily(enabled)
         }
 
+        fun onAppStartedCheckForUpdate(
+            currentVersion: String,
+            variant: AppUpdateVariant,
+            supportedAbis: List<String>,
+            nowMs: Long = System.currentTimeMillis(),
+        ) {
+            if (autoCheckAttemptedThisSession || currentVersion.isBlank()) return
+            val prefs = updatePreferencesStore.get()
+            if (!prefs.autoCheckDaily) return
+            val knownNewer =
+                prefs.latestAvailableVersion?.let { isNewerAppVersion(currentVersion, it) } == true
+            val isStale = prefs.lastCheckedAtMs <= 0L || (nowMs - prefs.lastCheckedAtMs) >= UPDATE_CHECK_INTERVAL_MS
+            if (!knownNewer && !isStale) return
+            autoCheckAttemptedThisSession = true
+            viewModelScope.launch {
+                appUpdateRepository
+                    .checkForUpdate(currentVersion, variant, supportedAbis)
+                    .onSuccess { info ->
+                        updatePreferencesStore.setLastCheckResult(
+                            checkedAtMs = nowMs,
+                            latestAvailableVersion = info?.versionName,
+                        )
+                        if (info != null) {
+                            updateStatus.value = AppUpdateStatus.Available(info)
+                        }
+                    }
+            }
+        }
+
+        fun onDismissUpdateDialog() {
+            val version =
+                when (val current = updateStatus.value) {
+                    is AppUpdateStatus.Available -> current.info.versionName
+                    is AppUpdateStatus.Downloading -> current.info.versionName
+                    is AppUpdateStatus.ReadyToInstall -> current.info.versionName
+                    else -> return
+                }
+            dismissedUpdateVersion.value = version
+        }
+
         fun onCheckForUpdateClicked(
             currentVersion: String,
             variant: AppUpdateVariant,
@@ -186,6 +241,7 @@ class SettingsViewModel
             if (updateStatus.value is AppUpdateStatus.Checking || updateStatus.value is AppUpdateStatus.Downloading) {
                 return
             }
+            dismissedUpdateVersion.value = null
             updateStatus.value = AppUpdateStatus.Checking
             viewModelScope.launch {
                 appUpdateRepository
@@ -321,5 +377,9 @@ class SettingsViewModel
                     signingOut.value = false
                 }
             }
+        }
+
+        private companion object {
+            const val UPDATE_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L
         }
     }

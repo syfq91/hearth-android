@@ -12,6 +12,7 @@ import com.hearth.android.core.api.InMemoryDownloadPreferencesStore
 import com.hearth.android.core.api.InMemoryServerConfigStore
 import com.hearth.android.core.api.InMemoryUpdatePreferencesStore
 import com.hearth.android.core.api.ServerConnectionRepository
+import com.hearth.android.core.api.UpdatePreferences
 import com.hearth.android.core.model.AuthState
 import com.hearth.android.core.model.LoginResult
 import com.hearth.android.core.model.ServerConfig
@@ -206,6 +207,55 @@ class SettingsViewModelTest {
                 advanceUntilIdle()
                 val ready = expectMostRecentItem().updateStatus
                 assertTrue(ready is AppUpdateStatus.ReadyToInstall)
+            }
+        }
+
+    @Test
+    fun `auto check on app start opens update dialog and dismiss hides it`() =
+        runTest {
+            val updateInfo =
+                AppUpdateInfo(
+                    versionName = "0.2.0",
+                    releaseNotes = "Fixes",
+                    assetName = "hearth-mobile-0.2.0-universal.apk",
+                    downloadUrl = "https://github.com/syfq91/hearth-android/releases/download/v0.2.0/hearth-mobile-0.2.0-universal.apk",
+                    sizeBytes = 1024L,
+                    checksumUrl = null,
+                    htmlUrl = null,
+                )
+            val updatePrefs = InMemoryUpdatePreferencesStore(UpdatePreferences(autoCheckDaily = true))
+            val fakeUpdateRepo =
+                object : AppUpdateRepository {
+                    override suspend fun checkForUpdate(
+                        currentVersion: String,
+                        variant: AppUpdateVariant,
+                        supportedAbis: List<String>,
+                    ): Result<AppUpdateInfo?> = Result.success(updateInfo)
+
+                    override suspend fun downloadUpdate(
+                        info: AppUpdateInfo,
+                        targetDir: File,
+                        onProgress: (Float?) -> Unit,
+                    ): Result<File> = Result.success(File(targetDir, info.assetName))
+                }
+            val vm =
+                SettingsViewModel(
+                    FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user"))),
+                    InMemoryServerConfigStore(),
+                    downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
+                    updatePreferencesStore = updatePrefs,
+                    appUpdateRepository = fakeUpdateRepo,
+                )
+
+            vm.uiState.test {
+                advanceUntilIdle()
+                vm.onAppStartedCheckForUpdate("0.1.0", AppUpdateVariant.MOBILE, listOf("arm64-v8a"))
+                advanceUntilIdle()
+                assertTrue(expectMostRecentItem().showUpdateDialog)
+
+                vm.onDismissUpdateDialog()
+                advanceUntilIdle()
+                assertFalse(expectMostRecentItem().showUpdateDialog)
             }
         }
 
