@@ -356,6 +356,42 @@ class EndpointRoutingInterceptorTest {
     }
 
     @Test
+    fun `retries logout POST on primary when local throws IOException`() {
+        val captured = mutableListOf<String>()
+        val selector = ServerEndpointSelector(store, { true })
+        val client =
+            OkHttpClient
+                .Builder()
+                .addInterceptor(EndpointRoutingInterceptor(store, selector))
+                .addInterceptor { chain ->
+                    val request = chain.request()
+                    captured += request.url.toString()
+                    if (request.url.host == "192.168.0.10") {
+                        throw IOException("local timeout")
+                    }
+                    okResponse(request)
+                }.build()
+
+        client
+            .newCall(
+                Request
+                    .Builder()
+                    .url("https://hearth.example.com/api/v1/auth/logout")
+                    .post("{}".toRequestBody())
+                    .build(),
+            ).execute()
+            .close()
+
+        assertEquals(
+            listOf(
+                "http://192.168.0.10:8009/api/v1/auth/logout",
+                "https://hearth.example.com/api/v1/auth/logout",
+            ),
+            captured,
+        )
+    }
+
+    @Test
     fun `cleartext policy allows both configured endpoints when opted in`() {
         val captured = mutableListOf<String>()
         val client =

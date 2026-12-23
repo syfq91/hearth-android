@@ -45,12 +45,17 @@ class EndpointRoutingInterceptor(
             val safeToRetry =
                 request.method == "GET" ||
                     request.method == "HEAD" ||
+                    request.url.encodedPath == LOGOUT_PATH ||
                     e is ConnectException ||
                     e is UnknownHostException
             if (!safeToRetry) throw e
             val fallbackRequest = request.newBuilder().url(request.url.withOriginOf(primaryUrl)).build()
             chain.proceed(fallbackRequest)
         }
+    }
+
+    private companion object {
+        const val LOGOUT_PATH = "/api/v1/auth/logout"
     }
 }
 
