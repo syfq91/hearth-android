@@ -100,6 +100,24 @@ class HearthLibrarySessionCallback
         private val searchResults = ConcurrentHashMap<String, ImmutableList<MediaItem>>()
         private val actionIconCache = ConcurrentHashMap<Int, ByteArray>()
 
+        /**
+         * The playback service is exported for Android Auto and system media
+         * controls. Reject controllers that are neither trusted by the system
+         * nor the app itself so other apps on the device cannot browse the
+         * library or change playback.
+         */
+        override fun onConnect(
+            session: MediaSession,
+            controller: ControllerInfo,
+        ): MediaSession.ConnectionResult {
+            val trusted = controller.isTrusted || controller.packageName == context.packageName
+            return if (trusted) {
+                super.onConnect(session, controller)
+            } else {
+                MediaSession.ConnectionResult.reject()
+            }
+        }
+
         override fun onGetLibraryRoot(
             session: MediaLibrarySession,
             controller: ControllerInfo,
