@@ -12,6 +12,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -72,6 +74,8 @@ class HearthAuthRepository
         )
 
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+        private val appScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+        private val pendingLogoutJob = AtomicReference<Job?>(null)
 
         private val endpointRoutingInterceptor =
             EndpointRoutingInterceptor(
@@ -90,7 +94,7 @@ class HearthAuthRepository
             // Singleton lives for the process lifetime. Expiry events from
             // feature clients (via HearthServiceFactory's authenticator) land
             // here so authState flips and the UI returns to the login screen.
-            CoroutineScope(SupervisorJob() + ioDispatcher).launch {
+            appScope.launch {
                 sessionExpiryBus.expired.collect {
                     tokenStore.clear()
                     catalogCache.clearAll()
@@ -248,26 +252,66 @@ class HearthAuthRepository
 
         override suspend fun logout() {
             val serverConfig = serverConfigStore.get()
-            val refreshToken = tokenStore.getTokens()?.refreshToken
+            val tokens = tokenStore.getTokens()
 
+            // Clear local session immediately so Sign Out never stalls while
+            // reconnecting or waiting behind TokenAuthenticator.REFRESH_LOCK.
             withContext(ioDispatcher) {
-                if (serverConfig != null && refreshToken != null) {
-                    try {
-                        // Logout requires a Bearer access token (CurrentUser) in
-                        // addition to the refresh-token body; the unauthenticated
-                        // client gets a 401 and the token family is never revoked.
-                        val api = createAuthenticatedAuthApi(serverConfig.baseUrl)
-                        api.logoutApiV1AuthLogoutPost(RefreshRequest(refreshToken = refreshToken))
-                    } catch (ce: CancellationException) {
-                        throw ce
-                    } catch (_: IOException) {
-                        // Local logout must still clear stored tokens even if server is unreachable.
-                    }
-                }
                 tokenStore.clear()
                 catalogCache.clearAll()
-                _authState.value = AuthState.Unauthenticated
             }
+            _authState.value = AuthState.Unauthenticated
+
+            if (serverConfig != null && tokens != null) {
+                // Best-effort server-side revocation using snapshotted tokens
+                // without proactive refresh or REFRESH_LOCK contention.
+                val job =
+                    appScope.launch {
+                        try {
+                            val api =
+                                createLogoutAuthApi(
+                                    baseUrl = serverConfig.baseUrl,
+                                    accessToken = tokens.accessToken,
+                                )
+                            api.logoutApiV1AuthLogoutPost(RefreshRequest(refreshToken = tokens.refreshToken))
+                        } catch (ce: CancellationException) {
+                            throw ce
+                        } catch (_: IOException) {
+                            // Local logout already succeeded even if server is unreachable.
+                        }
+                    }
+                pendingLogoutJob.set(job)
+            }
+        }
+
+        internal suspend fun awaitPendingLogout() {
+            pendingLogoutJob.get()?.join()
+        }
+
+        private fun createLogoutAuthApi(
+            baseUrl: String,
+            accessToken: String,
+        ): AuthApi {
+            val clientBuilder =
+                baseOkHttpClient
+                    .newBuilder()
+                    .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .readTimeout(LOGOUT_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .addInterceptor(endpointRoutingInterceptor)
+                    .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
+                    .addInterceptor { chain ->
+                        val req =
+                            chain
+                                .request()
+                                .newBuilder()
+                                .header("Authorization", "Bearer $accessToken")
+                                .build()
+                        chain.proceed(req)
+                    }
+            return ApiClient(
+                baseUrl = baseUrl,
+                okHttpClientBuilder = clientBuilder,
+            ).createService(AuthApi::class.java)
         }
 
         private fun createUnauthenticatedAuthApi(baseUrl: String): AuthApi {
@@ -344,6 +388,7 @@ class HearthAuthRepository
         private companion object {
             const val CONNECT_TIMEOUT_SECONDS = 5L
             const val READ_TIMEOUT_SECONDS = 10L
+            const val LOGOUT_READ_TIMEOUT_SECONDS = 5L
             const val HTTP_UNAUTHORIZED = 401
             const val HTTP_FORBIDDEN = 403
         }

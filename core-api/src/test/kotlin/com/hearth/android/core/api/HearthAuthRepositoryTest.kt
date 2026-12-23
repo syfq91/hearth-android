@@ -10,6 +10,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -17,6 +19,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 
 class HearthAuthRepositoryTest {
     @Test
@@ -56,6 +59,52 @@ class HearthAuthRepositoryTest {
                 )
             val result = repo.login("  ", "")
             assertTrue(result is LoginResult.ValidationError)
+        }
+
+    @Test
+    fun `logout clears local session immediately even when server is slow and revokes with snapshotted token`() =
+        runBlocking {
+            val server = MockWebServer()
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(200)
+                    .setBodyDelay(2, TimeUnit.SECONDS),
+            )
+            server.start()
+            try {
+                val baseUrl = server.url("/").toString().trimEnd('/')
+                val tokenStore =
+                    InMemoryTokenStore(
+                        AuthTokens(
+                            accessToken = "snapshotted-access",
+                            refreshToken = "snapshotted-refresh",
+                            // Already expired so a proactive refresh client would block/fail.
+                            expiresAtEpochMs = 1L,
+                        ),
+                    )
+                val repo =
+                    HearthAuthRepository(
+                        serverConfigStore = InMemoryServerConfigStore(ServerConfig(baseUrl, allowCleartext = true)),
+                        tokenStore = tokenStore,
+                        baseOkHttpClient = OkHttpClient(),
+                    )
+
+                val startMs = System.currentTimeMillis()
+                repo.logout()
+                val elapsedMs = System.currentTimeMillis() - startMs
+
+                assertNull(tokenStore.getTokens())
+                assertEquals(AuthState.Unauthenticated, repo.authState.value)
+                assertTrue("Expected instant local logout, took ${elapsedMs}ms", elapsedMs < 1_000L)
+
+                repo.awaitPendingLogout()
+                val recorded = server.takeRequest(5, TimeUnit.SECONDS)
+                assertNotNull(recorded)
+                assertEquals("/api/v1/auth/logout", recorded?.path)
+                assertEquals("Bearer snapshotted-access", recorded?.getHeader("Authorization"))
+            } finally {
+                server.shutdown()
+            }
         }
 
     @Test
@@ -114,6 +163,7 @@ class HearthAuthRepositoryTest {
             restartedRepo.logout()
             assertNull(tokenStore.getTokens())
             assertEquals(AuthState.Unauthenticated, restartedRepo.authState.value)
+            restartedRepo.awaitPendingLogout()
 
             // 5. Logout must also revoke the refresh-token family server-side:
             // presenting the pre-logout refresh token can no longer mint tokens.
