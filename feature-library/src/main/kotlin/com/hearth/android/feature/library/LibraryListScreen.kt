@@ -12,12 +12,15 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,12 +45,37 @@ fun LibraryListScreen(
     onLibraryClick: (Library) -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onFavoritesClick: (() -> Unit)? = null,
+    onSearchClick: (() -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         HearthPageHeader(
             title = stringResource(R.string.libraries_title),
             onProfileClick = onProfileClick,
+            trailingActions =
+                if (onFavoritesClick != null || onSearchClick != null) {
+                    {
+                        if (onFavoritesClick != null) {
+                            IconButton(onClick = onFavoritesClick) {
+                                Icon(
+                                    imageVector = Icons.Filled.Favorite,
+                                    contentDescription = stringResource(R.string.favorites_title),
+                                )
+                            }
+                        }
+                        if (onSearchClick != null) {
+                            IconButton(onClick = onSearchClick) {
+                                Icon(
+                                    imageVector = Icons.Filled.Search,
+                                    contentDescription = stringResource(R.string.search_title),
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    null
+                },
         )
 
         when (uiState) {

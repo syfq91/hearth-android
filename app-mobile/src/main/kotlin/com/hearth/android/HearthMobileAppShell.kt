@@ -650,6 +650,8 @@ private fun MobileDestinationContent(
                 onRetryClick = onRetryDownload,
                 onDeleteClick = onDeleteDownload,
                 onClearAllClick = onClearAllDownloads,
+                onFavoritesClick = onOpenFavorites,
+                onSearchClick = onOpenSearch,
                 onProfileClick = onOpenProfile,
                 selectedMediaType = activeDownloadType,
                 onLibraryClick = { onSelectDownloadMediaType(it) },
@@ -729,6 +731,8 @@ private fun MobileDestinationContent(
                     uiState = libraryListUiState,
                     onLibraryClick = onLibraryClick,
                     onRetryClick = onRetryLibrariesClick,
+                    onFavoritesClick = onOpenFavorites,
+                    onSearchClick = onOpenSearch,
                     onProfileClick = onOpenProfile,
                     modifier = modifier,
                 )

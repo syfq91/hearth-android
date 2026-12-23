@@ -16,9 +16,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ElevatedCard
@@ -64,6 +66,8 @@ fun DownloadsScreen(
     onDeleteClick: (String) -> Unit,
     onClearAllClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onFavoritesClick: (() -> Unit)? = null,
+    onSearchClick: (() -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null,
     selectedMediaType: DownloadMediaType? = null,
     onLibraryClick: (DownloadMediaType) -> Unit = {},
@@ -108,10 +112,30 @@ fun DownloadsScreen(
             onBackClick = if (effectiveMediaType != null) onBackFromLibrary else onBackClick,
             onProfileClick = if (effectiveMediaType != null) null else onProfileClick,
             trailingActions =
-                if (effectiveMediaType == null && uiState.items.isNotEmpty()) {
+                if (effectiveMediaType == null &&
+                    (uiState.items.isNotEmpty() || onFavoritesClick != null || onSearchClick != null)
+                ) {
                     {
-                        TextButton(onClick = { showClearAllConfirm = true }) {
-                            Text(stringResource(R.string.downloads_clear_all))
+                        if (uiState.items.isNotEmpty()) {
+                            TextButton(onClick = { showClearAllConfirm = true }) {
+                                Text(stringResource(R.string.downloads_clear_all))
+                            }
+                        }
+                        if (onFavoritesClick != null) {
+                            IconButton(onClick = onFavoritesClick) {
+                                Icon(
+                                    imageVector = Icons.Filled.Favorite,
+                                    contentDescription = stringResource(R.string.favorites_title),
+                                )
+                            }
+                        }
+                        if (onSearchClick != null) {
+                            IconButton(onClick = onSearchClick) {
+                                Icon(
+                                    imageVector = Icons.Filled.Search,
+                                    contentDescription = stringResource(R.string.search_title),
+                                )
+                            }
                         }
                     }
                 } else {
