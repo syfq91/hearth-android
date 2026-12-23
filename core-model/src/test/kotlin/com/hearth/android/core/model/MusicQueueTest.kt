@@ -15,6 +15,17 @@ class MusicQueueTest {
     }
 
     @Test
+    fun `sanitizePathSegment strips separators and traversal names`() {
+        assertEquals("emb:3", sanitizePathSegment("emb:3"))
+        assertEquals("a_b", sanitizePathSegment("a/b"))
+        assertEquals("a_b", sanitizePathSegment("a\\b"))
+        assertEquals("_..", sanitizePathSegment(".."))
+        assertEquals("_.", sanitizePathSegment("."))
+        assertEquals("_", sanitizePathSegment(""))
+        assertEquals("a_.._.._b?c", sanitizePathSegment("a/../../b?c"))
+    }
+
+    @Test
     fun `queueItemKeys gives duplicate tracks distinct stable keys`() {
         val items = listOf(track("a"), track("b"), track("a"))
         assertEquals(listOf("a#0", "b#0", "a#1"), items.queueItemKeys())

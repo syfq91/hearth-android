@@ -14,6 +14,7 @@ import com.hearth.android.R
 import com.hearth.android.core.api.DownloadRepository
 import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.DownloadedSubtitle
+import com.hearth.android.core.model.sanitizePathSegment
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -258,7 +259,7 @@ class MediaDownloadWorker(
     ): String? {
         if (artworkUrl.isNullOrBlank()) return null
         val artworkDir = File(applicationContext.filesDir, "downloads/artwork").apply { mkdirs() }
-        val targetFile = File(artworkDir, "$itemId.jpg")
+        val targetFile = File(artworkDir, "${sanitizePathSegment(itemId)}.jpg")
         return runCatching {
             val req = Request.Builder().url(artworkUrl).build()
             okHttp.newCall(req).execute().use { resp ->
@@ -281,7 +282,7 @@ class MediaDownloadWorker(
             val bytes = retriever.embeddedPicture ?: return null
             if (bytes.isEmpty()) return null
             val artworkDir = File(applicationContext.filesDir, "downloads/artwork").apply { mkdirs() }
-            val targetFile = File(artworkDir, "$itemId.jpg")
+            val targetFile = File(artworkDir, "${sanitizePathSegment(itemId)}.jpg")
             targetFile.writeBytes(bytes)
             targetFile.absolutePath
         } catch (_: Exception) {

@@ -26,6 +26,7 @@ import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicRepeatMode
 import com.hearth.android.core.model.MusicTrack
+import com.hearth.android.core.model.sanitizePathSegment
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -463,7 +464,7 @@ class HearthMusicPlayer
             withContext(Dispatchers.IO) {
                 runCatching {
                     val dir = File(context.cacheDir, "embedded_artwork").apply { mkdirs() }
-                    val file = File(dir, "$trackId.jpg")
+                    val file = File(dir, "${sanitizePathSegment(trackId)}.jpg")
                     if (!file.exists() || file.length() == 0L) {
                         file.writeBytes(bytes)
                     }

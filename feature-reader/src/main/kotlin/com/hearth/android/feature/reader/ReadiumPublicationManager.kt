@@ -2,6 +2,7 @@ package com.hearth.android.feature.reader
 
 import android.content.Context
 import com.hearth.android.core.model.BookTocEntry
+import com.hearth.android.core.model.sanitizePathSegment
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -73,7 +74,7 @@ class ReadiumPublicationManager
         override fun cacheFileFor(
             bookId: String,
             format: String,
-        ): File = File(booksDir(), "$bookId.$format")
+        ): File = File(booksDir(), "${sanitizePathSegment(bookId)}.${sanitizePathSegment(format)}")
 
         override suspend fun prepareCache() =
             withContext(Dispatchers.IO) {

@@ -17,6 +17,7 @@ import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.isAssFormat
 import com.hearth.android.core.model.resolveAssSubtitleUrl
+import com.hearth.android.core.model.sanitizePathSegment
 import com.hearth.android.core.model.toFileUriString
 import com.hearth.android.core.model.toLrcText
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -127,8 +128,8 @@ internal fun downloadableSubtitles(
 ): List<DownloadedSubtitle> =
     session.subtitleTracks.mapNotNull { sub ->
         val subUrl = sub.url ?: return@mapNotNull null
-        val ext = sub.format.lowercase().ifBlank { "vtt" }
-        val localSubPath = File(videoDir, "subtitles/${sub.id}.$ext").absolutePath
+        val ext = sanitizePathSegment(sub.format.lowercase().ifBlank { "vtt" })
+        val localSubPath = File(videoDir, "subtitles/${sanitizePathSegment(sub.id)}.$ext").absolutePath
         DownloadedSubtitle(
             id = sub.id,
             label = sub.label,
@@ -224,8 +225,8 @@ class HearthDownloadRepository
                         } else {
                             "$baseUrl/api/v1/stream/${session.fileId}"
                         }
-                    val videoDir = File(downloadsRoot, "videos/$itemId").apply { mkdirs() }
-                    val localVideoFile = File(videoDir, "${session.fileId}.bin")
+                    val videoDir = File(downloadsRoot, "videos/${sanitizePathSegment(itemId)}").apply { mkdirs() }
+                    val localVideoFile = File(videoDir, "${sanitizePathSegment(session.fileId)}.bin")
                     val downloadedSubs = downloadableSubtitles(session, videoDir)
 
                     val item =
@@ -275,7 +276,7 @@ class HearthDownloadRepository
                                 .getOrNull()
                                 ?.toLrcText()
                     val musicDir = File(downloadsRoot, "music").apply { mkdirs() }
-                    val localFile = File(musicDir, "${track.id}.audio")
+                    val localFile = File(musicDir, "${sanitizePathSegment(track.id)}.audio")
                     val item =
                         DownloadedItem(
                             itemId = track.id,
@@ -345,7 +346,7 @@ class HearthDownloadRepository
 
                     val normalizedFormat = format.lowercase()
                     val booksDir = File(downloadsRoot, "books").apply { mkdirs() }
-                    val localFile = File(booksDir, "${book.id}.$normalizedFormat")
+                    val localFile = File(booksDir, "${sanitizePathSegment(book.id)}.${sanitizePathSegment(normalizedFormat)}")
                     val remoteUrl = "$baseUrl/api/v1/books/${book.id}/file/$normalizedFormat"
                     val item =
                         DownloadedItem(
@@ -577,7 +578,13 @@ class HearthDownloadRepository
         private fun deleteLocalFilesFor(item: DownloadedItem) {
             val file = File(item.localFilePath)
             if (item.mediaType == DownloadMediaType.VIDEO) {
-                file.parentFile?.deleteRecursively()
+                val parent = file.parentFile?.canonicalFile
+                val root = downloadsRoot.canonicalFile
+                if (parent != null && parent.path.startsWith(root.path + File.separator)) {
+                    parent.deleteRecursively()
+                } else {
+                    file.delete()
+                }
             } else {
                 file.delete()
                 File("${item.localFilePath}.tmp").delete()
