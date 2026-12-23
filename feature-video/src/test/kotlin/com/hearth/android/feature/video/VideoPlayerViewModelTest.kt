@@ -492,6 +492,102 @@ class VideoPlayerViewModelTest {
         }
 
     @Test
+    fun `dismissing next episode closes player when video ends`() =
+        runTest {
+            var capturedListener: Player.Listener? = null
+            val capturingPlayer =
+                Proxy.newProxyInstance(
+                    Player::class.java.classLoader,
+                    arrayOf(Player::class.java),
+                ) { _, method, args ->
+                    when (method.name) {
+                        "addListener" -> {
+                            capturedListener = args?.firstOrNull() as? Player.Listener
+                            Unit
+                        }
+                        "isPlaying" -> false
+                        "getDuration" -> 1_400_000L
+                        "getCurrentPosition" -> 1_400_000L
+                        "getPlaybackState" -> Player.STATE_IDLE
+                        "getPlayWhenReady" -> false
+                        "getTrackSelectionParameters" -> TrackSelectionParameters.DEFAULT
+                        "hashCode" -> 0
+                        "equals" -> false
+                        "toString" -> "DismissNextEpisodeFakePlayer"
+                        else -> Unit
+                    }
+                } as Player
+
+            val holder =
+                HearthPlayerHolder(
+                    playerFactory =
+                        object : HearthPlayerFactory {
+                            override fun create(): Player = capturingPlayer
+                        },
+                    mainDispatcher = testDispatcher,
+                    mediaItemFactory = { MediaItem.EMPTY },
+                    applyAudioTrackSelection = { _, _ -> },
+                    applySubtitleTrackSelection = { _, _, _ -> },
+                )
+            val nextEp =
+                NextEpisodeInfo(
+                    episodeId = "ep-2",
+                    seriesId = "series-1",
+                    title = "Episode Two",
+                    seriesTitle = "Frieren",
+                    seasonNumber = 1,
+                    episodeNumber = 2,
+                )
+            val repo =
+                object : PlaybackRepository {
+                    override suspend fun negotiatePlayback(
+                        itemId: String,
+                        quality: PlaybackQuality,
+                        audioTrackIndex: Int?,
+                        subtitleTrackIndex: Int?,
+                        subtitleId: String?,
+                        startPositionMs: Long,
+                        forceBurnInSubtitles: Boolean,
+                        maxBitrateOverride: Int?,
+                    ): PlaybackNegotiationResult =
+                        PlaybackNegotiationResult.Success(
+                            PlaybackSession(
+                                itemId = itemId,
+                                fileId = "file-1",
+                                mode = PlaybackMode.DIRECT_PLAY,
+                                streamUrl = "http://192.168.0.100:8009/api/v1/stream/file-1",
+                            ),
+                        )
+
+                    override suspend fun seekHlsSession(
+                        sessionId: String,
+                        positionSeconds: Double,
+                    ) = Unit
+
+                    override suspend fun stopHlsSession(sessionId: String) = Unit
+
+                    override suspend fun getNextEpisodeForItem(itemId: String): NextEpisodeInfo? = nextEp
+
+                    override suspend fun getAutoPlayNextMode(): AutoPlayNextMode = AutoPlayNextMode.YES
+                }
+
+            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
+
+            vm.openItem("ep-1", "Episode One")
+            advanceUntilIdle()
+            vm.dismissNextEpisode()
+
+            capturedListener?.onPlaybackStateChanged(Player.STATE_ENDED)
+            advanceUntilIdle()
+
+            assertTrue(vm.uiState.value.playbackCompleted)
+
+            collectJob.cancel()
+            vm.releasePlayer()
+        }
+
+    @Test
     fun `playback completion without next episode sets playbackCompleted`() =
         runTest {
             var capturedListener: Player.Listener? = null

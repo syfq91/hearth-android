@@ -217,18 +217,23 @@ class VideoPlayerViewModel
                                     }
                             if (autoPlayNextMode.value == AutoPlayNextMode.YES &&
                                 resolvedNext != null &&
+                                !nextEpisodeDismissed.value &&
                                 autoAdvancedForItemId != itemId
                             ) {
                                 autoAdvancedForItemId = itemId
                                 playNextEpisode()
-                            } else if (resolvedNext == null || autoPlayNextMode.value == AutoPlayNextMode.NO) {
+                            } else if (resolvedNext == null ||
+                                autoPlayNextMode.value == AutoPlayNextMode.NO ||
+                                nextEpisodeDismissed.value
+                            ) {
                                 playbackCompleted.value = true
                             }
                         } else if (!playback.hasEnded &&
                             autoPlayNextMode.value == AutoPlayNextMode.YES &&
                             nextEpisode.value != null &&
                             autoAdvancedForItemId != itemId &&
-                            !creditsDismissed.value
+                            !creditsDismissed.value &&
+                            !nextEpisodeDismissed.value
                         ) {
                             val activeChapter =
                                 currentSession.value
@@ -398,6 +403,9 @@ class VideoPlayerViewModel
 
         fun dismissNextEpisode() {
             nextEpisodeDismissed.value = true
+            if (playerHolder.state.value.hasEnded) {
+                playbackCompleted.value = true
+            }
         }
 
         fun changeQuality(quality: PlaybackQuality) {
