@@ -1,11 +1,14 @@
 package com.hearth.android.core.api
 
+import kotlinx.coroutines.test.runTest
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class AppUpdateRepositoryTest {
     @Test
@@ -88,4 +91,33 @@ class AppUpdateRepositoryTest {
         assertFalse(GitHubAppUpdateRepository.isAllowedUpdateUrl("https://evil.example/a.apk"))
         assertEquals("app.apk", GitHubAppUpdateRepository.sanitizeApkFileName("../app.apk"))
     }
+
+    @Test
+    fun `downloadUpdate fails closed when the checksum is missing or not allowed`() =
+        runTest {
+            val repo = GitHubAppUpdateRepository(OkHttpClient())
+            val dir = File(System.getProperty("java.io.tmpdir"), "hearth-update-test-${System.nanoTime()}")
+            try {
+                val info =
+                    AppUpdateInfo(
+                        tagName = "v0.2.0",
+                        versionName = "0.2.0",
+                        releaseNotes = null,
+                        assetName = "hearth-mobile-0.2.0-arm64-v8a.apk",
+                        downloadUrl =
+                            "https://github.com/syfq91/hearth-android/releases/download/v0.2.0/" +
+                                "hearth-mobile-0.2.0-arm64-v8a.apk",
+                        sizeBytes = 0L,
+                        checksumUrl = null,
+                        htmlUrl = null,
+                    )
+                assertTrue(repo.downloadUpdate(info, dir).isFailure)
+
+                val disallowedChecksum = info.copy(checksumUrl = "https://evil.example/SHA256SUMS.txt")
+                assertTrue(repo.downloadUpdate(disallowedChecksum, dir).isFailure)
+                assertFalse(File(dir, "hearth-mobile-0.2.0-arm64-v8a.apk").exists())
+            } finally {
+                dir.deleteRecursively()
+            }
+        }
 }

@@ -107,7 +107,14 @@ class GitHubAppUpdateRepository
                     if (!targetDir.exists() && !targetDir.mkdirs()) {
                         return@withContext Result.failure(IOException("Could not create update directory"))
                     }
-                    val expectedSha256 = info.checksumUrl?.let { fetchExpectedSha256(it, info.assetName) }
+                    // Fail closed: an update is only downloaded when its
+                    // SHA-256 checksum can be fetched and validated.
+                    val checksumUrl =
+                        info.checksumUrl
+                            ?: return@withContext Result.failure(IOException("Update checksum is missing"))
+                    val expectedSha256 =
+                        fetchExpectedSha256(checksumUrl, info.assetName)
+                            ?: return@withContext Result.failure(IOException("Update checksum unavailable"))
                     val finalFile = File(targetDir, safeName)
                     val canonicalTarget = targetDir.canonicalFile
                     if (!finalFile.canonicalFile.path.startsWith(canonicalTarget.path + File.separator)) {
@@ -142,12 +149,10 @@ class GitHubAppUpdateRepository
                         }
                     }
 
-                    if (expectedSha256 != null) {
-                        val actualSha256 = digest.digest().joinToString("") { "%02x".format(Locale.ROOT, it) }
-                        if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
-                            tmp.delete()
-                            return@withContext Result.failure(IOException("Update checksum verification failed"))
-                        }
+                    val actualSha256 = digest.digest().joinToString("") { "%02x".format(Locale.ROOT, it) }
+                    if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
+                        tmp.delete()
+                        return@withContext Result.failure(IOException("Update checksum verification failed"))
                     }
 
                     if (finalFile.exists()) finalFile.delete()
