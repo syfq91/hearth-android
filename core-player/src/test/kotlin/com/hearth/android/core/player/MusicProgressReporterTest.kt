@@ -65,6 +65,47 @@ class MusicProgressReporterTest {
         }
 
     @Test
+    fun `paused track change reports PAUSED and buffering is not reported as pause`() =
+        runTest {
+            val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
+            val controller = FakeMusicPlayerController()
+            val repo = FakePlaybackRepository()
+            reporter(controller, repo, scope)
+
+            controller.mutableState.value =
+                MusicPlaybackState(
+                    queue = MusicQueue(listOf(track("a"), track("b"))),
+                    currentIndex = 0,
+                    isPlaying = true,
+                )
+            runCurrent()
+
+            // Moving to a paused track reports PAUSED for it, never PLAYING.
+            controller.mutableState.value =
+                controller.mutableState.value.copy(currentIndex = 1, isPlaying = false, isBuffering = false)
+            runCurrent()
+            val bReports = repo.reports.filter { it.first == "b" }
+            assertTrue(bReports.any { it.third == PlaybackProgressState.PAUSED })
+            assertTrue(bReports.none { it.third == PlaybackProgressState.PLAYING })
+
+            // A rebuffer after playback started is not a pause.
+            repo.reports.clear()
+            controller.mutableState.value =
+                controller.mutableState.value.copy(isPlaying = true, isBuffering = false)
+            runCurrent()
+            controller.mutableState.value =
+                controller.mutableState.value.copy(isPlaying = false, isBuffering = true)
+            runCurrent()
+            assertTrue(repo.reports.none { it.third == PlaybackProgressState.PAUSED })
+
+            // Finishing the rebuffer while paused is reported as a pause.
+            controller.mutableState.value =
+                controller.mutableState.value.copy(isPlaying = false, isBuffering = false)
+            runCurrent()
+            assertTrue(repo.reports.any { it.third == PlaybackProgressState.PAUSED })
+        }
+
+    @Test
     fun `emptying the queue reports STOPPED for the last track once`() =
         runTest {
             val scope = CoroutineScope(StandardTestDispatcher(testScheduler))

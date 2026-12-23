@@ -5,10 +5,12 @@ import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.PlaybackProgressState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -50,11 +52,25 @@ class MusicProgressReporter(
     private var lastPositionMs: Long = 0L
     private var lastQueueTrackIds: List<String> = emptyList()
     private val transcodeRetryTrackIds = mutableSetOf<String>()
+    private val reportQueue = Channel<ProgressReport>(Channel.UNLIMITED)
 
     init {
         scope.launch {
             playerController.state.collect { playback ->
                 onPlaybackState(playback)
+            }
+        }
+        // Send reports one at a time so the server sees state transitions in
+        // the order they happened (a late STOPPED must not overtake PLAYING).
+        scope.launch {
+            for (report in reportQueue) {
+                try {
+                    reportProgressWith(report.track, report.positionMs, report.state)
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Exception) {
+                    // Best effort: a failed report must not stop later reports.
+                }
             }
         }
     }
@@ -74,12 +90,18 @@ class MusicProgressReporter(
         }
 
         val track = playback.currentTrack
+        var trackChanged = false
         if (track != null) {
             lastTrack = track
             lastPositionMs = playback.positionMs
             if (track.id != reportedTrackId) {
+                trackChanged = true
                 reportedTrackId = track.id
-                reportProgress(track, 0L, PlaybackProgressState.PLAYING)
+                reportProgress(
+                    track,
+                    0L,
+                    if (playback.isPlaying) PlaybackProgressState.PLAYING else PlaybackProgressState.PAUSED,
+                )
             }
         } else {
             // The queue was emptied (player released): close out the last
@@ -90,20 +112,24 @@ class MusicProgressReporter(
                 reportedTrackId = null
                 wasPlaying = false
                 stopProgressSync()
-                scope.launch {
-                    reportProgressWith(stopped, lastPositionMs, PlaybackProgressState.STOPPED)
-                }
+                reportProgress(stopped, lastPositionMs, PlaybackProgressState.STOPPED)
                 return
             }
         }
 
         if (playback.isPlaying && !wasPlaying) {
             startProgressSync()
-        } else if (!playback.isPlaying && wasPlaying && track != null) {
+        } else if (!playback.isPlaying && !trackChanged && wasPlaying && !playback.isBuffering && track != null) {
             stopProgressSync()
             reportProgress(track, playback.positionMs, PlaybackProgressState.PAUSED)
+        } else if (!playback.isPlaying && trackChanged) {
+            stopProgressSync()
         }
-        wasPlaying = playback.isPlaying
+        // Keep "was playing" across buffering so finishing a rebuffer while
+        // paused is still reported as a pause.
+        if (!playback.isBuffering) {
+            wasPlaying = playback.isPlaying
+        }
     }
 
     /**
@@ -163,8 +189,14 @@ class MusicProgressReporter(
         positionMs: Long,
         state: PlaybackProgressState,
     ) {
-        scope.launch { reportProgressWith(track, positionMs, state) }
+        reportQueue.trySend(ProgressReport(track, positionMs, state))
     }
+
+    private data class ProgressReport(
+        val track: MusicTrack,
+        val positionMs: Long,
+        val state: PlaybackProgressState,
+    )
 
     private suspend fun reportProgressWith(
         track: MusicTrack,
