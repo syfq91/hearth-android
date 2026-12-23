@@ -1,6 +1,6 @@
 # Release Checklist (`docs/release-checklist.md`)
 
-Distribution target: **F-Droid and direct sideload** (per `docs/decisions.md`).
+Distribution target: **GitHub Releases (direct sideload)** (per `docs/decisions.md`).
 
 ---
 
@@ -20,19 +20,18 @@ Distribution target: **F-Droid and direct sideload** (per `docs/decisions.md`).
 - `app-mobile/build.gradle.kts` and `app-tv/build.gradle.kts` configure `signingConfigs.release` automatically when either:
   1. An untracked root `keystore.properties` exists with `storeFile`, `storePassword`, `keyAlias`, `keyPassword`, **or**
   2. Environment variables `HEARTH_KEYSTORE_PATH`, `HEARTH_KEYSTORE_PASSWORD`, `HEARTH_KEY_ALIAS`, and `HEARTH_KEY_PASSWORD` are set.
-- When none are set, `./gradlew assembleRelease` produces unsigned release APKs (suitable for CI verification and F-Droid signing).
+- When none are set, `./gradlew assembleRelease` produces unsigned release APKs (suitable for CI verification).
 - **Action needed from user before distributing:** Provide or configure your release keystore (`keystore.properties` or env vars) to produce signed release APKs.
 
 ---
 
-## 3. F-Droid & Sideload Checklist
+## 3. GitHub Releases & Sideload Checklist
 
 - [x] **No proprietary blobs:** `readium-lcp` is excluded; CBR uses Hearth server-side `/books/{id}/pages/{n}` instead of a proprietary unrar native library.
 - [x] **No telemetry / analytics:** No telemetry is sent; external requests occur only to `api.github.com` / `github.com` for app updates when the user taps **Check for updates** or enables **Auto-check updates daily** (off by default).
-- [x] **In-app update verification:** Both apps declare `REQUEST_INSTALL_PACKAGES` and a scoped `FileProvider` (`cache/updates/`). `GitHubAppUpdateRepository` enforces HTTPS host allowlisting, sanitizes filenames/paths, and verifies SHA-256 against `SHA256SUMS.txt` when present. Note: F-Droid builds typically strip self-updaters or disable `REQUEST_INSTALL_PACKAGES`.
+- [x] **In-app update verification:** Both apps declare `REQUEST_INSTALL_PACKAGES` and a scoped `FileProvider` (`cache/updates/`). `GitHubAppUpdateRepository` enforces HTTPS host allowlisting, sanitizes filenames/paths, and verifies SHA-256 against `SHA256SUMS.txt` when present.
 - [x] **ABI splits + R8:** `splits.abi` (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`, `isUniversalApk = true`), `isMinifyEnabled = true`, and `isShrinkResources = true` enabled for `release`.
 - [x] **TV Leanback & mobile manifests:** Separate `app-mobile` and `app-tv` APKs with `tv_banner.xml` and `LEANBACK_LAUNCHER` on TV.
-- [ ] **Fastlane / F-Droid metadata:** Add `fastlane/metadata/android/` (short/full description, screenshots, icon) when submitting the F-Droid RFP.
 - [ ] **Signed release candidate:** Sign with the user's release keystore before publishing.
 
 ---

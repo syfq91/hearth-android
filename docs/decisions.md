@@ -28,16 +28,16 @@ Rationale: released baseline reported by the local Hearth checkout at `/home/sya
 
 ## Distribution plan
 
-- F-Droid and direct sideload.
+- GitHub Releases (direct sideload) only.
 
-Rationale: fits the no-telemetry policy and uses the same signed APK for both channels. No Play Store submission is planned, so Play-specific metadata is out of scope. F-Droid requires a full license review of shipped dependencies, especially Media3, `ass-media` and Readium. Carry that review into Phase 7 task 7.6. No signing keys are committed to the repository.
+Rationale: fits the no-telemetry policy and keeps distribution simple with signed APKs published on GitHub Releases. No F-Droid or Play Store submission is planned, so store-specific metadata is out of scope. Shipped dependency licenses (especially Media3, `ass-media`, and Readium) are documented in `docs/release-checklist.md`. No signing keys are committed to the repository.
 
 ## Android Auto (confirmed by the user on 2026-12-14)
 
 Recorded after the feasibility study in `docs/android-auto-feasibility.md`. Android Auto support is approved as Phase 8 in `PLAN.md` (music only).
 
 - **Scope: Android Auto only.** Phone projection to the car head unit. Android Automotive OS (AAOS) is not in scope for the MVP; it can be revisited later on the same `MediaLibraryService` foundation. Video and books are out of scope (Auto media is audio while driving; books here are text).
-- **Distribution: sideload/F-Droid + Android Auto "Unknown sources".** No Google Play Android Auto listing. Users enable Android Auto developer mode → Unknown sources (officially supported for media apps) to see Hearth in the car; the steps are documented for users. No Play Console car-app review and no public demo server for Google reviewers.
+- **Distribution: GitHub Releases (sideload) + Android Auto "Unknown sources".** No Google Play Android Auto listing. Users enable Android Auto developer mode → Unknown sources (officially supported for media apps) to see Hearth in the car; the steps are documented for users. No Play Console car-app review and no public demo server for Google reviewers.
 - **Root tabs (max ~4 browsable): Downloads, Favorites, Playlists, Recent.** Recent = recently-added albums + most-played. The full A–Z Albums catalogue is not a root tab in the MVP (albums are still reachable via Recent, Favorites and voice search); Artists/Genres are deferred.
 - **Offline-first playback:** when a track exists both as a completed download and on the server, Android Auto queue resolution prefers the local downloaded file and falls back to streaming. Phone/tablet UI playback behaviour is unchanged.
 - **Remote-access guidance:** documentation tells users that streamed car playback needs the server reachable from the car network — VPN (WireGuard/Tailscale) or reverse-proxied HTTPS remote access; downloads are the offline path for LAN-only servers.

@@ -15,8 +15,8 @@ system where apps install on the car itself) is **not** supported.
    in. Open Hearth on the phone, enter your server address (accepting
    cleartext HTTP only if your server is on your own network), and
    sign in. The car session reuses that server and session.
-2. **Make Hearth appear in the car.** Hearth is distributed by
-   sideload/F-Droid, not the Play Store, so Android Auto hides it
+2. **Make Hearth appear in the car.** Hearth is distributed via
+   GitHub Releases (direct sideload), not the Play Store, so Android Auto hides it
    until you enable its developer option (Google's officially
    supported path for sideloaded media apps):
    - Phone: **Settings → Apps → Android Auto → Advanced → Additional

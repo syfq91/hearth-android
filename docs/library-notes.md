@@ -1,16 +1,16 @@
 # Library Notes
 
-Verification of mandated media and reading libraries against project `minSdk 24`, `targetSdk 36`, and F-Droid/sideload distribution (`docs/decisions.md`).
+Verification of mandated media and reading libraries against project `minSdk 24`, `targetSdk 36`, and GitHub Releases (sideload) distribution (`docs/decisions.md`).
 
 ---
 
 ## 1. Summary Table (Pinned Versions)
 
-| Library | Coordinates | Version to Pin | `minSdk` | License | F-Droid Compatible |
-|---|---|---|---|---|---|
-| **AndroidX Media3** | `androidx.media3:media3-*` | `1.11.1` | 24 (matches project floor) | Apache-2.0 | Yes |
-| **libass-android (`ass-media`)** | `io.github.peerless2012:ass-media` | `0.5.1` (stable; `0.6.0-beta01` available) | 21 | MIT (bundles native `libass` stack) | Yes (include native license notices in Phase 7.6) |
-| **Readium Kotlin Toolkit** | `org.readium.kotlin-toolkit:readium-*` | `3.1.2` (`3.4.0` requires Kotlin 2.4.x metadata; project uses Kotlin `2.1.20`) | 24 | BSD 3-Clause | Yes (omit `readium-lcp` proprietary binary) |
+| Library | Coordinates | Version to Pin | `minSdk` | License |
+|---|---|---|---|---|
+| **AndroidX Media3** | `androidx.media3:media3-*` | `1.11.1` | 24 (matches project floor) | Apache-2.0 |
+| **libass-android (`ass-media`)** | `io.github.peerless2012:ass-media` | `0.5.1` (stable; `0.6.0-beta01` available) | 21 | MIT (bundles native `libass` stack) |
+| **Readium Kotlin Toolkit** | `org.readium.kotlin-toolkit:readium-*` | `3.1.2` (`3.4.0` requires Kotlin 2.4.x metadata; project uses Kotlin `2.1.20`) | 24 | BSD 3-Clause |
 
 ---
 
@@ -54,5 +54,5 @@ Verification of mandated media and reading libraries against project `minSdk 24`
   - **Unsupported formats**: `MOBI`, `AZW3`, `FB2`, `DJVU` (and `CBR` if the server does not report `page_count`). These display an explicit unsupported-format message in the reader.
 - **Known limits**:
   - `minSdk` is **24**, which matches our project `minSdk 24` with zero margin.
-  - Do **not** include `readium-lcp` (requires proprietary `liblcp` binary from EDRLab, incompatible with F-Droid).
+  - Do **not** include `readium-lcp` (requires proprietary `liblcp` binary from EDRLab).
   - Readium uses JSON `Locator` objects, while Hearth's web UI stores EPUB CFI strings (`epubcfi(...)`) or `page:N` in `BookProgress.locator` — requires a documented mapping in `docs/reading-sync.md` during Phase 5.2.

@@ -146,4 +146,4 @@ If a command does not exist yet, say so rather than inventing success.
 - Minimum and target SDK
 - DI framework (Hilt or Koin)
 - Minimum Hearth server version supported
-- Distribution plan (sideload, F-Droid, Play Store), which affects licensing review
+- Distribution plan (GitHub Releases / sideload only), which affects licensing review

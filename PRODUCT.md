@@ -46,14 +46,14 @@ The native, multi-surface Android client for a self-hosted Hearth server: one ap
 ### Constraints and non-goals
 
 - Maintain the existing Android floor: `minSdk` 24, `targetSdk` 36. Raising the minimum SDK requires user approval.
-- Distribution is F-Droid and direct sideload. There is no Play Store submission and no Play Android Auto listing; Android Auto requires enabling "Unknown sources" for sideloaded media apps.
+- Distribution is GitHub Releases (direct sideload) only. There is no F-Droid or Play Store submission and no Play Android Auto listing; Android Auto requires enabling "Unknown sources" for sideloaded media apps.
 - Android Automotive OS (AAOS) is out of scope for now. Casting, notification integrations, and per-user theming are unapproved backlog items.
 - No telemetry and no external requests without explicit approval. GitHub update checks are the exception only when user-initiated or when the opt-in daily check is enabled.
 - Never hardcode server URLs, credentials, or tokens. Tokens must be stored encrypted, never logged, and never exposed in full authorization headers.
 - Permissions, application IDs, signing configuration, and the mandated technology choices listed in `AGENTS.md` are durable constraints; changing them requires user approval.
 - Hearth server responses, file names, subtitle content, and book content are untrusted input. Downloaded and cached content is app-private.
 - Hearth's API can change. Regenerate the client from the OpenAPI schema; do not hand-write request/response types the schema defines. Feature-detect newer endpoints when 1.0.0 compatibility matters.
-- `ass-media` and Readium are pinned third-party libraries with known limits documented in `docs/library-notes.md`; keep ASS handling behind the `core-player` interface and exclude `readium-lcp` from F-Droid builds.
+- `ass-media` and Readium are pinned third-party libraries with known limits documented in `docs/library-notes.md`; keep ASS handling behind the `core-player` interface and exclude `readium-lcp`.
 - Module boundaries are fixed: `feature-*` modules depend on `core-*`, not on each other; `core-*` never depends on `feature-*` or `app-*`; TV excludes the reader module.
 
 ## Brand Commitments
