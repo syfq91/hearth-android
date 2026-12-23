@@ -97,7 +97,7 @@ class HearthLibrarySessionCallback
         internal var mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
         private val executor: ListeningExecutorService =
             MoreExecutors.listeningDecorator(Executors.newCachedThreadPool())
-        private val searchResults = ConcurrentHashMap<String, ImmutableList<MediaItem>>()
+        private val searchResults = LinkedHashMap<String, ImmutableList<MediaItem>>()
         private val actionIconCache = ConcurrentHashMap<Int, ByteArray>()
 
         /**
@@ -147,7 +147,15 @@ class HearthLibrarySessionCallback
         ): ListenableFuture<LibraryResult<Void>> =
             supply {
                 val items = searchItems(query)
-                searchResults[query] = ImmutableList.copyOf(items)
+                synchronized(searchResults) {
+                    val key = searchKey(controller, query)
+                    searchResults.remove(key)
+                    searchResults[key] = ImmutableList.copyOf(items)
+                    while (searchResults.size > MAX_SEARCH_RESULTS) {
+                        val oldest = searchResults.keys.firstOrNull() ?: break
+                        searchResults.remove(oldest)
+                    }
+                }
                 LibraryResult.ofVoid(params)
             }
 
@@ -158,10 +166,18 @@ class HearthLibrarySessionCallback
             page: Int,
             pageSize: Int,
             params: LibraryParams?,
-        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
-            Futures.immediateFuture(
-                LibraryResult.ofItemList(searchResults[query] ?: emptyList(), params),
-            )
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+            val results =
+                synchronized(searchResults) {
+                    searchResults[searchKey(controller, query)] ?: emptyList()
+                }
+            return Futures.immediateFuture(LibraryResult.ofItemList(results, params))
+        }
+
+        private fun searchKey(
+            controller: ControllerInfo,
+            query: String,
+        ): String = "${controller.uid}:$query"
 
         override fun onPlaybackResumption(
             session: MediaSession,
@@ -1041,6 +1057,7 @@ class HearthLibrarySessionCallback
             const val MAX_LEVEL_ITEMS = 50
             const val RECENT_LIMIT = 20
             const val SEARCH_LIMIT = 20
+            const val MAX_SEARCH_RESULTS = 16
 
             /** Cap on containers expanded when a whole node is played. */
             const val EXPANSION_LIMIT = 10

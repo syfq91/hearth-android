@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import com.hearth.android.core.api.HearthServiceFactory
+import com.hearth.android.core.model.readBytesBounded
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -63,10 +65,16 @@ class AutoArtworkCache
                             } else {
                                 val request = Request.Builder().url(url).build()
                                 client.newCall(request).execute().use { response ->
-                                    if (!response.isSuccessful) null else response.body?.bytes()
+                                    if (!response.isSuccessful) {
+                                        null
+                                    } else {
+                                        response.body?.byteStream()?.use { it.readBytesBounded(MAX_ARTWORK_BYTES) }
+                                    }
                                 }
                             }
                         raw?.let { downscaleJpeg(it) }
+                    } catch (ce: CancellationException) {
+                        throw ce
                     } catch (e: Exception) {
                         null
                     }
@@ -104,5 +112,6 @@ class AutoArtworkCache
             const val ARTWORK_MAX_DIMENSION_PX = 512
             const val ARTWORK_JPEG_QUALITY = 80
             const val ARTWORK_CACHE_KB = 4 * 1024
+            const val MAX_ARTWORK_BYTES = 8L * 1024L * 1024L
         }
     }

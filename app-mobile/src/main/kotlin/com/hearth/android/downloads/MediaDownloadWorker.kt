@@ -14,6 +14,7 @@ import com.hearth.android.R
 import com.hearth.android.core.api.DownloadRepository
 import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.DownloadedSubtitle
+import com.hearth.android.core.model.readBytesBounded
 import com.hearth.android.core.model.sanitizePathSegment
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -244,7 +245,9 @@ class MediaDownloadWorker(
                     val req = Request.Builder().url(sub.remoteUrl).build()
                     okHttp.newCall(req).execute().use { resp ->
                         if (!resp.isSuccessful) return@use false
-                        val bytes = resp.body?.bytes() ?: return@use false
+                        val bytes =
+                            resp.body?.byteStream()?.use { it.readBytesBounded(MAX_SUBTITLE_BYTES) }
+                                ?: return@use false
                         targetFile.writeBytes(bytes)
                         true
                     }
@@ -264,7 +267,9 @@ class MediaDownloadWorker(
             val req = Request.Builder().url(artworkUrl).build()
             okHttp.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@use null
-                val bytes = resp.body?.bytes() ?: return@use null
+                val bytes =
+                    resp.body?.byteStream()?.use { it.readBytesBounded(MAX_ARTWORK_BYTES) }
+                        ?: return@use null
                 targetFile.writeBytes(bytes)
                 targetFile.absolutePath
             }
@@ -343,5 +348,7 @@ class MediaDownloadWorker(
         private const val BUFFER_SIZE = 32 * 1024
         private const val PROGRESS_THROTTLE_MS = 500L
         private const val MAX_RETRIES = 3
+        private const val MAX_SUBTITLE_BYTES = 10L * 1024L * 1024L
+        private const val MAX_ARTWORK_BYTES = 10L * 1024L * 1024L
     }
 }

@@ -27,6 +27,7 @@ import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicRepeatMode
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.sanitizePathSegment
+import com.hearth.android.core.model.toFileUriString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +42,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -464,14 +466,34 @@ class HearthMusicPlayer
             withContext(Dispatchers.IO) {
                 runCatching {
                     val dir = File(context.cacheDir, "embedded_artwork").apply { mkdirs() }
+                    if (artworkPruneDone.compareAndSet(false, true)) {
+                        pruneEmbeddedArtwork(dir)
+                    }
                     val file = File(dir, "${sanitizePathSegment(trackId)}.jpg")
                     if (!file.exists() || file.length() == 0L) {
                         file.writeBytes(bytes)
                     }
-                    val raw = file.toURI().toString()
-                    if (raw.startsWith("file:///")) raw else raw.replaceFirst("file:/", "file:///")
+                    file.toFileUriString()
                 }.getOrNull()
             }
+
+        /** Deletes expired artwork and oldest files above the cache size cap. */
+        private fun pruneEmbeddedArtwork(dir: File) {
+            val now = System.currentTimeMillis()
+            val files =
+                dir
+                    .listFiles()
+                    ?.filter { it.isFile }
+                    ?.sortedBy { it.lastModified() }
+                    .orEmpty()
+            var total = files.sumOf { it.length() }
+            for (file in files) {
+                val expired = now - file.lastModified() > MAX_EMBEDDED_ARTWORK_AGE_MS
+                if (!expired && total <= MAX_EMBEDDED_ARTWORK_BYTES) break
+                total -= file.length()
+                file.delete()
+            }
+        }
 
         private fun mediaItemDuration(mediaItem: MediaItem?): Long {
             val id = mediaItem?.mediaId ?: return 0L
@@ -491,6 +513,9 @@ class HearthMusicPlayer
             const val TAG = "HearthMusicPlayer"
             const val POSITION_POLL_MS = 500L
             const val PREVIOUS_RESTART_THRESHOLD_MS = 3_000L
+            const val MAX_EMBEDDED_ARTWORK_AGE_MS = 7L * 24L * 60L * 60L * 1000L
+            const val MAX_EMBEDDED_ARTWORK_BYTES = 50L * 1024L * 1024L
+            val artworkPruneDone = AtomicBoolean(false)
         }
     }
 

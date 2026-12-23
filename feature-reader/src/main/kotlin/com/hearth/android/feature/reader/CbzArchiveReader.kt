@@ -91,6 +91,9 @@ class CbzPageKeyer : Keyer<CbzPageData> {
 
 internal fun cbzCacheKey(data: CbzPageData): String = "cbz:${data.archivePath}:${data.entryName}"
 
+/** Upper bound for a single decompressed comic page, guarding against zip bombs. */
+private const val MAX_PAGE_BYTES = 100L * 1024L * 1024L
+
 @OptIn(ExperimentalCoilApi::class)
 class CbzPageFetcherFactory : Fetcher.Factory<CbzPageData> {
     override fun create(
@@ -123,6 +126,9 @@ class CbzPageFetcherFactory : Fetcher.Factory<CbzPageData> {
                 val entry =
                     archive.getEntry(data.entryName)
                         ?: throw IOException("Missing CBZ entry: ${data.entryName}")
+                if (entry.size > MAX_PAGE_BYTES) {
+                    throw IOException("CBZ entry too large: ${data.entryName}")
+                }
 
                 if (diskCache != null && options.diskCachePolicy.writeEnabled) {
                     val editor = diskCache.openEditor(cacheKey)
@@ -131,7 +137,17 @@ class CbzPageFetcherFactory : Fetcher.Factory<CbzPageData> {
                         try {
                             diskCache.fileSystem.write(editor.data) {
                                 archive.getInputStream(entry).source().use { source ->
-                                    writeAll(source)
+                                    var total = 0L
+                                    val chunk = okio.Buffer()
+                                    while (true) {
+                                        val read = source.read(chunk, 16_384L)
+                                        if (read == -1L) break
+                                        total += read
+                                        if (total > MAX_PAGE_BYTES) {
+                                            throw IOException("CBZ entry too large: ${data.entryName}")
+                                        }
+                                        write(chunk, read)
+                                    }
                                 }
                             }
                             val snapshot = editor.commitAndOpenSnapshot()
@@ -157,8 +173,22 @@ class CbzPageFetcherFactory : Fetcher.Factory<CbzPageData> {
                     }
                 }
 
-                val bytes = archive.getInputStream(entry).use { it.readBytes() }
-                val buffer = okio.Buffer().write(bytes)
+                val buffer =
+                    archive.getInputStream(entry).use { stream ->
+                        val out = okio.Buffer()
+                        val chunk = ByteArray(16 * 1024)
+                        var total = 0L
+                        while (true) {
+                            val read = stream.read(chunk)
+                            if (read == -1) break
+                            total += read
+                            if (total > MAX_PAGE_BYTES) {
+                                throw IOException("CBZ entry too large: ${data.entryName}")
+                            }
+                            out.write(chunk, 0, read)
+                        }
+                        out
+                    }
                 SourceFetchResult(
                     source = ImageSource(buffer, okio.FileSystem.SYSTEM),
                     mimeType = mimeType,

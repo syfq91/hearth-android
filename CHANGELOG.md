@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - EPUB and PDF table-of-contents entries in the reader now jump to the selected chapter, and switching page-turn mode no longer detaches the page.
 - A failed lyrics lookup is no longer cached as "no lyrics" for the session, a slow album load is cancelled when another album is picked, and a failed album load no longer replaces the currently playing screen.
 - Detail pages ignore late responses from a previously opened item or season, and keep the season selected from cached detail when fresh data arrives.
+- Security: bounded reads for artwork, fonts, subtitles and comic pages guard against oversized server payloads, Android Auto search results are capped per controller, and the embedded artwork cache is pruned by age and size.
+- Security: app updates now require a verifiable SHA-256 checksum before download (missing or unfetchable checksums fail instead of being skipped), and the installer verifies the downloaded APK belongs to this app before prompting to install.
 - Security: the exported media playback service rejects media controllers that are neither trusted by the system nor the app itself.
 - Security: server-supplied ids are sanitized before use as download, artwork and reader cache file or directory names, and deleting a video download only removes directories inside the downloads folder.
 - Security: the bearer token is now only attached to requests whose origin matches the configured Hearth server, so server-supplied artwork, subtitle, font or stream URLs on other hosts never receive credentials.

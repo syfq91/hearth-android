@@ -12,11 +12,13 @@ import androidx.media3.extractor.text.SubtitleParser
 import androidx.media3.ui.SubtitleView
 import com.hearth.android.core.api.HearthServiceFactory
 import com.hearth.android.core.model.FontAttachment
+import com.hearth.android.core.model.readBytesBounded
 import io.github.peerless2012.ass.media.AssHandler
 import io.github.peerless2012.ass.media.kt.withAssMkvSupport
 import io.github.peerless2012.ass.media.kt.withAssSupport
 import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory
 import io.github.peerless2012.ass.media.type.AssRenderType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -173,20 +175,28 @@ class AssMediaSubtitleController(
         val client = serviceFactory.createAuthenticatedOkHttpClient()
         withContext(ioDispatcher) {
             attachments.forEach { attachment ->
-                if (!loadedFontUrls.add(attachment.url)) return@forEach
-                runCatching {
+                if (attachment.url in loadedFontUrls) return@forEach
+                try {
                     val request = Request.Builder().url(attachment.url).build()
                     client.newCall(request).execute().use { response ->
-                        if (response.isSuccessful) {
-                            val bytes = response.body?.bytes()
-                            if (bytes != null && bytes.isNotEmpty()) {
-                                assHandler.addFont(attachment.filename, bytes)
-                            }
+                        if (!response.isSuccessful) return@forEach
+                        val bytes = response.body?.byteStream()?.use { it.readBytesBounded(MAX_FONT_BYTES) }
+                        if (bytes != null && bytes.isNotEmpty()) {
+                            assHandler.addFont(attachment.filename, bytes)
+                            loadedFontUrls.add(attachment.url)
                         }
                     }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Exception) {
+                    // Font loading is best effort; failed or oversized fonts are skipped.
                 }
             }
         }
+    }
+
+    private companion object {
+        const val MAX_FONT_BYTES = 16L * 1024L * 1024L
     }
 
     override fun release() {
