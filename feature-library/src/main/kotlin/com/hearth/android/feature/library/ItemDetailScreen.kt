@@ -536,6 +536,7 @@ private fun DetailHeader(
                                 is MediaDetail.Book ->
                                     listOfNotNull(
                                         detail.authorName,
+                                        detail.seriesName?.takeIf { it.isNotBlank() },
                                         detail.year?.toString(),
                                         detail.pageCount?.let { "$it pages" },
                                     ).joinToString(" • ")

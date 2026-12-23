@@ -280,7 +280,11 @@ fun TvItemDetailScreen(
                                             is MediaDetail.Album ->
                                                 listOfNotNull(detail.artistName, detail.year?.toString()).joinToString(" • ")
                                             is MediaDetail.Book ->
-                                                listOfNotNull(detail.authorName, detail.year?.toString()).joinToString(" • ")
+                                                listOfNotNull(
+                                                    detail.authorName,
+                                                    detail.seriesName?.takeIf { it.isNotBlank() },
+                                                    detail.year?.toString(),
+                                                ).joinToString(" • ")
                                         }
                                     if (meta.isNotBlank()) {
                                         Text(
