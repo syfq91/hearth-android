@@ -66,6 +66,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -139,7 +140,7 @@ fun VideoPlayerScreen(
     // Injectable for deterministic screenshot tests; production uses wall clock.
     nowMs: Long = System.currentTimeMillis(),
 ) {
-    var controlsVisible by remember { mutableStateOf(true) }
+    var controlsVisible by rememberSaveable { mutableStateOf(true) }
     var activePicker by remember { mutableStateOf<PlayerPickerSheet?>(null) }
     var seekFeedbackText by remember { mutableStateOf<String?>(null) }
     var videoScale by remember(uiState.playback.itemId) { mutableFloatStateOf(1f) }

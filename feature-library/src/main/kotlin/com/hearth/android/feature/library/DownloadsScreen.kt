@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,7 +69,7 @@ fun DownloadsScreen(
     onLibraryClick: (DownloadMediaType) -> Unit = {},
     onBackFromLibrary: () -> Unit = {},
 ) {
-    var showClearAllConfirm by remember { mutableStateOf(false) }
+    var showClearAllConfirm by rememberSaveable { mutableStateOf(false) }
     var pendingDeleteItem by remember { mutableStateOf<DownloadedItem?>(null) }
 
     val activeItems = selectedMediaType?.let(uiState::itemsFor).orEmpty()

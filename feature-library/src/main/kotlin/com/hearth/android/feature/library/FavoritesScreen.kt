@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -38,7 +39,7 @@ data class FavoritesLibraryShelf(
 
 /**
  * Groups favorites by library, preserving first-appearance (server recency) order of both
- * shelves and items within a shelf. Items with no library id form a single trailing shelf.
+ * shelves and items within a shelf. Items with no library id form a single shelf in that order.
  */
 fun groupFavoritesByLibrary(favorites: List<MediaItemSummary>): List<FavoritesLibraryShelf> =
     favorites.groupBy { it.libraryId }.map { (libraryId, items) ->
@@ -97,6 +98,7 @@ fun FavoritesScreen(
 
             is HomeUiState.Loaded -> {
                 val favorites = uiState.shelves.favorites
+                val shelves = remember(favorites) { groupFavoritesByLibrary(favorites) }
                 if (favorites.isEmpty()) {
                     HearthEmptyState(message = stringResource(R.string.favorites_empty))
                 } else {
@@ -106,7 +108,7 @@ fun FavoritesScreen(
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         items(
-                            items = groupFavoritesByLibrary(favorites),
+                            items = shelves,
                             key = { "favorites_lib_${it.libraryId ?: "unknown"}" },
                         ) { shelf ->
                             FavoritesShelfRow(

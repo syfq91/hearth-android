@@ -49,9 +49,9 @@ import javax.inject.Singleton
 /**
  * Owns the single Media3 [Player] used for music playback.
  *
- * This is deliberately a plain player owner: task 4.2 wraps it in a foreground
- * [androidx.media3.session.MediaSessionService] so the same session drives notification, lock
- * screen and Bluetooth controls.
+ * This is deliberately a plain player owner: [HearthPlaybackService] hosts it in a
+ * foreground MediaLibrarySession so the same player drives notification, lock screen,
+ * Bluetooth and Android Auto controls.
  */
 interface MusicPlayerController {
     val state: StateFlow<MusicPlaybackState>
