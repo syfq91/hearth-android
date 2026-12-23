@@ -9,8 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-23
+
+### Added
+- Downloads screen shows a library grid before listing downloaded items.
+- App update dialog shows release notes and a release link.
+- Book detail metadata shows the series name (`Book.seriesName`).
+- Music library supports **Play next** and **Add to queue** actions.
+- Multi-disc albums and playback surface disc numbers (`discNumber`).
+- Now Playing supports navigating to the track's artist (`MusicTrack.artistId`).
+
 ### Changed
 - Faster server reconnection on app reopen and network switches: cached Keystore master key in memory, non-blocking stale-while-revalidate local endpoint probing with exponential backoff and LAN-network checks, proactive token refresh before 401 expiry, reused `AuthApi` clients, shorter connect timeouts, `POST` fallback on local `ConnectException`/`UnknownHostException`, and stale socket eviction plus endpoint warm-up and Home refresh on foreground resume after 30 s idle.
+- Distribution updated to GitHub Releases only (F-Droid references removed).
 
 ### Fixed
 - EPUB and PDF table-of-contents entries in the reader now jump to the selected chapter, and switching page-turn mode no longer detaches the page.
