@@ -1,9 +1,13 @@
 package com.hearth.android.core.api
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.OkHttpClient
 import java.util.concurrent.atomic.AtomicBoolean
@@ -105,7 +109,9 @@ class AndroidServerReconnectCoordinator
                 refreshEndpointInBackground = { endpointSelector.refreshInBackground() },
             )
 
+        @SuppressLint("MissingPermission")
         override fun startMonitoring() {
+            if (!hasNetworkStatePermission(context)) return
             if (!started.compareAndSet(false, true)) return
             val connectivityManager =
                 context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
@@ -113,8 +119,10 @@ class AndroidServerReconnectCoordinator
             runCatching {
                 connectivityManager.registerDefaultNetworkCallback(
                     object : ConnectivityManager.NetworkCallback() {
+                        @SuppressLint("MissingPermission")
                         override fun onAvailable(network: Network) {
-                            val caps = connectivityManager.getNetworkCapabilities(network)
+                            val caps =
+                                runCatching { connectivityManager.getNetworkCapabilities(network) }.getOrNull()
                             handler.onNetworkChanged(networkKey(network, caps))
                         }
 
@@ -154,11 +162,17 @@ class AndroidServerReconnectCoordinator
         }
     }
 
+private fun hasNetworkStatePermission(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_NETWORK_STATE) ==
+        PackageManager.PERMISSION_GRANTED
+
 /**
  * Returns true when the active network can reasonably reach a LAN address
  * (Wi-Fi, Ethernet, or VPN). Returns true if connectivity cannot be inspected.
  */
+@SuppressLint("MissingPermission")
 internal fun isOnLocalCapableNetwork(context: Context): Boolean {
+    if (!hasNetworkStatePermission(context)) return true
     val connectivityManager =
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             ?: return true
