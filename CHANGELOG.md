@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Sign out now clears local tokens and returns to the login screen immediately instead of waiting on token refresh or server logout; server-side token revocation runs best-effort in the background with fallback to the primary endpoint on local IO failure.
+
 ## [0.1.8] - 2026-12-23
 
 ### Added
