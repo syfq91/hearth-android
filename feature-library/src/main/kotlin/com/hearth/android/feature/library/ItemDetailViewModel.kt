@@ -53,6 +53,9 @@ class ItemDetailViewModel
         private var lastItemId: String? = null
         private var lastItemType: MediaItemType = MediaItemType.UNKNOWN
         private var downloadObserveJob: Job? = null
+        private var loadJob: Job? = null
+        private var episodesJob: Job? = null
+        private var episodesSeasonId: String? = null
 
         fun load(
             itemId: String,
@@ -60,50 +63,59 @@ class ItemDetailViewModel
         ) {
             lastItemId = itemId
             lastItemType = type
+            loadJob?.cancel()
+            episodesJob?.cancel()
+            episodesSeasonId = null
             _uiState.value = ItemDetailUiState(isLoading = true)
             observeDownloads(itemId, type)
-            viewModelScope.launch {
-                val cached = detailRepository.getCachedDetail(itemId, type)
-                if (cached != null) {
-                    val cachedFirstSeasonId = (cached as? MediaDetail.Series)?.seasons?.firstOrNull()?.id
-                    _uiState.update { state ->
-                        state.copy(
-                            isLoading = true,
-                            detail = cached,
-                            selectedSeasonId = cachedFirstSeasonId,
-                            errorMessage = null,
-                        )
-                    }
-                }
-                detailRepository
-                    .getDetail(itemId, type)
-                    .onSuccess { detail ->
-                        val firstSeasonId = (detail as? MediaDetail.Series)?.seasons?.firstOrNull()?.id
+            loadJob =
+                viewModelScope.launch {
+                    val cached = detailRepository.getCachedDetail(itemId, type)
+                    if (lastItemId != itemId) return@launch
+                    if (cached != null) {
+                        val cachedFirstSeasonId = (cached as? MediaDetail.Series)?.seasons?.firstOrNull()?.id
                         _uiState.update { state ->
                             state.copy(
-                                isLoading = false,
-                                detail = detail,
-                                selectedSeasonId = firstSeasonId,
+                                isLoading = true,
+                                detail = cached,
+                                selectedSeasonId = cachedFirstSeasonId,
                                 errorMessage = null,
                             )
                         }
-                        if (firstSeasonId != null) {
-                            loadEpisodes(firstSeasonId)
-                        }
-                    }.onFailure { error ->
-                        _uiState.update { state ->
-                            state.copy(
-                                isLoading = false,
-                                errorMessage =
-                                    if (state.detail == null) {
-                                        error.localizedMessage ?: "Unknown error"
-                                    } else {
-                                        null
-                                    },
-                            )
-                        }
                     }
-            }
+                    detailRepository
+                        .getDetail(itemId, type)
+                        .onSuccess { detail ->
+                            if (lastItemId != itemId) return@onSuccess
+                            val seasonIds = (detail as? MediaDetail.Series)?.seasons?.map { it.id }.orEmpty()
+                            val targetSeasonId =
+                                _uiState.value.selectedSeasonId?.takeIf { it in seasonIds } ?: seasonIds.firstOrNull()
+                            _uiState.update { state ->
+                                state.copy(
+                                    isLoading = false,
+                                    detail = detail,
+                                    selectedSeasonId = targetSeasonId,
+                                    errorMessage = null,
+                                )
+                            }
+                            if (targetSeasonId != null && targetSeasonId != episodesSeasonId) {
+                                loadEpisodes(targetSeasonId)
+                            }
+                        }.onFailure { error ->
+                            if (lastItemId != itemId) return@onFailure
+                            _uiState.update { state ->
+                                state.copy(
+                                    isLoading = false,
+                                    errorMessage =
+                                        if (state.detail == null) {
+                                            error.localizedMessage ?: "Unknown error"
+                                        } else {
+                                            null
+                                        },
+                                )
+                            }
+                        }
+                }
         }
 
         private fun observeDownloads(
@@ -303,20 +315,30 @@ class ItemDetailViewModel
         }
 
         private fun loadEpisodes(seasonId: String) {
+            episodesSeasonId = seasonId
+            episodesJob?.cancel()
             _uiState.update { it.copy(isLoadingEpisodes = true) }
-            viewModelScope.launch {
-                detailRepository
-                    .getSeasonEpisodes(seasonId)
-                    .onSuccess { episodes ->
-                        _uiState.update {
-                            it.copy(
-                                isLoadingEpisodes = false,
-                                episodes = episodes,
-                            )
+            episodesJob =
+                viewModelScope.launch {
+                    val itemId = lastItemId
+                    detailRepository
+                        .getSeasonEpisodes(seasonId)
+                        .onSuccess { episodes ->
+                            if (lastItemId != itemId || _uiState.value.selectedSeasonId != seasonId) {
+                                return@onSuccess
+                            }
+                            _uiState.update {
+                                it.copy(
+                                    isLoadingEpisodes = false,
+                                    episodes = episodes,
+                                )
+                            }
+                        }.onFailure {
+                            if (lastItemId != itemId || _uiState.value.selectedSeasonId != seasonId) {
+                                return@onFailure
+                            }
+                            _uiState.update { it.copy(isLoadingEpisodes = false) }
                         }
-                    }.onFailure {
-                        _uiState.update { it.copy(isLoadingEpisodes = false) }
-                    }
-            }
+                }
         }
     }

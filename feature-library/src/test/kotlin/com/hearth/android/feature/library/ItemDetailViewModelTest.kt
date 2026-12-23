@@ -14,6 +14,7 @@ import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.PendingProgressSync
 import com.hearth.android.core.model.SeasonInfo
 import com.hearth.android.core.model.SubtitleTrackOption
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import okhttp3.OkHttpClient
@@ -343,18 +345,149 @@ class ItemDetailViewModelTest {
         override fun authenticatedOkHttpClient(): OkHttpClient = OkHttpClient()
     }
 
+    @Test
+    fun `late detail response for a previous item is ignored`() =
+        runTest {
+            val movieA = MediaDetail.Movie(id = "a", title = "Movie A")
+            val movieB = MediaDetail.Movie(id = "b", title = "Movie B")
+            val aGate = CompletableDeferred<Result<MediaDetail>>()
+            val bGate = CompletableDeferred<Result<MediaDetail>>()
+            val vm =
+                ItemDetailViewModel(
+                    FakeDetailRepo(
+                        detail = movieA,
+                        episodesBySeason = emptyMap(),
+                        onGetDetail = { itemId, _ ->
+                            if (itemId == "a") aGate.await() else bGate.await()
+                        },
+                    ),
+                    FakeDownloadRepo(),
+                )
+
+            vm.load("a", MediaItemType.MOVIE)
+            runCurrent()
+            vm.load("b", MediaItemType.MOVIE)
+            runCurrent()
+
+            bGate.complete(Result.success(movieB))
+            runCurrent()
+            aGate.complete(Result.success(movieA))
+            advanceUntilIdle()
+
+            val shownDetail = vm.uiState.value.detail
+            assertEquals("b", shownDetail?.id)
+            assertFalse(vm.uiState.value.isLoading)
+        }
+
+    @Test
+    fun `late episode response for a previous season is ignored`() =
+        runTest {
+            val series =
+                MediaDetail.Series(
+                    id = "s1",
+                    title = "Frieren",
+                    seasons =
+                        listOf(
+                            SeasonInfo("season-1", 1, "Season 1", 1),
+                            SeasonInfo("season-2", 2, "Season 2", 1),
+                        ),
+                )
+            val ep1 = EpisodeInfo("e1", 1, "Season 1 Episode")
+            val ep2 = EpisodeInfo("e2", 2, "Season 2 Episode")
+            val seasonOneGate = CompletableDeferred<Result<List<EpisodeInfo>>>()
+            val seasonTwoGate = CompletableDeferred<Result<List<EpisodeInfo>>>()
+            val vm =
+                ItemDetailViewModel(
+                    FakeDetailRepo(
+                        detail = series,
+                        episodesBySeason = emptyMap(),
+                        onGetEpisodes = { seasonId ->
+                            if (seasonId == "season-1") seasonOneGate.await() else seasonTwoGate.await()
+                        },
+                    ),
+                    FakeDownloadRepo(),
+                )
+
+            vm.load("s1", MediaItemType.SERIES)
+            runCurrent()
+            vm.selectSeason("season-2")
+            runCurrent()
+
+            seasonTwoGate.complete(Result.success(listOf(ep2)))
+            runCurrent()
+            seasonOneGate.complete(Result.success(listOf(ep1)))
+            advanceUntilIdle()
+
+            assertEquals("season-2", vm.uiState.value.selectedSeasonId)
+            assertEquals(listOf(ep2), vm.uiState.value.episodes)
+        }
+
+    @Test
+    fun `fresh detail keeps the season the user picked from the cached detail`() =
+        runTest {
+            val cached =
+                MediaDetail.Series(
+                    id = "s1",
+                    title = "Frieren",
+                    seasons =
+                        listOf(
+                            SeasonInfo("season-1", 1, "Season 1", 1),
+                            SeasonInfo("season-2", 2, "Season 2", 1),
+                        ),
+                )
+            val fresh = cached.copy(title = "Frieren (updated)")
+            val freshGate = CompletableDeferred<Result<MediaDetail>>()
+            val ep1 = EpisodeInfo("e1", 1, "Season 1 Episode")
+            val ep2 = EpisodeInfo("e2", 2, "Season 2 Episode")
+            val vm =
+                ItemDetailViewModel(
+                    FakeDetailRepo(
+                        detail = fresh,
+                        episodesBySeason = mapOf("season-1" to listOf(ep1), "season-2" to listOf(ep2)),
+                        onGetDetail = { _, _ -> freshGate.await() },
+                        cachedDetail = cached,
+                    ),
+                    FakeDownloadRepo(),
+                )
+
+            vm.load("s1", MediaItemType.SERIES)
+            runCurrent()
+            vm.selectSeason("season-2")
+            advanceUntilIdle()
+            freshGate.complete(Result.success(fresh))
+            advanceUntilIdle()
+
+            val shownDetail = vm.uiState.value.detail
+            assertEquals("Frieren (updated)", shownDetail?.title)
+            assertEquals("season-2", vm.uiState.value.selectedSeasonId)
+            assertEquals(listOf(ep2), vm.uiState.value.episodes)
+        }
+
     private class FakeDetailRepo(
         private val detail: MediaDetail,
         private val episodesBySeason: Map<String, List<EpisodeInfo>>,
         private val onSetFavorite: suspend (String, Boolean) -> Result<Boolean> = { _, fav -> Result.success(fav) },
+        private val onGetDetail: (suspend (String, MediaItemType) -> Result<MediaDetail>)? = null,
+        private val onGetEpisodes: (suspend (String) -> Result<List<EpisodeInfo>>)? = null,
+        private val cachedDetail: MediaDetail? = null,
     ) : DetailRepository {
+        override suspend fun getCachedDetail(
+            itemId: String,
+            type: MediaItemType,
+        ): MediaDetail? = cachedDetail
+
         override suspend fun getDetail(
             itemId: String,
             type: MediaItemType,
-        ): Result<MediaDetail> = Result.success(detail)
+        ): Result<MediaDetail> {
+            val handler = onGetDetail ?: return Result.success(detail)
+            return handler(itemId, type)
+        }
 
-        override suspend fun getSeasonEpisodes(seasonId: String): Result<List<EpisodeInfo>> =
-            Result.success(episodesBySeason[seasonId].orEmpty())
+        override suspend fun getSeasonEpisodes(seasonId: String): Result<List<EpisodeInfo>> {
+            val handler = onGetEpisodes ?: return Result.success(episodesBySeason[seasonId].orEmpty())
+            return handler(seasonId)
+        }
 
         override suspend fun setFavorite(
             itemId: String,

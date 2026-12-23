@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - EPUB and PDF table-of-contents entries in the reader now jump to the selected chapter, and switching page-turn mode no longer detaches the page.
+- Detail pages ignore late responses from a previously opened item or season, and keep the season selected from cached detail when fresh data arrives.
 
 ## [0.1.7] - 2026-12-22
 
