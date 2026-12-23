@@ -23,6 +23,19 @@ internal class KeystoreEncryptedPrefs(
     private val encodeBase64: (ByteArray) -> String = { Base64.encodeToString(it, Base64.NO_WRAP) },
     private val decodeBase64: (String) -> ByteArray = { Base64.decode(it, Base64.NO_WRAP) },
 ) {
+    private val keyLock = Any()
+
+    @Volatile
+    private var cachedKey: SecretKey? = null
+
+    private fun secretKey(): SecretKey {
+        cachedKey?.let { return it }
+        synchronized(keyLock) {
+            cachedKey?.let { return it }
+            return keyProvider().also { cachedKey = it }
+        }
+    }
+
     fun getString(key: String): String? {
         val encoded = prefs.getString(key, null) ?: return null
         return decrypt(encoded)
@@ -46,7 +59,7 @@ internal class KeystoreEncryptedPrefs(
 
     internal fun encrypt(plaintext: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, keyProvider())
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
         val iv = cipher.iv
         val ciphertext = cipher.doFinal(plaintext.toByteArray(StandardCharsets.UTF_8))
         val payload = ByteArray(1 + iv.size + ciphertext.size)
@@ -69,7 +82,7 @@ internal class KeystoreEncryptedPrefs(
                     val iv = payload.copyOfRange(1, 1 + ivLength)
                     val ciphertext = payload.copyOfRange(1 + ivLength, payload.size)
                     val cipher = Cipher.getInstance(TRANSFORMATION)
-                    cipher.init(Cipher.DECRYPT_MODE, keyProvider(), GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+                    cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
                     String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8)
                 }
             }

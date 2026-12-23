@@ -119,4 +119,25 @@ class KeystoreEncryptedPrefsTest {
         assertNull(helper.decrypt(Base64.getEncoder().encodeToString(byteArrayOf())))
         assertNull(helper.decrypt(Base64.getEncoder().encodeToString(byteArrayOf(12, 1, 2))))
     }
+
+    @Test
+    fun `keyProvider is invoked only once across multiple encrypt and decrypt calls`() {
+        val key = generateKey()
+        var loads = 0
+        val helper =
+            KeystoreEncryptedPrefs(
+                prefs = createInMemoryPrefs(),
+                keyProvider = {
+                    loads += 1
+                    key
+                },
+                encodeBase64 = { Base64.getEncoder().encodeToString(it) },
+                decodeBase64 = { Base64.getDecoder().decode(it) },
+            )
+
+        helper.putStrings(mapOf("a" to "1", "b" to "2"))
+        assertEquals("1", helper.getString("a"))
+        assertEquals("2", helper.getString("b"))
+        assertEquals(1, loads)
+    }
 }
