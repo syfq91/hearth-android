@@ -4,7 +4,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
-import com.hearth.android.core.api.DirectPlayStream
 import com.hearth.android.core.api.InMemoryPlaybackPreferencesStore
 import com.hearth.android.core.api.PlaybackPreferences
 import com.hearth.android.core.api.PlaybackRepository
@@ -73,9 +72,6 @@ class VideoPlayerViewModelTest {
                 )
             val repo =
                 object : PlaybackRepository {
-                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
-                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
-
                     override suspend fun negotiatePlayback(
                         itemId: String,
                         quality: PlaybackQuality,
@@ -151,9 +147,6 @@ class VideoPlayerViewModelTest {
             var negotiatedAudioIndices = mutableListOf<Int?>()
             val repo =
                 object : PlaybackRepository {
-                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
-                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
-
                     override suspend fun negotiatePlayback(
                         itemId: String,
                         quality: PlaybackQuality,
@@ -242,9 +235,6 @@ class VideoPlayerViewModelTest {
             val negotiatedArgs = mutableListOf<Triple<Int?, Int?, String?>>()
             val repo =
                 object : PlaybackRepository {
-                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
-                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
-
                     override suspend fun negotiatePlayback(
                         itemId: String,
                         quality: PlaybackQuality,
@@ -333,9 +323,6 @@ class VideoPlayerViewModelTest {
             val reportedStates = mutableListOf<Pair<Long, PlaybackProgressState>>()
             val repo =
                 object : PlaybackRepository {
-                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
-                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
-
                     override suspend fun negotiatePlayback(
                         itemId: String,
                         quality: PlaybackQuality,
@@ -441,9 +428,6 @@ class VideoPlayerViewModelTest {
                 )
             val repo =
                 object : PlaybackRepository {
-                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
-                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
-
                     override suspend fun negotiatePlayback(
                         itemId: String,
                         quality: PlaybackQuality,
@@ -547,9 +531,6 @@ class VideoPlayerViewModelTest {
                 )
             val repo =
                 object : PlaybackRepository {
-                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
-                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
-
                     override suspend fun negotiatePlayback(
                         itemId: String,
                         quality: PlaybackQuality,
@@ -644,9 +625,6 @@ class VideoPlayerViewModelTest {
                 )
             val repo =
                 object : PlaybackRepository {
-                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
-                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
-
                     override suspend fun negotiatePlayback(
                         itemId: String,
                         quality: PlaybackQuality,
@@ -744,9 +722,6 @@ class VideoPlayerViewModelTest {
                 )
             val repo =
                 object : PlaybackRepository {
-                    override suspend fun getDirectPlayStream(itemId: String) =
-                        Result.success(DirectPlayStream("http://192.168.0.100:8009/stream"))
-
                     override suspend fun negotiatePlayback(
                         itemId: String,
                         quality: PlaybackQuality,
@@ -858,9 +833,6 @@ class VideoPlayerViewModelTest {
 
             val repo =
                 object : PlaybackRepository {
-                    override suspend fun getDirectPlayStream(itemId: String) =
-                        Result.success(DirectPlayStream("http://192.168.0.100:8009/stream"))
-
                     override suspend fun negotiatePlayback(
                         itemId: String,
                         quality: PlaybackQuality,
@@ -964,9 +936,6 @@ class VideoPlayerViewModelTest {
             val negotiatedQualities = mutableListOf<PlaybackQuality>()
             val repo =
                 object : PlaybackRepository {
-                    override suspend fun getDirectPlayStream(itemId: String) =
-                        Result.success(DirectPlayStream("http://192.168.0.100:8009/stream"))
-
                     override suspend fun negotiatePlayback(
                         itemId: String,
                         quality: PlaybackQuality,
@@ -1171,9 +1140,6 @@ class VideoPlayerViewModelTest {
             val negotiatedSubtitleIndices = mutableListOf<Int?>()
             val repo =
                 object : PlaybackRepository {
-                    override suspend fun getDirectPlayStream(itemId: String) =
-                        Result.success(DirectPlayStream("http://192.168.0.100:8009/stream"))
-
                     override suspend fun negotiatePlayback(
                         itemId: String,
                         quality: PlaybackQuality,
@@ -1253,9 +1219,6 @@ class VideoPlayerViewModelTest {
             val bGate = CompletableDeferred<PlaybackNegotiationResult>()
             val repo =
                 object : PlaybackRepository {
-                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
-                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
-
                     override suspend fun negotiatePlayback(
                         itemId: String,
                         quality: PlaybackQuality,
@@ -1327,9 +1290,6 @@ class VideoPlayerViewModelTest {
             val prev = NextEpisodeInfo(episodeId = "ep-1", seriesId = "series-1", title = "Episode 1")
             val repo =
                 object : PlaybackRepository {
-                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
-                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
-
                     override suspend fun negotiatePlayback(
                         itemId: String,
                         quality: PlaybackQuality,

@@ -82,13 +82,6 @@ class ReaderViewModelTest {
         assertEquals(ReaderFontFamily.OPEN_DYSLEXIC, vm.uiState.value.preferences.fontFamily)
         assertEquals(ReaderFontFamily.OPEN_DYSLEXIC, store.get().fontFamily)
 
-        vm.adjustFontSize(30)
-        assertEquals(130, vm.uiState.value.preferences.fontSizePercent)
-        vm.adjustFontSize(500)
-        assertEquals(250, vm.uiState.value.preferences.fontSizePercent)
-        vm.adjustFontSize(-500)
-        assertEquals(60, vm.uiState.value.preferences.fontSizePercent)
-
         vm.setFontSizePercent(145)
         assertEquals(145, vm.uiState.value.preferences.fontSizePercent)
         assertEquals(145, store.get().fontSizePercent)

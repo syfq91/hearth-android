@@ -757,7 +757,7 @@ class HearthLibrarySessionCallback
             val album =
                 musicRepository.getAlbum(albumId).getOrNull()
                     ?: throw IllegalStateException("Album unavailable")
-            val artwork = artworkBytesFor(album.artworkUrl)
+            val artwork = artworkCache.getOrFetch(album.artworkUrl)
             return album.tracks.take(MAX_LEVEL_ITEMS).map { track ->
                 trackItem(track, artworkOverride = artwork)
             }
@@ -938,7 +938,7 @@ class HearthLibrarySessionCallback
             artistName: String?,
             artworkUrl: String?,
         ): MediaItem {
-            val artwork = artworkBytesFor(artworkUrl)
+            val artwork = artworkCache.getOrFetch(artworkUrl)
             return MediaItem
                 .Builder()
                 .setMediaId(AutoMediaIds.ALBUM_PREFIX + albumId)
@@ -960,7 +960,7 @@ class HearthLibrarySessionCallback
             name: String,
             artworkUrl: String?,
         ): MediaItem {
-            val artwork = artworkBytesFor(artworkUrl)
+            val artwork = artworkCache.getOrFetch(artworkUrl)
             return MediaItem
                 .Builder()
                 .setMediaId(AutoMediaIds.ARTIST_PREFIX + artistId)
@@ -1012,7 +1012,7 @@ class HearthLibrarySessionCallback
             artworkUrl: String?,
             artworkOverride: ByteArray? = null,
         ): MediaItem {
-            val artwork = artworkOverride ?: artworkBytesFor(artworkUrl)
+            val artwork = artworkOverride ?: artworkCache.getOrFetch(artworkUrl)
             return MediaItem
                 .Builder()
                 .setMediaId(AutoMediaIds.TRACK_PREFIX + id)
@@ -1029,18 +1029,6 @@ class HearthLibrarySessionCallback
                         .build(),
                 ).build()
         }
-
-        // endregion
-
-        // region Artwork
-
-        /**
-         * Fetches artwork through the app's authenticated client (or a
-         * local file for downloads), downscales it, and returns JPEG
-         * bytes to embed in [MediaMetadata]. Returns null on any failure
-         * — artwork is decorative and must never fail browsing.
-         */
-        internal suspend fun artworkBytesFor(url: String?): ByteArray? = artworkCache.getOrFetch(url)
 
         // endregion
 

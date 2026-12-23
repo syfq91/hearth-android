@@ -146,7 +146,6 @@ fun BookReaderScreen(
     onShowTocChange: (Boolean) -> Unit,
     onShowSettingsChange: (Boolean) -> Unit,
     onThemeSelected: (ReaderTheme) -> Unit,
-    onAdjustFontSize: (Int) -> Unit,
     onPageTurnModeSelected: (ReaderPageTurnMode) -> Unit,
     onLocationChanged: (
         locatorJson: String,
@@ -338,7 +337,6 @@ fun BookReaderScreen(
                 showFontFamily = !uiState.isStreamedComic && uiState.format != ReaderFormat.PDF,
                 onDismiss = { onShowSettingsChange(false) },
                 onThemeSelected = onThemeSelected,
-                onAdjustFontSize = onAdjustFontSize,
                 onPageTurnModeSelected = onPageTurnModeSelected,
                 onComicReadingDirectionSelected = onComicReadingDirectionSelected,
                 onFontFamilySelected = onFontFamilySelected,
@@ -1052,7 +1050,6 @@ fun ReaderSettingsSheet(
     preferences: ReaderPreferences,
     onDismiss: () -> Unit,
     onThemeSelected: (ReaderTheme) -> Unit,
-    onAdjustFontSize: (Int) -> Unit,
     onPageTurnModeSelected: (ReaderPageTurnMode) -> Unit,
     showComicReadingDirection: Boolean = false,
     onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},

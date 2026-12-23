@@ -9,5 +9,4 @@ object HearthSpacing {
     val HeaderIconEdge = 8.dp
     val StatePadding = 24.dp
     val CardTextPadding = 8.dp
-    val CardItemGap = 12.dp
 }

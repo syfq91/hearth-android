@@ -37,17 +37,10 @@ import java.math.BigDecimal
 import javax.inject.Inject
 import javax.inject.Singleton
 
-data class DirectPlayStream(
-    val url: String,
-    val title: String? = null,
-)
-
 /**
  * Negotiates playback sessions, manages HLS seek/stop lifecycle, and syncs progress.
  */
 interface PlaybackRepository {
-    suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream>
-
     suspend fun negotiatePlayback(
         itemId: String,
         quality: PlaybackQuality = PlaybackQuality.AUTO,
@@ -102,14 +95,6 @@ class HearthPlaybackRepository
         )
 
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
-        override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
-            when (val result = negotiatePlayback(itemId = itemId)) {
-                is PlaybackNegotiationResult.Success -> Result.success(DirectPlayStream(url = result.session.streamUrl))
-                is PlaybackNegotiationResult.CapacityExceeded ->
-                    Result.failure(IOException("Server transcoding is busy. Retry in ${result.retryAfterSeconds}s."))
-                is PlaybackNegotiationResult.Error -> Result.failure(IOException(result.message))
-            }
 
         override suspend fun negotiatePlayback(
             itemId: String,

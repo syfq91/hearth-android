@@ -4,7 +4,6 @@ import android.os.Build
 import android.os.Bundle
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -251,7 +250,6 @@ class TvMainActivity : ComponentActivity() {
                                         finishVideo()
                                     }
                                 }
-                                BackHandler { finishVideo() }
                                 TvVideoPlayerScreen(
                                     uiState = playerState,
                                     playerProvider = playerVm::acquirePlayer,

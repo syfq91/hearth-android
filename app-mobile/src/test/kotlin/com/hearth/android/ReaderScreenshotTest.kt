@@ -90,7 +90,6 @@ class ReaderScreenshotTest {
                             ),
                         onDismiss = {},
                         onThemeSelected = {},
-                        onAdjustFontSize = {},
                         onPageTurnModeSelected = {},
                     )
                 }

@@ -2,8 +2,6 @@
     <string name="app_name">Hearth</string>
     <string name="nav_home">Home</string>
     <string name="nav_downloads">Downloads</string>
-    <string name="nav_favorites">Favorites</string>
     <string name="nav_libraries">Libraries</string>
-    <string name="nav_search">Search</string>
     <string name="downloads_notification_channel">Media Downloads</string>
 </resources>

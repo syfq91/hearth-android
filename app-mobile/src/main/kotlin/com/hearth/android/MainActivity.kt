@@ -416,7 +416,6 @@ class MainActivity : FragmentActivity() {
                                     onShowTocChange = readerVm::setShowToc,
                                     onShowSettingsChange = readerVm::setShowSettings,
                                     onThemeSelected = readerVm::setTheme,
-                                    onAdjustFontSize = readerVm::adjustFontSize,
                                     onPageTurnModeSelected = readerVm::setPageTurnMode,
                                     onLocationChanged = readerVm::onLocationChanged,
                                     onComicReadingDirectionSelected = readerVm::setComicReadingDirection,

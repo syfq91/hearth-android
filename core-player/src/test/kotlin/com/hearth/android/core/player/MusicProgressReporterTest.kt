@@ -1,6 +1,5 @@
 package com.hearth.android.core.player
 
-import com.hearth.android.core.api.DirectPlayStream
 import com.hearth.android.core.api.PlaybackRepository
 import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.core.model.MusicQueue
@@ -268,8 +267,6 @@ class MusicProgressReporterTest {
 
     private class FakePlaybackRepository : PlaybackRepository {
         val reports = mutableListOf<Triple<String, Long, PlaybackProgressState>>()
-
-        override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> = Result.failure(UnsupportedOperationException())
 
         override suspend fun negotiatePlayback(
             itemId: String,

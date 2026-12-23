@@ -393,18 +393,6 @@ class ItemDetailViewModel
             }
         }
 
-        fun deleteOrCancelDownload(itemId: String) {
-            viewModelScope.launch {
-                downloadRepository.cancelOrDeleteDownload(itemId)
-            }
-        }
-
-        fun retryDownload(itemId: String) {
-            viewModelScope.launch {
-                downloadRepository.retryDownload(itemId)
-            }
-        }
-
         private fun selectDownloadableBookFormat(formats: List<String>): String? {
             val normalized = formats.map { it.lowercase() }
             return listOf("epub", "cbz", "pdf").firstOrNull { it in normalized }

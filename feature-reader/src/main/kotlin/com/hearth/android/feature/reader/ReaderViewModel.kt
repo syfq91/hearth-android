@@ -565,10 +565,6 @@ class ReaderViewModel
             _uiState.update { it.copy(preferences = it.preferences.copy(fontFamily = fontFamily)) }
         }
 
-        fun adjustFontSize(deltaPercent: Int) {
-            setFontSizePercent(_uiState.value.preferences.fontSizePercent + deltaPercent)
-        }
-
         fun setFontSizePercent(percent: Int) {
             val next = percent.coerceIn(60, 250)
             preferencesStore.saveFontSizePercent(next)

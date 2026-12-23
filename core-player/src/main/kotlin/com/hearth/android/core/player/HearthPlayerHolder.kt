@@ -254,29 +254,6 @@ class HearthPlayerHolder(
         active.playWhenReady = true
     }
 
-    fun playUrl(
-        itemId: String,
-        title: String,
-        streamUrl: String,
-        startPositionMs: Long = 0L,
-    ) {
-        playSession(
-            session =
-                PlaybackSession(
-                    itemId = itemId,
-                    fileId = itemId,
-                    mode = PlaybackMode.DIRECT_PLAY,
-                    streamUrl = streamUrl,
-                ),
-            title = title,
-            startPositionMs = startPositionMs,
-        )
-    }
-
-    fun play() {
-        player?.play()
-    }
-
     fun pause() {
         player?.pause()
     }

@@ -19,7 +19,6 @@
     <string name="music_close_player">Stop and close player</string>
     <string name="music_favorite_add">Add to favorites</string>
     <string name="music_favorite_remove">Remove from favorites</string>
-    <string name="music_library_back">Back</string>
     <string name="music_library_empty">No music here yet.</string>
     <string name="music_library_error_format">Could not load music: %1$s</string>
     <string name="music_tab_albums">Albums</string>

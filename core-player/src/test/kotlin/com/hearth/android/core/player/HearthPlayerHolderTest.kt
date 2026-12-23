@@ -79,7 +79,16 @@ class HearthPlayerHolderTest {
         val first = holder.acquirePlayer()
         assertSame(first, holder.acquirePlayer())
 
-        holder.playUrl("item-1", "Movie 1", "http://example.com/stream.mp4")
+        holder.playSession(
+            session =
+                PlaybackSession(
+                    itemId = "item-1",
+                    fileId = "item-1",
+                    mode = PlaybackMode.DIRECT_PLAY,
+                    streamUrl = "http://example.com/stream.mp4",
+                ),
+            title = "Movie 1",
+        )
         assertEquals("item-1", holder.state.value.itemId)
         holder.seekTo(12_000L)
         assertEquals(12_000L, holder.state.value.positionMs)
