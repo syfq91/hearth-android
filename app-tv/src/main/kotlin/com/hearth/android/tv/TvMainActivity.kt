@@ -218,13 +218,26 @@ class TvMainActivity : ComponentActivity() {
                             // Pause video when the TV app leaves the foreground;
                             // there is no picture-in-picture or media session for
                             // video, so background audio would be uncontrollable.
+                            // On resume after an idle gap, evict stale sockets,
+                            // warm the endpoint, and refresh Home shelves.
                             val lifecycleOwner = LocalLifecycleOwner.current
                             val hasActiveVideo = rememberUpdatedState(playingItemId != null)
                             DisposableEffect(lifecycleOwner) {
                                 val observer =
                                     LifecycleEventObserver { _, event ->
-                                        if (event == Lifecycle.Event.ON_STOP && hasActiveVideo.value) {
-                                            playerVm.pause()
+                                        when (event) {
+                                            Lifecycle.Event.ON_START -> {
+                                                if (sessionViewModel.onAppStarted()) {
+                                                    homeVm.refresh()
+                                                }
+                                            }
+                                            Lifecycle.Event.ON_STOP -> {
+                                                sessionViewModel.onAppStopped()
+                                                if (hasActiveVideo.value) {
+                                                    playerVm.pause()
+                                                }
+                                            }
+                                            else -> Unit
                                         }
                                     }
                                 lifecycleOwner.lifecycle.addObserver(observer)

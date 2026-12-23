@@ -3,7 +3,9 @@ package com.hearth.android.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.AuthRepository
+import com.hearth.android.core.api.NoOpServerReconnectCoordinator
 import com.hearth.android.core.api.ServerConfigStore
+import com.hearth.android.core.api.ServerReconnectCoordinator
 import com.hearth.android.core.model.AuthState
 import com.hearth.android.core.model.UserSession
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,7 +35,17 @@ class AppSessionViewModel
     constructor(
         serverConfigStore: ServerConfigStore,
         private val authRepository: AuthRepository,
+        private val reconnectCoordinator: ServerReconnectCoordinator,
     ) : ViewModel() {
+        constructor(
+            serverConfigStore: ServerConfigStore,
+            authRepository: AuthRepository,
+        ) : this(
+            serverConfigStore = serverConfigStore,
+            authRepository = authRepository,
+            reconnectCoordinator = NoOpServerReconnectCoordinator,
+        )
+
         private val editingServer = MutableStateFlow(false)
 
         val entryState: StateFlow<AppEntryState> =
@@ -56,9 +68,16 @@ class AppSessionViewModel
             )
 
         init {
+            reconnectCoordinator.startMonitoring()
             viewModelScope.launch {
                 authRepository.restoreSession()
             }
+        }
+
+        fun onAppStarted(): Boolean = reconnectCoordinator.onForegroundResume()
+
+        fun onAppStopped() {
+            reconnectCoordinator.onBackgrounded()
         }
 
         fun onServerConnected() {

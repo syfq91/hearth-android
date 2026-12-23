@@ -112,6 +112,10 @@ abstract class CoreApiModule {
     @Singleton
     abstract fun bindCatalogCache(impl: RoomCatalogCache): CatalogCache
 
+    @Binds
+    @Singleton
+    abstract fun bindServerReconnectCoordinator(impl: AndroidServerReconnectCoordinator): ServerReconnectCoordinator
+
     @BindsOptionalOf
     abstract fun bindOptionalDownloadScheduler(): DownloadScheduler
 
@@ -123,12 +127,14 @@ abstract class CoreApiModule {
         @Provides
         @Singleton
         fun provideServerEndpointSelector(
+            @ApplicationContext context: Context,
             serverConfigStore: ServerConfigStore,
             baseOkHttpClient: OkHttpClient,
         ): ServerEndpointSelector =
             ServerEndpointSelector(
                 serverConfigStore = serverConfigStore,
                 probeLocal = { config -> probeLocalEndpoint(baseOkHttpClient, config) },
+                canProbeLocal = { isOnLocalCapableNetwork(context) },
             )
 
         @Provides

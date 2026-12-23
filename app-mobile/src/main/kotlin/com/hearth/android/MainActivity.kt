@@ -330,16 +330,26 @@ class MainActivity : FragmentActivity() {
 
                             // Pause video when the app is backgrounded without PiP;
                             // otherwise audio would keep playing with no controls.
+                            // On resume after an idle gap, evict stale sockets,
+                            // warm the endpoint, and refresh Home shelves.
                             val lifecycleOwner = LocalLifecycleOwner.current
                             val hasActiveVideo = rememberUpdatedState(playingItemId != null)
                             DisposableEffect(lifecycleOwner) {
                                 val observer =
                                     LifecycleEventObserver { _, event ->
-                                        if (event == Lifecycle.Event.ON_STOP &&
-                                            hasActiveVideo.value &&
-                                            !inPipMode
-                                        ) {
-                                            playerVm.pause()
+                                        when (event) {
+                                            Lifecycle.Event.ON_START -> {
+                                                if (sessionViewModel.onAppStarted()) {
+                                                    homeVm.refresh()
+                                                }
+                                            }
+                                            Lifecycle.Event.ON_STOP -> {
+                                                sessionViewModel.onAppStopped()
+                                                if (hasActiveVideo.value && !inPipMode) {
+                                                    playerVm.pause()
+                                                }
+                                            }
+                                            else -> Unit
                                         }
                                     }
                                 lifecycleOwner.lifecycle.addObserver(observer)
