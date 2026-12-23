@@ -485,6 +485,34 @@ private fun FavoriteActionButton(
     }
 }
 
+/**
+ * Seek slider that tracks the drag locally and only seeks once the gesture
+ * ends, instead of issuing a seek for every drag frame.
+ */
+@Composable
+private fun SeekSlider(
+    playback: MusicPlaybackState,
+    onSeekTo: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val duration = playback.durationMs.takeIf { it > 0L } ?: 1L
+    val position = playback.positionMs.coerceIn(0L, duration)
+    var scrubPosition by remember { mutableStateOf<Float?>(null) }
+    Slider(
+        value = scrubPosition ?: position.toFloat(),
+        onValueChange = { scrubPosition = it },
+        onValueChangeFinished = {
+            val target = scrubPosition
+            scrubPosition = null
+            if (target != null) {
+                onSeekTo(target.toLong())
+            }
+        },
+        valueRange = 0f..duration.toFloat(),
+        modifier = modifier,
+    )
+}
+
 @Composable
 private fun ProgressSection(
     playback: MusicPlaybackState,
@@ -493,11 +521,7 @@ private fun ProgressSection(
     val duration = playback.durationMs.takeIf { it > 0L } ?: 1L
     val position = playback.positionMs.coerceIn(0L, duration)
     Column(modifier = Modifier.fillMaxWidth()) {
-        Slider(
-            value = position.toFloat(),
-            onValueChange = { onSeekTo(it.toLong()) },
-            valueRange = 0f..duration.toFloat(),
-        )
+        SeekSlider(playback = playback, onSeekTo = onSeekTo)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -525,10 +549,9 @@ private fun InlineProgressSection(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Slider(
-            value = position.toFloat(),
-            onValueChange = { onSeekTo(it.toLong()) },
-            valueRange = 0f..duration.toFloat(),
+        SeekSlider(
+            playback = playback,
+            onSeekTo = onSeekTo,
             modifier = Modifier.weight(1f),
         )
         Text(

@@ -659,10 +659,14 @@ fun VideoPlayerScreen(
                         }
                         Box(modifier = Modifier.weight(1f)) {
                             val sliderFraction = if (duration > 0L) position.toFloat() / duration.toFloat() else 0f
+                            var pendingSeekFraction by remember { mutableStateOf<Float?>(null) }
                             Slider(
-                                value = sliderFraction,
-                                onValueChange = { fraction ->
-                                    if (duration > 0L) {
+                                value = pendingSeekFraction ?: sliderFraction,
+                                onValueChange = { fraction -> pendingSeekFraction = fraction },
+                                onValueChangeFinished = {
+                                    val fraction = pendingSeekFraction
+                                    pendingSeekFraction = null
+                                    if (fraction != null && duration > 0L) {
                                         onSeekTo((fraction * duration).toLong())
                                     }
                                 },
