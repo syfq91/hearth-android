@@ -315,7 +315,9 @@ fun TvItemDetailScreen(
                                         onToggleWatched != null && (detail is MediaDetail.Movie || detail is MediaDetail.Series)
                                     val hasFavoriteAction = onToggleFavorite != null && detail !is MediaDetail.Book
                                     if (hasPlayAction || hasWatchedAction || hasFavoriteAction) {
-                                        LaunchedEffect(detail.id) {
+                                        // For a series the primary action only exists once
+                                        // episodes load, so re-run the request when they arrive.
+                                        LaunchedEffect(detail.id, uiState.episodes.firstOrNull()?.id) {
                                             runCatching { primaryActionRequester.requestFocus() }
                                         }
                                         Row(

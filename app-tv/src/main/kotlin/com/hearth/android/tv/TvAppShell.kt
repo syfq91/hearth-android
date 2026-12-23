@@ -135,6 +135,7 @@ fun TvAppShell(
                             if (selectedItemId == null && selectedLibraryId == null) {
                                 val entries = TvDestination.entries
                                 selectedDestination = entries[(selectedIndex - 1 + entries.size) % entries.size]
+                                runCatching { tabRowFocusRequester.requestFocus() }
                                 true
                             } else {
                                 false
@@ -144,6 +145,7 @@ fun TvAppShell(
                             if (selectedItemId == null && selectedLibraryId == null) {
                                 val entries = TvDestination.entries
                                 selectedDestination = entries[(selectedIndex + 1) % entries.size]
+                                runCatching { tabRowFocusRequester.requestFocus() }
                                 true
                             } else {
                                 false
@@ -153,6 +155,7 @@ fun TvAppShell(
                             if (selectedItemId == null) {
                                 if (selectedLibraryId != null) onBackFromLibraryItems()
                                 selectedDestination = TvDestination.SEARCH
+                                runCatching { tabRowFocusRequester.requestFocus() }
                                 true
                             } else {
                                 false

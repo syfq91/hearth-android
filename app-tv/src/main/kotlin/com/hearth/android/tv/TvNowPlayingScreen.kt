@@ -1,6 +1,7 @@
 package com.hearth.android.tv
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,11 +89,22 @@ fun TvNowPlayingScreen(
     val track = playback.currentTrack
     val durationMs = playback.durationMs.coerceAtLeast(0L)
     val positionMs = playback.positionMs.coerceIn(0L, durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE)
+    val rootFocusRequester = remember { FocusRequester() }
+
+    // The lyrics view has no focusable content; keep the screen root focused
+    // so the media-key shortcuts on this Row keep receiving key events.
+    LaunchedEffect(uiState.showLyrics) {
+        if (uiState.showLyrics) {
+            runCatching { rootFocusRequester.requestFocus() }
+        }
+    }
 
     Row(
         modifier =
             modifier
                 .fillMaxSize()
+                .focusRequester(rootFocusRequester)
+                .focusable()
                 .padding(horizontal = 48.dp, vertical = 32.dp)
                 .onPreviewKeyEvent { keyEvent ->
                     if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false

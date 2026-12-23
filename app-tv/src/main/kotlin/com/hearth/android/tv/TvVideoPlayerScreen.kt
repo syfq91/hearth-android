@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -116,6 +117,9 @@ fun TvVideoPlayerScreen(
     var activeMenu by remember { mutableStateOf<TvPlayerMenu?>(null) }
     val rootFocusRequester = remember { FocusRequester() }
     val playPauseFocusRequester = remember { FocusRequester() }
+    val errorActionFocusRequester = remember { FocusRequester() }
+    val playback = uiState.playback
+    val error = uiState.resolveError ?: playback.errorMessage
 
     BackHandler {
         if (activeMenu != null) {
@@ -125,17 +129,22 @@ fun TvVideoPlayerScreen(
         }
     }
 
-    LaunchedEffect(controlsVisible, uiState.playback.isPlaying, activeMenu) {
-        if (controlsVisible && uiState.playback.isPlaying && activeMenu == null) {
+    LaunchedEffect(controlsVisible, playback.isPlaying, activeMenu, error) {
+        if (controlsVisible && playback.isPlaying && activeMenu == null && error == null) {
             delay(CONTROLS_HIDE_DELAY_MS)
             controlsVisible = false
-            runCatching { rootFocusRequester.requestFocus() }
         }
     }
 
-    LaunchedEffect(controlsVisible) {
-        if (controlsVisible && activeMenu == null) {
-            runCatching { playPauseFocusRequester.requestFocus() }
+    // Restore focus whenever the focused control leaves composition: the error
+    // card appearing, a menu closing, controls hiding, or skip/next-episode
+    // buttons coming and going.
+    LaunchedEffect(controlsVisible, activeMenu, error) {
+        when {
+            error != null -> runCatching { errorActionFocusRequester.requestFocus() }
+            activeMenu != null -> Unit
+            controlsVisible -> runCatching { playPauseFocusRequester.requestFocus() }
+            else -> runCatching { rootFocusRequester.requestFocus() }
         }
     }
 
@@ -154,7 +163,6 @@ fun TvVideoPlayerScreen(
         }
     }
 
-    val playback = uiState.playback
     val durationMs = playback.durationMs.coerceAtLeast(0L)
     val positionMs = playback.positionMs.coerceIn(0L, durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE)
     val shouldKeepScreenOn = uiState.isResolvingStream || playback.isPlaying || playback.isBuffering
@@ -165,6 +173,7 @@ fun TvVideoPlayerScreen(
                 .fillMaxSize()
                 .background(Color.Black)
                 .focusRequester(rootFocusRequester)
+                .focusProperties { canFocus = activeMenu == null && error == null }
                 .focusable()
                 .onPreviewKeyEvent { keyEvent ->
                     if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -305,8 +314,8 @@ fun TvVideoPlayerScreen(
             CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
         }
 
-        val error = uiState.resolveError ?: playback.errorMessage
-        if (error != null) {
+        val errorMessage = error
+        if (errorMessage != null) {
             Surface(
                 modifier = Modifier.align(Alignment.Center).padding(48.dp),
             ) {
@@ -316,7 +325,7 @@ fun TvVideoPlayerScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Text(
-                        text = error,
+                        text = errorMessage,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -324,7 +333,10 @@ fun TvVideoPlayerScreen(
                         OutlinedButton(onClick = onBackClick) {
                             Text(stringResource(LibraryR.string.library_items_back))
                         }
-                        Button(onClick = onRetryClick) {
+                        Button(
+                            onClick = onRetryClick,
+                            modifier = Modifier.focusRequester(errorActionFocusRequester),
+                        ) {
                             Text(stringResource(LibraryR.string.libraries_retry))
                         }
                     }
@@ -333,7 +345,7 @@ fun TvVideoPlayerScreen(
         }
 
         TvPlayerControlsOverlay(
-            visible = controlsVisible && error == null,
+            visible = controlsVisible && error == null && activeMenu == null,
             uiState = uiState,
             playPauseFocusRequester = playPauseFocusRequester,
             onBackClick = onBackClick,
@@ -354,7 +366,13 @@ fun TvVideoPlayerScreen(
 
         val showSkip = controlsVisible || !skipAutoHidden
         val controlsBottomOffset = if (controlsVisible && error == null) 180.dp else 48.dp
-        if (activeSegment != null && activeCredits == null && !playback.hasEnded && error == null && showSkip) {
+        if (activeSegment != null &&
+            activeCredits == null &&
+            !playback.hasEnded &&
+            error == null &&
+            showSkip &&
+            activeMenu == null
+        ) {
             Button(
                 onClick = onSkipSegment,
                 modifier =
@@ -374,7 +392,7 @@ fun TvVideoPlayerScreen(
                 (playback.hasEnded || activeCredits != null) &&
                 error == null
 
-        if (activeCredits != null && !playback.hasEnded && error == null && showSkip) {
+        if (activeCredits != null && !playback.hasEnded && error == null && showSkip && activeMenu == null) {
             val skipCreditsBottom =
                 if (showNextEp) {
                     controlsBottomOffset + 180.dp
@@ -392,7 +410,7 @@ fun TvVideoPlayerScreen(
             }
         }
 
-        if (showNextEp && nextEp != null) {
+        if (showNextEp && nextEp != null && activeMenu == null) {
             Surface(
                 modifier =
                     Modifier
