@@ -1,6 +1,7 @@
 package com.hearth.android.core.api
 
 import android.content.Context
+import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,7 +56,7 @@ class SharedPrefsDownloadPreferencesStore
         override fun get(): DownloadPreferences = _preferences.value
 
         override fun setWifiOnly(wifiOnly: Boolean) {
-            prefs.edit().putBoolean(KEY_WIFI_ONLY, wifiOnly).apply()
+            prefs.edit { putBoolean(KEY_WIFI_ONLY, wifiOnly) }
             _preferences.value = DownloadPreferences(wifiOnly = wifiOnly)
         }
 

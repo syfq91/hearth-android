@@ -1,6 +1,7 @@
 package com.hearth.android.core.api
 
 import android.content.Context
+import androidx.core.content.edit
 import com.hearth.android.core.model.LocalReadingProgress
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -32,12 +33,11 @@ class SharedPrefsLocalReadingProgressStore
         }
 
         override fun save(progress: LocalReadingProgress) {
-            prefs
-                .edit()
-                .putString(locatorKey(progress.bookId), progress.locator)
-                .putString(percentageKey(progress.bookId), progress.percentage.toString())
-                .putLong(savedAtKey(progress.bookId), progress.savedAtMs)
-                .apply()
+            prefs.edit {
+                putString(locatorKey(progress.bookId), progress.locator)
+                putString(percentageKey(progress.bookId), progress.percentage.toString())
+                putLong(savedAtKey(progress.bookId), progress.savedAtMs)
+            }
         }
 
         override fun get(bookId: String): LocalReadingProgress? {
@@ -56,7 +56,7 @@ class SharedPrefsLocalReadingProgressStore
             bookId: String,
             locator: String,
         ) {
-            prefs.edit().putString(syncedLocatorKey(bookId), locator).apply()
+            prefs.edit { putString(syncedLocatorKey(bookId), locator) }
         }
 
         private fun locatorKey(bookId: String) = "$bookId.locator"

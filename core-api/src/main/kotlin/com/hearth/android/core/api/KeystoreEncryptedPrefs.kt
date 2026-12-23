@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -28,19 +29,19 @@ internal class KeystoreEncryptedPrefs(
     }
 
     fun putStrings(entries: Map<String, String?>) {
-        val editor = prefs.edit()
-        for ((key, value) in entries) {
-            if (value == null) {
-                editor.remove(key)
-            } else {
-                editor.putString(key, encrypt(value))
+        prefs.edit {
+            for ((key, value) in entries) {
+                if (value == null) {
+                    remove(key)
+                } else {
+                    putString(key, encrypt(value))
+                }
             }
         }
-        editor.apply()
     }
 
     fun clear() {
-        prefs.edit().clear().apply()
+        prefs.edit { clear() }
     }
 
     internal fun encrypt(plaintext: String): String {

@@ -1,6 +1,7 @@
 package com.hearth.android.core.api
 
 import android.content.Context
+import androidx.core.content.edit
 import com.hearth.android.core.model.ComicReadingDirection
 import com.hearth.android.core.model.ReaderFontFamily
 import com.hearth.android.core.model.ReaderOrientation
@@ -72,27 +73,27 @@ class SharedPrefsReaderPreferencesStore
         }
 
         override fun saveTheme(theme: ReaderTheme) {
-            prefs.edit().putString(KEY_THEME, theme.name).apply()
+            prefs.edit { putString(KEY_THEME, theme.name) }
         }
 
         override fun saveFontFamily(fontFamily: ReaderFontFamily) {
-            prefs.edit().putString(KEY_FONT_FAMILY, fontFamily.name).apply()
+            prefs.edit { putString(KEY_FONT_FAMILY, fontFamily.name) }
         }
 
         override fun saveFontSizePercent(percent: Int) {
-            prefs.edit().putInt(KEY_FONT_SIZE, percent.coerceIn(60, 250)).apply()
+            prefs.edit { putInt(KEY_FONT_SIZE, percent.coerceIn(60, 250)) }
         }
 
         override fun saveReaderOrientation(orientation: ReaderOrientation) {
-            prefs.edit().putString(KEY_READER_ORIENTATION, orientation.name).apply()
+            prefs.edit { putString(KEY_READER_ORIENTATION, orientation.name) }
         }
 
         override fun savePageTurnMode(mode: ReaderPageTurnMode) {
-            prefs.edit().putString(KEY_PAGE_TURN_MODE, mode.name).apply()
+            prefs.edit { putString(KEY_PAGE_TURN_MODE, mode.name) }
         }
 
         override fun saveComicReadingDirection(direction: ComicReadingDirection) {
-            prefs.edit().putString(KEY_COMIC_READING_DIRECTION, direction.name).apply()
+            prefs.edit { putString(KEY_COMIC_READING_DIRECTION, direction.name) }
         }
 
         private companion object {

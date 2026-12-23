@@ -2,6 +2,7 @@ package com.hearth.android.core.api
 
 import android.content.Context
 import android.os.Build
+import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
@@ -47,7 +48,7 @@ class SharedPrefsDeviceIdentityStore
                 return defaultDeviceIdentity(deviceId = existing)
             }
             val generated = UUID.randomUUID().toString()
-            prefs.edit().putString(KEY_DEVICE_ID, generated).apply()
+            prefs.edit { putString(KEY_DEVICE_ID, generated) }
             return defaultDeviceIdentity(deviceId = generated)
         }
 

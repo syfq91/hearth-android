@@ -7,6 +7,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.createBitmap
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
@@ -891,7 +892,7 @@ class HearthLibrarySessionCallback
         ): ByteArray? =
             actionIconCache[iconRes] ?: runCatching {
                 val drawable = ContextCompat.getDrawable(context, iconRes) ?: return null
-                val bitmap = Bitmap.createBitmap(ACTION_ICON_SIZE_PX, ACTION_ICON_SIZE_PX, Bitmap.Config.ARGB_8888)
+                val bitmap = createBitmap(ACTION_ICON_SIZE_PX, ACTION_ICON_SIZE_PX)
                 val canvas = Canvas(bitmap)
                 drawable.setBounds(0, 0, canvas.width, canvas.height)
                 drawable.draw(canvas)

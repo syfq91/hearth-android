@@ -3,6 +3,7 @@ package com.hearth.android
 import android.app.PictureInPictureParams
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
@@ -102,7 +103,15 @@ class MainActivity : FragmentActivity() {
                 PictureInPictureParams
                     .Builder()
                     .setAspectRatio(Rational(16, 9))
-                    .build()
+                    .apply {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            setAutoEnterEnabled(true)
+                        }
+                        val view = window.decorView
+                        if (view.width > 0 && view.height > 0) {
+                            setSourceRectHint(Rect(0, 0, view.width, view.height))
+                        }
+                    }.build()
             enterPictureInPictureMode(params)
         }
     }

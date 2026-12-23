@@ -44,4 +44,4 @@ Ship or link these notices with distributed APKs:
 |---|---|---|---|
 | **AndroidX Media3** (`media3-exoplayer`, `media3-exoplayer-hls`, `media3-session`, `media3-ui`, `media3-datasource-okhttp`) | `1.11.1` | Apache License 2.0 | Standard AndroidX dependency |
 | **libass-android (`ass-media`)** (`io.github.peerless2012:ass-media`) | `0.5.1` | MIT (wrapper); bundles native `libass` (ISC), `freetype` (FTL/GPLv2), `harfbuzz` (Old MIT), `fribidi` (LGPL-2.1) | Dynamically linked `.so` (`libass.so`, `libasskt.so`) |
-| **Readium Kotlin Toolkit** (`readium-shared`, `readium-streamer`, `readium-navigator`, `readium-adapter-pdfium`) | `3.1.2` | BSD 3-Clause | `app-mobile` only; `readium-adapter-pdfium` wraps PDFium (BSD 3-Clause) |
+| **Readium Kotlin Toolkit** (`readium-shared`, `readium-streamer`, `readium-navigator`, `readium-adapter-pdfium`) | `3.4.0` | BSD 3-Clause | `app-mobile` only; `readium-adapter-pdfium` wraps PDFium (BSD 3-Clause) |

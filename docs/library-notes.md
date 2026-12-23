@@ -10,7 +10,7 @@ Verification of mandated media and reading libraries against project `minSdk 24`
 |---|---|---|---|---|
 | **AndroidX Media3** | `androidx.media3:media3-*` | `1.11.1` | 24 (matches project floor) | Apache-2.0 |
 | **libass-android (`ass-media`)** | `io.github.peerless2012:ass-media` | `0.5.1` (stable; `0.6.0-beta01` available) | 21 | MIT (bundles native `libass` stack) |
-| **Readium Kotlin Toolkit** | `org.readium.kotlin-toolkit:readium-*` | `3.1.2` (`3.4.0` requires Kotlin 2.4.x metadata; project uses Kotlin `2.1.20`) | 24 | BSD 3-Clause |
+| **Readium Kotlin Toolkit** | `org.readium.kotlin-toolkit:readium-*` | `3.4.0` (project uses Kotlin `2.4.21`) | 24 | BSD 3-Clause |
 
 ---
 
@@ -42,13 +42,13 @@ Verification of mandated media and reading libraries against project `minSdk 24`
 
 ---
 
-## 4. Readium Kotlin Toolkit (`3.1.2`)
+## 4. Readium Kotlin Toolkit (`3.4.0`)
 
 - **Scope**: `app-mobile` / `feature-reader` only (excluded from `app-tv`).
 - **Modules**: `readium-shared`, `readium-streamer`, `readium-navigator`, `readium-adapter-pdfium` (for PDF).
 - **Format coverage**:
   - **EPUB**: Full support via Readium `EpubNavigatorFragment` (reflowable and fixed-layout, themes, font sizes, TOC, `Locator` navigation).
-  - **PDF**: Supported via `readium-adapter-pdfium` (`3.1.2`, BSD 3-Clause adapter over PDFium) + `PdfNavigatorFragment`.
+  - **PDF**: Supported via `readium-adapter-pdfium` (`3.4.0`, BSD 3-Clause adapter over PDFium) + `PdfNavigatorFragment`.
   - **CBZ**: Supported via Readium `ImageNavigatorFragment`.
   - **CBR (RAR)**: **Not supported** by Readium Kotlin Toolkit. Covered without any proprietary unrar native library by streaming extracted pages from Hearth's `GET /api/v1/books/{id}/pages/{n}` endpoint (`ComicPageReader` in `feature-reader`).
   - **Unsupported formats**: `MOBI`, `AZW3`, `FB2`, `DJVU` (and `CBR` if the server does not report `page_count`). These display an explicit unsupported-format message in the reader.

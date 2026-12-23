@@ -1,6 +1,7 @@
 package com.hearth.android.core.api
 
 import android.content.Context
+import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -169,11 +170,10 @@ class SharedPrefsPlaybackPreferencesStore
 
         override fun saveAudioLanguage(language: String?) {
             val normalized = language?.trim()?.ifEmpty { null }
-            prefs
-                .edit()
-                .putString(KEY_AUDIO_LANG, normalized)
-                .putBoolean(KEY_AUDIO_OVERRIDE, true)
-                .apply()
+            prefs.edit {
+                putString(KEY_AUDIO_LANG, normalized)
+                putBoolean(KEY_AUDIO_OVERRIDE, true)
+            }
             _preferences.value =
                 _preferences.value.copy(
                     preferredAudioLanguage = normalized,
@@ -195,13 +195,12 @@ class SharedPrefsPlaybackPreferencesStore
                 } else {
                     current.subtitleMode
                 }
-            prefs
-                .edit()
-                .putString(KEY_SUBTITLE_LANG, normalized)
-                .putBoolean(KEY_SUBTITLES_ENABLED, enabled)
-                .putString(KEY_SUBTITLE_MODE, nextMode.wireValue)
-                .putBoolean(KEY_SUBTITLE_OVERRIDE, true)
-                .apply()
+            prefs.edit {
+                putString(KEY_SUBTITLE_LANG, normalized)
+                putBoolean(KEY_SUBTITLES_ENABLED, enabled)
+                putString(KEY_SUBTITLE_MODE, nextMode.wireValue)
+                putBoolean(KEY_SUBTITLE_OVERRIDE, true)
+            }
             _preferences.value =
                 current.copy(
                     preferredSubtitleLanguage = normalized,
@@ -213,12 +212,11 @@ class SharedPrefsPlaybackPreferencesStore
 
         override fun saveSubtitleMode(mode: SubtitleMode) {
             val enabled = mode != SubtitleMode.NEVER
-            prefs
-                .edit()
-                .putString(KEY_SUBTITLE_MODE, mode.wireValue)
-                .putBoolean(KEY_SUBTITLES_ENABLED, enabled)
-                .putBoolean(KEY_SUBTITLE_OVERRIDE, true)
-                .apply()
+            prefs.edit {
+                putString(KEY_SUBTITLE_MODE, mode.wireValue)
+                putBoolean(KEY_SUBTITLES_ENABLED, enabled)
+                putBoolean(KEY_SUBTITLE_OVERRIDE, true)
+            }
             _preferences.value =
                 _preferences.value.copy(
                     subtitleMode = mode,
@@ -234,12 +232,11 @@ class SharedPrefsPlaybackPreferencesStore
         ) {
             val normalizedAudio = audioLanguage?.trim()?.ifEmpty { null }
             val normalizedSub = subtitleLanguage?.trim()?.ifEmpty { null }
-            prefs
-                .edit()
-                .putString(KEY_SERVER_AUDIO_LANG, normalizedAudio)
-                .putString(KEY_SERVER_SUBTITLE_LANG, normalizedSub)
-                .putString(KEY_SERVER_SUBTITLE_MODE, subtitleMode.wireValue)
-                .apply()
+            prefs.edit {
+                putString(KEY_SERVER_AUDIO_LANG, normalizedAudio)
+                putString(KEY_SERVER_SUBTITLE_LANG, normalizedSub)
+                putString(KEY_SERVER_SUBTITLE_MODE, subtitleMode.wireValue)
+            }
             val current = _preferences.value
             _preferences.value =
                 current.copy(
@@ -258,15 +255,14 @@ class SharedPrefsPlaybackPreferencesStore
             val serverAudio = prefs.getString(KEY_SERVER_AUDIO_LANG, null)
             val serverSub = prefs.getString(KEY_SERVER_SUBTITLE_LANG, null)
             val serverMode = SubtitleMode.fromWireValue(prefs.getString(KEY_SERVER_SUBTITLE_MODE, null))
-            prefs
-                .edit()
-                .remove(KEY_AUDIO_LANG)
-                .remove(KEY_SUBTITLE_LANG)
-                .remove(KEY_SUBTITLE_MODE)
-                .remove(KEY_SUBTITLES_ENABLED)
-                .putBoolean(KEY_AUDIO_OVERRIDE, false)
-                .putBoolean(KEY_SUBTITLE_OVERRIDE, false)
-                .apply()
+            prefs.edit {
+                remove(KEY_AUDIO_LANG)
+                remove(KEY_SUBTITLE_LANG)
+                remove(KEY_SUBTITLE_MODE)
+                remove(KEY_SUBTITLES_ENABLED)
+                putBoolean(KEY_AUDIO_OVERRIDE, false)
+                putBoolean(KEY_SUBTITLE_OVERRIDE, false)
+            }
             _preferences.value =
                 _preferences.value.copy(
                     preferredAudioLanguage = serverAudio,
@@ -279,7 +275,7 @@ class SharedPrefsPlaybackPreferencesStore
         }
 
         override fun setAutoLandscapeVideo(enabled: Boolean) {
-            prefs.edit().putBoolean(KEY_AUTO_LANDSCAPE_VIDEO, enabled).apply()
+            prefs.edit { putBoolean(KEY_AUTO_LANDSCAPE_VIDEO, enabled) }
             _preferences.value = _preferences.value.copy(autoLandscapeVideo = enabled)
         }
 

@@ -140,10 +140,10 @@ If a command does not exist yet, say so rather than inventing success.
 - ASS handling during transcoding may need server-side support. Report findings instead of guessing.
 - TV focus handling is the most error-prone area. Verify it by running the app.
 
-## Open items (agent: ask the user when you reach these)
+## Decided project settings
 
-- Application ID and app name
-- Minimum and target SDK
-- DI framework (Hilt or Koin)
-- Minimum Hearth server version supported
-- Distribution plan (GitHub Releases / sideload only), which affects licensing review
+- Application IDs: `com.hearth.android` (mobile) and `com.hearth.android.tv` (TV); app name "Hearth"
+- SDK: `minSdk 24`, `targetSdk 36`, `compileSdk 37`
+- DI: Hilt
+- Minimum supported Hearth server: `1.0.0` (see `ServerVersionWarning`)
+- Distribution: GitHub Releases APKs only (see `docs/release-checklist.md`)

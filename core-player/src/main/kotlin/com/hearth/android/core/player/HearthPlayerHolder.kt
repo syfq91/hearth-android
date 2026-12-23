@@ -1,8 +1,8 @@
 package com.hearth.android.core.player
 
 import android.content.Context
-import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -396,7 +396,7 @@ class HearthPlayerHolder(
                 subUrl to mimeType
             }
         return MediaItem.SubtitleConfiguration
-            .Builder(Uri.parse(resolvedUrl))
+            .Builder(resolvedUrl.toUri())
             // ass-media's AssHandler dereferences format.id and keys
             // tracks by substringAfter(":"), so the id must be
             // non-null and colon-free.

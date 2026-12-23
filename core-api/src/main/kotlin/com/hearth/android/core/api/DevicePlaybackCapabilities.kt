@@ -259,8 +259,9 @@ private fun MediaCodecInfo.CodecCapabilities.supportsHevcMain10(): Boolean {
     val vc = videoCapabilities ?: return false
     if (!vc.isSizeSupported(MAIN10_MIN_WIDTH, MAIN10_MIN_HEIGHT)) return false
 
+    val supportsP010 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     return colorFormats.any {
-        it == MediaCodecInfo.CodecCapabilities.COLOR_FormatYUVP010 ||
+        (supportsP010 && it == MediaCodecInfo.CodecCapabilities.COLOR_FormatYUVP010) ||
             it == MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible
     }
 }

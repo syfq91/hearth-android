@@ -2,9 +2,9 @@ package com.hearth.android.core.player
 
 import android.content.ComponentName
 import android.content.Context
-import android.net.Uri
 import android.util.Log
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -547,13 +547,16 @@ internal fun MusicTrack.toPlayerMediaItem(artworkData: ByteArray? = null): Media
                 .apply {
                     if (artworkData != null) {
                         setArtworkData(artworkData, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
-                    } else if (artworkUrl?.startsWith("file:") == true) {
-                        // Local file artwork can be decoded directly without auth.
-                        // Never expose an authenticated http(s):// artwork URI
-                        // without embedded bytes: Android Auto's dashboard may
-                        // cache or attempt to fetch it directly without our
-                        // Bearer token.
-                        setArtworkUri(Uri.parse(artworkUrl))
+                    } else {
+                        val localArtworkUrl = artworkUrl
+                        if (localArtworkUrl?.startsWith("file:") == true) {
+                            // Local file artwork can be decoded directly without auth.
+                            // Never expose an authenticated http(s):// artwork URI
+                            // without embedded bytes: Android Auto's dashboard may
+                            // cache or attempt to fetch it directly without our
+                            // Bearer token.
+                            setArtworkUri(localArtworkUrl.toUri())
+                        }
                     }
                 }.build(),
         ).build()

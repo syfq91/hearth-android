@@ -1,6 +1,7 @@
 package com.hearth.android.core.api
 
 import android.content.Context
+import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,7 +71,7 @@ class SharedPrefsUpdatePreferencesStore
         override fun get(): UpdatePreferences = _preferences.value
 
         override fun setAutoCheckDaily(enabled: Boolean) {
-            prefs.edit().putBoolean(KEY_AUTO_CHECK_DAILY, enabled).apply()
+            prefs.edit { putBoolean(KEY_AUTO_CHECK_DAILY, enabled) }
             _preferences.value = _preferences.value.copy(autoCheckDaily = enabled)
         }
 
@@ -78,11 +79,10 @@ class SharedPrefsUpdatePreferencesStore
             checkedAtMs: Long,
             latestAvailableVersion: String?,
         ) {
-            prefs
-                .edit()
-                .putLong(KEY_LAST_CHECKED_AT_MS, checkedAtMs)
-                .putString(KEY_LATEST_VERSION, latestAvailableVersion)
-                .apply()
+            prefs.edit {
+                putLong(KEY_LAST_CHECKED_AT_MS, checkedAtMs)
+                putString(KEY_LATEST_VERSION, latestAvailableVersion)
+            }
             _preferences.value =
                 _preferences.value.copy(
                     lastCheckedAtMs = checkedAtMs,
