@@ -300,7 +300,7 @@ class HearthAuthRepository
                     .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .addInterceptor(endpointRoutingInterceptor)
                     .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
-                    .addInterceptor(AuthInterceptor(tokenStore))
+                    .addInterceptor(AuthInterceptor(tokenStore) { serverConfigStore.get() })
                     .authenticator(authenticator)
             return ApiClient(
                 baseUrl = baseUrl,
