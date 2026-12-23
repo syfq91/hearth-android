@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - EPUB and PDF table-of-contents entries in the reader now jump to the selected chapter, and switching page-turn mode no longer detaches the page.
+- A failed lyrics lookup is no longer cached as "no lyrics" for the session, a slow album load is cancelled when another album is picked, and a failed album load no longer replaces the currently playing screen.
 - Detail pages ignore late responses from a previously opened item or season, and keep the season selected from cached detail when fresh data arrives.
 - Music library tab loads are cancelled when switching tabs, artists, genres or filters, so a late response from a previous tab no longer jumps back or overwrites the current tab's loading and error state.
 - Video stream negotiation is cancelled when the item, quality or player changes, so a slow response for a previous item no longer starts playback; going to the previous episode resumes from its saved position; switching episodes no longer reports a spurious pause for the new episode; and final progress reports after the ViewModel is cleared cannot crash the app.

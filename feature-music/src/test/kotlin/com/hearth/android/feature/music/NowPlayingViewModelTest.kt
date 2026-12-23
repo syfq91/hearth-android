@@ -197,6 +197,43 @@ class NowPlayingViewModelTest {
         }
 
     @Test
+    fun `failed lyrics fetch is retried when the track plays again`() =
+        runTest {
+            val fetched =
+                ParsedLyrics.Synced(
+                    listOf(
+                        LyricLine(10_000L, "Fetched line"),
+                    ),
+                )
+            val queue = MusicQueue(listOf(track("a"), track("b")))
+            val controller = FakeMusicPlayerController()
+            val repo =
+                FakeMusicRepository(
+                    Result.failure(Exception()),
+                    lyricsByTrackId = mapOf("a" to fetched),
+                ).apply { failLyrics = true }
+            val vm = NowPlayingViewModel(repo, controller, FakeDetailRepository())
+            backgroundScope.launch { vm.uiState.collect {} }
+
+            controller.mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 0)
+            runCurrent()
+            advanceUntilIdle()
+            assertEquals(null, vm.uiState.value.lyrics)
+
+            controller.mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 1)
+            runCurrent()
+            advanceUntilIdle()
+
+            repo.failLyrics = false
+            controller.mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 0)
+            runCurrent()
+            advanceUntilIdle()
+
+            assertEquals(fetched, vm.uiState.value.lyrics)
+            assertEquals(listOf("a", "b", "a"), repo.lyricsRequests)
+        }
+
+    @Test
     fun `playTrackAt restarts the queue at the given index`() =
         runTest {
             val queue = MusicQueue(listOf(track("a"), track("b"), track("c")))
@@ -262,6 +299,9 @@ class NowPlayingViewModelTest {
         private val album: Result<MusicAlbum>,
         private val lyricsByTrackId: Map<String, ParsedLyrics?> = emptyMap(),
     ) : MusicRepository {
+        var failLyrics: Boolean = false
+        val lyricsRequests = mutableListOf<String>()
+
         override suspend fun getAlbum(albumId: String): Result<MusicAlbum> = album
 
         override suspend fun getTrack(trackId: String): Result<MusicTrack> = Result.failure(UnsupportedOperationException())
@@ -276,7 +316,14 @@ class NowPlayingViewModelTest {
             limit: Int,
         ): Result<com.hearth.android.core.model.MusicSearch> = Result.failure(UnsupportedOperationException())
 
-        override suspend fun getLyrics(trackId: String): Result<ParsedLyrics?> = Result.success(lyricsByTrackId[trackId])
+        override suspend fun getLyrics(trackId: String): Result<ParsedLyrics?> {
+            lyricsRequests += trackId
+            return if (failLyrics) {
+                Result.failure(java.io.IOException("offline"))
+            } else {
+                Result.success(lyricsByTrackId[trackId])
+            }
+        }
 
         override suspend fun getAlbums(
             limit: Int,

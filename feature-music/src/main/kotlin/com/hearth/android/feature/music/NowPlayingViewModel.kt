@@ -12,6 +12,8 @@ import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ParsedLyrics
 import com.hearth.android.core.player.MusicPlayerController
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -56,6 +58,8 @@ class NowPlayingViewModel
         private val showLyrics = MutableStateFlow(false)
         private val fetchedLyrics = MutableStateFlow<Map<String, ParsedLyrics?>>(emptyMap())
         private val favoriteOverrides = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+        private val lyricsFetching = mutableSetOf<String>()
+        private var albumJob: Job? = null
         private var cachedLyricsTrackId: String? = null
         private var cachedLyricsRaw: String? = null
         private var cachedLyrics: ParsedLyrics? = null
@@ -112,26 +116,29 @@ class NowPlayingViewModel
         ) {
             lastAlbumId = albumId
             lastStartTrackId = startTrackId
+            albumJob?.cancel()
             isLoadingAlbum.value = true
             errorMessage.value = null
-            viewModelScope.launch {
-                musicRepository
-                    .getAlbum(albumId)
-                    .onSuccess { loaded ->
-                        album.value = loaded
-                        if (loaded.tracks.isEmpty()) {
-                            errorMessage.value = "This album has no playable tracks."
-                        } else {
-                            playerController.playQueue(
-                                queue = MusicQueue.ofAlbum(loaded),
-                                startIndex = MusicQueue.startIndexFor(loaded, startTrackId),
-                            )
+            albumJob =
+                viewModelScope.launch {
+                    val result = musicRepository.getAlbum(albumId)
+                    if (lastAlbumId != albumId) return@launch
+                    result
+                        .onSuccess { loaded ->
+                            album.value = loaded
+                            if (loaded.tracks.isEmpty()) {
+                                errorMessage.value = "This album has no playable tracks."
+                            } else {
+                                playerController.playQueue(
+                                    queue = MusicQueue.ofAlbum(loaded),
+                                    startIndex = MusicQueue.startIndexFor(loaded, startTrackId),
+                                )
+                            }
+                        }.onFailure { error ->
+                            errorMessage.value = error.localizedMessage ?: "Could not load album."
                         }
-                    }.onFailure { error ->
-                        errorMessage.value = error.localizedMessage ?: "Could not load album."
-                    }
-                isLoadingAlbum.value = false
-            }
+                    isLoadingAlbum.value = false
+                }
         }
 
         fun playOfflineTracks(
@@ -139,8 +146,10 @@ class NowPlayingViewModel
             startTrackId: String? = null,
         ) {
             if (tracks.isEmpty()) return
+            albumJob?.cancel()
             isLoadingAlbum.value = false
             errorMessage.value = null
+            albumJob = null
             val startIndex =
                 startTrackId?.let { id -> tracks.indexOfFirst { it.id == id }.takeIf { it >= 0 } } ?: 0
             playerController.playQueue(
@@ -214,18 +223,25 @@ class NowPlayingViewModel
         private fun maybeFetchLyrics(track: MusicTrack) {
             if (track.lyrics != null) return
             if (track.streamUrl.startsWith("file:")) return
-            if (track.id in fetchedLyrics.value) return
+            if (track.id in fetchedLyrics.value || !lyricsFetching.add(track.id)) return
             viewModelScope.launch {
-                val parsed =
+                val result =
                     try {
-                        musicRepository.getLyrics(track.id).getOrNull()
-                    } catch (ce: kotlinx.coroutines.CancellationException) {
+                        musicRepository.getLyrics(track.id)
+                    } catch (ce: CancellationException) {
+                        lyricsFetching.remove(track.id)
                         throw ce
                     } catch (e: Exception) {
-                        null
+                        Result.failure(e)
                     }
-                fetchedLyrics.update { current ->
-                    if (track.id in current) current else current + (track.id to parsed)
+                lyricsFetching.remove(track.id)
+                // Only cache successful lookups: a transient network failure must
+                // not be remembered as "this track has no lyrics".
+                if (result.isSuccess) {
+                    val parsed = result.getOrNull()
+                    fetchedLyrics.update { current ->
+                        if (track.id in current) current else current + (track.id to parsed)
+                    }
                 }
             }
         }
@@ -246,10 +262,14 @@ class NowPlayingViewModel
         ) = playerController.move(from, to)
 
         fun releasePlayer() {
+            albumJob?.cancel()
+            albumJob = null
             album.value = null
+            isLoadingAlbum.value = false
             errorMessage.value = null
             showLyrics.value = false
             fetchedLyrics.value = emptyMap()
+            lyricsFetching.clear()
             favoriteOverrides.value = emptyMap()
             lastLyricsTrackId = null
             playerController.release()
