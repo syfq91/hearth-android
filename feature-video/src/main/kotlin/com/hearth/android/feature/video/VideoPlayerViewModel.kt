@@ -29,6 +29,8 @@ import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.core.model.activeAt
 import com.hearth.android.core.player.HearthPlayerHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -145,17 +147,27 @@ class VideoPlayerViewModel
         private var activeItemId: String? = null
         private var activeTitle: String = ""
         private var periodicSyncJob: Job? = null
+        private var openJob: Job? = null
+        private var resolveJob: Job? = null
         private var wasPlaying: Boolean = false
         private var wasEnded: Boolean = false
         private var autoAdvancedForItemId: String? = null
         private var decoderFallbackAttemptedForItemId: String? = null
         private var subtitlesExplicitlyDisabled: Boolean = false
 
+        // Reports that must finish after the ViewModel is cleared. Failures are
+        // best effort and must never crash the process on exit.
+        private val finalSyncScope =
+            CoroutineScope(
+                SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> },
+            )
+
         init {
             viewModelScope.launch {
                 playerHolder.state.collect { playback ->
                     val itemId = activeItemId
-                    if (itemId != null && playback.itemId == itemId) {
+                    val isCurrentItem = itemId != null && playback.itemId == itemId
+                    if (isCurrentItem) {
                         if (playback.isDecoderError &&
                             decoderFallbackAttemptedForItemId != itemId &&
                             currentSession.value?.mode == PlaybackMode.DIRECT_PLAY
@@ -233,8 +245,13 @@ class VideoPlayerViewModel
                     } else if (!playback.isPlaying) {
                         stopPeriodicSync()
                     }
-                    wasPlaying = playback.isPlaying
-                    wasEnded = playback.hasEnded
+                    // Ignore state from a session that no longer belongs to the
+                    // active item (e.g. the old episode during a transition), so
+                    // its paused tick is not reported against the new episode.
+                    if (isCurrentItem || itemId == null) {
+                        wasPlaying = playback.isPlaying
+                        wasEnded = playback.hasEnded
+                    }
                 }
             }
             viewModelScope.launch {
@@ -298,20 +315,24 @@ class VideoPlayerViewModel
             playbackCompleted.value = false
             resolving.value = true
             resolveError.value = null
-            viewModelScope.launch {
-                val savedPos = if (startFromBeginning) 0L else playbackRepository.getSavedPositionMs(itemId)
-                resolveAndPlay(
-                    itemId = itemId,
-                    title = title,
-                    startPositionMs = savedPos,
-                    audioTrackIndex = initialTrackSelection?.audioTrackIndex,
-                    subtitleTrackIndex =
-                        if (subtitlesExplicitlyDisabled) null else initialTrackSelection?.subtitleStreamIndex,
-                    subtitleId =
-                        if (subtitlesExplicitlyDisabled) null else initialTrackSelection?.subtitleTrackId,
-                )
-                loadEpisodeContext(itemId)
-            }
+            resolveJob?.cancel()
+            openJob?.cancel()
+            openJob =
+                viewModelScope.launch {
+                    val savedPos = if (startFromBeginning) 0L else playbackRepository.getSavedPositionMs(itemId)
+                    if (activeItemId != itemId) return@launch
+                    resolveAndPlay(
+                        itemId = itemId,
+                        title = title,
+                        startPositionMs = savedPos,
+                        audioTrackIndex = initialTrackSelection?.audioTrackIndex,
+                        subtitleTrackIndex =
+                            if (subtitlesExplicitlyDisabled) null else initialTrackSelection?.subtitleStreamIndex,
+                        subtitleId =
+                            if (subtitlesExplicitlyDisabled) null else initialTrackSelection?.subtitleTrackId,
+                    )
+                    loadEpisodeContext(itemId)
+                }
         }
 
         fun playNextEpisode() {
@@ -321,10 +342,13 @@ class VideoPlayerViewModel
 
         fun playPreviousEpisode() {
             val prev = previousEpisode.value ?: return
-            switchToEpisode(prev)
+            switchToEpisode(prev, resumeFromSaved = true)
         }
 
-        private fun switchToEpisode(target: NextEpisodeInfo) {
+        private fun switchToEpisode(
+            target: NextEpisodeInfo,
+            resumeFromSaved: Boolean = false,
+        ) {
             val previousId = activeItemId
             val snapshot = playerHolder.state.value
             if (previousId != null) {
@@ -348,8 +372,16 @@ class VideoPlayerViewModel
             selectedSubtitleId.value = null
             resolving.value = true
             resolveError.value = null
-            resolveAndPlay(itemId = target.episodeId, title = target.title, startPositionMs = 0L)
-            loadEpisodeContext(target.episodeId)
+            resolveJob?.cancel()
+            openJob?.cancel()
+            openJob =
+                viewModelScope.launch {
+                    val startPositionMs =
+                        if (resumeFromSaved) playbackRepository.getSavedPositionMs(target.episodeId) else 0L
+                    if (activeItemId != target.episodeId) return@launch
+                    resolveAndPlay(itemId = target.episodeId, title = target.title, startPositionMs = startPositionMs)
+                    loadEpisodeContext(target.episodeId)
+                }
         }
 
         private fun loadEpisodeContext(itemId: String) {
@@ -495,11 +527,17 @@ class VideoPlayerViewModel
             val itemId = activeItemId
             val snapshot = playerHolder.state.value
             stopPeriodicSync()
+            resolveJob?.cancel()
+            openJob?.cancel()
+            resolveJob = null
+            openJob = null
             if (itemId != null) {
                 viewModelScope.launch(NonCancellable) {
                     reportProgressSnapshot(itemId, snapshot, PlaybackProgressState.STOPPED)
                 }
             }
+            resolving.value = false
+            resolveError.value = null
             activeItemId = null
             currentSession.value = null
             selectedAudioIndex.value = null
@@ -520,8 +558,10 @@ class VideoPlayerViewModel
             val itemId = activeItemId
             val snapshot = playerHolder.state.value
             stopPeriodicSync()
+            resolveJob?.cancel()
+            openJob?.cancel()
             if (itemId != null) {
-                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                finalSyncScope.launch {
                     reportProgressSnapshot(itemId, snapshot, PlaybackProgressState.STOPPED)
                 }
             }
@@ -555,28 +595,38 @@ class VideoPlayerViewModel
             state: PlaybackProgressState,
         ) {
             val result =
-                runCatching {
+                try {
                     playbackRepository.reportProgress(
                         itemId = itemId,
                         positionMs = snapshot.positionMs,
                         durationMs = snapshot.durationMs.takeIf { it > 0L },
                         state = state,
                     )
-                }.getOrNull()
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Exception) {
+                    null
+                }
             if (result == null || result.isFailure) {
-                val repo = downloadRepository ?: return
-                if (repo.getCompletedDownload(itemId) != null) {
-                    val dur = snapshot.durationMs
-                    val completed = dur > 0L && snapshot.positionMs >= dur * 0.9
-                    repo.queueOfflineProgress(
-                        PendingProgressSync(
-                            itemId = itemId,
-                            mediaType = DownloadMediaType.VIDEO,
-                            positionMs = snapshot.positionMs,
-                            completed = completed,
-                            updatedAtMs = System.currentTimeMillis(),
-                        ),
-                    )
+                try {
+                    val repo = downloadRepository ?: return
+                    if (repo.getCompletedDownload(itemId) != null) {
+                        val dur = snapshot.durationMs
+                        val completed = dur > 0L && snapshot.positionMs >= dur * 0.9
+                        repo.queueOfflineProgress(
+                            PendingProgressSync(
+                                itemId = itemId,
+                                mediaType = DownloadMediaType.VIDEO,
+                                positionMs = snapshot.positionMs,
+                                completed = completed,
+                                updatedAtMs = System.currentTimeMillis(),
+                            ),
+                        )
+                    }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Exception) {
+                    // Best effort: a failed offline queue must not crash the app.
                 }
             }
         }
@@ -590,44 +640,46 @@ class VideoPlayerViewModel
             subtitleId: String? = selectedSubtitleId.value,
             preferDownload: Boolean = true,
         ) {
+            resolveJob?.cancel()
             resolving.value = true
             resolveError.value = null
-            viewModelScope.launch {
-                val downloaded =
-                    if (preferDownload) downloadRepository?.getCompletedDownload(itemId) else null
-                if (downloaded != null) {
-                    val localUri = File(downloaded.localFilePath).toURI().toString()
-                    val localSubs =
-                        downloaded.subtitles.mapNotNull { sub ->
-                            val path = sub.localPath ?: return@mapNotNull null
-                            val file = File(path)
-                            if (!file.exists()) return@mapNotNull null
-                            SubtitleTrackOption(
-                                id = sub.id,
-                                streamIndex = null,
-                                label = sub.label,
-                                language = sub.language,
-                                format = sub.format ?: "vtt",
-                                isExternal = true,
-                                url = file.toURI().toString(),
+            resolveJob =
+                viewModelScope.launch {
+                    val downloaded =
+                        if (preferDownload) downloadRepository?.getCompletedDownload(itemId) else null
+                    if (activeItemId != itemId) return@launch
+                    if (downloaded != null) {
+                        val localUri = File(downloaded.localFilePath).toURI().toString()
+                        val localSubs =
+                            downloaded.subtitles.mapNotNull { sub ->
+                                val path = sub.localPath ?: return@mapNotNull null
+                                val file = File(path)
+                                if (!file.exists()) return@mapNotNull null
+                                SubtitleTrackOption(
+                                    id = sub.id,
+                                    streamIndex = null,
+                                    label = sub.label,
+                                    language = sub.language,
+                                    format = sub.format ?: "vtt",
+                                    isExternal = true,
+                                    url = file.toURI().toString(),
+                                )
+                            }
+                        val offlineSession =
+                            PlaybackSession(
+                                itemId = itemId,
+                                fileId = downloaded.fileId ?: itemId,
+                                mode = PlaybackMode.DIRECT_PLAY,
+                                streamUrl = localUri,
+                                durationMs = downloaded.durationMs,
+                                startTimeOffsetMs = startPositionMs,
+                                subtitleTracks = localSubs,
+                                chapters = downloaded.chapters,
                             )
-                        }
-                    val offlineSession =
-                        PlaybackSession(
-                            itemId = itemId,
-                            fileId = downloaded.fileId ?: itemId,
-                            mode = PlaybackMode.DIRECT_PLAY,
-                            streamUrl = localUri,
-                            durationMs = downloaded.durationMs,
-                            startTimeOffsetMs = startPositionMs,
-                            subtitleTracks = localSubs,
-                            chapters = downloaded.chapters,
-                        )
-                    startResolvedSession(offlineSession, title, startPositionMs)
-                    return@launch
-                }
+                        startResolvedSession(offlineSession, title, startPositionMs)
+                        return@launch
+                    }
 
-                when (
                     val result =
                         playbackRepository.negotiatePlayback(
                             itemId = itemId,
@@ -637,23 +689,26 @@ class VideoPlayerViewModel
                             subtitleId = subtitleId,
                             startPositionMs = startPositionMs,
                         )
-                ) {
-                    is PlaybackNegotiationResult.Success -> {
-                        startResolvedSession(result.session, title, startPositionMs)
-                    }
+                    // A slow negotiation for a previous item or quality must not
+                    // start playback after the user moved on or left the player.
+                    if (activeItemId != itemId) return@launch
+                    when (result) {
+                        is PlaybackNegotiationResult.Success -> {
+                            startResolvedSession(result.session, title, startPositionMs)
+                        }
 
-                    is PlaybackNegotiationResult.CapacityExceeded -> {
-                        resolving.value = false
-                        resolveError.value =
-                            "Server transcoding is busy. Retry in ${result.retryAfterSeconds}s."
-                    }
+                        is PlaybackNegotiationResult.CapacityExceeded -> {
+                            resolving.value = false
+                            resolveError.value =
+                                "Server transcoding is busy. Retry in ${result.retryAfterSeconds}s."
+                        }
 
-                    is PlaybackNegotiationResult.Error -> {
-                        resolving.value = false
-                        resolveError.value = result.message
+                        is PlaybackNegotiationResult.Error -> {
+                            resolving.value = false
+                            resolveError.value = result.message
+                        }
                     }
                 }
-            }
         }
 
         private fun startResolvedSession(

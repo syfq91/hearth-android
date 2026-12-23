@@ -22,6 +22,7 @@ import com.hearth.android.core.model.PlaybackTrackSelection
 import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.core.player.HearthPlayerFactory
 import com.hearth.android.core.player.HearthPlayerHolder
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
@@ -30,6 +31,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -1230,6 +1232,145 @@ class VideoPlayerViewModelTest {
             )
 
             collectJob.cancel()
+            vm.releasePlayer()
+        }
+
+    @Test
+    fun `late negotiation for a previous item is ignored`() =
+        runTest {
+            val holder =
+                HearthPlayerHolder(
+                    playerFactory =
+                        object : HearthPlayerFactory {
+                            override fun create(): Player = fakePlayer()
+                        },
+                    mainDispatcher = testDispatcher,
+                    mediaItemFactory = { MediaItem.EMPTY },
+                    applyAudioTrackSelection = { _, _ -> },
+                    applySubtitleTrackSelection = { _, _, _ -> },
+                )
+            val aGate = CompletableDeferred<PlaybackNegotiationResult>()
+            val bGate = CompletableDeferred<PlaybackNegotiationResult>()
+            val repo =
+                object : PlaybackRepository {
+                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
+                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
+
+                    override suspend fun negotiatePlayback(
+                        itemId: String,
+                        quality: PlaybackQuality,
+                        audioTrackIndex: Int?,
+                        subtitleTrackIndex: Int?,
+                        subtitleId: String?,
+                        startPositionMs: Long,
+                        forceBurnInSubtitles: Boolean,
+                        maxBitrateOverride: Int?,
+                    ): PlaybackNegotiationResult {
+                        val result = if (itemId == "item-a") aGate.await() else bGate.await()
+                        return result
+                    }
+
+                    override suspend fun seekHlsSession(
+                        sessionId: String,
+                        positionSeconds: Double,
+                    ) = Unit
+
+                    override suspend fun stopHlsSession(sessionId: String) = Unit
+                }
+
+            fun session(itemId: String) =
+                PlaybackNegotiationResult.Success(
+                    PlaybackSession(
+                        itemId = itemId,
+                        fileId = "file-$itemId",
+                        mode = PlaybackMode.DIRECT_PLAY,
+                        streamUrl = "http://192.168.0.100:8009/api/v1/stream/file-$itemId",
+                    ),
+                )
+            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
+
+            vm.openItem("item-a", "Movie A")
+            runCurrent()
+            vm.openItem("item-b", "Movie B")
+            runCurrent()
+
+            bGate.complete(session("item-b"))
+            runCurrent()
+            aGate.complete(session("item-a"))
+            advanceUntilIdle()
+
+            assertEquals("item-b", holder.state.value.itemId)
+            assertEquals("Movie B", holder.state.value.title)
+            val shownSession = vm.uiState.value.session
+            assertEquals("item-b", shownSession?.itemId)
+            assertFalse(vm.uiState.value.isResolvingStream)
+            collectJob.cancel()
+            vm.releasePlayer()
+        }
+
+    @Test
+    fun `playPreviousEpisode resumes from its saved position`() =
+        runTest {
+            val holder =
+                HearthPlayerHolder(
+                    playerFactory =
+                        object : HearthPlayerFactory {
+                            override fun create(): Player = fakePlayer()
+                        },
+                    mainDispatcher = testDispatcher,
+                    mediaItemFactory = { MediaItem.EMPTY },
+                    applyAudioTrackSelection = { _, _ -> },
+                    applySubtitleTrackSelection = { _, _, _ -> },
+                )
+            val negotiatedStartPositions = mutableListOf<Long>()
+            val prev = NextEpisodeInfo(episodeId = "ep-1", seriesId = "series-1", title = "Episode 1")
+            val repo =
+                object : PlaybackRepository {
+                    override suspend fun getDirectPlayStream(itemId: String): Result<DirectPlayStream> =
+                        Result.success(DirectPlayStream("http://192.168.0.100:8009/api/v1/stream/file-1"))
+
+                    override suspend fun negotiatePlayback(
+                        itemId: String,
+                        quality: PlaybackQuality,
+                        audioTrackIndex: Int?,
+                        subtitleTrackIndex: Int?,
+                        subtitleId: String?,
+                        startPositionMs: Long,
+                        forceBurnInSubtitles: Boolean,
+                        maxBitrateOverride: Int?,
+                    ): PlaybackNegotiationResult {
+                        negotiatedStartPositions += startPositionMs
+                        return PlaybackNegotiationResult.Success(
+                            PlaybackSession(
+                                itemId = itemId,
+                                fileId = "file-$itemId",
+                                mode = PlaybackMode.DIRECT_PLAY,
+                                streamUrl = "http://192.168.0.100:8009/api/v1/stream/file-$itemId",
+                            ),
+                        )
+                    }
+
+                    override suspend fun seekHlsSession(
+                        sessionId: String,
+                        positionSeconds: Double,
+                    ) = Unit
+
+                    override suspend fun stopHlsSession(sessionId: String) = Unit
+
+                    override suspend fun getEpisodeQueueForItem(itemId: String): EpisodeQueue = EpisodeQueue(previous = prev)
+
+                    override suspend fun getSavedPositionMs(itemId: String): Long = if (itemId == "ep-1") 25_000L else 0L
+                }
+            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            vm.openItem("ep-2", "Episode 2")
+            advanceUntilIdle()
+
+            vm.playPreviousEpisode()
+            advanceUntilIdle()
+
+            assertEquals("ep-1", holder.state.value.itemId)
+            assertEquals(listOf(0L, 25_000L), negotiatedStartPositions)
             vm.releasePlayer()
         }
 
