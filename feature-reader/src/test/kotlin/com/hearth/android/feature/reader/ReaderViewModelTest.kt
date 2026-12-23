@@ -657,7 +657,7 @@ class ReaderViewModelTest {
             return Result.failure(UnsupportedOperationException())
         }
 
-        override suspend fun getPositions(publication: Publication): List<Locator> = emptyList()
+        override suspend fun getPositions(publication: Publication): Result<List<Locator>> = Result.success(emptyList())
 
         override fun cacheFileFor(
             bookId: String,

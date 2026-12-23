@@ -400,7 +400,7 @@ class MusicBrowseViewModel
                                             }
                                     }
                                 }
-                            }
+                            }.onFailure { error -> if (firstError == null) firstError = error }
                     }
                     _uiState.update {
                         when {
@@ -408,7 +408,8 @@ class MusicBrowseViewModel
                                 it.copy(
                                     isQueueingDownloads = false,
                                     downloadStatusMessage = "Queued $queuedCount tracks for download.",
-                                    downloadErrorMessage = null,
+                                    downloadErrorMessage =
+                                        firstError?.let { it.localizedMessage ?: "Could not queue some downloads." },
                                 )
                             firstError != null ->
                                 it.copy(

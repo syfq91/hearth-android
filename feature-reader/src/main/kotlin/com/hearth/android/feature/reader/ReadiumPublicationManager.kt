@@ -7,6 +7,7 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.readium.adapter.pdfium.document.PdfiumDocumentFactory
@@ -27,7 +28,7 @@ import javax.inject.Singleton
 interface PublicationLoader {
     suspend fun openPublication(file: File): Result<Publication>
 
-    suspend fun getPositions(publication: Publication): List<Locator>
+    suspend fun getPositions(publication: Publication): Result<List<Locator>>
 
     fun cacheFileFor(
         bookId: String,
@@ -83,9 +84,15 @@ class ReadiumPublicationManager
 
         private fun booksDir(): File = File(context.filesDir, "books")
 
-        override suspend fun getPositions(publication: Publication): List<Locator> =
+        override suspend fun getPositions(publication: Publication): Result<List<Locator>> =
             withContext(Dispatchers.IO) {
-                runCatching { publication.positions() }.getOrDefault(emptyList())
+                try {
+                    Result.success(publication.positions())
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
             }
 
         override suspend fun openPublication(file: File): Result<Publication> =

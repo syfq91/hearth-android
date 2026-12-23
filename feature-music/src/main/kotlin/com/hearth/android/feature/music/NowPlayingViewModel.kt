@@ -34,6 +34,8 @@ data class NowPlayingUiState(
     val showLyrics: Boolean = false,
     /** Favorite state of the current track, including optimistic updates. */
     val isFavorite: Boolean = false,
+    /** Transient message for an action that failed (e.g. favorite toggle). */
+    val actionErrorMessage: String? = null,
 )
 
 /**
@@ -58,6 +60,7 @@ class NowPlayingViewModel
         private val showLyrics = MutableStateFlow(false)
         private val fetchedLyrics = MutableStateFlow<Map<String, ParsedLyrics?>>(emptyMap())
         private val favoriteOverrides = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+        private val actionErrorMessage = MutableStateFlow<String?>(null)
         private val lyricsFetching = mutableSetOf<String>()
         private var albumJob: Job? = null
         private var cachedLyricsTrackId: String? = null
@@ -96,13 +99,16 @@ class NowPlayingViewModel
                         showLyrics = showLyrics,
                     )
                 },
-                fetchedLyrics,
-                favoriteOverrides,
-            ) { base, fetched, favorites ->
+                combine(fetchedLyrics, favoriteOverrides) { fetched, favorites ->
+                    fetched to favorites
+                },
+                actionErrorMessage,
+            ) { base, (fetched, favorites), actionError ->
                 val track = base.playback.currentTrack
                 base.copy(
                     lyrics = resolveLyrics(track, fetched),
                     isFavorite = track?.let { favorites[it.id] ?: it.isFavorite } ?: false,
+                    actionErrorMessage = actionError,
                 )
             }.stateIn(
                 scope = viewModelScope,
@@ -189,12 +195,22 @@ class NowPlayingViewModel
             val track = playerController.state.value.currentTrack ?: return
             val target = !(favoriteOverrides.value[track.id] ?: track.isFavorite)
             favoriteOverrides.update { it + (track.id to target) }
+            actionErrorMessage.value = null
             viewModelScope.launch {
                 detailRepository
                     .setFavorite(track.id, target)
-                    .onSuccess { confirmed -> favoriteOverrides.update { it + (track.id to confirmed) } }
-                    .onFailure { favoriteOverrides.update { it - track.id } }
+                    .onSuccess { confirmed ->
+                        favoriteOverrides.update { it + (track.id to confirmed) }
+                        actionErrorMessage.value = null
+                    }.onFailure { error ->
+                        favoriteOverrides.update { it - track.id }
+                        actionErrorMessage.value = error.localizedMessage ?: "Could not update favorite."
+                    }
             }
+        }
+
+        fun dismissActionError() {
+            actionErrorMessage.value = null
         }
 
         /**
@@ -271,6 +287,7 @@ class NowPlayingViewModel
             fetchedLyrics.value = emptyMap()
             lyricsFetching.clear()
             favoriteOverrides.value = emptyMap()
+            actionErrorMessage.value = null
             lastLyricsTrackId = null
             playerController.release()
         }

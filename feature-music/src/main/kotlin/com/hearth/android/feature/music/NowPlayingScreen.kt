@@ -180,20 +180,23 @@ fun NowPlayingScreen(
             }
         }
 
-        if (uiState.errorMessage != null && current != null) {
+        val inlineErrorMessage = uiState.errorMessage ?: uiState.actionErrorMessage
+        if (inlineErrorMessage != null && current != null) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = uiState.errorMessage,
+                    text = inlineErrorMessage,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onRetryClick) {
-                    Text(stringResource(R.string.music_retry))
+                if (uiState.errorMessage != null) {
+                    TextButton(onClick = onRetryClick) {
+                        Text(stringResource(R.string.music_retry))
+                    }
                 }
             }
         }

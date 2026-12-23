@@ -234,6 +234,30 @@ class NowPlayingViewModelTest {
         }
 
     @Test
+    fun `failed favorite toggle reverts and reports an action error`() =
+        runTest {
+            val queue = MusicQueue(listOf(track("a")))
+            val controller = FakeMusicPlayerController().apply { mutableState.value = MusicPlaybackState(queue = queue) }
+            val vm =
+                NowPlayingViewModel(
+                    FakeMusicRepository(Result.failure(Exception())),
+                    controller,
+                    FakeDetailRepository(failFavorite = true),
+                )
+            backgroundScope.launch { vm.uiState.collect {} }
+            runCurrent()
+
+            vm.toggleFavorite()
+            advanceUntilIdle()
+
+            assertFalse(vm.uiState.value.isFavorite)
+            assertEquals("offline", vm.uiState.value.actionErrorMessage)
+            vm.dismissActionError()
+            runCurrent()
+            assertEquals(null, vm.uiState.value.actionErrorMessage)
+        }
+
+    @Test
     fun `playTrackAt restarts the queue at the given index`() =
         runTest {
             val queue = MusicQueue(listOf(track("a"), track("b"), track("c")))
@@ -275,7 +299,9 @@ class NowPlayingViewModelTest {
             assertEquals(listOf("a" to true), details.favorites)
         }
 
-    private class FakeDetailRepository : DetailRepository {
+    private class FakeDetailRepository(
+        private val failFavorite: Boolean = false,
+    ) : DetailRepository {
         val favorites = mutableListOf<Pair<String, Boolean>>()
 
         override suspend fun getDetail(
@@ -291,7 +317,11 @@ class NowPlayingViewModelTest {
             favorite: Boolean,
         ): Result<Boolean> {
             favorites += itemId to favorite
-            return Result.success(favorite)
+            return if (failFavorite) {
+                Result.failure(IllegalStateException("offline"))
+            } else {
+                Result.success(favorite)
+            }
         }
     }
 

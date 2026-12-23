@@ -284,7 +284,10 @@ class ReaderViewModel
                 }
 
             val (savedProgress, syncedBaseline) = resolveSavedProgress(bookId, progressDeferred.await())
-            val positions = publicationLoader.getPositions(publication)
+            // Positions power page counts and locator mapping. If the engine
+            // cannot compute them the book still opens from its saved locator
+            // or the start, rather than failing to open at all.
+            val positions = publicationLoader.getPositions(publication).getOrDefault(emptyList())
             val initialLocator = ReadingLocatorMapper.resolveInitialLocator(savedProgress, positions)
             val toc = ReadiumPublicationManager.extractToc(publication)
             chapterPositions =
@@ -379,6 +382,8 @@ class ReaderViewModel
                         val destFile = publicationLoader.cacheFileFor(bookId, format.apiName)
                         backgroundDownloadJob =
                             viewModelScope.launch {
+                                // Best-effort prefetch: on failure the comic keeps
+                                // streaming from the server and the next open retries.
                                 bookRepository.downloadBookFile(bookId, format.apiName, destFile)
                             }
                     }
