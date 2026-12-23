@@ -173,8 +173,48 @@ class TvMainActivity : ComponentActivity() {
                             val nowPlayingState by nowPlayingVm.uiState.collectAsStateWithLifecycle()
                             var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
                             var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
+                            var selectedItemType by rememberSaveable { mutableStateOf<String?>(null) }
                             var playingItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             var showNowPlaying by rememberSaveable { mutableStateOf(false) }
+
+                            // Navigation ids survive process death, but the
+                            // Activity-scoped ViewModels start empty. Reload the
+                            // detail route and drop library/player/now-playing routes
+                            // whose ViewModel has no matching state, so the TV app
+                            // does not open on a blank screen with no focusable content.
+                            LaunchedEffect(Unit) {
+                                val detailId = selectedItemId
+                                if (detailId != null) {
+                                    val type = selectedItemType?.let { runCatching { MediaItemType.valueOf(it) }.getOrNull() }
+                                    if (type != null && detailState.detail?.id != detailId && !detailState.isLoading) {
+                                        detailVm.load(detailId, type)
+                                    } else if (type == null && detailState.detail?.id != detailId) {
+                                        selectedItemId = null
+                                    }
+                                }
+                                val libraryId = selectedLibraryId
+                                if (libraryId != null &&
+                                    itemsState.library?.id != libraryId &&
+                                    !itemsState.isLoading
+                                ) {
+                                    selectedLibraryId = null
+                                }
+                                val playingId = playingItemId
+                                if (playingId != null &&
+                                    playerState.playback.itemId != playingId &&
+                                    !playerState.isResolvingStream &&
+                                    playerState.resolveError == null
+                                ) {
+                                    playerVm.releasePlayer()
+                                    playingItemId = null
+                                }
+                                if (showNowPlaying &&
+                                    nowPlayingState.playback.currentTrack == null &&
+                                    !nowPlayingState.isLoadingAlbum
+                                ) {
+                                    showNowPlaying = false
+                                }
+                            }
 
                             // Pause video when the TV app leaves the foreground;
                             // there is no picture-in-picture or media session for
@@ -325,6 +365,7 @@ class TvMainActivity : ComponentActivity() {
                                             showNowPlaying = true
                                         } else {
                                             selectedItemId = item.id
+                                            selectedItemType = item.type.name
                                             detailVm.load(item.id, item.type)
                                         }
                                     },

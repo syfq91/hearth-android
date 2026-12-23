@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - EPUB and PDF table-of-contents entries in the reader now jump to the selected chapter, and switching page-turn mode no longer detaches the page.
 - A failed lyrics lookup is no longer cached as "no lyrics" for the session, a slow album load is cancelled when another album is picked, and a failed album load no longer replaces the currently playing screen.
 - Detail pages ignore late responses from a previously opened item or season, and keep the season selected from cached detail when fresh data arrives.
+- After process death, the detail screen reloads itself instead of opening blank, and player, reader, library and now-playing routes whose ViewModel state was lost are closed.
+- HLS seeks cancel a previous in-flight seek, embedded font loads are cancelled when the session changes or the player is released, and the reader's final progress sync is exception-safe and runs its completion callback on the main thread.
 - Video playback now requests audio focus and pauses on headphone unplug, so music pauses when a video starts, and video pauses when the app goes to the background without picture-in-picture.
 - Music progress reports now match playback state: switching to a paused track is reported as paused, a rebuffer is no longer reported as a pause, and reports are sent in order.
 - Seeking with the music and video progress sliders now happens once when the drag ends instead of a seek per frame, which avoids flooding transcoded sessions.

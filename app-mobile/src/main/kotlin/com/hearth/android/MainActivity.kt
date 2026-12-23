@@ -256,10 +256,57 @@ class MainActivity : FragmentActivity() {
                             val downloadsState by downloadsVm.uiState.collectAsStateWithLifecycle()
                             var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
                             var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
+                            var selectedItemType by rememberSaveable { mutableStateOf<String?>(null) }
                             var showDownloads by rememberSaveable { mutableStateOf(false) }
                             var playingItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             var showNowPlaying by rememberSaveable { mutableStateOf(false) }
                             var readingBookId by rememberSaveable { mutableStateOf<String?>(null) }
+
+                            // Navigation ids are saved across process death, but the
+                            // Activity-scoped ViewModels start empty. Restore the detail
+                            // route by reloading it, and drop player/reader/now-playing
+                            // routes whose ViewModel has no matching state so the app
+                            // does not open a blank screen or an empty player.
+                            LaunchedEffect(Unit) {
+                                val detailId = selectedItemId
+                                if (detailId != null) {
+                                    val type = selectedItemType?.let { runCatching { MediaItemType.valueOf(it) }.getOrNull() }
+                                    if (type != null && detailState.detail?.id != detailId && !detailState.isLoading) {
+                                        detailVm.load(detailId, type)
+                                    } else if (type == null && detailState.detail?.id != detailId) {
+                                        selectedItemId = null
+                                    }
+                                }
+                                val libraryId = selectedLibraryId
+                                if (libraryId != null &&
+                                    itemsState.library?.id != libraryId &&
+                                    !itemsState.isLoading
+                                ) {
+                                    selectedLibraryId = null
+                                }
+                                val playingId = playingItemId
+                                if (playingId != null &&
+                                    playerState.playback.itemId != playingId &&
+                                    !playerState.isResolvingStream &&
+                                    playerState.resolveError == null
+                                ) {
+                                    playerVm.releasePlayer()
+                                    playingItemId = null
+                                }
+                                val readingId = readingBookId
+                                if (readingId != null &&
+                                    readerState.bookId != readingId &&
+                                    !readerState.isLoading
+                                ) {
+                                    readingBookId = null
+                                }
+                                if (showNowPlaying &&
+                                    nowPlayingState.playback.currentTrack == null &&
+                                    !nowPlayingState.isLoadingAlbum
+                                ) {
+                                    showNowPlaying = false
+                                }
+                            }
 
                             DisposableEffect(playingItemId) {
                                 isPlayerActive = playingItemId != null
@@ -482,6 +529,7 @@ class MainActivity : FragmentActivity() {
                                             showNowPlaying = true
                                         } else {
                                             selectedItemId = item.id
+                                            selectedItemType = item.type.name
                                             detailVm.load(item.id, item.type)
                                         }
                                     },
