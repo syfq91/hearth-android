@@ -713,3 +713,72 @@ and map them with `stringResource` in composables.
    scopes, extract business logic from composables, consolidate the duplicated
    update/download and HTTP-stack code.
 7. **Strings and a11y** (5.2, 5.6); **lint/compiler/docs hygiene** (section 6).
+
+---
+
+## 9. Remediation Status (2026-12-23)
+
+Sections 3, 4, 5 and 6 were addressed in a series of focused commits; section
+2 (dead code) was intentionally left untouched as requested.
+
+### Fixed
+
+- **Section 3:** reader table-of-contents navigator announce/cleanup (H1);
+  stale-result guards in item detail/episodes, video negotiation and music
+  browse tabs (H2); duplicate-safe queue lazy keys on mobile and TV (M1);
+  failed lyrics retries (M2); sliders seek on drag end (M3); music progress
+  state/order (M4); video audio focus, music hand-off and background pause
+  (M5); cancelled seek/font/report scopes with exception safety (M6);
+  process-death route restore/reset (M7); TV focus restore/trap fixes (M8);
+  download, episode and pagination error surfacing (M9); downloads disk-usage
+  recalculation (M10). Most 3.3 low items (bulk-download failures, favorite
+  failure message, shared offline track mapper, `file:///` helper,
+  `SettingsViewModel` dialog/memo fixes, favorite ordering comment, stale
+  KDoc, `file:///` URIs in downloads).
+- **Section 4:** bearer token origin scoping (4.1), path-segment sanitisation
+  and safe recursive delete (4.2), trusted-controller check on the media
+  session (4.3), fail-closed update checksum and APK package verification
+  (4.4), bounded payloads and cache eviction (4.5).
+- **Section 5:** composable business logic moved into models/ViewModels
+  (watched-shelf pruning, offline track mapping, download status/progress,
+  folder browsing, connection error fields), shared close helpers, caching of
+  tokens/services and singleton DAOs, cancellation rethrows, Coil `AsyncImage`,
+  lazy-list keys, lifecycle-aware collection, live-region/merged semantics,
+  decorative artwork descriptions, `rememberSaveable` for simple state,
+  memoised favorites, KTX replacements.
+- **Section 6:** Readium file-level opt-in, deprecated Media3 override and
+  track-support call, unchecked casts and always-true condition warnings;
+  Readium/Kotlin versions and `AGENTS.md` settings refreshed.
+
+### Remaining / intentionally deferred
+
+- **Section 2 (dead code)** was excluded by request: unused declarations,
+  resources (`nav_favorites`, `nav_search`, `settings_back`, `home_profile`,
+  `music_library_back`), unused dependencies, write-only model fields and the
+  duplication listed in 2.6 (including the duplicated `ApkInstaller` /
+  `AppUpdateCheckWorker` copies and build-script config).
+- **5.1 architecture:** the Activity-level navigation state machine, the
+  ~68-parameter `HearthMobileShell`, `SettingsScreen`'s nullable callbacks and
+  the largest composables were not restructured; only logic extraction and
+  duplication removal inside them were done.
+- **5.2 strings:** existing user-facing literals in `HearthNetworkErrorMapper`,
+  ViewModel error fallbacks, `displayLabel()` fallbacks and several TV/player
+  format strings are still English literals rather than string resources.
+  Migrating them needs typed UI errors/state and is left as a follow-up.
+- **5.3/5.4:** dispatchers are still hard-coded `Dispatchers.IO` in the
+  repositories, `deviceName` still uses `Build.MODEL`, and a few non-suspend
+  `runCatching` blocks remain.
+- **5.5/5.6:** reader lyrics scroll offset/touch-target sizing and TV overscan
+  insets/card sizes/long-press keys were not changed (visual and product
+  decisions that also require re-recording screenshot baselines), the TOC for
+  streamed comics is still rebuilt in composition, and the video auto-hide
+  timer still restarts only on visibility changes.
+- **6.4:** Gradle wrapper checksum pinning and dependency verification metadata
+  were not added.
+- **Lint:** reduced from 133 to 102 warnings; remaining are dependency/target
+  version notices, launcher icon assets, `ModifierParameter` ordering (12),
+  exported media service, cleartext base config (intentional, see 4.6),
+  `UnusedResources` (dead code, section 2), and two informational items.
+- **Not verified on device:** TV focus and lifecycle behaviour, process-death
+  restore and race fixes were reasoned from code and covered by unit tests
+  where practical; they were not exercised on a device/emulator.
