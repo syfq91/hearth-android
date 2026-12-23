@@ -140,15 +140,10 @@ fun ItemDetailScreen(
                     item {
                         DetailHeader(
                             detail = detail,
-                            hasOngoingProgress =
-                                when (detail) {
-                                    is MediaDetail.Movie -> detail.positionMs > 0L
-                                    is MediaDetail.Series -> (uiState.episodes.firstOrNull()?.positionMs ?: 0L) > 0L
-                                    is MediaDetail.Book -> (detail.progressPercent ?: 0.0) > 0.0
-                                    is MediaDetail.Album -> false
-                                },
+                            hasOngoingProgress = uiState.hasOngoingProgress,
                             downloadItem = uiState.downloadItem,
-                            albumDownloads = uiState.downloadsByItemId,
+                            downloadStatus = uiState.effectiveDownloadStatus,
+                            downloadProgress = uiState.effectiveDownloadProgress,
                             isEnqueuingDownload = uiState.isEnqueuingDownload,
                             onToggleFavorite = onToggleFavorite,
                             onToggleWatched = onToggleWatched,
@@ -410,7 +405,8 @@ private fun DetailHeader(
     onPlayFromStartClick: (() -> Unit)? = null,
     hasOngoingProgress: Boolean = false,
     downloadItem: DownloadedItem? = null,
-    albumDownloads: Map<String, DownloadedItem> = emptyMap(),
+    downloadStatus: DownloadStatus? = null,
+    downloadProgress: Float? = null,
     isEnqueuingDownload: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null,
     onToggleWatched: (() -> Unit)? = null,
@@ -476,8 +472,8 @@ private fun DetailHeader(
                     onPlayClick = onPlayClick,
                     onPlayFromStartClick = onPlayFromStartClick,
                     hasOngoingProgress = hasOngoingProgress,
-                    downloadItem = downloadItem,
-                    albumDownloads = albumDownloads,
+                    downloadStatus = downloadStatus,
+                    downloadProgress = downloadProgress,
                     isEnqueuingDownload = isEnqueuingDownload,
                     onToggleFavorite = onToggleFavorite,
                     onToggleWatched = onToggleWatched,
@@ -570,8 +566,8 @@ private fun DetailActionButtons(
     onPlayClick: (() -> Unit)?,
     onPlayFromStartClick: (() -> Unit)?,
     hasOngoingProgress: Boolean,
-    downloadItem: DownloadedItem?,
-    albumDownloads: Map<String, DownloadedItem>,
+    downloadStatus: DownloadStatus?,
+    downloadProgress: Float?,
     isEnqueuingDownload: Boolean,
     onToggleFavorite: (() -> Unit)?,
     onToggleWatched: (() -> Unit)?,
@@ -690,43 +686,9 @@ private fun DetailActionButtons(
     }
     val downloadButton: @Composable () -> Unit = {
         if (showDownload && onDownloadClick != null) {
-            val effectiveStatus =
-                when (detail) {
-                    is MediaDetail.Album -> {
-                        val trackIds = detail.tracks.map { it.id }
-                        val items = trackIds.mapNotNull { albumDownloads[it] }
-                        when {
-                            trackIds.isNotEmpty() &&
-                                items.size == trackIds.size &&
-                                items.all { it.status == DownloadStatus.COMPLETED } -> DownloadStatus.COMPLETED
-                            items.any {
-                                it.status == DownloadStatus.DOWNLOADING || it.status == DownloadStatus.QUEUED
-                            } -> DownloadStatus.DOWNLOADING
-                            items.any { it.status == DownloadStatus.FAILED } -> DownloadStatus.FAILED
-                            else -> null
-                        }
-                    }
-                    else -> downloadItem?.status
-                }
-            val effectiveProgress =
-                when (detail) {
-                    is MediaDetail.Album -> {
-                        val trackIds = detail.tracks.map { it.id }
-                        if (trackIds.isEmpty()) {
-                            null
-                        } else {
-                            val sum =
-                                trackIds.sumOf { id ->
-                                    albumDownloads[id]?.progressFraction?.toDouble() ?: 0.0
-                                }
-                            (sum / trackIds.size.toDouble()).toFloat().coerceIn(0f, 1f)
-                        }
-                    }
-                    else -> downloadItem?.progressFraction
-                }
             HeaderDownloadButton(
-                status = effectiveStatus,
-                progressFraction = effectiveProgress,
+                status = downloadStatus,
+                progressFraction = downloadProgress,
                 isEnqueuing = isEnqueuingDownload,
                 onDownloadClick = onDownloadClick,
                 onDeleteClick = {

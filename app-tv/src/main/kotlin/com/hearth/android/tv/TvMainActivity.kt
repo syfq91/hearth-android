@@ -232,46 +232,30 @@ class TvMainActivity : ComponentActivity() {
                                 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                             }
 
+                            fun finishVideo() {
+                                if (playerState.playback.hasEnded || playerState.playbackCompleted) {
+                                    val finishedId =
+                                        playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
+                                    if (finishedId != null) {
+                                        homeVm.removeFromContinueWatching(finishedId)
+                                    }
+                                }
+                                playerVm.releasePlayer()
+                                playingItemId = null
+                                homeVm.refresh()
+                            }
+
                             if (playingItemId != null) {
                                 LaunchedEffect(playerState.playbackCompleted) {
                                     if (playerState.playbackCompleted) {
-                                        val finishedId =
-                                            playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
-                                        if (finishedId != null) {
-                                            homeVm.removeFromContinueWatching(finishedId)
-                                        }
-                                        playerVm.releasePlayer()
-                                        playingItemId = null
-                                        homeVm.refresh()
+                                        finishVideo()
                                     }
                                 }
-                                BackHandler {
-                                    if (playerState.playback.hasEnded || playerState.playbackCompleted) {
-                                        val finishedId =
-                                            playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
-                                        if (finishedId != null) {
-                                            homeVm.removeFromContinueWatching(finishedId)
-                                        }
-                                    }
-                                    playerVm.releasePlayer()
-                                    playingItemId = null
-                                    homeVm.refresh()
-                                }
+                                BackHandler { finishVideo() }
                                 TvVideoPlayerScreen(
                                     uiState = playerState,
                                     playerProvider = playerVm::acquirePlayer,
-                                    onBackClick = {
-                                        if (playerState.playback.hasEnded || playerState.playbackCompleted) {
-                                            val finishedId =
-                                                playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
-                                            if (finishedId != null) {
-                                                homeVm.removeFromContinueWatching(finishedId)
-                                            }
-                                        }
-                                        playerVm.releasePlayer()
-                                        playingItemId = null
-                                        homeVm.refresh()
-                                    },
+                                    onBackClick = { finishVideo() },
                                     onTogglePlayPause = playerVm::togglePlayPause,
                                     onSeekTo = playerVm::seekTo,
                                     onRetryClick = playerVm::retry,
@@ -375,24 +359,16 @@ class TvMainActivity : ComponentActivity() {
                                     onSelectSubtitleTrack = detailVm::selectSubtitleTrack,
                                     onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
                                     onToggleWatched = {
-                                        val detail = detailState.detail
-                                        if (detail != null) {
-                                            val markingWatched =
-                                                when (detail) {
-                                                    is MediaDetail.Movie -> !detail.watched
-                                                    is MediaDetail.Series -> !detail.watched
-                                                    is MediaDetail.Book -> !detail.watched
-                                                    is MediaDetail.Album -> false
-                                                }
-                                            if (markingWatched) {
+                                        detailVm.toggleWatchedFromDetail(
+                                            onMarkedWatched = { detail ->
                                                 if (detail is MediaDetail.Book) {
                                                     homeVm.removeFromContinueReading(detail.id)
                                                 } else {
                                                     homeVm.removeFromContinueWatching(detail.id)
                                                 }
-                                            }
-                                        }
-                                        detailVm.toggleWatched { homeVm.refresh() }
+                                            },
+                                            onUpdated = { homeVm.refresh() },
+                                        )
                                     },
                                     onPlayClick = { itemId, title ->
                                         nowPlayingVm.releasePlayer()

@@ -20,7 +20,22 @@ data class ServerConnectionUiState(
     val allowCleartext: Boolean = false,
     val isConnecting: Boolean = false,
     val result: ServerConnectionResult? = null,
-)
+) {
+    val isServerUrlError: Boolean
+        get() =
+            result is ServerConnectionResult.InvalidUrl ||
+                (result is ServerConnectionResult.CleartextNotAllowed && isCleartextInput(serverUrlInput))
+
+    val isLocalUrlError: Boolean
+        get() =
+            result is ServerConnectionResult.InvalidLocalUrl ||
+                (result is ServerConnectionResult.CleartextNotAllowed && isCleartextInput(localUrlInput))
+}
+
+private fun isCleartextInput(input: String): Boolean {
+    val valid = ServerUrlValidator.validate(input) as? ServerUrlValidator.ValidationResult.Valid
+    return valid != null && valid.isCleartext
+}
 
 @HiltViewModel
 class ServerConnectionViewModel

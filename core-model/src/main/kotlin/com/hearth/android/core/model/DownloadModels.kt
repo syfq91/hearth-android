@@ -1,6 +1,7 @@
 package com.hearth.android.core.model
 
 import kotlinx.serialization.Serializable
+import java.io.File
 
 enum class DownloadMediaType {
     VIDEO,
@@ -66,6 +67,28 @@ data class DownloadedItem(
                 else -> null
             }
 }
+
+/**
+ * Maps a downloaded music item to a playable offline track with local
+ * `file://` stream and artwork URLs.
+ */
+fun DownloadedItem.toOfflineMusicTrack(): MusicTrack =
+    MusicTrack(
+        id = itemId,
+        title = title,
+        artistName = subtitle,
+        albumId = parentId.orEmpty(),
+        albumTitle = subtitle,
+        trackNumber = 1,
+        durationMs = durationMs,
+        lyrics = lyrics,
+        streamUrl = File(localFilePath).toFileUriString(),
+        artworkUrl =
+            localArtworkPath
+                ?.takeIf { File(it).exists() }
+                ?.let { File(it).toFileUriString() }
+                ?: remoteArtworkUrl,
+    )
 
 /**
  * Queued watch or reading progress recorded offline to be synced once online.

@@ -40,12 +40,11 @@ import com.hearth.android.core.api.BookRepository
 import com.hearth.android.core.api.PlaybackPreferences
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.model.DownloadMediaType
-import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
-import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.model.formatMediaDisplayTitle
+import com.hearth.android.core.model.toOfflineMusicTrack
 import com.hearth.android.core.ui.input.TriggerKeySynthesizer
 import com.hearth.android.core.ui.theme.HearthTheme
 import com.hearth.android.feature.library.DownloadsViewModel
@@ -340,46 +339,41 @@ class MainActivity : FragmentActivity() {
                                 }
                             }
 
+                            fun finishVideo() {
+                                if (playerState.playback.hasEnded || playerState.playbackCompleted) {
+                                    val finishedId =
+                                        playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
+                                    if (finishedId != null) {
+                                        homeVm.removeFromContinueWatching(finishedId)
+                                    }
+                                }
+                                playerVm.releasePlayer()
+                                playingItemId = null
+                                homeVm.refresh()
+                            }
+
+                            fun closeReader() {
+                                val closedBookId = readingBookId
+                                if (closedBookId != null &&
+                                    readerState.currentPercentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD
+                                ) {
+                                    homeVm.removeFromContinueReading(closedBookId)
+                                }
+                                readerVm.closeBook { homeVm.refresh() }
+                                readingBookId = null
+                            }
+
                             if (playingItemId != null) {
                                 LaunchedEffect(playerState.playbackCompleted) {
                                     if (playerState.playbackCompleted) {
-                                        val finishedId =
-                                            playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
-                                        if (finishedId != null) {
-                                            homeVm.removeFromContinueWatching(finishedId)
-                                        }
-                                        playerVm.releasePlayer()
-                                        playingItemId = null
-                                        homeVm.refresh()
+                                        finishVideo()
                                     }
                                 }
-                                BackHandler {
-                                    if (playerState.playback.hasEnded || playerState.playbackCompleted) {
-                                        val finishedId =
-                                            playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
-                                        if (finishedId != null) {
-                                            homeVm.removeFromContinueWatching(finishedId)
-                                        }
-                                    }
-                                    playerVm.releasePlayer()
-                                    playingItemId = null
-                                    homeVm.refresh()
-                                }
+                                BackHandler { finishVideo() }
                                 VideoPlayerScreen(
                                     uiState = playerState,
                                     playerProvider = playerVm::acquirePlayer,
-                                    onBackClick = {
-                                        if (playerState.playback.hasEnded || playerState.playbackCompleted) {
-                                            val finishedId =
-                                                playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
-                                            if (finishedId != null) {
-                                                homeVm.removeFromContinueWatching(finishedId)
-                                            }
-                                        }
-                                        playerVm.releasePlayer()
-                                        playingItemId = null
-                                        homeVm.refresh()
-                                    },
+                                    onBackClick = { finishVideo() },
                                     onTogglePlayPause = playerVm::togglePlayPause,
                                     onSeekTo = playerVm::seekTo,
                                     onRetryClick = playerVm::retry,
@@ -404,28 +398,10 @@ class MainActivity : FragmentActivity() {
                                         },
                                 )
                             } else if (readingBookId != null) {
-                                BackHandler {
-                                    val closedBookId = readingBookId
-                                    if (closedBookId != null &&
-                                        readerState.currentPercentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD
-                                    ) {
-                                        homeVm.removeFromContinueReading(closedBookId)
-                                    }
-                                    readerVm.closeBook { homeVm.refresh() }
-                                    readingBookId = null
-                                }
+                                BackHandler { closeReader() }
                                 BookReaderScreen(
                                     uiState = readerState,
-                                    onBackClick = {
-                                        val closedBookId = readingBookId
-                                        if (closedBookId != null &&
-                                            readerState.currentPercentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD
-                                        ) {
-                                            homeVm.removeFromContinueReading(closedBookId)
-                                        }
-                                        readerVm.closeBook { homeVm.refresh() }
-                                        readingBookId = null
-                                    },
+                                    onBackClick = { closeReader() },
                                     onRetryClick = readerVm::retry,
                                     onToggleControls = readerVm::toggleControls,
                                     onShowTocChange = readerVm::setShowToc,
@@ -509,10 +485,7 @@ class MainActivity : FragmentActivity() {
                                     selectedItemId = selectedItemId,
                                     onLibraryClick = { library ->
                                         selectedLibraryId = library.id
-                                        itemsVm.openLibrary(
-                                            library = library,
-                                            browseByFolder = library.type == LibraryType.BOOK,
-                                        )
+                                        itemsVm.openLibrary(library = library)
                                     },
                                     onBackFromLibraryItems = {
                                         if (!itemsVm.navigateUp()) {
@@ -539,24 +512,16 @@ class MainActivity : FragmentActivity() {
                                     onSelectSubtitleTrack = detailVm::selectSubtitleTrack,
                                     onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
                                     onToggleWatched = {
-                                        val detail = detailState.detail
-                                        if (detail != null) {
-                                            val markingWatched =
-                                                when (detail) {
-                                                    is MediaDetail.Movie -> !detail.watched
-                                                    is MediaDetail.Series -> !detail.watched
-                                                    is MediaDetail.Book -> !detail.watched
-                                                    is MediaDetail.Album -> false
-                                                }
-                                            if (markingWatched) {
+                                        detailVm.toggleWatchedFromDetail(
+                                            onMarkedWatched = { detail ->
                                                 if (detail is MediaDetail.Book) {
                                                     homeVm.removeFromContinueReading(detail.id)
                                                 } else {
                                                     homeVm.removeFromContinueWatching(detail.id)
                                                 }
-                                            }
-                                        }
-                                        detailVm.toggleWatched { homeVm.refresh() }
+                                            },
+                                            onUpdated = { homeVm.refresh() },
+                                        )
                                     },
                                     onPlayAlbum = { albumId, trackId ->
                                         nowPlayingVm.playAlbum(albumId, trackId)
@@ -622,42 +587,7 @@ class MainActivity : FragmentActivity() {
                                                 val tracks =
                                                     downloadsState.musicTracks
                                                         .filter { it.isCompleted }
-                                                        .map { item ->
-                                                            MusicTrack(
-                                                                id = item.itemId,
-                                                                title = item.title,
-                                                                artistName = item.subtitle,
-                                                                albumId = item.parentId.orEmpty(),
-                                                                albumTitle = item.subtitle,
-                                                                trackNumber = 1,
-                                                                durationMs = item.durationMs,
-                                                                lyrics = item.lyrics,
-                                                                streamUrl =
-                                                                    java.io
-                                                                        .File(item.localFilePath)
-                                                                        .toURI()
-                                                                        .toString(),
-                                                                artworkUrl =
-                                                                    item.localArtworkPath
-                                                                        ?.takeIf {
-                                                                            java.io
-                                                                                .File(it)
-                                                                                .exists()
-                                                                        }?.let { path ->
-                                                                            val raw =
-                                                                                java.io
-                                                                                    .File(path)
-                                                                                    .toURI()
-                                                                                    .toString()
-                                                                            if (raw.startsWith("file:///")) {
-                                                                                raw
-                                                                            } else {
-                                                                                raw.replaceFirst("file:/", "file:///")
-                                                                            }
-                                                                        }
-                                                                        ?: item.remoteArtworkUrl,
-                                                            )
-                                                        }
+                                                        .map { it.toOfflineMusicTrack() }
                                                 nowPlayingVm.playOfflineTracks(tracks, downloaded.itemId)
                                                 showNowPlaying = true
                                             }

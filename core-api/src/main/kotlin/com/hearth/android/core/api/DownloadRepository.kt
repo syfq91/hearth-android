@@ -18,8 +18,8 @@ import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.isAssFormat
 import com.hearth.android.core.model.resolveAssSubtitleUrl
 import com.hearth.android.core.model.sanitizePathSegment
-import com.hearth.android.core.model.toFileUriString
 import com.hearth.android.core.model.toLrcText
+import com.hearth.android.core.model.toOfflineMusicTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -488,24 +488,7 @@ class HearthDownloadRepository
                     .filter { item ->
                         val file = File(item.localFilePath)
                         file.exists() && file.length() > 0L
-                    }.map { item ->
-                        MusicTrack(
-                            id = item.itemId,
-                            title = item.title,
-                            artistName = item.subtitle,
-                            albumId = item.parentId.orEmpty(),
-                            albumTitle = item.subtitle,
-                            trackNumber = 1,
-                            durationMs = item.durationMs,
-                            lyrics = item.lyrics,
-                            streamUrl = File(item.localFilePath).toFileUriString(),
-                            artworkUrl =
-                                item.localArtworkPath
-                                    ?.takeIf { File(it).exists() }
-                                    ?.let { File(it).toFileUriString() }
-                                    ?: item.remoteArtworkUrl,
-                        )
-                    }
+                    }.map { item -> item.toOfflineMusicTrack() }
             }
 
         override suspend fun queueOfflineProgress(sync: PendingProgressSync) {

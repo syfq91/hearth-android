@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.DetailRepository
 import com.hearth.android.core.api.DownloadRepository
 import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.DownloadStatus
 import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.MediaDetail
@@ -39,6 +40,56 @@ data class ItemDetailUiState(
         get() =
             trackSelection.takeIf {
                 it.audioTrackIndex != null || it.subtitleTrackId != null || it.subtitlesDisabled
+            }
+
+    val hasOngoingProgress: Boolean
+        get() =
+            when (val current = detail) {
+                is MediaDetail.Movie -> current.positionMs > 0L
+                is MediaDetail.Series -> (episodes.firstOrNull()?.positionMs ?: 0L) > 0L
+                is MediaDetail.Book -> (current.progressPercent ?: 0.0) > 0.0
+                is MediaDetail.Album -> false
+                null -> false
+            }
+
+    /** Overall download status: for albums, derived from every track's state. */
+    val effectiveDownloadStatus: DownloadStatus?
+        get() =
+            when (val current = detail) {
+                is MediaDetail.Album -> {
+                    val trackIds = current.tracks.map { it.id }
+                    val items = trackIds.mapNotNull { downloadsByItemId[it] }
+                    when {
+                        trackIds.isNotEmpty() &&
+                            items.size == trackIds.size &&
+                            items.all { it.status == DownloadStatus.COMPLETED } -> DownloadStatus.COMPLETED
+                        items.any {
+                            it.status == DownloadStatus.DOWNLOADING || it.status == DownloadStatus.QUEUED
+                        } -> DownloadStatus.DOWNLOADING
+                        items.any { it.status == DownloadStatus.FAILED } -> DownloadStatus.FAILED
+                        else -> null
+                    }
+                }
+                else -> downloadItem?.status
+            }
+
+    /** Average progress of an album's tracks, or the single item's progress. */
+    val effectiveDownloadProgress: Float?
+        get() =
+            when (val current = detail) {
+                is MediaDetail.Album -> {
+                    val trackIds = current.tracks.map { it.id }
+                    if (trackIds.isEmpty()) {
+                        null
+                    } else {
+                        val sum =
+                            trackIds.sumOf { id ->
+                                downloadsByItemId[id]?.progressFraction?.toDouble() ?: 0.0
+                            }
+                        (sum / trackIds.size.toDouble()).toFloat().coerceIn(0f, 1f)
+                    }
+                }
+                else -> downloadItem?.progressFraction
             }
 }
 
@@ -197,6 +248,30 @@ class ItemDetailViewModel
                         }
                     }
             }
+        }
+
+        /**
+         * Toggles the watched state and, when the item becomes watched, asks the
+         * caller to prune the matching Continue shelf.
+         */
+        fun toggleWatchedFromDetail(
+            onMarkedWatched: (MediaDetail) -> Unit,
+            onUpdated: () -> Unit = {},
+        ) {
+            val detail = _uiState.value.detail ?: return
+            val currentWatched =
+                when (detail) {
+                    is MediaDetail.Movie -> detail.watched
+                    is MediaDetail.Series -> detail.watched
+                    is MediaDetail.Book -> detail.watched
+                    is MediaDetail.Album -> return
+                }
+            toggleWatched(
+                onUpdated = {
+                    if (!currentWatched) onMarkedWatched(detail)
+                    onUpdated()
+                },
+            )
         }
 
         fun toggleWatched(onUpdated: () -> Unit = {}) {

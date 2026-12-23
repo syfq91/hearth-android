@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.LibraryItemsRepository
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.LibraryFolderItem
+import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -47,7 +48,7 @@ class LibraryItemsViewModel
 
         fun openLibrary(
             library: Library,
-            browseByFolder: Boolean = false,
+            browseByFolder: Boolean = library.type == LibraryType.BOOK,
         ) {
             val current = _uiState.value
             val hasLoadedContent = current.items.isNotEmpty() || current.folders.isNotEmpty()
