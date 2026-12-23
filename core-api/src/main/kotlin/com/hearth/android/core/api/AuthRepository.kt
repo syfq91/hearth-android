@@ -79,6 +79,10 @@ class HearthAuthRepository
                 endpointSelector = endpointSelector,
             )
 
+        private val authApiLock = Any()
+        private val unauthenticatedApis = HashMap<String, AuthApi>()
+        private val authenticatedApis = HashMap<String, AuthApi>()
+
         private val _authState = MutableStateFlow<AuthState>(AuthState.Loading)
         override val authState: StateFlow<AuthState> = _authState.asStateFlow()
 
@@ -267,47 +271,79 @@ class HearthAuthRepository
         }
 
         private fun createUnauthenticatedAuthApi(baseUrl: String): AuthApi {
+            synchronized(authApiLock) {
+                unauthenticatedApis[baseUrl]?.let { return it }
+            }
             val clientBuilder =
                 baseOkHttpClient
                     .newBuilder()
-                    .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                    .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .addInterceptor(endpointRoutingInterceptor)
                     .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
-            return ApiClient(
-                baseUrl = baseUrl,
-                okHttpClientBuilder = clientBuilder,
-            ).createService(AuthApi::class.java)
+            val api =
+                ApiClient(
+                    baseUrl = baseUrl,
+                    okHttpClientBuilder = clientBuilder,
+                ).createService(AuthApi::class.java)
+            synchronized(authApiLock) {
+                unauthenticatedApis[baseUrl] = api
+            }
+            return api
         }
 
         private fun createAuthenticatedAuthApi(baseUrl: String): AuthApi {
+            synchronized(authApiLock) {
+                authenticatedApis[baseUrl]?.let { return it }
+            }
+            val refreshApiProvider: () -> AuthApi? = {
+                serverConfigStore.get()?.let { createUnauthenticatedAuthApi(it.baseUrl) }
+            }
+            val onSessionExpired: () -> Unit = {
+                sessionExpiryBus.notifyExpired()
+            }
             val authenticator =
                 TokenAuthenticator(
                     tokenStore = tokenStore,
-                    refreshApiProvider = {
-                        serverConfigStore.get()?.let { createUnauthenticatedAuthApi(it.baseUrl) }
+                    refreshApiProvider = refreshApiProvider,
+                    onSessionExpired = onSessionExpired,
+                )
+            val authInterceptor =
+                AuthInterceptor(
+                    tokenStore = tokenStore,
+                    proactiveRefresh = { expiring ->
+                        TokenAuthenticator.refreshTokens(
+                            tokenStore = tokenStore,
+                            expectedAccessToken = expiring.accessToken,
+                            refreshApiProvider = refreshApiProvider,
+                            onSessionExpired = onSessionExpired,
+                        )
                     },
-                    onSessionExpired = {
-                        sessionExpiryBus.notifyExpired()
-                    },
+                    serverConfigProvider = { serverConfigStore.get() },
                 )
             val clientBuilder =
                 baseOkHttpClient
                     .newBuilder()
-                    .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                    .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .addInterceptor(endpointRoutingInterceptor)
                     .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
-                    .addInterceptor(AuthInterceptor(tokenStore) { serverConfigStore.get() })
+                    .addInterceptor(authInterceptor)
                     .authenticator(authenticator)
-            return ApiClient(
-                baseUrl = baseUrl,
-                okHttpClientBuilder = clientBuilder,
-            ).createService(AuthApi::class.java)
+            val api =
+                ApiClient(
+                    baseUrl = baseUrl,
+                    okHttpClientBuilder = clientBuilder,
+                ).createService(AuthApi::class.java)
+            synchronized(authApiLock) {
+                authenticatedApis[baseUrl] = api
+            }
+            return api
         }
 
         private companion object {
-            const val TIMEOUT_SECONDS = 10L
+            const val CONNECT_TIMEOUT_SECONDS = 5L
+            const val READ_TIMEOUT_SECONDS = 10L
             const val HTTP_UNAUTHORIZED = 401
             const val HTTP_FORBIDDEN = 403
         }
