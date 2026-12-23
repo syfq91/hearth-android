@@ -418,12 +418,9 @@ fun TvItemDetailScreen(
                                             }
                                             if (hasWatchedAction) {
                                                 val isWatched =
-                                                    when (detail) {
-                                                        is MediaDetail.Movie -> detail.watched
-                                                        is MediaDetail.Series -> detail.watched
-                                                        else -> false
-                                                    }
-                                                OutlinedIconButton(onClick = { onToggleWatched?.invoke() }) {
+                                                    (detail is MediaDetail.Movie && detail.watched) ||
+                                                        (detail is MediaDetail.Series && detail.watched)
+                                                OutlinedIconButton(onClick = { onToggleWatched() }) {
                                                     Icon(
                                                         imageVector = Icons.Filled.Check,
                                                         contentDescription =
@@ -444,7 +441,7 @@ fun TvItemDetailScreen(
                                                 }
                                             }
                                             if (hasFavoriteAction) {
-                                                OutlinedIconButton(onClick = { onToggleFavorite?.invoke() }) {
+                                                OutlinedIconButton(onClick = { onToggleFavorite() }) {
                                                     Icon(
                                                         imageVector =
                                                             if (detail.isFavorite) {

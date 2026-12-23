@@ -640,8 +640,9 @@ private fun DetailActionButtons(
         }
     }
     val restartButton: @Composable () -> Unit = {
-        if (showRestart && onPlayFromStartClick != null) {
-            FilledTonalIconButton(onClick = onPlayFromStartClick) {
+        val restartAction = onPlayFromStartClick?.takeIf { showRestart }
+        if (restartAction != null) {
+            FilledTonalIconButton(onClick = restartAction) {
                 Icon(
                     imageVector = Icons.Filled.Replay,
                     contentDescription = stringResource(R.string.detail_restart_action),
@@ -650,7 +651,8 @@ private fun DetailActionButtons(
         }
     }
     val watchedButton: @Composable () -> Unit = {
-        if (showWatched && onToggleWatched != null) {
+        val watchedAction = onToggleWatched?.takeIf { showWatched }
+        if (watchedAction != null) {
             val isWatched =
                 when (detail) {
                     is MediaDetail.Movie -> detail.watched
@@ -658,7 +660,7 @@ private fun DetailActionButtons(
                     is MediaDetail.Book -> detail.watched
                     is MediaDetail.Album -> false
                 }
-            FilledTonalIconButton(onClick = onToggleWatched) {
+            FilledTonalIconButton(onClick = watchedAction) {
                 Icon(
                     imageVector = Icons.Filled.Check,
                     contentDescription =
@@ -671,8 +673,9 @@ private fun DetailActionButtons(
         }
     }
     val favoriteButton: @Composable () -> Unit = {
-        if (showFavorite && onToggleFavorite != null) {
-            FilledTonalIconButton(onClick = onToggleFavorite) {
+        val favoriteAction = onToggleFavorite?.takeIf { showFavorite }
+        if (favoriteAction != null) {
+            FilledTonalIconButton(onClick = favoriteAction) {
                 Icon(
                     imageVector = if (detail.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                     contentDescription =
@@ -685,12 +688,13 @@ private fun DetailActionButtons(
         }
     }
     val downloadButton: @Composable () -> Unit = {
-        if (showDownload && onDownloadClick != null) {
+        val downloadAction = onDownloadClick?.takeIf { showDownload }
+        if (downloadAction != null) {
             HeaderDownloadButton(
                 status = downloadStatus,
                 progressFraction = downloadProgress,
                 isEnqueuing = isEnqueuingDownload,
-                onDownloadClick = onDownloadClick,
+                onDownloadClick = downloadAction,
                 onDeleteClick = {
                     if (detail is MediaDetail.Album) {
                         detail.tracks.forEach { track -> onDeleteDownloadClick?.invoke(track.id) }

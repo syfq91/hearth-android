@@ -37,11 +37,13 @@ class EncryptedTokenStore
             val accessToken = prefs.getString(KEY_ACCESS_TOKEN) ?: return null
             val refreshToken = prefs.getString(KEY_REFRESH_TOKEN) ?: return null
             val expiresAt = prefs.getString(KEY_EXPIRES_AT)?.toLongOrNull() ?: 0L
+            // Cache the decrypted tokens so each authenticated request does not
+            // pay three Keystore AES-GCM decryptions.
             return AuthTokens(
                 accessToken = accessToken,
                 refreshToken = refreshToken,
                 expiresAtEpochMs = expiresAt,
-            )
+            ).also { memoryTokens = it }
         }
 
         override fun saveTokens(tokens: AuthTokens) {

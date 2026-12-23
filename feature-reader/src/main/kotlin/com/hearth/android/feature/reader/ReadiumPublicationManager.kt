@@ -113,6 +113,8 @@ class ReadiumPublicationManager
                             )
                         }
                     Result.success(publication)
+                } catch (ce: CancellationException) {
+                    throw ce
                 } catch (e: Exception) {
                     Result.failure(e)
                 }

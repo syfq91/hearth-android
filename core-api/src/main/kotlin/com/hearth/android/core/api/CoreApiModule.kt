@@ -145,6 +145,7 @@ abstract class CoreApiModule {
                 .build()
 
         @Provides
+        @Singleton
         fun provideDownloadDao(db: DownloadDatabase): DownloadDao = db.downloadDao()
 
         @Provides
@@ -161,6 +162,7 @@ abstract class CoreApiModule {
                 .build()
 
         @Provides
+        @Singleton
         fun provideCatalogCacheDao(db: CatalogCacheDatabase): CatalogCacheDao = db.catalogCacheDao()
 
         @Provides

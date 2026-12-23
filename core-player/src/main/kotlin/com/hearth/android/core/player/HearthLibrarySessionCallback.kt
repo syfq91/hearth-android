@@ -29,6 +29,7 @@ import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -179,6 +180,7 @@ class HearthLibrarySessionCallback
             query: String,
         ): String = "${controller.uid}:$query"
 
+        @Deprecated("Use the Media3 three-argument onPlaybackResumption overload")
         override fun onPlaybackResumption(
             session: MediaSession,
             controller: ControllerInfo,
@@ -453,6 +455,8 @@ class HearthLibrarySessionCallback
 
                         else -> return LibraryResult.ofError(SessionError.ERROR_BAD_VALUE, params)
                     }
+                } catch (ce: CancellationException) {
+                    throw ce
                 } catch (e: Exception) {
                     return unavailableError(params)
                 }
@@ -598,6 +602,8 @@ class HearthLibrarySessionCallback
 
                     else -> LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                 }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (e: Exception) {
                 unavailableError(null)
             }
@@ -1037,6 +1043,7 @@ class HearthLibrarySessionCallback
 
         // endregion
 
+        @Suppress("UNCHECKED_CAST")
         private fun <V> unavailableError(params: LibraryParams?): LibraryResult<V> {
             val sessionError =
                 SessionError(

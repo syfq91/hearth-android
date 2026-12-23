@@ -61,6 +61,7 @@ class HearthServiceFactory
                 serverConfigStore = serverConfigStore,
                 endpointSelector = endpointSelector,
             )
+        private val authenticatedServices = HashMap<Pair<String, Class<*>>, Any>()
 
         fun activeBaseUrl(): String? = serverConfigStore.get()?.baseUrl
 
@@ -88,11 +89,20 @@ class HearthServiceFactory
 
         fun <S> createAuthenticatedService(serviceClass: Class<S>): S? {
             val baseUrl = activeBaseUrl() ?: return null
+            val key = baseUrl to serviceClass
+            synchronized(authenticatedServices) {
+                authenticatedServices[key]?.let { return serviceClass.cast(it) }
+            }
             val clientBuilder = createAuthenticatedOkHttpClient().newBuilder()
-            return ApiClient(
-                baseUrl = baseUrl,
-                okHttpClientBuilder = clientBuilder,
-            ).createService(serviceClass)
+            val service =
+                ApiClient(
+                    baseUrl = baseUrl,
+                    okHttpClientBuilder = clientBuilder,
+                ).createService(serviceClass)
+            synchronized(authenticatedServices) {
+                authenticatedServices[key] = service as Any
+            }
+            return service
         }
 
         fun <S> createUnauthenticatedService(

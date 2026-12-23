@@ -525,8 +525,7 @@ class HearthMusicPlayer
  * [PlaybackException], so the caller must treat this as a decoder failure to
  * fall back to a server-transcoded stream.
  */
-@OptIn(UnstableApi::class)
-internal fun Tracks.hasUnsupportedAudioTrack(): Boolean = !isTypeSupportedOrEmpty(C.TRACK_TYPE_AUDIO)
+internal fun Tracks.hasUnsupportedAudioTrack(): Boolean = containsType(C.TRACK_TYPE_AUDIO) && !isTypeSupported(C.TRACK_TYPE_AUDIO)
 
 /**
  * The playback [MediaItem] for a track (media id = track id, stream URI,

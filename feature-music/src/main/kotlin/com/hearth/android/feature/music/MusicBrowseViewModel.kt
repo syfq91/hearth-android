@@ -414,7 +414,7 @@ class MusicBrowseViewModel
                             firstError != null ->
                                 it.copy(
                                     isQueueingDownloads = false,
-                                    downloadErrorMessage = firstError?.localizedMessage ?: "Could not queue downloads.",
+                                    downloadErrorMessage = firstError.localizedMessage ?: "Could not queue downloads.",
                                 )
                             else ->
                                 it.copy(

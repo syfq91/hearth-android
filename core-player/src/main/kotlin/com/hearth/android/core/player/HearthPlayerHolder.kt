@@ -422,7 +422,7 @@ class HearthPlayerHolder(
             ) ?: return
         val group = safeTracks.groups.getOrNull(candidate.groupIndex) ?: return
         if (group.isSelected && group.isTrackSelected(candidate.trackIndex)) return
-        val params = player.trackSelectionParameters ?: return
+        val params = player.trackSelectionParameters
         player.trackSelectionParameters =
             params
                 .buildUpon()

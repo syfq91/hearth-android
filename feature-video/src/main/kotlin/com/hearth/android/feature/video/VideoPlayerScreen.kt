@@ -531,7 +531,8 @@ fun VideoPlayerScreen(
             }
         }
 
-        if (showNextEpisode && nextEpisode != null) {
+        val nextEpisodeItem = nextEpisode?.takeIf { showNextEpisode }
+        if (nextEpisodeItem != null) {
             Column(
                 modifier =
                     Modifier
@@ -552,13 +553,13 @@ fun VideoPlayerScreen(
                     style = MaterialTheme.typography.labelMedium,
                 )
                 val episodePrefix =
-                    if (nextEpisode.seasonNumber != null && nextEpisode.episodeNumber != null) {
-                        "S${nextEpisode.seasonNumber}E${nextEpisode.episodeNumber} • "
+                    if (nextEpisodeItem.seasonNumber != null && nextEpisodeItem.episodeNumber != null) {
+                        "S${nextEpisodeItem.seasonNumber}E${nextEpisodeItem.episodeNumber} • "
                     } else {
                         ""
                     }
                 Text(
-                    text = "$episodePrefix${nextEpisode.title}",
+                    text = "$episodePrefix${nextEpisodeItem.title}",
                     color = Color.White,
                     style = MaterialTheme.typography.titleMedium,
                 )
