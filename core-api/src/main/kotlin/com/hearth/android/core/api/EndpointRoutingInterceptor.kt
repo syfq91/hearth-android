@@ -5,6 +5,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.io.IOException
+import java.net.ConnectException
+import java.net.UnknownHostException
 
 /**
  * Rewrites requests aimed at a configured server endpoint so they reach the
@@ -40,7 +42,12 @@ class EndpointRoutingInterceptor(
         } catch (e: IOException) {
             if (!usingLocal) throw e
             endpointSelector.invalidate()
-            if (request.method != "GET" && request.method != "HEAD") throw e
+            val safeToRetry =
+                request.method == "GET" ||
+                    request.method == "HEAD" ||
+                    e is ConnectException ||
+                    e is UnknownHostException
+            if (!safeToRetry) throw e
             val fallbackRequest = request.newBuilder().url(request.url.withOriginOf(primaryUrl)).build()
             chain.proceed(fallbackRequest)
         }
