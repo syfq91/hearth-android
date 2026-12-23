@@ -165,6 +165,20 @@ data class MusicPlaylistDetail(
 )
 
 /**
+ * Stable lazy-list keys for queue rows. Track ids are not unique when the same
+ * track is queued twice, so every occurrence of an id gets an ordinal suffix
+ * (`id#0`, `id#1`, ...) that does not depend on the row's current position.
+ */
+fun List<MusicTrack>.queueItemKeys(): List<String> {
+    val occurrences = HashMap<String, Int>()
+    return map { track ->
+        val ordinal = occurrences.getOrDefault(track.id, 0)
+        occurrences[track.id] = ordinal + 1
+        "${track.id}#$ordinal"
+    }
+}
+
+/**
  * Observable playback state for the music queue.
  */
 data class MusicPlaybackState(

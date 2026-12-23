@@ -76,6 +76,7 @@ import com.hearth.android.core.model.MusicPlaybackState
 import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicRepeatMode
 import com.hearth.android.core.model.MusicTrack
+import com.hearth.android.core.model.queueItemKeys
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.theme.HearthTheme
 
@@ -240,6 +241,7 @@ fun NowPlayingScreen(
                     val useWideHero = maxWidth >= 600.dp
                     val showInlineQueueArtist = maxWidth >= 840.dp
                     val wideArtworkSize = min(maxWidth * 0.24f, maxHeight * 0.45f).coerceIn(136.dp, 260.dp)
+                    val queueKeys = remember(playback.queue.items) { playback.queue.items.queueItemKeys() }
 
                     LazyColumn(
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
@@ -295,7 +297,10 @@ fun NowPlayingScreen(
                         item {
                             QueueHeader(count = playback.queue.items.size)
                         }
-                        itemsIndexed(playback.queue.items, key = { _, track -> track.id }) { index, track ->
+                        itemsIndexed(
+                            playback.queue.items,
+                            key = { index, _ -> queueKeys[index] },
+                        ) { index, track ->
                             QueueRow(
                                 track = track,
                                 isCurrent = index == playback.currentIndex,

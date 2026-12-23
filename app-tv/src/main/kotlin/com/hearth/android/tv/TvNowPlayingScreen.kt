@@ -55,6 +55,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicRepeatMode
+import com.hearth.android.core.model.queueItemKeys
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.feature.music.LyricsView
 import com.hearth.android.feature.music.NowPlayingUiState
@@ -353,12 +354,13 @@ fun TvNowPlayingScreen(
                     text = stringResource(R.string.tv_music_queue),
                     style = MaterialTheme.typography.headlineSmall,
                 )
+                val queueKeys = remember(playback.queue.items) { playback.queue.items.queueItemKeys() }
                 LazyColumn(
                     contentPadding = PaddingValues(vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    itemsIndexed(playback.queue.items) { index, queueTrack ->
+                    itemsIndexed(playback.queue.items, key = { index, _ -> queueKeys[index] }) { index, queueTrack ->
                         val isCurrent = index == playback.currentIndex
                         val lastIndex = playback.queue.items.lastIndex
                         Row(

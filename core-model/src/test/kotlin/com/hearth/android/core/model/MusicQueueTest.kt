@@ -15,6 +15,15 @@ class MusicQueueTest {
     }
 
     @Test
+    fun `queueItemKeys gives duplicate tracks distinct stable keys`() {
+        val items = listOf(track("a"), track("b"), track("a"))
+        assertEquals(listOf("a#0", "b#0", "a#1"), items.queueItemKeys())
+
+        val reordered = listOf(track("b"), track("a"), track("a"))
+        assertEquals(listOf("b#0", "a#0", "a#1"), reordered.queueItemKeys())
+    }
+
+    @Test
     fun `addNext on an empty queue seeds the queue`() {
         val queue = MusicQueue().addNext(currentIndex = -1, track = track("a"))
         assertEquals(listOf("a"), queue.items.map { it.id })
