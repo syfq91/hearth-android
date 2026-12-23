@@ -1,5 +1,7 @@
 package com.hearth.android.tv
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +28,7 @@ import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.LibraryItemsUiState
 import com.hearth.android.feature.library.LibraryListUiState
 import com.hearth.android.feature.settings.SettingsUiState
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -158,5 +161,153 @@ class TvBrowseFocusTest {
         composeRule.onNodeWithText("Back").assertDoesNotExist()
         composeRule.onNodeWithText("Sample Movie").assertIsDisplayed()
         composeRule.onNodeWithText("Sample Movie").assertIsFocused()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `back navigation moves from library items to list to header bar to home then exits`() {
+        val movies = Library(id = "lib-movies", name = "Movies", type = LibraryType.MOVIE)
+        val firstMovie = MediaItemSummary(id = "m1", title = "Sample Movie", type = MediaItemType.MOVIE)
+        val homeShelves =
+            HomeShelves(
+                continueWatching =
+                    listOf(MediaItemSummary(id = "h1", title = "Home Movie", type = MediaItemType.MOVIE)),
+            )
+        var exitCount = 0
+        var triggerBack: () -> Unit = {}
+
+        composeRule.setContent {
+            val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            triggerBack = { dispatcher?.onBackPressed() }
+            var selectedLibraryId by remember { mutableStateOf<String?>("lib-movies") }
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                BackHandler(enabled = true) { exitCount++ }
+                TvAppShell(
+                    settingsUiState = SettingsUiState(),
+                    onSignOutClicked = {},
+                    onChangeServerClicked = {},
+                    initialDestination = TvDestination.LIBRARIES,
+                    homeUiState = HomeUiState.Loaded(homeShelves),
+                    libraryListUiState = LibraryListUiState.Loaded(listOf(movies)),
+                    libraryItemsUiState = LibraryItemsUiState(library = movies, items = listOf(firstMovie)),
+                    selectedLibraryId = selectedLibraryId,
+                    onLibraryClick = { selectedLibraryId = it.id },
+                    onBackFromLibraryItems = { selectedLibraryId = null },
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Sample Movie").assertIsDisplayed()
+
+        // 1. Library items -> Libraries list
+        composeRule.runOnIdle { triggerBack() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Movies").assertIsDisplayed()
+        composeRule.onNodeWithText("Movies").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Movies").assertIsFocused()
+        assertEquals(0, exitCount)
+
+        // 2. Item on Libraries list -> Libraries tab in header bar
+        composeRule.runOnIdle { triggerBack() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Libraries").assertIsFocused()
+        assertEquals(0, exitCount)
+
+        // 3. Header bar (Libraries) -> Home tab in header bar
+        composeRule.runOnIdle { triggerBack() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Home").assertIsFocused()
+        composeRule.onNodeWithText("Home Movie").assertIsDisplayed()
+        assertEquals(0, exitCount)
+
+        // 4. Header bar (Home) -> exit app
+        composeRule.runOnIdle { triggerBack() }
+        composeRule.waitForIdle()
+        assertEquals(1, exitCount)
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `back from home item moves to home tab then exits`() {
+        val homeShelves =
+            HomeShelves(
+                continueWatching =
+                    listOf(MediaItemSummary(id = "h1", title = "Home Movie", type = MediaItemType.MOVIE)),
+            )
+        var exitCount = 0
+        var triggerBack: () -> Unit = {}
+
+        composeRule.setContent {
+            val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            triggerBack = { dispatcher?.onBackPressed() }
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                BackHandler(enabled = true) { exitCount++ }
+                TvAppShell(
+                    settingsUiState = SettingsUiState(),
+                    onSignOutClicked = {},
+                    onChangeServerClicked = {},
+                    initialDestination = TvDestination.HOME,
+                    homeUiState = HomeUiState.Loaded(homeShelves),
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Home Movie").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Home Movie").assertIsFocused()
+
+        // 1. Home item -> Home tab
+        composeRule.runOnIdle { triggerBack() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Home").assertIsFocused()
+        assertEquals(0, exitCount)
+
+        // 2. Home tab -> exit app
+        composeRule.runOnIdle { triggerBack() }
+        composeRule.waitForIdle()
+        assertEquals(1, exitCount)
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `gamepad button B moves from item to header bar to home tab`() {
+        val movies = Library(id = "lib-movies", name = "Movies", type = LibraryType.MOVIE)
+        val homeShelves =
+            HomeShelves(
+                continueWatching =
+                    listOf(MediaItemSummary(id = "h1", title = "Home Movie", type = MediaItemType.MOVIE)),
+            )
+
+        composeRule.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                TvAppShell(
+                    settingsUiState = SettingsUiState(),
+                    onSignOutClicked = {},
+                    onChangeServerClicked = {},
+                    initialDestination = TvDestination.LIBRARIES,
+                    homeUiState = HomeUiState.Loaded(homeShelves),
+                    libraryListUiState = LibraryListUiState.Loaded(listOf(movies)),
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Movies").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Movies").assertIsFocused()
+
+        // 1. Item -> Libraries tab
+        composeRule.onNodeWithText("Movies").performKeyInput { pressKey(Key.ButtonB) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Libraries").assertIsFocused()
+
+        // 2. Libraries tab -> Home tab
+        composeRule.onNodeWithText("Libraries").performKeyInput { pressKey(Key.ButtonB) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Home").assertIsFocused()
+        composeRule.onNodeWithText("Home Movie").assertIsDisplayed()
     }
 }

@@ -1,5 +1,6 @@
 package com.hearth.android.tv
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,6 +23,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -119,10 +121,41 @@ fun TvAppShell(
     var lastFocusedFavoriteItemId by rememberSaveable { mutableStateOf<String?>(null) }
     var lastFocusedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
     var lastFocusedLibraryItemId by rememberSaveable { mutableStateOf<String?>(null) }
+    var isHeaderFocused by remember { mutableStateOf(false) }
     val selectedIndex = TvDestination.entries.indexOf(selectedDestination)
+    val homeIndex = TvDestination.entries.indexOf(TvDestination.HOME)
     val tabRowFocusRequester = remember { FocusRequester() }
     val tabFocusRequesters = remember { List(TvDestination.entries.size) { FocusRequester() } }
     val focusManager = LocalFocusManager.current
+
+    val handleTopLevelBack: () -> Boolean = {
+        when {
+            selectedItemId != null -> false
+            selectedLibraryId != null -> {
+                onBackFromLibraryItems()
+                true
+            }
+            !isHeaderFocused -> {
+                runCatching { tabFocusRequesters[selectedIndex].requestFocus() }
+                true
+            }
+            selectedDestination != TvDestination.HOME -> {
+                selectedDestination = TvDestination.HOME
+                runCatching { tabFocusRequesters[homeIndex].requestFocus() }
+                true
+            }
+            else -> false
+        }
+    }
+
+    BackHandler(
+        enabled =
+            selectedItemId == null &&
+                selectedLibraryId == null &&
+                (!isHeaderFocused || selectedDestination != TvDestination.HOME),
+    ) {
+        handleTopLevelBack()
+    }
 
     Column(
         modifier =
@@ -196,21 +229,17 @@ fun TvAppShell(
                                 false
                             }
                         }
-                        Key.ButtonB -> {
-                            if (selectedItemId == null && selectedLibraryId != null) {
-                                onBackFromLibraryItems()
-                                true
-                            } else {
-                                false
-                            }
-                        }
+                        Key.ButtonB -> handleTopLevelBack()
                         else -> false
                     }
                 },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { isHeaderFocused = it.hasFocus },
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
