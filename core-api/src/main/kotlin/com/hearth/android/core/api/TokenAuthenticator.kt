@@ -29,77 +29,31 @@ class TokenAuthenticator(
             return null
         }
 
-        // Lock on a process-wide object, not `this`: callers create a new
-        // TokenAuthenticator per service/client, so an instance lock would not
-        // serialize refreshes across concurrent requests from different
-        // repositories. Two simultaneous refreshes would present the same
-        // single-use refresh token twice, which the server treats as reuse
-        // and revokes the whole token family.
-        synchronized(REFRESH_LOCK) {
-            val currentTokens =
-                tokenStore.getTokens() ?: run {
-                    onSessionExpired()
-                    return null
-                }
+        val currentTokens = tokenStore.getTokens()
+        val requestAuth = response.request.header("Authorization")
+        val failedAccessToken =
+            requestAuth
+                ?.removePrefix("Bearer ")
+                ?.takeIf { requestAuth.startsWith("Bearer ") }
+                ?: currentTokens?.accessToken
 
-            val requestAuth = response.request.header("Authorization")
-            val currentAuth = "Bearer ${currentTokens.accessToken}"
-            if (requestAuth != null && requestAuth != currentAuth) {
-                return response.request
-                    .newBuilder()
-                    .header("Authorization", currentAuth)
-                    .build()
-            }
-
-            val authApi =
-                refreshApiProvider() ?: run {
-                    tokenStore.clear()
-                    onSessionExpired()
-                    return null
-                }
-
-            val refreshed =
-                try {
-                    runBlocking {
-                        authApi.refreshApiV1AuthRefreshPost(
-                            RefreshRequest(refreshToken = currentTokens.refreshToken),
-                        )
-                    }
-                } catch (_: Exception) {
-                    // Transient network failure (offline, timeout, DNS): keep
-                    // stored tokens so the user is not forced to log in again.
-                    return null
-                }
-
-            if (!refreshed.isSuccessful) {
-                if (refreshed.code() == 401 || refreshed.code() == 403) {
-                    tokenStore.clear()
-                    onSessionExpired()
-                }
-                return null
-            }
-
-            val body = refreshed.body()
-            if (body == null) {
-                tokenStore.clear()
-                onSessionExpired()
-                return null
-            }
-
-            val newTokens =
-                AuthTokens(
-                    accessToken = body.accessToken,
-                    refreshToken = body.refreshToken,
-                    expiresAtEpochMs = System.currentTimeMillis() + (body.expiresIn * 1000L),
-                    persistent = currentTokens.persistent,
-                )
-            tokenStore.saveTokens(newTokens)
-
-            return response.request
-                .newBuilder()
-                .header("Authorization", "Bearer ${newTokens.accessToken}")
-                .build()
+        if (failedAccessToken == null) {
+            onSessionExpired()
+            return null
         }
+
+        val updatedTokens =
+            refreshTokens(
+                tokenStore = tokenStore,
+                expectedAccessToken = failedAccessToken,
+                refreshApiProvider = refreshApiProvider,
+                onSessionExpired = onSessionExpired,
+            ) ?: return null
+
+        return response.request
+            .newBuilder()
+            .header("Authorization", "Bearer ${updatedTokens.accessToken}")
+            .build()
     }
 
     private fun responseCount(response: Response): Int {
@@ -112,9 +66,77 @@ class TokenAuthenticator(
         return count
     }
 
-    private companion object {
+    internal companion object {
         const val MAX_RETRY_COUNT = 2
 
-        val REFRESH_LOCK = Any()
+        private val REFRESH_LOCK = Any()
+
+        /**
+         * Refreshes the single-use refresh token while holding the process-wide
+         * lock so concurrent 401 retries and proactive refreshes never present
+         * the same refresh token twice.
+         */
+        fun refreshTokens(
+            tokenStore: TokenStore,
+            expectedAccessToken: String,
+            refreshApiProvider: () -> AuthApi?,
+            onSessionExpired: () -> Unit,
+        ): AuthTokens? =
+            synchronized(REFRESH_LOCK) {
+                val currentTokens =
+                    tokenStore.getTokens() ?: run {
+                        onSessionExpired()
+                        return null
+                    }
+
+                if (currentTokens.accessToken != expectedAccessToken) {
+                    return currentTokens
+                }
+
+                val authApi =
+                    refreshApiProvider() ?: run {
+                        tokenStore.clear()
+                        onSessionExpired()
+                        return null
+                    }
+
+                val refreshed =
+                    try {
+                        runBlocking {
+                            authApi.refreshApiV1AuthRefreshPost(
+                                RefreshRequest(refreshToken = currentTokens.refreshToken),
+                            )
+                        }
+                    } catch (_: Exception) {
+                        // Transient network failure (offline, timeout, DNS): keep
+                        // stored tokens so the user is not forced to log in again.
+                        return null
+                    }
+
+                if (!refreshed.isSuccessful) {
+                    if (refreshed.code() == 401 || refreshed.code() == 403) {
+                        tokenStore.clear()
+                        onSessionExpired()
+                    }
+                    return null
+                }
+
+                val body = refreshed.body()
+                if (body == null) {
+                    tokenStore.clear()
+                    onSessionExpired()
+                    return null
+                }
+
+                val newTokens =
+                    AuthTokens(
+                        accessToken = body.accessToken,
+                        refreshToken = body.refreshToken,
+                        expiresAtEpochMs = System.currentTimeMillis() + (body.expiresIn * 1000L),
+                        persistent = currentTokens.persistent,
+                    )
+                tokenStore.saveTokens(newTokens)
+                newTokens
+            }
     }
 }

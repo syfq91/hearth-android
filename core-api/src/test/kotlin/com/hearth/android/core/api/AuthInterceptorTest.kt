@@ -92,4 +92,101 @@ class AuthInterceptorTest {
             foreign.shutdown()
         }
     }
+
+    @Test
+    fun `proactive refresh runs before request when token is expiring soon`() {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setResponseCode(200))
+        server.start()
+        try {
+            val expiringStore =
+                InMemoryTokenStore(
+                    AuthTokens(
+                        accessToken = "old-token",
+                        refreshToken = "old-refresh",
+                        expiresAtEpochMs = 100_000L,
+                        persistent = true,
+                    ),
+                )
+            var refreshCalls = 0
+            val config =
+                ServerConfig(
+                    baseUrl = server.url("/").toString().trimEnd('/'),
+                    allowCleartext = true,
+                )
+            val client =
+                OkHttpClient
+                    .Builder()
+                    .addInterceptor(
+                        AuthInterceptor(
+                            tokenStore = expiringStore,
+                            proactiveRefresh = {
+                                refreshCalls += 1
+                                AuthTokens(
+                                    accessToken = "new-token",
+                                    refreshToken = "new-refresh",
+                                    expiresAtEpochMs = 999_000L,
+                                    persistent = true,
+                                ).also { expiringStore.saveTokens(it) }
+                            },
+                            clock = { 80_000L },
+                            refreshLeadTimeMs = 30_000L,
+                            serverConfigProvider = { config },
+                        ),
+                    ).build()
+
+            client.newCall(Request.Builder().url(server.url("/api/v1/home")).build()).execute().close()
+
+            assertEquals(1, refreshCalls)
+            assertEquals("Bearer new-token", server.takeRequest().getHeader("Authorization"))
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `proactive refresh is skipped when token is still fresh`() {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setResponseCode(200))
+        server.start()
+        try {
+            val freshStore =
+                InMemoryTokenStore(
+                    AuthTokens(
+                        accessToken = "fresh-token",
+                        refreshToken = "refresh",
+                        expiresAtEpochMs = 200_000L,
+                        persistent = true,
+                    ),
+                )
+            var refreshCalls = 0
+            val config =
+                ServerConfig(
+                    baseUrl = server.url("/").toString().trimEnd('/'),
+                    allowCleartext = true,
+                )
+            val client =
+                OkHttpClient
+                    .Builder()
+                    .addInterceptor(
+                        AuthInterceptor(
+                            tokenStore = freshStore,
+                            proactiveRefresh = {
+                                refreshCalls += 1
+                                null
+                            },
+                            clock = { 80_000L },
+                            refreshLeadTimeMs = 30_000L,
+                            serverConfigProvider = { config },
+                        ),
+                    ).build()
+
+            client.newCall(Request.Builder().url(server.url("/api/v1/home")).build()).execute().close()
+
+            assertEquals(0, refreshCalls)
+            assertEquals("Bearer fresh-token", server.takeRequest().getHeader("Authorization"))
+        } finally {
+            server.shutdown()
+        }
+    }
 }
