@@ -414,7 +414,25 @@ private fun ReadiumNavigatorHost(
             replace(containerId, fragment, READIUM_FRAGMENT_TAG)
         }
         navigatorFragment = fragment
+    }
+
+    // Announce the navigator and remove the fragment only when the fragment
+    // itself changes. Keying this on the page-turn mode disposed the previous
+    // effect right after the navigator became available, calling
+    // onNavigatorReady(null) so table-of-contents jumps had no target, and
+    // removed the attached fragment on a page-turn-mode change.
+    DisposableEffect(navigatorFragment) {
+        val fragment = navigatorFragment
         onNavigatorReady(fragment as? Navigator)
+        onDispose {
+            onNavigatorReady(null)
+            val fm = fragmentActivity?.supportFragmentManager
+            if (fragment != null && fm != null && !fm.isStateSaved && fragment.isAdded) {
+                fm.commitNow(allowStateLoss = true) {
+                    remove(fragment)
+                }
+            }
+        }
     }
 
     DisposableEffect(navigatorFragment, preferences.pageTurnMode) {
@@ -453,13 +471,6 @@ private fun ReadiumNavigatorHost(
                 is EpubNavigatorFragment -> fragment.removeInputListener(listener)
                 is ImageNavigatorFragment -> fragment.removeInputListener(listener)
                 is PdfNavigatorFragment<*, *> -> fragment.removeInputListener(listener)
-            }
-            onNavigatorReady(null)
-            val fm = fragmentActivity?.supportFragmentManager
-            if (fragment != null && fm != null && !fm.isStateSaved && fragment.isAdded) {
-                fm.commitNow(allowStateLoss = true) {
-                    remove(fragment)
-                }
             }
         }
     }
