@@ -458,6 +458,13 @@ class VideoPlayerViewModel
             playerHolder.togglePlayPause()
         }
 
+        /** Pauses playback without toggling, e.g. when the app goes to the background. */
+        fun pause() {
+            if (playerHolder.state.value.isPlaying) {
+                playerHolder.pause()
+            }
+        }
+
         fun seekTo(positionMs: Long) {
             playerHolder.seekTo(positionMs)
         }

@@ -9,15 +9,20 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
@@ -170,6 +175,23 @@ class TvMainActivity : ComponentActivity() {
                             var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             var playingItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             var showNowPlaying by rememberSaveable { mutableStateOf(false) }
+
+                            // Pause video when the TV app leaves the foreground;
+                            // there is no picture-in-picture or media session for
+                            // video, so background audio would be uncontrollable.
+                            val lifecycleOwner = LocalLifecycleOwner.current
+                            val hasActiveVideo = rememberUpdatedState(playingItemId != null)
+                            DisposableEffect(lifecycleOwner) {
+                                val observer =
+                                    LifecycleEventObserver { _, event ->
+                                        if (event == Lifecycle.Event.ON_STOP && hasActiveVideo.value) {
+                                            playerVm.pause()
+                                        }
+                                    }
+                                lifecycleOwner.lifecycle.addObserver(observer)
+                                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                            }
+
                             if (playingItemId != null) {
                                 LaunchedEffect(playerState.playbackCompleted) {
                                     if (playerState.playbackCompleted) {

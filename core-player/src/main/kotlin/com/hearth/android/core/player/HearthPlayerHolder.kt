@@ -3,6 +3,7 @@ package com.hearth.android.core.player
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -73,6 +74,16 @@ class HearthExoPlayerFactory
             return ExoPlayer
                 .Builder(context, renderersFactory)
                 .setMediaSourceFactory(mediaSourceFactory)
+                .setAudioAttributes(
+                    AudioAttributes
+                        .Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                        .build(),
+                    // handleAudioFocus: take focus from music playback and
+                    // pause on calls, other media apps and headphone unplug.
+                    true,
+                ).setHandleAudioBecomingNoisy(true)
                 .build()
         }
     }

@@ -21,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,6 +31,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hearth.android.core.api.AppUpdateVariant
 import com.hearth.android.core.api.BookRepository
@@ -262,6 +266,24 @@ class MainActivity : FragmentActivity() {
                                 onDispose {
                                     isPlayerActive = false
                                 }
+                            }
+
+                            // Pause video when the app is backgrounded without PiP;
+                            // otherwise audio would keep playing with no controls.
+                            val lifecycleOwner = LocalLifecycleOwner.current
+                            val hasActiveVideo = rememberUpdatedState(playingItemId != null)
+                            DisposableEffect(lifecycleOwner) {
+                                val observer =
+                                    LifecycleEventObserver { _, event ->
+                                        if (event == Lifecycle.Event.ON_STOP &&
+                                            hasActiveVideo.value &&
+                                            !inPipMode
+                                        ) {
+                                            playerVm.pause()
+                                        }
+                                    }
+                                lifecycleOwner.lifecycle.addObserver(observer)
+                                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                             }
 
                             DisposableEffect(readingBookId) {
