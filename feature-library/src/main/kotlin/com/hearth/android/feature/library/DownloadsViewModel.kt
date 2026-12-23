@@ -13,6 +13,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+data class DownloadLibraryGroup(
+    val mediaType: DownloadMediaType,
+    val itemCount: Int,
+    val totalBytes: Long,
+)
+
 data class DownloadsUiState(
     val items: List<DownloadedItem> = emptyList(),
     val totalBytesUsed: Long = 0L,
@@ -25,6 +31,31 @@ data class DownloadsUiState(
 
     val books: List<DownloadedItem>
         get() = items.filter { it.mediaType == DownloadMediaType.BOOK }
+
+    val libraryGroups: List<DownloadLibraryGroup>
+        get() =
+            listOf(
+                DownloadMediaType.VIDEO to videos,
+                DownloadMediaType.MUSIC_TRACK to musicTracks,
+                DownloadMediaType.BOOK to books,
+            ).mapNotNull { (type, groupItems) ->
+                if (groupItems.isEmpty()) {
+                    null
+                } else {
+                    DownloadLibraryGroup(
+                        mediaType = type,
+                        itemCount = groupItems.size,
+                        totalBytes = groupItems.sumOf { it.totalBytes.coerceAtLeast(0L) },
+                    )
+                }
+            }
+
+    fun itemsFor(mediaType: DownloadMediaType): List<DownloadedItem> =
+        when (mediaType) {
+            DownloadMediaType.VIDEO -> videos
+            DownloadMediaType.MUSIC_TRACK -> musicTracks
+            DownloadMediaType.BOOK -> books
+        }
 }
 
 @HiltViewModel

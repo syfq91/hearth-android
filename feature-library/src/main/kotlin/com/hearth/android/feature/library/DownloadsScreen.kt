@@ -9,12 +9,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -29,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,15 +63,39 @@ fun DownloadsScreen(
     onClearAllClick: () -> Unit,
     modifier: Modifier = Modifier,
     onProfileClick: (() -> Unit)? = null,
+    selectedMediaType: DownloadMediaType? = null,
+    onLibraryClick: (DownloadMediaType) -> Unit = {},
+    onBackFromLibrary: () -> Unit = {},
 ) {
     var showClearAllConfirm by remember { mutableStateOf(false) }
     var pendingDeleteItem by remember { mutableStateOf<DownloadedItem?>(null) }
 
+    val activeItems = selectedMediaType?.let(uiState::itemsFor).orEmpty()
+    val effectiveMediaType = selectedMediaType?.takeIf { activeItems.isNotEmpty() }
+    val activeBytes = activeItems.sumOf { it.totalBytes.coerceAtLeast(0L) }
+
     Column(modifier = modifier.fillMaxSize()) {
         HearthPageHeader(
-            title = stringResource(R.string.downloads_title),
+            title =
+                if (effectiveMediaType != null) {
+                    stringResource(effectiveMediaType.labelRes())
+                } else {
+                    stringResource(R.string.downloads_title)
+                },
             subtitle =
-                if (uiState.totalBytesUsed > 0L) {
+                if (effectiveMediaType != null) {
+                    val countLabel =
+                        pluralStringResource(
+                            R.plurals.library_folder_item_count,
+                            activeItems.size,
+                            activeItems.size,
+                        )
+                    if (activeBytes > 0L) {
+                        "$countLabel • ${formatBytes(activeBytes)}"
+                    } else {
+                        countLabel
+                    }
+                } else if (uiState.totalBytesUsed > 0L) {
                     stringResource(
                         R.string.downloads_storage_used_format,
                         formatBytes(uiState.totalBytesUsed),
@@ -70,10 +103,10 @@ fun DownloadsScreen(
                 } else {
                     null
                 },
-            onBackClick = onBackClick,
-            onProfileClick = onProfileClick,
+            onBackClick = if (effectiveMediaType != null) onBackFromLibrary else onBackClick,
+            onProfileClick = if (effectiveMediaType != null) null else onProfileClick,
             trailingActions =
-                if (uiState.items.isNotEmpty()) {
+                if (effectiveMediaType == null && uiState.items.isNotEmpty()) {
                     {
                         TextButton(onClick = { showClearAllConfirm = true }) {
                             Text(stringResource(R.string.downloads_clear_all))
@@ -86,59 +119,34 @@ fun DownloadsScreen(
 
         if (uiState.items.isEmpty()) {
             HearthEmptyState(message = stringResource(R.string.downloads_empty))
+        } else if (effectiveMediaType == null) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 160.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items(uiState.libraryGroups, key = { it.mediaType.name }) { group ->
+                    DownloadLibraryCard(
+                        group = group,
+                        onClick = { onLibraryClick(group.mediaType) },
+                    )
+                }
+            }
         } else {
             LazyColumn(
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                if (uiState.videos.isNotEmpty()) {
-                    item(key = "header_videos") {
-                        Text(
-                            text = stringResource(R.string.downloads_section_videos),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                    items(uiState.videos, key = { it.itemId }) { item ->
-                        DownloadedItemCard(
-                            item = item,
-                            onClick = { if (item.isCompleted) onItemClick(item) },
-                            onRetryClick = { onRetryClick(item.itemId) },
-                            onDeleteClick = { pendingDeleteItem = item },
-                        )
-                    }
-                }
-                if (uiState.musicTracks.isNotEmpty()) {
-                    item(key = "header_music") {
-                        Text(
-                            text = stringResource(R.string.downloads_section_music),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                    items(uiState.musicTracks, key = { it.itemId }) { item ->
-                        DownloadedItemCard(
-                            item = item,
-                            onClick = { if (item.isCompleted) onItemClick(item) },
-                            onRetryClick = { onRetryClick(item.itemId) },
-                            onDeleteClick = { pendingDeleteItem = item },
-                        )
-                    }
-                }
-                if (uiState.books.isNotEmpty()) {
-                    item(key = "header_books") {
-                        Text(
-                            text = stringResource(R.string.downloads_section_books),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                    items(uiState.books, key = { it.itemId }) { item ->
-                        DownloadedItemCard(
-                            item = item,
-                            onClick = { if (item.isCompleted) onItemClick(item) },
-                            onRetryClick = { onRetryClick(item.itemId) },
-                            onDeleteClick = { pendingDeleteItem = item },
-                        )
-                    }
+                items(activeItems, key = { it.itemId }) { item ->
+                    DownloadedItemCard(
+                        item = item,
+                        onClick = { if (item.isCompleted) onItemClick(item) },
+                        onRetryClick = { onRetryClick(item.itemId) },
+                        onDeleteClick = { pendingDeleteItem = item },
+                    )
                 }
             }
         }
@@ -189,6 +197,68 @@ fun DownloadsScreen(
         )
     }
 }
+
+@Composable
+private fun DownloadLibraryCard(
+    group: DownloadLibraryGroup,
+    onClick: () -> Unit,
+) {
+    ElevatedCard(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = group.mediaType.icon(),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(32.dp),
+            )
+            Text(
+                text = stringResource(group.mediaType.labelRes()),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val countLabel =
+                pluralStringResource(
+                    R.plurals.library_folder_item_count,
+                    group.itemCount,
+                    group.itemCount,
+                )
+            val metaText =
+                if (group.totalBytes > 0L) {
+                    "$countLabel • ${formatBytes(group.totalBytes)}"
+                } else {
+                    countLabel
+                }
+            Text(
+                text = metaText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+private fun DownloadMediaType.icon(): ImageVector =
+    when (this) {
+        DownloadMediaType.VIDEO -> Icons.Filled.Movie
+        DownloadMediaType.MUSIC_TRACK -> Icons.Filled.MusicNote
+        DownloadMediaType.BOOK -> Icons.AutoMirrored.Filled.MenuBook
+    }
+
+private fun DownloadMediaType.labelRes(): Int =
+    when (this) {
+        DownloadMediaType.VIDEO -> R.string.downloads_section_videos
+        DownloadMediaType.MUSIC_TRACK -> R.string.downloads_section_music
+        DownloadMediaType.BOOK -> R.string.downloads_section_books
+    }
 
 @Composable
 private fun DownloadedItemCard(
@@ -338,6 +408,49 @@ private fun DownloadsScreenPreview() {
                                     totalBytes = 1_500_000_000L,
                                     status = DownloadStatus.COMPLETED,
                                 ),
+                                DownloadedItem(
+                                    itemId = "2",
+                                    mediaType = DownloadMediaType.BOOK,
+                                    title = "Dune",
+                                    subtitle = "Frank Herbert",
+                                    remoteUrl = "",
+                                    localFilePath = "/tmp/2.epub",
+                                    totalBytes = 4_200_000L,
+                                    status = DownloadStatus.COMPLETED,
+                                ),
+                            ),
+                        totalBytesUsed = 1_504_200_000L,
+                    ),
+                onBackClick = {},
+                onItemClick = {},
+                onRetryClick = {},
+                onDeleteClick = {},
+                onClearAllClick = {},
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DownloadsScreenLibraryDetailPreview() {
+    HearthTheme {
+        Surface {
+            DownloadsScreen(
+                uiState =
+                    DownloadsUiState(
+                        items =
+                            listOf(
+                                DownloadedItem(
+                                    itemId = "1",
+                                    mediaType = DownloadMediaType.VIDEO,
+                                    title = "Spirited Away",
+                                    subtitle = "2001",
+                                    remoteUrl = "",
+                                    localFilePath = "/tmp/1.bin",
+                                    totalBytes = 1_500_000_000L,
+                                    status = DownloadStatus.COMPLETED,
+                                ),
                             ),
                         totalBytesUsed = 1_500_000_000L,
                     ),
@@ -346,6 +459,7 @@ private fun DownloadsScreenPreview() {
                 onRetryClick = {},
                 onDeleteClick = {},
                 onClearAllClick = {},
+                selectedMediaType = DownloadMediaType.VIDEO,
             )
         }
     }

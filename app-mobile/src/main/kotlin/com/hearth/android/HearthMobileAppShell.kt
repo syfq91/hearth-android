@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.hearth.android.core.api.SubtitleMode
 import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.Library
@@ -148,6 +149,7 @@ fun HearthMobileShell(
     var showFavorites by rememberSaveable { mutableStateOf(false) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var showProfile by rememberSaveable { mutableStateOf(false) }
+    var selectedDownloadMediaType by rememberSaveable { mutableStateOf<DownloadMediaType?>(null) }
     val useNavigationRail = widthSizeClass != WindowWidthSizeClass.Compact
     val onOpenLibrary: (Library) -> Unit = { library ->
         currentDestination = MobileDestination.LIBRARIES
@@ -160,6 +162,7 @@ fun HearthMobileShell(
     val onOpenMusicLibrary: (() -> Unit)? = musicLibrary?.let { lib -> { onOpenLibrary(lib) } }
     val onDestinationSelected: (MobileDestination) -> Unit = { destination ->
         if (showDownloads) onBackFromDownloads()
+        if (selectedDownloadMediaType != null) selectedDownloadMediaType = null
         if (showFavorites) showFavorites = false
         if (showSearch) showSearch = false
         if (showProfile) showProfile = false
@@ -260,8 +263,13 @@ fun HearthMobileShell(
                     onBackFromProfile = { showProfile = false },
                     downloadsUiState = downloadsUiState,
                     showDownloads = showDownloads,
+                    selectedDownloadMediaType = selectedDownloadMediaType,
+                    onSelectDownloadMediaType = { selectedDownloadMediaType = it },
                     onOpenDownloads = onOpenDownloads,
-                    onBackFromDownloads = onBackFromDownloads,
+                    onBackFromDownloads = {
+                        selectedDownloadMediaType = null
+                        onBackFromDownloads()
+                    },
                     showFavorites = showFavorites,
                     onOpenFavorites = { showFavorites = true },
                     onBackFromFavorites = { showFavorites = false },
@@ -364,8 +372,13 @@ fun HearthMobileShell(
                 onBackFromProfile = { showProfile = false },
                 downloadsUiState = downloadsUiState,
                 showDownloads = showDownloads,
+                selectedDownloadMediaType = selectedDownloadMediaType,
+                onSelectDownloadMediaType = { selectedDownloadMediaType = it },
                 onOpenDownloads = onOpenDownloads,
-                onBackFromDownloads = onBackFromDownloads,
+                onBackFromDownloads = {
+                    selectedDownloadMediaType = null
+                    onBackFromDownloads()
+                },
                 showFavorites = showFavorites,
                 onOpenFavorites = { showFavorites = true },
                 onBackFromFavorites = { showFavorites = false },
@@ -465,6 +478,8 @@ private fun MobileDestinationContent(
     onBackFromProfile: () -> Unit,
     downloadsUiState: DownloadsUiState,
     showDownloads: Boolean,
+    selectedDownloadMediaType: DownloadMediaType?,
+    onSelectDownloadMediaType: (DownloadMediaType?) -> Unit,
     onOpenDownloads: (() -> Unit)?,
     onBackFromDownloads: () -> Unit,
     showFavorites: Boolean,
@@ -493,7 +508,16 @@ private fun MobileDestinationContent(
     modifier: Modifier = Modifier,
 ) {
     if (showDownloads) {
-        BackHandler(onBack = onBackFromDownloads)
+        val activeDownloadType =
+            selectedDownloadMediaType?.takeIf { downloadsUiState.itemsFor(it).isNotEmpty() }
+        val handleDownloadsBack: () -> Unit = {
+            if (activeDownloadType != null) {
+                onSelectDownloadMediaType(null)
+            } else {
+                onBackFromDownloads()
+            }
+        }
+        BackHandler(onBack = handleDownloadsBack)
         DownloadsScreen(
             uiState = downloadsUiState,
             onBackClick = onBackFromDownloads,
@@ -502,6 +526,9 @@ private fun MobileDestinationContent(
             onDeleteClick = onDeleteDownload,
             onClearAllClick = onClearAllDownloads,
             onProfileClick = onOpenProfile,
+            selectedMediaType = activeDownloadType,
+            onLibraryClick = { onSelectDownloadMediaType(it) },
+            onBackFromLibrary = { onSelectDownloadMediaType(null) },
             modifier = modifier,
         )
         return
@@ -598,6 +625,11 @@ private fun MobileDestinationContent(
             )
         }
         MobileDestination.DOWNLOADS -> {
+            val activeDownloadType =
+                selectedDownloadMediaType?.takeIf { downloadsUiState.itemsFor(it).isNotEmpty() }
+            if (activeDownloadType != null) {
+                BackHandler(onBack = { onSelectDownloadMediaType(null) })
+            }
             DownloadsScreen(
                 uiState = downloadsUiState,
                 onBackClick = null,
@@ -606,6 +638,9 @@ private fun MobileDestinationContent(
                 onDeleteClick = onDeleteDownload,
                 onClearAllClick = onClearAllDownloads,
                 onProfileClick = onOpenProfile,
+                selectedMediaType = activeDownloadType,
+                onLibraryClick = { onSelectDownloadMediaType(it) },
+                onBackFromLibrary = { onSelectDownloadMediaType(null) },
                 modifier = modifier,
             )
         }
