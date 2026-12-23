@@ -41,4 +41,6 @@
         <item quantity="other">%1$d tracks</item>
     </plurals>
     <string name="music_more_options">More options</string>
+    <string name="music_play_next">Play next</string>
+    <string name="music_add_to_queue">Add to queue</string>
 </resources>

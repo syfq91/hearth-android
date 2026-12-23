@@ -23,12 +23,16 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -38,6 +42,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +81,8 @@ fun MusicLibraryScreen(
     onShuffleAllClick: () -> Unit,
     modifier: Modifier = Modifier,
     onDownloadAllClick: () -> Unit = {},
+    onPlayNextClick: ((MusicTrack) -> Unit)? = null,
+    onAddToQueueClick: ((MusicTrack) -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         HearthPageHeader(
@@ -271,6 +281,8 @@ fun MusicLibraryScreen(
                             isLoadingMore = uiState.isLoadingMore,
                             onTrackClick = onTrackClick,
                             onLoadMore = onLoadMore,
+                            onPlayNextClick = onPlayNextClick,
+                            onAddToQueueClick = onAddToQueueClick,
                         )
                     }
 
@@ -282,6 +294,8 @@ fun MusicLibraryScreen(
                                 isLoadingMore = uiState.isLoadingMore,
                                 onTrackClick = onTrackClick,
                                 onLoadMore = onLoadMore,
+                                onPlayNextClick = onPlayNextClick,
+                                onAddToQueueClick = onAddToQueueClick,
                             )
                         } else {
                             GenresList(
@@ -420,6 +434,8 @@ private fun SongsList(
     isLoadingMore: Boolean,
     onTrackClick: (MusicTrack) -> Unit,
     onLoadMore: () -> Unit,
+    onPlayNextClick: ((MusicTrack) -> Unit)? = null,
+    onAddToQueueClick: ((MusicTrack) -> Unit)? = null,
 ) {
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
@@ -469,6 +485,38 @@ private fun SongsList(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                if (onPlayNextClick != null || onAddToQueueClick != null) {
+                    var menuExpanded by remember { mutableStateOf(false) }
+                    IconButton(onClick = { menuExpanded = true }) {
+                        Icon(
+                            imageVector = Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.music_more_options),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false },
+                    ) {
+                        if (onPlayNextClick != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.music_play_next)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onPlayNextClick(track)
+                                },
+                            )
+                        }
+                        if (onAddToQueueClick != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.music_add_to_queue)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onAddToQueueClick(track)
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }

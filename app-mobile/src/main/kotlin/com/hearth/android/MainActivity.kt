@@ -569,6 +569,8 @@ class MainActivity : FragmentActivity() {
                                     nowPlaying = nowPlayingState.playback,
                                     onExpandNowPlaying = { showNowPlaying = true },
                                     onMusicPlaybackStarted = { showNowPlaying = true },
+                                    onPlayNextTrack = nowPlayingVm::addNext,
+                                    onAddTrackToQueue = { track -> nowPlayingVm.addToEnd(listOf(track)) },
                                     onMiniPlayerToggle = nowPlayingVm::togglePlayPause,
                                     onMiniPlayerNext = nowPlayingVm::next,
                                     hasLyrics = lyrics != null,
