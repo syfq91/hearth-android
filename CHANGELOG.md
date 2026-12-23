@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Faster server reconnection on app reopen and network switches: cached Keystore master key in memory, non-blocking stale-while-revalidate local endpoint probing with exponential backoff and LAN-network checks, proactive token refresh before 401 expiry, reused `AuthApi` clients, shorter connect timeouts, `POST` fallback on local `ConnectException`/`UnknownHostException`, and stale socket eviction plus endpoint warm-up and Home refresh on foreground resume after 30 s idle.
+
 ### Fixed
 - EPUB and PDF table-of-contents entries in the reader now jump to the selected chapter, and switching page-turn mode no longer detaches the page.
 - A failed lyrics lookup is no longer cached as "no lyrics" for the session, a slow album load is cancelled when another album is picked, and a failed album load no longer replaces the currently playing screen.
