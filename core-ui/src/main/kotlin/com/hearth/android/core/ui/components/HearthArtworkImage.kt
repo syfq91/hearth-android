@@ -16,7 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.AsyncImage
 import com.hearth.android.core.model.MediaItemType
 
 /**
@@ -31,17 +31,16 @@ fun HearthArtworkImage(
     itemType: MediaItemType,
     modifier: Modifier = Modifier,
 ) {
-    if (imageUrl.isNullOrBlank()) {
-        ArtworkPlaceholder(itemType = itemType, modifier = modifier)
-    } else {
-        SubcomposeAsyncImage(
-            model = imageUrl,
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Crop,
-            loading = { ArtworkPlaceholder(itemType = itemType, modifier = Modifier.fillMaxSize()) },
-            error = { ArtworkPlaceholder(itemType = itemType, modifier = Modifier.fillMaxSize()) },
-            modifier = modifier,
-        )
+    Box(modifier = modifier) {
+        ArtworkPlaceholder(itemType = itemType, modifier = Modifier.fillMaxSize())
+        if (!imageUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }
 

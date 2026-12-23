@@ -36,7 +36,7 @@ fun HearthMediaItemCard(
         Column {
             HearthArtworkImage(
                 imageUrl = item.imageUrl,
-                contentDescription = item.title,
+                contentDescription = null,
                 itemType = item.type,
                 modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio),
             )

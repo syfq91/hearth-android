@@ -346,7 +346,7 @@ private fun WideNowPlayingHero(
     ) {
         HearthArtworkImage(
             imageUrl = track.artworkUrl,
-            contentDescription = track.title,
+            contentDescription = null,
             itemType = MediaItemType.TRACK,
             modifier =
                 Modifier
@@ -399,7 +399,7 @@ private fun NowPlayingHeader(
     ) {
         HearthArtworkImage(
             imageUrl = track.artworkUrl,
-            contentDescription = track.title,
+            contentDescription = null,
             itemType = MediaItemType.TRACK,
             modifier =
                 Modifier
@@ -784,7 +784,7 @@ private fun QueueRow(
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(
                         imageVector = Icons.Filled.MoreVert,
-                        contentDescription = track.title,
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

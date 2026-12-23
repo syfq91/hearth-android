@@ -320,7 +320,7 @@ private fun AlbumsGrid(
                 Column {
                     HearthArtworkImage(
                         imageUrl = album.artworkUrl,
-                        contentDescription = album.title,
+                        contentDescription = null,
                         itemType = MediaItemType.ALBUM,
                         modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                     )
@@ -441,7 +441,7 @@ private fun SongsList(
             ) {
                 HearthArtworkImage(
                     imageUrl = track.artworkUrl,
-                    contentDescription = track.title,
+                    contentDescription = null,
                     itemType = MediaItemType.TRACK,
                     modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.small),
                 )

@@ -25,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hearth.android.core.api.SubtitleMode
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.DownloadMediaType
@@ -655,7 +655,7 @@ private fun MobileDestinationContent(
                 val library = libraryItemsUiState.library
                 if (library?.type == LibraryType.MUSIC) {
                     val musicVm: MusicBrowseViewModel = hiltViewModel()
-                    val musicState by musicVm.uiState.collectAsState()
+                    val musicState by musicVm.uiState.collectAsStateWithLifecycle()
                     val handleMusicBack = {
                         if (musicState.isShowingArtistDetail || musicState.isShowingGenreDetail) {
                             musicVm.clearAlbumFilter()

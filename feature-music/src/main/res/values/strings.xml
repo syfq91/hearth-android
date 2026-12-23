@@ -41,4 +41,5 @@
         <item quantity="one">%1$d track</item>
         <item quantity="other">%1$d tracks</item>
     </plurals>
+    <string name="music_more_options">More options</string>
 </resources>

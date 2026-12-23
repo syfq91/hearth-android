@@ -1,3 +1,5 @@
+@file:OptIn(org.readium.r2.shared.ExperimentalReadiumApi::class)
+
 package com.hearth.android.feature.reader
 
 import android.app.Activity
@@ -33,6 +35,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -550,7 +553,7 @@ private fun ComicPageReader(
             state = listState,
             modifier = modifier.background(Color.Black),
         ) {
-            items(totalPages) { index ->
+            items(totalPages, key = { it }) { index ->
                 val pageNumber = index + 1
                 val modelData: Any? =
                     if (cbzArchivePath != null && index in cbzEntries.indices) {
@@ -1011,7 +1014,7 @@ fun ReaderTocSheet(
                 )
             } else {
                 LazyColumn {
-                    items(flattened) { (entry, depth) ->
+                    itemsIndexed(flattened, key = { index, (entry, _) -> "${entry.href}#$index" }) { _, (entry, depth) ->
                         Text(
                             text = entry.title,
                             style = MaterialTheme.typography.bodyLarge,

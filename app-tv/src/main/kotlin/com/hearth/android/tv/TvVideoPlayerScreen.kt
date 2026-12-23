@@ -789,7 +789,7 @@ private fun TvPlayerMenuOverlay(
                     when (menu) {
                         TvPlayerMenu.AUDIO -> {
                             val tracks = uiState.session?.audioTracks.orEmpty()
-                            items(tracks) { track ->
+                            items(tracks, key = { it.index }) { track ->
                                 val selected = track.index == uiState.selectedAudioIndex
                                 val label = track.title ?: track.language ?: "Track ${track.index} (${track.codec})"
                                 val mod =
@@ -826,7 +826,7 @@ private fun TvPlayerMenuOverlay(
                                     }
                                 }
                             }
-                            items(uiState.session?.subtitleTracks.orEmpty()) { track ->
+                            items(uiState.session?.subtitleTracks.orEmpty(), key = { it.id }) { track ->
                                 val selected = track.id == uiState.selectedSubtitleId
                                 val mod = Modifier.fillMaxWidth()
                                 if (selected) {
@@ -864,7 +864,7 @@ private fun TvPlayerMenuOverlay(
                             }
                         }
                         TvPlayerMenu.INFO -> {
-                            items(infoRows) { (label, value) ->
+                            items(infoRows, key = { it.first }) { (label, value) ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
