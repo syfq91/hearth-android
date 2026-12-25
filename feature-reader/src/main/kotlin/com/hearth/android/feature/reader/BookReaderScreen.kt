@@ -879,7 +879,7 @@ fun ReaderStatusBar(
             Spacer(modifier = Modifier.height(6.dp))
             LinearProgressIndicator(
                 progress = { (percentage / 100.0).toFloat().coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().height(2.dp),
+                modifier = Modifier.fillMaxWidth().height(4.dp),
                 gapSize = 0.dp,
                 drawStopIndicator = {},
             )
