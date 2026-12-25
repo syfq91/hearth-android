@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -62,6 +63,7 @@ class HearthServerConnectionRepository
         )
 
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+        private val probeDispatcher = Dispatcher()
 
         override suspend fun connect(
             rawUrl: String,
@@ -159,6 +161,7 @@ class HearthServerConnectionRepository
                     val probeClientBuilder =
                         baseOkHttpClient
                             .newBuilder()
+                            .dispatcher(probeDispatcher)
                             .connectTimeout(PROBE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                             .readTimeout(PROBE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                             .addInterceptor(CleartextPolicyInterceptor { probeConfig })

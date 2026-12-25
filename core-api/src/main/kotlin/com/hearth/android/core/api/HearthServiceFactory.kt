@@ -5,6 +5,7 @@ import com.hearth.android.core.api.generated.infrastructure.ApiClient
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -62,6 +63,7 @@ class HearthServiceFactory
                 endpointSelector = endpointSelector,
             )
         private val authenticatedServices = HashMap<Pair<String, Class<*>>, Any>()
+        private val unauthenticatedDispatcher = Dispatcher()
 
         fun activeBaseUrl(): String? = serverConfigStore.get()?.baseUrl
 
@@ -95,6 +97,7 @@ class HearthServiceFactory
                 .newBuilder()
                 .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .callTimeout(API_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .addInterceptor(endpointRoutingInterceptor)
                 .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
                 .addInterceptor(authInterceptor)
@@ -130,6 +133,7 @@ class HearthServiceFactory
             val clientBuilder =
                 baseOkHttpClient
                     .newBuilder()
+                    .dispatcher(unauthenticatedDispatcher)
                     .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .callTimeout(API_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)

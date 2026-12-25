@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -84,6 +85,7 @@ class HearthAuthRepository
             )
 
         private val authApiLock = Any()
+        private val unauthenticatedDispatcher = Dispatcher()
         private val unauthenticatedApis = HashMap<String, AuthApi>()
         private val authenticatedApis = HashMap<String, AuthApi>()
 
@@ -295,6 +297,7 @@ class HearthAuthRepository
             val clientBuilder =
                 baseOkHttpClient
                     .newBuilder()
+                    .dispatcher(unauthenticatedDispatcher)
                     .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .readTimeout(LOGOUT_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .callTimeout(LOGOUT_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -322,6 +325,7 @@ class HearthAuthRepository
             val clientBuilder =
                 baseOkHttpClient
                     .newBuilder()
+                    .dispatcher(unauthenticatedDispatcher)
                     .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .callTimeout(UNAUTH_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
