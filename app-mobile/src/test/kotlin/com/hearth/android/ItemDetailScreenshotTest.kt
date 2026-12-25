@@ -59,6 +59,43 @@ class ItemDetailScreenshotTest {
     }
 
     @Test
+    @Config(sdk = [35], qualifiers = "w915dp-h412dp-xxhdpi")
+    fun phoneMovieDetailLandscape() {
+        composeRule.setContent {
+            HearthTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    ItemDetailScreen(
+                        uiState =
+                            ItemDetailUiState(
+                                detail =
+                                    MediaDetail.Movie(
+                                        id = "e12",
+                                        title = "The Witch, the Knight, and the Love Potion",
+                                        seriesId = "s1",
+                                        seriesTitle = "Sample Series",
+                                        seasonNumber = 1,
+                                        episodeNumber = 12,
+                                        year = 2026,
+                                        runtimeSeconds = 1380,
+                                        overview = "Since the marriage proposal, Rose still hasn't been able to answer Harij.",
+                                        cast = listOf("Mikako Komatsu", "Yohei Azakami"),
+                                    ),
+                            ),
+                        onBackClick = {},
+                        onSeasonSelected = {},
+                        onRetryClick = {},
+                        onToggleFavorite = {},
+                        onToggleWatched = {},
+                        onPlayClick = { _, _ -> },
+                        onDownloadClick = {},
+                    )
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
     @Config(sdk = [35], qualifiers = "w1280dp-h800dp-xhdpi")
     fun tabletSeriesDetail() {
         composeRule.setContent {
