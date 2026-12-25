@@ -43,8 +43,24 @@ class HearthServerConnectionRepository
     constructor(
         private val serverConfigStore: ServerConfigStore,
         private val baseOkHttpClient: OkHttpClient,
-        private val catalogCache: CatalogCache = NoOpCatalogCache,
+        private val catalogCache: CatalogCache,
+        private val endpointSelector: ServerEndpointSelector,
     ) : ServerConnectionRepository {
+        constructor(
+            serverConfigStore: ServerConfigStore,
+            baseOkHttpClient: OkHttpClient,
+            catalogCache: CatalogCache = NoOpCatalogCache,
+        ) : this(
+            serverConfigStore = serverConfigStore,
+            baseOkHttpClient = baseOkHttpClient,
+            catalogCache = catalogCache,
+            endpointSelector =
+                ServerEndpointSelector(
+                    serverConfigStore = serverConfigStore,
+                    probeLocal = { config -> probeLocalEndpoint(baseOkHttpClient, config) },
+                ),
+        )
+
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
         override suspend fun connect(
@@ -101,6 +117,9 @@ class HearthServerConnectionRepository
                     apiVersion = apiVersion.ifBlank { null },
                 ),
             )
+            endpointSelector.invalidate()
+            baseOkHttpClient.connectionPool.evictAll()
+            endpointSelector.refreshInBackground()
 
             return ServerConnectionResult.Success(
                 ServerInfo(

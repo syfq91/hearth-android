@@ -258,6 +258,44 @@ class HearthServerConnectionRepositoryTest {
         }
 
     @Test
+    fun `connect invalidates endpoint selector and refreshes new local endpoint`() =
+        runTest {
+            val probedLocal = mutableListOf<String?>()
+            val selector =
+                ServerEndpointSelector(
+                    serverConfigStore = store,
+                    probeLocal = { config ->
+                        probedLocal += config.localBaseUrl
+                        true
+                    },
+                    backgroundExecutor = Runnable::run,
+                )
+            val attemptedUrls = java.util.Collections.synchronizedList(mutableListOf<String>())
+            val client = fakeProbeClient(attemptedUrls) { null }
+            val repo = HearthServerConnectionRepository(store, client, NoOpCatalogCache, selector)
+
+            store.save(
+                com.hearth.android.core.model.ServerConfig(
+                    baseUrl = "https://hearth.example.com",
+                    allowCleartext = true,
+                    localBaseUrl = "http://192.168.0.100:8000",
+                ),
+            )
+            assertEquals("http://192.168.0.100:8000", selector.activeBaseUrl())
+
+            val result =
+                repo.connect(
+                    rawUrl = "https://hearth.example.com",
+                    allowCleartext = true,
+                    localRawUrl = "http://192.168.0.100:8009",
+                )
+
+            assertTrue("Expected Success, got $result", result is ServerConnectionResult.Success)
+            assertEquals("http://192.168.0.100:8009", selector.activeBaseUrl())
+            assertEquals(listOf("http://192.168.0.100:8000", "http://192.168.0.100:8009"), probedLocal)
+        }
+
+    @Test
     fun `live server connects and persists config`() =
         runTest {
             val rawUrl =
