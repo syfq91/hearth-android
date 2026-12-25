@@ -24,6 +24,12 @@ Defined in `core-ui/src/main/kotlin/com/hearth/android/core/ui/theme/HearthSpaci
 - On mobile (`ItemDetailScreen`) and TV (`TvItemDetailScreen`), when a movie or episode has more than one audio or subtitle track, the static stream row is replaced with a dropdown selector (with an **Off** option for subtitles).
 - Selections are stored in `ItemDetailUiState.trackSelection` (`PlaybackTrackSelection`) and forwarded into `VideoPlayerViewModel.openItem(..., initialTrackSelection = ...)`.
 
+## Movie and episode detail hero
+
+- On mobile (`ItemDetailScreen`), movies and episodes (`MediaDetail.Movie`) render an edge-to-edge hero image (`backdropUrl ?: posterUrl`) with a vertical gradient fading into `background`, a translucent circular floating back button at the top-left, and text overlaid at the bottom.
+- Episodes show the show title (`seriesTitle`) above `Season X Episode Y` (or `Episode Y` when season is missing), followed by the episode title and metadata.
+- Action buttons stack with a full-width primary Play/Resume button in compact portrait width (`< 600.dp`) and lay out inline in landscape/wide width (`>= 600.dp`).
+
 ## Home shelves & artwork
 
 - Continue watching (`ItemSummary.toMediaItemSummary(..., preferSeriesPoster = true)`) and Next up (`NextUpEpisode.toMediaItemSummary`) prefer `seriesPoster` over the episode `poster`/`still` so portrait cards are not cropped from landscape thumbnails.
@@ -35,4 +41,5 @@ Defined in `core-ui/src/main/kotlin/com/hearth/android/core/ui/theme/HearthSpaci
 - On both mobile and TV (`4_000L`), Skip segment and Skip credits buttons auto-hide after the controls hide delay when controls are hidden (reappearing when controls are shown or a new segment/credits chapter begins) and are hidden while a playback or resolve error is displayed.
 - The seekbar floats directly over the video on both mobile and TV; only the current and remaining time labels sit inside translucent dark pills.
 - Both mobile and TV display the current chapter title pill above the seekbar and the centered **End at** pill in the bottom control bar (mobile wide layout).
+- On TV (`TvVideoPlayerScreen`), the left playback button row and right secondary button row sit directly in the bottom control bar without `TvPlayerPill` background wrappers; pills remain on text labels only.
 - Skip segment, Skip credits, and the Next episode prompt share `controlsBottomOffset` (`176.dp` / `24.dp` on mobile, `180.dp` / `48.dp` on TV). The Next episode prompt appears when `hasEnded || activeCredits != null` and there is no error; Skip credits stacks above it on both mobile (`+ 156.dp`) and TV (`+ 180.dp`) when both are visible.
