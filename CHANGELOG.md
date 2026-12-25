@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Fixed a deadlock where concurrent authenticated requests (such as 5 image loads) filled OkHttp's shared `Dispatcher` (`maxRequestsPerHost = 5`) and blocked token refresh, logout, and server connection probes. Unauthenticated auth, logout, and server probe clients now use isolated `Dispatcher` instances, and `callTimeout` limits are enforced across Hearth API OkHttp clients (including `HearthServiceFactory.createAuthenticatedOkHttpClient()`).
+- Editing and saving a server URL now invalidates `ServerEndpointSelector`, evicts pooled OkHttp connections on `Dispatchers.IO` (avoiding `NetworkOnMainThreadException`), and triggers an immediate background endpoint refresh.
 - Sign out now clears local tokens and returns to the login screen immediately instead of waiting on token refresh or server logout; server-side token revocation runs best-effort in the background with fallback to the primary endpoint on local IO failure.
 
 ## [0.1.8] - 2026-12-23
