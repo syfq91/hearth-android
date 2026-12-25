@@ -9,10 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-26
+
+### Added
+- Global top loading bar on mobile during refresh and server reconnect.
+
 ### Changed
 - Mobile movie and episode detail pages now render an edge-to-edge hero image (`backdropUrl ?: posterUrl`) with a vertical fade gradient, text overlay, translucent circular floating back button, and responsive Play action layout (full-width stacked in portrait, inline in landscape).
 - Episode detail pages display `Season X Episode Y` (or `Episode Y` when season is unavailable) on its own line below the show title instead of `SXXEYY`.
 - Removed the `TvPlayerPill` background wrappers around the left and right button rows in the TV video player control bar.
+- Doubled the reader progress bar thickness to `4dp`.
+
+### Fixed
+- Updated stale `ReaderScreenshotTest` golden screenshots for the `4dp` reader progress bar.
 
 ## [0.1.9] - 2026-12-25
 
