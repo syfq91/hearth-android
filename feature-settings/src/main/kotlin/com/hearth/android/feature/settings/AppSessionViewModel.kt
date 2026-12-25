@@ -48,6 +48,8 @@ class AppSessionViewModel
 
         private val editingServer = MutableStateFlow(false)
 
+        val isReconnecting: StateFlow<Boolean> = reconnectCoordinator.isReconnecting
+
         val entryState: StateFlow<AppEntryState> =
             combine(
                 serverConfigStore.serverConfig,

@@ -13,8 +13,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
@@ -51,6 +54,7 @@ import com.hearth.android.core.model.toOfflineMusicTrack
 import com.hearth.android.core.ui.input.TriggerKeySynthesizer
 import com.hearth.android.core.ui.theme.HearthTheme
 import com.hearth.android.feature.library.DownloadsViewModel
+import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.HomeViewModel
 import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel
@@ -269,6 +273,7 @@ class MainActivity : FragmentActivity() {
                             val libraryState by libraryVm.uiState.collectAsStateWithLifecycle()
                             val homeVm: HomeViewModel = hiltViewModel()
                             val homeState by homeVm.uiState.collectAsStateWithLifecycle()
+                            val isReconnecting by sessionViewModel.isReconnecting.collectAsStateWithLifecycle()
                             val itemsVm: LibraryItemsViewModel = hiltViewModel()
                             val itemsState by itemsVm.uiState.collectAsStateWithLifecycle()
                             val detailVm: ItemDetailViewModel = hiltViewModel()
@@ -719,6 +724,22 @@ class MainActivity : FragmentActivity() {
                                         installUpdateApk(this@MainActivity, apkPath)
                                     },
                                 )
+                            }
+                            val isHomeRefreshing = (homeState as? HomeUiState.Loaded)?.isRefreshing == true
+                            val showTopLoadingBar =
+                                (isHomeRefreshing || isReconnecting) &&
+                                    playingItemId == null &&
+                                    readingBookId == null
+                            if (showTopLoadingBar) {
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    LinearProgressIndicator(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .statusBarsPadding()
+                                                .align(Alignment.TopCenter),
+                                    )
+                                }
                             }
                         }
                     }

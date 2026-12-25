@@ -9,6 +9,8 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import okhttp3.OkHttpClient
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -19,6 +21,11 @@ import javax.inject.Singleton
  * the device switches networks.
  */
 interface ServerReconnectCoordinator {
+    /**
+     * True while a background reconnection probe is in flight.
+     */
+    val isReconnecting: StateFlow<Boolean>
+
     /**
      * Registers process-lifetime network change monitoring (idempotent).
      */
@@ -37,6 +44,8 @@ interface ServerReconnectCoordinator {
 }
 
 object NoOpServerReconnectCoordinator : ServerReconnectCoordinator {
+    override val isReconnecting: StateFlow<Boolean> = MutableStateFlow(false)
+
     override fun startMonitoring() = Unit
 
     override fun onBackgrounded() = Unit
@@ -101,6 +110,8 @@ class AndroidServerReconnectCoordinator
         private val endpointSelector: ServerEndpointSelector,
     ) : ServerReconnectCoordinator {
         private val started = AtomicBoolean(false)
+
+        override val isReconnecting: StateFlow<Boolean> = endpointSelector.isRefreshing
 
         private val handler =
             ReconnectStateHandler(

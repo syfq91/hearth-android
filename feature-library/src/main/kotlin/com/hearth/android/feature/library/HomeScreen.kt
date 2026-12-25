@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -145,9 +144,6 @@ fun HomeScreen(
                         shelves.nextUp.isNotEmpty() ||
                         shelves.recentAlbums.isNotEmpty() ||
                         shelves.recentlyAddedByLibrary.isNotEmpty()
-                if (uiState.isRefreshing) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
                 if (uiState.refreshErrorMessage != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),

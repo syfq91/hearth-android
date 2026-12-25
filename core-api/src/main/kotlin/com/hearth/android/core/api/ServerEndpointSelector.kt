@@ -1,6 +1,9 @@
 package com.hearth.android.core.api
 
 import com.hearth.android.core.model.ServerConfig
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
@@ -39,6 +42,10 @@ class ServerEndpointSelector(
 
     private val lock = Any()
     private val refreshInFlight = AtomicBoolean(false)
+    private val _isRefreshing = MutableStateFlow(false)
+
+    /** True while a background local-endpoint health probe is running. */
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     @Volatile
     private var cached: CachedSelection? = null
@@ -95,6 +102,7 @@ class ServerEndpointSelector(
 
     private fun scheduleBackgroundRefresh(force: Boolean) {
         if (!refreshInFlight.compareAndSet(false, true)) return
+        _isRefreshing.value = true
         backgroundExecutor(
             Runnable {
                 try {
@@ -110,6 +118,7 @@ class ServerEndpointSelector(
                     probeAndCache(config, localBaseUrl, now, prevFailures)
                 } finally {
                     refreshInFlight.set(false)
+                    _isRefreshing.value = false
                 }
             },
         )
