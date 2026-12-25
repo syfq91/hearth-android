@@ -599,51 +599,49 @@ fun TvPlayerControlsOverlay(
                 }
 
                 Box(modifier = Modifier.fillMaxWidth()) {
-                    TvPlayerPill(modifier = Modifier.align(Alignment.CenterStart)) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterStart).padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (uiState.chapters.isNotEmpty()) {
+                            IconButton(onClick = onSkipPreviousChapter) {
+                                Icon(
+                                    imageVector = Icons.Filled.SkipPrevious,
+                                    contentDescription = stringResource(R.string.tv_player_previous_chapter),
+                                )
+                            }
+                        }
+                        IconButton(onClick = onRewind) {
+                            Icon(
+                                imageVector = Icons.Filled.Replay10,
+                                contentDescription = stringResource(R.string.tv_player_rewind),
+                            )
+                        }
+                        Button(
+                            onClick = onTogglePlayPause,
+                            modifier = Modifier.focusRequester(playPauseFocusRequester),
                         ) {
-                            if (uiState.chapters.isNotEmpty()) {
-                                IconButton(onClick = onSkipPreviousChapter) {
-                                    Icon(
-                                        imageVector = Icons.Filled.SkipPrevious,
-                                        contentDescription = stringResource(R.string.tv_player_previous_chapter),
-                                    )
-                                }
-                            }
-                            IconButton(onClick = onRewind) {
+                            Icon(
+                                imageVector = if (playback.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription =
+                                    stringResource(
+                                        if (playback.isPlaying) R.string.tv_player_pause else R.string.tv_player_play,
+                                    ),
+                            )
+                        }
+                        IconButton(onClick = onForward) {
+                            Icon(
+                                imageVector = Icons.Filled.Forward10,
+                                contentDescription = stringResource(R.string.tv_player_forward),
+                            )
+                        }
+                        if (uiState.chapters.isNotEmpty()) {
+                            IconButton(onClick = onSkipNextChapter) {
                                 Icon(
-                                    imageVector = Icons.Filled.Replay10,
-                                    contentDescription = stringResource(R.string.tv_player_rewind),
+                                    imageVector = Icons.Filled.SkipNext,
+                                    contentDescription = stringResource(R.string.tv_player_next_chapter),
                                 )
-                            }
-                            Button(
-                                onClick = onTogglePlayPause,
-                                modifier = Modifier.focusRequester(playPauseFocusRequester),
-                            ) {
-                                Icon(
-                                    imageVector = if (playback.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                    contentDescription =
-                                        stringResource(
-                                            if (playback.isPlaying) R.string.tv_player_pause else R.string.tv_player_play,
-                                        ),
-                                )
-                            }
-                            IconButton(onClick = onForward) {
-                                Icon(
-                                    imageVector = Icons.Filled.Forward10,
-                                    contentDescription = stringResource(R.string.tv_player_forward),
-                                )
-                            }
-                            if (uiState.chapters.isNotEmpty()) {
-                                IconButton(onClick = onSkipNextChapter) {
-                                    Icon(
-                                        imageVector = Icons.Filled.SkipNext,
-                                        contentDescription = stringResource(R.string.tv_player_next_chapter),
-                                    )
-                                }
                             }
                         }
                     }
@@ -659,57 +657,55 @@ fun TvPlayerControlsOverlay(
                         }
                     }
 
-                    TvPlayerPill(modifier = Modifier.align(Alignment.CenterEnd)) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            if (uiState.previousEpisode != null) {
-                                IconButton(onClick = onPlayPreviousEpisode) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
-                                        contentDescription = stringResource(R.string.tv_player_previous_episode),
-                                    )
-                                }
-                            }
-                            if (uiState.nextEpisode != null) {
-                                IconButton(onClick = onPlayNextEpisode) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.NavigateNext,
-                                        contentDescription = stringResource(R.string.tv_player_play_next),
-                                    )
-                                }
-                            }
-                            if (uiState.session?.audioTracks?.isNotEmpty() == true) {
-                                IconButton(onClick = onOpenAudioMenu) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Audiotrack,
-                                        contentDescription = stringResource(R.string.tv_player_audio),
-                                    )
-                                }
-                            }
-                            if (uiState.session?.subtitleTracks?.isNotEmpty() == true) {
-                                IconButton(onClick = onOpenSubtitleMenu) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Subtitles,
-                                        contentDescription = stringResource(R.string.tv_player_subtitles),
-                                    )
-                                }
-                            }
-                            IconButton(onClick = onOpenQualityMenu) {
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterEnd).padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (uiState.previousEpisode != null) {
+                            IconButton(onClick = onPlayPreviousEpisode) {
                                 Icon(
-                                    imageVector = Icons.Filled.HighQuality,
-                                    contentDescription =
-                                        "${stringResource(R.string.tv_player_quality)}: ${uiState.quality.displayLabel()}",
+                                    imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
+                                    contentDescription = stringResource(R.string.tv_player_previous_episode),
                                 )
                             }
-                            IconButton(onClick = onOpenInfoMenu) {
+                        }
+                        if (uiState.nextEpisode != null) {
+                            IconButton(onClick = onPlayNextEpisode) {
                                 Icon(
-                                    imageVector = Icons.Filled.Info,
-                                    contentDescription = stringResource(R.string.tv_player_info),
+                                    imageVector = Icons.AutoMirrored.Filled.NavigateNext,
+                                    contentDescription = stringResource(R.string.tv_player_play_next),
                                 )
                             }
+                        }
+                        if (uiState.session?.audioTracks?.isNotEmpty() == true) {
+                            IconButton(onClick = onOpenAudioMenu) {
+                                Icon(
+                                    imageVector = Icons.Filled.Audiotrack,
+                                    contentDescription = stringResource(R.string.tv_player_audio),
+                                )
+                            }
+                        }
+                        if (uiState.session?.subtitleTracks?.isNotEmpty() == true) {
+                            IconButton(onClick = onOpenSubtitleMenu) {
+                                Icon(
+                                    imageVector = Icons.Filled.Subtitles,
+                                    contentDescription = stringResource(R.string.tv_player_subtitles),
+                                )
+                            }
+                        }
+                        IconButton(onClick = onOpenQualityMenu) {
+                            Icon(
+                                imageVector = Icons.Filled.HighQuality,
+                                contentDescription =
+                                    "${stringResource(R.string.tv_player_quality)}: ${uiState.quality.displayLabel()}",
+                            )
+                        }
+                        IconButton(onClick = onOpenInfoMenu) {
+                            Icon(
+                                imageVector = Icons.Filled.Info,
+                                contentDescription = stringResource(R.string.tv_player_info),
+                            )
                         }
                     }
                 }
