@@ -82,6 +82,12 @@ feature-settings/  Server connection, authentication, preferences
 ./gradlew connectedDebugAndroidTest  # Run instrumented tests (requires emulator/device)
 ```
 
+Run the full local check suite before pushing:
+
+```bash
+./gradlew ktlintCheck lint test verifyRoborazziDebug assembleDebug
+```
+
 For release signing, configure `keystore.properties` at the repository root or set the `HEARTH_KEYSTORE_PATH` environment variable (see [docs/release-checklist.md](docs/release-checklist.md)).
 
 ## Documentation
