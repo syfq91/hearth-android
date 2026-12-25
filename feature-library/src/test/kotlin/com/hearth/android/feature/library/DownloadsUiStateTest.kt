@@ -46,17 +46,17 @@ class DownloadsUiStateTest {
             )
 
         assertEquals(2, state.libraryGroups.size)
-        val videoGroup = state.libraryGroups[0]
-        assertEquals("type:VIDEO", videoGroup.key)
-        assertEquals(DownloadMediaType.VIDEO, videoGroup.fallbackMediaType)
-        assertEquals(2, videoGroup.items.size)
-        assertEquals(1500L, videoGroup.totalBytes)
-
-        val bookGroup = state.libraryGroups[1]
+        val bookGroup = state.libraryGroups[0]
         assertEquals("type:BOOK", bookGroup.key)
         assertEquals(DownloadMediaType.BOOK, bookGroup.fallbackMediaType)
         assertEquals(1, bookGroup.items.size)
         assertEquals(200L, bookGroup.totalBytes)
+
+        val videoGroup = state.libraryGroups[1]
+        assertEquals("type:VIDEO", videoGroup.key)
+        assertEquals(DownloadMediaType.VIDEO, videoGroup.fallbackMediaType)
+        assertEquals(2, videoGroup.items.size)
+        assertEquals(1500L, videoGroup.totalBytes)
         assertTrue(state.musicTracks.isEmpty())
     }
 

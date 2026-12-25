@@ -30,6 +30,7 @@ dependencies {
     implementation(project(":core-ui"))
 
     implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.activity.compose)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
