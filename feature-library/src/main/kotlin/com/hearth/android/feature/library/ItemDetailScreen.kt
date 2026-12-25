@@ -16,12 +16,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -63,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -106,6 +109,115 @@ fun ItemDetailScreen(
     onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
     onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
 ) {
+    val movieDetail = uiState.detail as? MediaDetail.Movie
+    if (movieDetail != null) {
+        val displayTitle =
+            formatMediaDisplayTitle(
+                movieDetail.title,
+                movieDetail.seriesTitle,
+                movieDetail.seasonNumber,
+                movieDetail.episodeNumber,
+            )
+        Box(modifier = modifier.fillMaxSize()) {
+            LazyColumn(
+                contentPadding = PaddingValues(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item {
+                    MovieHeroHeader(
+                        detail = movieDetail,
+                        hasOngoingProgress = uiState.hasOngoingProgress,
+                        downloadStatus = uiState.effectiveDownloadStatus,
+                        downloadProgress = uiState.effectiveDownloadProgress,
+                        isEnqueuingDownload = uiState.isEnqueuingDownload,
+                        onToggleFavorite = onToggleFavorite,
+                        onToggleWatched = onToggleWatched,
+                        onDownloadClick = onDownloadClick,
+                        onDeleteDownloadClick = onDeleteDownloadClick,
+                        onRetryDownloadClick = onRetryDownloadClick,
+                        onPlayFromStartClick = onPlayFromStartClick?.let { cb -> { cb(movieDetail.id, displayTitle) } },
+                        onPlayClick = onPlayClick?.let { cb -> { cb(movieDetail.id, displayTitle) } },
+                    )
+                }
+
+                uiState.downloadErrorMessage?.let { message ->
+                    item {
+                        Text(
+                            text = stringResource(R.string.detail_download_error_format, message),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                        )
+                    }
+                }
+
+                if (movieDetail.genres.isNotEmpty()) {
+                    item {
+                        Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+                            GenreChips(movieDetail.genres)
+                        }
+                    }
+                }
+                movieDetail.overview?.let { overview ->
+                    item {
+                        Text(
+                            text = overview,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                        )
+                    }
+                }
+                if (!movieDetail.mediaStreams.isEmpty) {
+                    item {
+                        Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+                            MediaStreamsCard(
+                                streams = movieDetail.mediaStreams,
+                                trackSelection = uiState.trackSelection,
+                                onSelectAudioTrack = onSelectAudioTrack,
+                                onSelectSubtitleTrack = onSelectSubtitleTrack,
+                            )
+                        }
+                    }
+                }
+                if (movieDetail.cast.isNotEmpty()) {
+                    item {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.detail_cast_heading),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = movieDetail.cast.joinToString(", "),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
+            IconButton(
+                onClick = onBackClick,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .background(Color.Black.copy(alpha = 0.45f), CircleShape),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.library_items_back),
+                    tint = Color.White,
+                )
+            }
+        }
+        return
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
@@ -412,6 +524,120 @@ fun ItemDetailScreen(
 }
 
 @Composable
+private fun MovieHeroHeader(
+    detail: MediaDetail.Movie,
+    onPlayClick: (() -> Unit)? = null,
+    onPlayFromStartClick: (() -> Unit)? = null,
+    hasOngoingProgress: Boolean = false,
+    downloadStatus: DownloadStatus? = null,
+    downloadProgress: Float? = null,
+    isEnqueuingDownload: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
+    onToggleWatched: (() -> Unit)? = null,
+    onDownloadClick: (() -> Unit)? = null,
+    onDeleteDownloadClick: ((String) -> Unit)? = null,
+    onRetryDownloadClick: ((String) -> Unit)? = null,
+) {
+    val bgColor = MaterialTheme.colorScheme.background
+    val heroImageUrl = detail.backdropUrl ?: detail.posterUrl
+    val itemType = if (detail.seriesId != null || detail.episodeCode != null) MediaItemType.EPISODE else MediaItemType.MOVIE
+    val seriesTitle = detail.seriesTitle?.takeIf { it.isNotBlank() }
+    val seasonNumber = detail.seasonNumber
+    val episodeNumber = detail.episodeNumber
+    val episodeLabel =
+        when {
+            seasonNumber != null && episodeNumber != null ->
+                stringResource(R.string.detail_season_episode_format, seasonNumber, episodeNumber)
+            episodeNumber != null ->
+                stringResource(R.string.detail_episode_number_format, episodeNumber)
+            else -> null
+        }
+    val meta =
+        listOfNotNull(
+            detail.year?.toString(),
+            detail.contentRating?.takeIf { it.isNotBlank() },
+            detail.runtimeSeconds?.let { "${it / 60} min" },
+        ).joinToString(" • ")
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val isWideLayout = maxWidth >= 600.dp
+        val heroMinHeight = if (isWideLayout) 280.dp else 320.dp
+        val topTextPadding = if (isWideLayout) 136.dp else 184.dp
+
+        Box(modifier = Modifier.fillMaxWidth().heightIn(min = heroMinHeight)) {
+            HearthArtworkImage(
+                imageUrl = heroImageUrl,
+                contentDescription = detail.title,
+                itemType = itemType,
+                modifier = Modifier.matchParentSize(),
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color.Transparent,
+                                0.35f to bgColor.copy(alpha = 0.25f),
+                                0.72f to bgColor.copy(alpha = 0.85f),
+                                1.0f to bgColor,
+                            ),
+                        ),
+            )
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomStart)
+                        .padding(start = 20.dp, end = 20.dp, top = topTextPadding, bottom = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (seriesTitle != null) {
+                    Text(
+                        text = seriesTitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (episodeLabel != null) {
+                    Text(
+                        text = episodeLabel,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = detail.title,
+                    style = MaterialTheme.typography.headlineMedium,
+                )
+                if (meta.isNotBlank()) {
+                    Text(
+                        text = meta,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                DetailActionButtons(
+                    detail = detail,
+                    onPlayClick = onPlayClick,
+                    onPlayFromStartClick = onPlayFromStartClick,
+                    hasOngoingProgress = hasOngoingProgress,
+                    downloadStatus = downloadStatus,
+                    downloadProgress = downloadProgress,
+                    isEnqueuingDownload = isEnqueuingDownload,
+                    onToggleFavorite = onToggleFavorite,
+                    onToggleWatched = onToggleWatched,
+                    onDownloadClick = onDownloadClick,
+                    onDeleteDownloadClick = onDeleteDownloadClick,
+                    onRetryDownloadClick = onRetryDownloadClick,
+                    stackPrimaryButton = !isWideLayout,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun DetailHeader(
     detail: MediaDetail,
     onPlayClick: (() -> Unit)? = null,
@@ -589,6 +815,7 @@ private fun DetailActionButtons(
     onDeleteDownloadClick: ((String) -> Unit)?,
     onRetryDownloadClick: ((String) -> Unit)?,
     isNarrowWidth: Boolean = false,
+    stackPrimaryButton: Boolean = false,
 ) {
     val showRestart = hasOngoingProgress && onPlayFromStartClick != null
     val showWatched =
@@ -639,6 +866,7 @@ private fun DetailActionButtons(
             Button(
                 onClick = { onPlayClick?.invoke() },
                 enabled = onPlayClick != null,
+                modifier = if (stackPrimaryButton) Modifier.fillMaxWidth() else Modifier,
             ) {
                 Icon(
                     imageVector = playIcon,
@@ -727,16 +955,36 @@ private fun DetailActionButtons(
         }
     }
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        playButton()
-        restartButton()
-        watchedButton()
-        favoriteButton()
-        downloadButton()
+    if (stackPrimaryButton) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            playButton()
+            if (showRestart || showWatched || showFavorite || showDownload) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    restartButton()
+                    watchedButton()
+                    favoriteButton()
+                    downloadButton()
+                }
+            }
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            playButton()
+            restartButton()
+            watchedButton()
+            favoriteButton()
+            downloadButton()
+        }
     }
 }
 

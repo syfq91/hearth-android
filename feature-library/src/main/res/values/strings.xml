@@ -86,4 +86,6 @@
     <string name="detail_stream_audio">Audio</string>
     <string name="detail_stream_subtitles">Subtitles</string>
     <string name="detail_subtitles_off">Off</string>
+    <string name="detail_season_episode_format">Season %1$d Episode %2$d</string>
+    <string name="detail_episode_number_format">Episode %1$d</string>
 </resources>
