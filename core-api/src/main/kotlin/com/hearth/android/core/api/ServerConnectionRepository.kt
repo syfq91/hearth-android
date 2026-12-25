@@ -118,7 +118,9 @@ class HearthServerConnectionRepository
                 ),
             )
             endpointSelector.invalidate()
-            baseOkHttpClient.connectionPool.evictAll()
+            withContext(ioDispatcher) {
+                baseOkHttpClient.connectionPool.evictAll()
+            }
             endpointSelector.refreshInBackground()
 
             return ServerConnectionResult.Success(
