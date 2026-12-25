@@ -297,6 +297,7 @@ class HearthAuthRepository
                     .newBuilder()
                     .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .readTimeout(LOGOUT_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .callTimeout(LOGOUT_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .addInterceptor(endpointRoutingInterceptor)
                     .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
                     .addInterceptor { chain ->
@@ -323,6 +324,7 @@ class HearthAuthRepository
                     .newBuilder()
                     .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .callTimeout(UNAUTH_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .addInterceptor(endpointRoutingInterceptor)
                     .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
             val api =
@@ -370,6 +372,7 @@ class HearthAuthRepository
                     .newBuilder()
                     .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .callTimeout(AUTH_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .addInterceptor(endpointRoutingInterceptor)
                     .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
                     .addInterceptor(authInterceptor)
@@ -389,6 +392,9 @@ class HearthAuthRepository
             const val CONNECT_TIMEOUT_SECONDS = 5L
             const val READ_TIMEOUT_SECONDS = 10L
             const val LOGOUT_READ_TIMEOUT_SECONDS = 5L
+            const val LOGOUT_CALL_TIMEOUT_SECONDS = 10L
+            const val UNAUTH_CALL_TIMEOUT_SECONDS = 15L
+            const val AUTH_CALL_TIMEOUT_SECONDS = 25L
             const val HTTP_UNAUTHORIZED = 401
             const val HTTP_FORBIDDEN = 403
         }

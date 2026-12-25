@@ -108,7 +108,10 @@ class HearthServiceFactory
             synchronized(authenticatedServices) {
                 authenticatedServices[key]?.let { return serviceClass.cast(it) }
             }
-            val clientBuilder = createAuthenticatedOkHttpClient().newBuilder()
+            val clientBuilder =
+                createAuthenticatedOkHttpClient()
+                    .newBuilder()
+                    .callTimeout(API_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             val service =
                 ApiClient(
                     baseUrl = baseUrl,
@@ -129,6 +132,7 @@ class HearthServiceFactory
                     .newBuilder()
                     .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .callTimeout(API_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .addInterceptor(endpointRoutingInterceptor)
                     .addInterceptor(CleartextPolicyInterceptor { serverConfigStore.get() })
             return ApiClient(
@@ -140,5 +144,6 @@ class HearthServiceFactory
         private companion object {
             const val CONNECT_TIMEOUT_SECONDS = 5L
             const val READ_TIMEOUT_SECONDS = 15L
+            const val API_CALL_TIMEOUT_SECONDS = 25L
         }
     }
