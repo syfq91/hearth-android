@@ -81,15 +81,19 @@ class TokenAuthenticator(
             expectedAccessToken: String,
             refreshApiProvider: () -> AuthApi?,
             onSessionExpired: () -> Unit,
-        ): AuthTokens? =
-            synchronized(REFRESH_LOCK) {
+        ): AuthTokens? {
+            val lockStart = System.currentTimeMillis()
+            return synchronized(REFRESH_LOCK) {
+                val lockWait = System.currentTimeMillis() - lockStart
                 val currentTokens =
                     tokenStore.getTokens() ?: run {
+                        DiagLog.log("auth", "refresh no_tokens wait=${lockWait}ms")
                         onSessionExpired()
                         return null
                     }
 
                 if (currentTokens.accessToken != expectedAccessToken) {
+                    DiagLog.log("auth", "refresh reused wait=${lockWait}ms")
                     return currentTokens
                 }
 
@@ -100,6 +104,8 @@ class TokenAuthenticator(
                         return null
                     }
 
+                val callStart = System.currentTimeMillis()
+                DiagLog.log("auth", "refresh start wait=${lockWait}ms")
                 val refreshed =
                     try {
                         runBlocking {
@@ -107,12 +113,14 @@ class TokenAuthenticator(
                                 RefreshRequest(refreshToken = currentTokens.refreshToken),
                             )
                         }
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        DiagLog.log("auth", "refresh err=${e.javaClass.simpleName} wait=${lockWait}ms call=${System.currentTimeMillis() - callStart}ms")
                         // Transient network failure (offline, timeout, DNS): keep
                         // stored tokens so the user is not forced to log in again.
                         return null
                     }
 
+                DiagLog.log("auth", "refresh code=${refreshed.code()} wait=${lockWait}ms call=${System.currentTimeMillis() - callStart}ms")
                 if (!refreshed.isSuccessful) {
                     if (refreshed.code() == 401 || refreshed.code() == 403) {
                         tokenStore.clear()
@@ -138,5 +146,6 @@ class TokenAuthenticator(
                 tokenStore.saveTokens(newTokens)
                 newTokens
             }
+        }
     }
 }

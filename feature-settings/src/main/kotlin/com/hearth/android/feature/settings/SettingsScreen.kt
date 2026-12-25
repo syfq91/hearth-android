@@ -33,7 +33,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import com.hearth.android.core.api.DiagLog
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -585,6 +588,30 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                    }
+                }
+            }
+            val context = LocalContext.current
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            val sendIntent =
+                                Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "Hearth diag log")
+                                    putExtra(Intent.EXTRA_TEXT, DiagLog.exportText())
+                                }
+                            context.startActivity(Intent.createChooser(sendIntent, "Share diag log"))
+                        },
+                    ) {
+                        Text("Share diag log")
+                    }
+                    TextButton(onClick = { DiagLog.clear() }) {
+                        Text("Clear log")
                     }
                 }
             }

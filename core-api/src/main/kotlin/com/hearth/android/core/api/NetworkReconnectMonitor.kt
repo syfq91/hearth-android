@@ -65,7 +65,11 @@ class ReconnectStateHandler(
         val previous = lastNetworkKey
         lastNetworkKey = networkKey
         // Ignore the initial callback snapshot; only react to real changes.
-        if (previous == null || previous == networkKey) return
+        if (previous == null || previous == networkKey) {
+            if (previous == null) DiagLog.log("net", "initial key=$networkKey")
+            return
+        }
+        DiagLog.log("net", "changed $previous -> $networkKey")
         evictConnections()
         invalidateEndpoint()
         if (networkKey != null) {
@@ -75,13 +79,18 @@ class ReconnectStateHandler(
 
     fun onBackgrounded() {
         lastBackgroundedAtMs = clock()
+        DiagLog.log("net", "backgrounded")
     }
 
     fun onForegroundResume(): Boolean {
         val backgroundedAt = lastBackgroundedAtMs ?: return false
         lastBackgroundedAtMs = null
         val idleMs = clock() - backgroundedAt
-        if (idleMs < resumeIdleThresholdMs) return false
+        if (idleMs < resumeIdleThresholdMs) {
+            DiagLog.log("net", "resume idle=${idleMs}ms (<threshold)")
+            return false
+        }
+        DiagLog.log("net", "resume idle=${idleMs}ms evict+refresh")
         evictConnections()
         refreshEndpointInBackground()
         return true
@@ -123,7 +132,9 @@ class AndroidServerReconnectCoordinator
                         override fun onAvailable(network: Network) {
                             val caps =
                                 runCatching { connectivityManager.getNetworkCapabilities(network) }.getOrNull()
-                            handler.onNetworkChanged(networkKey(network, caps))
+                            val key = networkKey(network, caps)
+                            DiagLog.log("net", "onAvailable $key")
+                            handler.onNetworkChanged(key)
                         }
 
                         override fun onCapabilitiesChanged(
@@ -134,6 +145,7 @@ class AndroidServerReconnectCoordinator
                         }
 
                         override fun onLost(network: Network) {
+                            DiagLog.log("net", "onLost $network")
                             handler.onNetworkChanged(null)
                         }
                     },

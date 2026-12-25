@@ -53,6 +53,7 @@ class ServerEndpointSelector(
             val ttl = effectiveTtlMs(current)
             if (now - current.checkedAtMs !in 0 until ttl) {
                 if (canProbeLocal()) {
+                    DiagLog.log("ep", "stale local=${current.localReachable} fails=${current.consecutiveFailures} ttl=${ttl}ms bg_refresh")
                     scheduleBackgroundRefresh(force = false)
                 }
             }
@@ -60,16 +61,22 @@ class ServerEndpointSelector(
         }
 
         if (!canProbeLocal()) {
+            DiagLog.log("ep", "miss canProbeLocal=false -> primary")
             return config.baseUrl
         }
 
+        val waitStart = clock()
         synchronized(lock) {
             val latest = serverConfigStore.get() ?: return null
             val latestLocal = latest.localBaseUrl?.takeIf { it.isNotBlank() } ?: return latest.baseUrl
             cached
                 ?.takeIf { it.matches(latest) }
-                ?.let { return it.selectedBaseUrl }
+                ?.let {
+                    DiagLog.log("ep", "miss_lock_hit local=${it.localReachable} wait=${clock() - waitStart}ms")
+                    return it.selectedBaseUrl
+                }
 
+            DiagLog.log("ep", "miss_sync_probe wait=${clock() - waitStart}ms")
             return probeAndCache(latest, latestLocal, clock(), previousFailures = 0).selectedBaseUrl
         }
     }
@@ -79,6 +86,7 @@ class ServerEndpointSelector(
      * refresh re-evaluates local reachability with reset backoff.
      */
     fun invalidate() {
+        DiagLog.log("ep", "invalidate")
         cached = null
     }
 
@@ -121,9 +129,12 @@ class ServerEndpointSelector(
         checkedAtMs: Long,
         previousFailures: Int,
     ): CachedSelection {
+        val start = clock()
         val localReachable = runCatching { probeLocal(config) }.getOrDefault(false)
+        val elapsed = clock() - start
         val selected = if (localReachable) localBaseUrl else config.baseUrl
         val failures = if (localReachable) 0 else previousFailures + 1
+        DiagLog.log("ep", "probe local_ok=$localReachable elapsed=${elapsed}ms fails=$failures")
         return CachedSelection(
             baseUrl = config.baseUrl,
             localBaseUrl = localBaseUrl,
@@ -185,15 +196,20 @@ internal fun probeLocalEndpoint(
             .callTimeout(PROBE_CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             .addInterceptor(CleartextPolicyInterceptor { config })
             .build()
+    val probeUrl = "${localBaseUrl.trimEnd('/')}/api/v1/health"
     val request =
         Request
             .Builder()
-            .url("${localBaseUrl.trimEnd('/')}/api/v1/health")
+            .url(probeUrl)
             .get()
             .build()
     return try {
-        probeClient.newCall(request).execute().use { it.isSuccessful }
-    } catch (_: IOException) {
+        probeClient.newCall(request).execute().use {
+            DiagLog.log("probe", "http=${it.code} url=$probeUrl")
+            it.isSuccessful
+        }
+    } catch (e: IOException) {
+        DiagLog.log("probe", "err=${e.javaClass.simpleName} url=$probeUrl")
         false
     }
 }

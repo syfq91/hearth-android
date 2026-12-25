@@ -37,9 +37,16 @@ class EndpointRoutingInterceptor(
             }
         val targetRequest = request.newBuilder().url(targetUrl).build()
         val usingLocal = targetUrl.matchesServerEndpoint(localUrl, localUrl)
+        val targetLabel = if (usingLocal) "local" else "primary"
+        val startMs = System.currentTimeMillis()
+        val path = request.url.encodedPath
+        DiagLog.log("http", "start ${request.method} $path -> $targetLabel (${targetUrl.scheme}://${targetUrl.host}:${targetUrl.port})")
         return try {
-            chain.proceed(targetRequest)
+            val response = chain.proceed(targetRequest)
+            DiagLog.log("http", "${request.method} $path -> $targetLabel code=${response.code} ${System.currentTimeMillis() - startMs}ms")
+            response
         } catch (e: IOException) {
+            DiagLog.log("http", "${request.method} $path -> $targetLabel err=${e.javaClass.simpleName}:${e.message} ${System.currentTimeMillis() - startMs}ms")
             if (!usingLocal) throw e
             endpointSelector.invalidate()
             val safeToRetry =
@@ -49,8 +56,19 @@ class EndpointRoutingInterceptor(
                     e is ConnectException ||
                     e is UnknownHostException
             if (!safeToRetry) throw e
+            val fallbackStart = System.currentTimeMillis()
             val fallbackRequest = request.newBuilder().url(request.url.withOriginOf(primaryUrl)).build()
-            chain.proceed(fallbackRequest)
+            try {
+                val fb = chain.proceed(fallbackRequest)
+                DiagLog.log("http", "${request.method} $path -> fallback_primary code=${fb.code} ${System.currentTimeMillis() - fallbackStart}ms")
+                fb
+            } catch (fe: IOException) {
+                DiagLog.log("http", "${request.method} $path -> fallback_primary err=${fe.javaClass.simpleName} ${System.currentTimeMillis() - fallbackStart}ms")
+                throw fe
+            }
+        } catch (t: Throwable) {
+            DiagLog.log("http", "${request.method} $path -> $targetLabel throwable=${t.javaClass.simpleName}:${t.message} ${System.currentTimeMillis() - startMs}ms")
+            throw t
         }
     }
 

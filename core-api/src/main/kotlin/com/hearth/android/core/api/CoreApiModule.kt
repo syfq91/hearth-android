@@ -130,12 +130,14 @@ abstract class CoreApiModule {
             @ApplicationContext context: Context,
             serverConfigStore: ServerConfigStore,
             baseOkHttpClient: OkHttpClient,
-        ): ServerEndpointSelector =
-            ServerEndpointSelector(
+        ): ServerEndpointSelector {
+            DiagLog.init(context)
+            return ServerEndpointSelector(
                 serverConfigStore = serverConfigStore,
                 probeLocal = { config -> probeLocalEndpoint(baseOkHttpClient, config) },
                 canProbeLocal = { isOnLocalCapableNetwork(context) },
             )
+        }
 
         @Provides
         @Singleton
