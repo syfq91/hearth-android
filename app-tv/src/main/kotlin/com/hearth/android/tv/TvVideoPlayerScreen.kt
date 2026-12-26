@@ -83,6 +83,11 @@ import kotlinx.coroutines.delay
 import java.util.Date
 import com.hearth.android.feature.library.R as LibraryR
 
+private val PlayerBackdropColor = Color.Black
+private val PlayerOverlayScrimColor = Color.Black.copy(alpha = 0.65f)
+private val PlayerOnOverlayColor = Color.White
+private val PlayerOnOverlaySecondaryColor = Color.White.copy(alpha = 0.9f)
+
 private enum class TvPlayerMenu {
     AUDIO,
     SUBTITLES,
@@ -171,7 +176,7 @@ fun TvVideoPlayerScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(PlayerBackdropColor)
                 .focusRequester(rootFocusRequester)
                 .focusProperties { canFocus = activeMenu == null && error == null }
                 .focusable()
@@ -311,7 +316,11 @@ fun TvVideoPlayerScreen(
         )
 
         if (uiState.isResolvingStream || playback.isBuffering) {
-            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            CircularProgressIndicator(
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.align(Alignment.Center),
+            )
         }
 
         val errorMessage = error
@@ -534,7 +543,7 @@ fun TvPlayerControlsOverlay(
                     Text(
                         text = playback.title,
                         style = MaterialTheme.typography.headlineSmall,
-                        color = Color.White,
+                        color = PlayerOnOverlayColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(end = 8.dp),
@@ -551,7 +560,7 @@ fun TvPlayerControlsOverlay(
                     TvPlayerPill {
                         Text(
                             text = currentChapterTitle,
-                            color = Color.White.copy(alpha = 0.9f),
+                            color = PlayerOnOverlaySecondaryColor,
                             style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -570,13 +579,17 @@ fun TvPlayerControlsOverlay(
                         Text(
                             text = formatTvDuration(positionMs),
                             style = MaterialTheme.typography.titleSmall,
-                            color = Color.White,
+                            color = PlayerOnOverlayColor,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                         )
                     }
                     Box(modifier = Modifier.weight(1f)) {
                         LinearProgressIndicator(
                             progress = { progress },
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            gapSize = 0.dp,
+                            drawStopIndicator = {},
                             modifier = Modifier.fillMaxWidth().height(6.dp),
                         )
                         if (durationMs > 0L && uiState.chapters.isNotEmpty()) {
@@ -592,7 +605,7 @@ fun TvPlayerControlsOverlay(
                         Text(
                             text = if (durationMs > 0L) "-${formatTvDuration(remainingMs)}" else formatTvDuration(0L),
                             style = MaterialTheme.typography.titleSmall,
-                            color = Color.White,
+                            color = PlayerOnOverlayColor,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                         )
                     }
@@ -650,7 +663,7 @@ fun TvPlayerControlsOverlay(
                         TvPlayerPill(modifier = Modifier.align(Alignment.Center)) {
                             Text(
                                 text = stringResource(R.string.tv_player_end_at, endAtTime),
-                                color = Color.White.copy(alpha = 0.9f),
+                                color = PlayerOnOverlaySecondaryColor,
                                 style = MaterialTheme.typography.titleSmall,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             )
@@ -722,7 +735,7 @@ private fun TvPlayerPill(
     Box(
         modifier =
             modifier.background(
-                color = Color.Black.copy(alpha = 0.65f),
+                color = PlayerOverlayScrimColor,
                 shape = RoundedCornerShape(50),
             ),
     ) {
@@ -756,7 +769,7 @@ private fun TvPlayerMenuOverlay(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.65f))
+                .background(PlayerOverlayScrimColor)
                 .padding(48.dp),
         contentAlignment = Alignment.Center,
     ) {

@@ -156,7 +156,10 @@ fun TvItemDetailScreen(
         when {
             uiState.isLoading && uiState.detail == null -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    )
                 }
             }
 
@@ -630,6 +633,10 @@ fun TvItemDetailScreen(
                                     if (epProgress != null && !ep.watched) {
                                         LinearProgressIndicator(
                                             progress = { epProgress },
+                                            color = MaterialTheme.colorScheme.primary,
+                                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                            gapSize = 0.dp,
+                                            drawStopIndicator = {},
                                             modifier = Modifier.fillMaxWidth().height(3.dp),
                                         )
                                     }
