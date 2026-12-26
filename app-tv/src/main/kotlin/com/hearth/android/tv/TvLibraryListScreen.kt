@@ -134,6 +134,7 @@ fun TvLibraryListScreen(
                             }
                     Card(
                         onClick = { onLibraryClick(library) },
+                        border = hearthCardBorder(),
                         modifier = cardModifier,
                     ) {
                         Column(

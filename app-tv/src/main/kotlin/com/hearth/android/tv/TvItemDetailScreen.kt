@@ -557,6 +557,7 @@ fun TvItemDetailScreen(
                                     onPlayClick?.invoke(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}")
                                 },
                                 scale = CardDefaults.scale(focusedScale = 1.02f),
+                                border = hearthCardBorder(),
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
@@ -668,6 +669,7 @@ fun TvItemDetailScreen(
                             items(discTracks, key = { it.id }) { track ->
                                 androidx.tv.material3.Card(
                                     onClick = { onPlayAlbum?.invoke(detail.id, track.id) },
+                                    border = hearthCardBorder(),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(

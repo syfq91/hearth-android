@@ -382,6 +382,7 @@ fun TvNowPlayingScreen(
                         ) {
                             Card(
                                 onClick = { onTrackClick(index) },
+                                border = hearthCardBorder(),
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Box(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
