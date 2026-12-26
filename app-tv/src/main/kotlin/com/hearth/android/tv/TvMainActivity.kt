@@ -20,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -38,10 +37,7 @@ import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.core.ui.input.TriggerKeySynthesizer
-import com.hearth.android.core.ui.theme.HearthAmberDark
-import com.hearth.android.core.ui.theme.HearthCharcoal
-import com.hearth.android.core.ui.theme.HearthOnDark
-import com.hearth.android.core.ui.theme.HearthSurfaceDark
+import com.hearth.android.core.ui.theme.HearthDarkColorScheme
 import com.hearth.android.core.ui.theme.HearthTheme
 import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.HomeViewModel
@@ -64,20 +60,20 @@ import java.io.File
 
 internal val HearthTvDarkColorScheme =
     darkColorScheme(
-        primary = HearthAmberDark,
-        onPrimary = Color(0xFF3E1800),
-        primaryContainer = Color(0xFF5D2900),
-        onPrimaryContainer = Color(0xFFFFDCC5),
-        secondary = Color(0xFFD7C2B8),
-        onSecondary = Color(0xFF3B2E26),
-        secondaryContainer = Color(0xFF52443C),
-        onSecondaryContainer = Color(0xFFF3DDD2),
-        background = HearthCharcoal,
-        onBackground = HearthOnDark,
-        surface = HearthSurfaceDark,
-        onSurface = HearthOnDark,
-        surfaceVariant = Color(0xFF352F2C),
-        onSurfaceVariant = Color(0xFFD0C4BC),
+        primary = HearthDarkColorScheme.primary,
+        onPrimary = HearthDarkColorScheme.onPrimary,
+        primaryContainer = HearthDarkColorScheme.primaryContainer,
+        onPrimaryContainer = HearthDarkColorScheme.onPrimaryContainer,
+        secondary = HearthDarkColorScheme.secondary,
+        onSecondary = HearthDarkColorScheme.onSecondary,
+        secondaryContainer = HearthDarkColorScheme.secondaryContainer,
+        onSecondaryContainer = HearthDarkColorScheme.onSecondaryContainer,
+        background = HearthDarkColorScheme.background,
+        onBackground = HearthDarkColorScheme.onBackground,
+        surface = HearthDarkColorScheme.surface,
+        onSurface = HearthDarkColorScheme.onSurface,
+        surfaceVariant = HearthDarkColorScheme.surfaceVariant,
+        onSurfaceVariant = HearthDarkColorScheme.onSurfaceVariant,
     )
 
 @Composable

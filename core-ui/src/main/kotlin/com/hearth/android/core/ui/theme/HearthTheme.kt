@@ -13,7 +13,7 @@ val HearthCharcoal = Color(0xFF141218)
 val HearthSurfaceDark = Color(0xFF1E1B24)
 val HearthOnDark = Color(0xFFF3EDF7)
 
-private val DarkColorScheme =
+val HearthDarkColorScheme =
     darkColorScheme(
         primary = HearthAmberDark,
         onPrimary = Color(0xFF3E1800),
@@ -69,7 +69,7 @@ fun HearthTheme(
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+        colorScheme = if (darkTheme) HearthDarkColorScheme else LightColorScheme,
         content = content,
     )
 }
