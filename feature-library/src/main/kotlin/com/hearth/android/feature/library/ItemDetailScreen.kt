@@ -67,6 +67,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hearth.android.core.model.AudioTrackOption
@@ -474,7 +475,10 @@ fun ItemDetailScreen(
                                             modifier =
                                                 Modifier
                                                     .fillMaxWidth()
-                                                    .clickable(enabled = onPlayAlbum != null) {
+                                                    .clickable(
+                                                        enabled = onPlayAlbum != null,
+                                                        role = Role.Button,
+                                                    ) {
                                                         onPlayAlbum?.invoke(detail.id, track.id)
                                                     }.padding(vertical = 8.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
