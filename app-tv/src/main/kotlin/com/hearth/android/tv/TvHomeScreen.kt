@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -117,7 +118,9 @@ fun TvHomeScreen(
                     Text(text = stringResource(LibraryR.string.home_empty), style = MaterialTheme.typography.bodyLarge)
                 }
             } else {
-                val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
+                val horizontalMarginPx = with(LocalDensity.current) { 16.dp.toPx() }
+                val horizontalBringIntoViewSpec =
+                    remember(horizontalMarginPx) { paddedBringIntoViewSpec(horizontalMarginPx) }
                 CompositionLocalProvider(LocalBringIntoViewSpec provides CenterRowBringIntoViewSpec) {
                     LazyColumn(
                         state = listState,
@@ -158,7 +161,7 @@ fun TvHomeScreen(
                                     items = shelves.continueWatching,
                                     lastFocusedItemId = if (shouldRestoreFocus) lastFocusedItemId else null,
                                     onItemFocused = onItemFocused,
-                                    horizontalBringIntoViewSpec = defaultBringIntoViewSpec,
+                                    horizontalBringIntoViewSpec = horizontalBringIntoViewSpec,
                                     onItemClick = onItemClick,
                                 )
                             }
@@ -170,7 +173,7 @@ fun TvHomeScreen(
                                     items = shelves.nextUp,
                                     lastFocusedItemId = if (shouldRestoreFocus) lastFocusedItemId else null,
                                     onItemFocused = onItemFocused,
-                                    horizontalBringIntoViewSpec = defaultBringIntoViewSpec,
+                                    horizontalBringIntoViewSpec = horizontalBringIntoViewSpec,
                                     onItemClick = onItemClick,
                                 )
                             }
@@ -182,7 +185,7 @@ fun TvHomeScreen(
                                     items = shelves.recentAlbums,
                                     lastFocusedItemId = if (shouldRestoreFocus) lastFocusedItemId else null,
                                     onItemFocused = onItemFocused,
-                                    horizontalBringIntoViewSpec = defaultBringIntoViewSpec,
+                                    horizontalBringIntoViewSpec = horizontalBringIntoViewSpec,
                                     onItemClick = onItemClick,
                                 )
                             }
@@ -201,7 +204,7 @@ fun TvHomeScreen(
                                     items = shelf.items,
                                     lastFocusedItemId = if (shouldRestoreFocus) lastFocusedItemId else null,
                                     onItemFocused = onItemFocused,
-                                    horizontalBringIntoViewSpec = defaultBringIntoViewSpec,
+                                    horizontalBringIntoViewSpec = horizontalBringIntoViewSpec,
                                     onItemClick = onItemClick,
                                 )
                             }
@@ -231,7 +234,7 @@ private fun TvHomeShelfRow(
         CompositionLocalProvider(LocalBringIntoViewSpec provides horizontalBringIntoViewSpec) {
             LazyRow(
                 state = rowState,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.focusRestorer(),
             ) {
