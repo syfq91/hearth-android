@@ -49,8 +49,10 @@ fun TvLibraryListScreen(
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
     lastFocusedLibraryId: String? = null,
+    restoreFocus: Boolean = true,
     onLibraryFocused: (String) -> Unit = {},
 ) {
+    val shouldRestoreFocus = remember { restoreFocus }
     when (uiState) {
         LibraryListUiState.Loading -> {
             Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -102,7 +104,7 @@ fun TvLibraryListScreen(
             LazyVerticalGrid(
                 state = gridState,
                 columns = GridCells.Adaptive(minSize = 220.dp),
-                contentPadding = PaddingValues(vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
                 modifier = modifier.fillMaxSize().focusRestorer(),
@@ -112,7 +114,7 @@ fun TvLibraryListScreen(
                         Modifier
                             .fillMaxWidth()
                             .then(
-                                if (library.id == lastFocusedLibraryId) {
+                                if (shouldRestoreFocus && library.id == lastFocusedLibraryId) {
                                     Modifier
                                         .focusRequester(restoreRequester)
                                         .onGloballyPositioned {

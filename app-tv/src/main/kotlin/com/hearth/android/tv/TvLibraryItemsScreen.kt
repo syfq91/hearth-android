@@ -1,6 +1,9 @@
 package com.hearth.android.tv
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,7 +50,7 @@ import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.feature.library.LibraryItemsUiState
 import com.hearth.android.feature.library.R as LibraryR
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun TvLibraryItemsScreen(
     uiState: LibraryItemsUiState,
@@ -56,8 +60,10 @@ fun TvLibraryItemsScreen(
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
     lastFocusedItemId: String? = null,
+    restoreFocus: Boolean = true,
     onItemFocused: (String) -> Unit = {},
 ) {
+    val shouldRestoreFocus = remember { restoreFocus }
     BackHandler(onBack = onBackClick)
 
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -109,74 +115,89 @@ fun TvLibraryItemsScreen(
                 val targetFocusId = lastFocusedItemId ?: uiState.items.firstOrNull()?.id
                 val restoreRequester = remember { FocusRequester() }
                 var restored by remember(uiState.library?.id, targetFocusId) { mutableStateOf(false) }
-                LazyVerticalGrid(
-                    state = gridState,
-                    columns = GridCells.Adaptive(minSize = 144.dp),
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
-                    modifier = Modifier.fillMaxSize().focusRestorer(),
-                ) {
-                    itemsIndexed(uiState.items, key = { _, item -> item.id }) { index, item ->
-                        if (uiState.hasMore && !uiState.isLoadingMore && index >= uiState.items.size - 6) {
-                            LaunchedEffect(uiState.items.size) {
-                                onLoadMore()
+                val centerRowBringIntoViewSpec =
+                    remember {
+                        object : BringIntoViewSpec {
+                            override fun calculateScrollDistance(
+                                offset: Float,
+                                size: Float,
+                                containerSize: Float,
+                            ): Float {
+                                val targetLeadingEdge = (containerSize - size) / 2f
+                                return offset - targetLeadingEdge
                             }
                         }
-                        val cardModifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .then(
-                                    if (item.id == targetFocusId) {
-                                        Modifier
-                                            .focusRequester(restoreRequester)
-                                            .onGloballyPositioned {
-                                                if (!restored) {
-                                                    restored = true
-                                                    runCatching { restoreRequester.requestFocus() }
+                    }
+                CompositionLocalProvider(LocalBringIntoViewSpec provides centerRowBringIntoViewSpec) {
+                    LazyVerticalGrid(
+                        state = gridState,
+                        columns = GridCells.Adaptive(minSize = 144.dp),
+                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 120.dp),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                        modifier = Modifier.fillMaxSize().focusRestorer(),
+                    ) {
+                        itemsIndexed(uiState.items, key = { _, item -> item.id }) { index, item ->
+                            if (uiState.hasMore && !uiState.isLoadingMore && index >= uiState.items.size - 6) {
+                                LaunchedEffect(uiState.items.size) {
+                                    onLoadMore()
+                                }
+                            }
+                            val cardModifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .then(
+                                        if (shouldRestoreFocus && item.id == targetFocusId) {
+                                            Modifier
+                                                .focusRequester(restoreRequester)
+                                                .onGloballyPositioned {
+                                                    if (!restored) {
+                                                        restored = true
+                                                        runCatching { restoreRequester.requestFocus() }
+                                                    }
                                                 }
-                                            }
-                                    } else {
-                                        Modifier
-                                    },
-                                ).onFocusChanged { state ->
-                                    if (state.isFocused) onItemFocused(item.id)
-                                }
-                        Card(
-                            onClick = { onItemClick(item) },
-                            modifier = cardModifier,
-                        ) {
-                            Column {
-                                Box(modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio)) {
-                                    HearthArtworkImage(
-                                        imageUrl = item.imageUrl,
-                                        contentDescription = item.title,
-                                        itemType = item.type,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                    if (item.watched && item.type != MediaItemType.ALBUM && item.type != MediaItemType.TRACK) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Check,
-                                            contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
-                                        )
+                                        } else {
+                                            Modifier
+                                        },
+                                    ).onFocusChanged { state ->
+                                        if (state.isFocused) onItemFocused(item.id)
                                     }
-                                }
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = item.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    item.subtitle?.let { subtitle ->
+                            Card(
+                                onClick = { onItemClick(item) },
+                                modifier = cardModifier,
+                            ) {
+                                Column {
+                                    Box(modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio)) {
+                                        HearthArtworkImage(
+                                            imageUrl = item.imageUrl,
+                                            contentDescription = item.title,
+                                            itemType = item.type,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                        if (item.watched && item.type != MediaItemType.ALBUM && item.type != MediaItemType.TRACK) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Check,
+                                                contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
+                                            )
+                                        }
+                                    }
+                                    Column(modifier = Modifier.padding(12.dp)) {
                                         Text(
-                                            text = subtitle,
-                                            style = MaterialTheme.typography.bodySmall,
+                                            text = item.title,
+                                            style = MaterialTheme.typography.titleMedium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
+                                        item.subtitle?.let { subtitle ->
+                                            Text(
+                                                text = subtitle,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
                                     }
                                 }
                             }

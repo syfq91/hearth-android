@@ -58,8 +58,10 @@ fun TvHomeScreen(
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
     lastFocusedItemId: String? = null,
+    restoreFocus: Boolean = true,
     onItemFocused: (String) -> Unit = {},
 ) {
+    val shouldRestoreFocus = remember { restoreFocus }
     when (uiState) {
         HomeUiState.Loading -> {
             Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -157,7 +159,7 @@ fun TvHomeScreen(
                                 TvHomeShelfRow(
                                     title = stringResource(LibraryR.string.home_continue_watching),
                                     items = shelves.continueWatching,
-                                    lastFocusedItemId = lastFocusedItemId,
+                                    lastFocusedItemId = if (shouldRestoreFocus) lastFocusedItemId else null,
                                     onItemFocused = onItemFocused,
                                     horizontalBringIntoViewSpec = defaultBringIntoViewSpec,
                                     onItemClick = onItemClick,
@@ -169,7 +171,7 @@ fun TvHomeScreen(
                                 TvHomeShelfRow(
                                     title = stringResource(LibraryR.string.home_next_up),
                                     items = shelves.nextUp,
-                                    lastFocusedItemId = lastFocusedItemId,
+                                    lastFocusedItemId = if (shouldRestoreFocus) lastFocusedItemId else null,
                                     onItemFocused = onItemFocused,
                                     horizontalBringIntoViewSpec = defaultBringIntoViewSpec,
                                     onItemClick = onItemClick,
@@ -181,7 +183,7 @@ fun TvHomeScreen(
                                 TvHomeShelfRow(
                                     title = stringResource(LibraryR.string.home_recently_added_albums),
                                     items = shelves.recentAlbums,
-                                    lastFocusedItemId = lastFocusedItemId,
+                                    lastFocusedItemId = if (shouldRestoreFocus) lastFocusedItemId else null,
                                     onItemFocused = onItemFocused,
                                     horizontalBringIntoViewSpec = defaultBringIntoViewSpec,
                                     onItemClick = onItemClick,
@@ -200,7 +202,7 @@ fun TvHomeScreen(
                                             shelf.libraryName,
                                         ),
                                     items = shelf.items,
-                                    lastFocusedItemId = lastFocusedItemId,
+                                    lastFocusedItemId = if (shouldRestoreFocus) lastFocusedItemId else null,
                                     onItemFocused = onItemFocused,
                                     horizontalBringIntoViewSpec = defaultBringIntoViewSpec,
                                     onItemClick = onItemClick,

@@ -325,6 +325,7 @@ fun TvAppShell(
                     },
                     onRetryClick = onRetryHomeClick,
                     lastFocusedItemId = lastFocusedHomeItemId,
+                    restoreFocus = !isHeaderFocused,
                     onItemFocused = { lastFocusedHomeItemId = it },
                     modifier = Modifier.weight(1f).fillMaxSize(),
                 )
@@ -339,6 +340,7 @@ fun TvAppShell(
                     },
                     onRetryClick = onRetryHomeClick,
                     lastFocusedItemId = lastFocusedFavoriteItemId,
+                    restoreFocus = !isHeaderFocused,
                     onItemFocused = { lastFocusedFavoriteItemId = it },
                     modifier = Modifier.weight(1f).fillMaxSize(),
                 )
@@ -356,6 +358,7 @@ fun TvAppShell(
                         onLoadMore = onLoadMoreLibraryItems,
                         onRetryClick = onRetryLibraryItemsClick,
                         lastFocusedItemId = lastFocusedLibraryItemId,
+                        restoreFocus = !isHeaderFocused,
                         onItemFocused = { lastFocusedLibraryItemId = it },
                         modifier = Modifier.weight(1f).fillMaxSize(),
                     )
@@ -369,6 +372,7 @@ fun TvAppShell(
                         },
                         onRetryClick = onRetryLibrariesClick,
                         lastFocusedLibraryId = lastFocusedLibraryId,
+                        restoreFocus = !isHeaderFocused,
                         onLibraryFocused = { lastFocusedLibraryId = it },
                         modifier = Modifier.weight(1f).fillMaxSize(),
                     )

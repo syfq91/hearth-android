@@ -1,5 +1,8 @@
 package com.hearth.android.tv
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,7 +51,7 @@ import com.hearth.android.feature.library.favoritesShelfTitle
 import com.hearth.android.feature.library.groupFavoritesByLibrary
 import com.hearth.android.feature.library.R as LibraryR
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun TvFavoritesScreen(
     uiState: HomeUiState,
@@ -55,8 +59,10 @@ fun TvFavoritesScreen(
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
     lastFocusedItemId: String? = null,
+    restoreFocus: Boolean = true,
     onItemFocused: (String) -> Unit = {},
 ) {
+    val shouldRestoreFocus = remember { restoreFocus }
     when (uiState) {
         HomeUiState.Loading -> {
             Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -99,23 +105,40 @@ fun TvFavoritesScreen(
                 }
             } else {
                 val listState = rememberLazyListState()
-                LazyColumn(
-                    state = listState,
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
-                    modifier = modifier.fillMaxSize(),
-                ) {
-                    items(
-                        items = groupFavoritesByLibrary(favorites),
-                        key = { "favorites_lib_${it.libraryId ?: "unknown"}" },
-                    ) { shelf ->
-                        TvFavoritesShelfRow(
-                            title = favoritesShelfTitle(shelf),
-                            items = shelf.items,
-                            lastFocusedItemId = lastFocusedItemId,
-                            onItemFocused = onItemFocused,
-                            onItemClick = onItemClick,
-                        )
+                val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
+                val centerRowBringIntoViewSpec =
+                    remember {
+                        object : BringIntoViewSpec {
+                            override fun calculateScrollDistance(
+                                offset: Float,
+                                size: Float,
+                                containerSize: Float,
+                            ): Float {
+                                val targetLeadingEdge = (containerSize - size) / 2f
+                                return offset - targetLeadingEdge
+                            }
+                        }
+                    }
+                CompositionLocalProvider(LocalBringIntoViewSpec provides centerRowBringIntoViewSpec) {
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = PaddingValues(top = 12.dp, bottom = 120.dp),
+                        verticalArrangement = Arrangement.spacedBy(24.dp),
+                        modifier = modifier.fillMaxSize(),
+                    ) {
+                        items(
+                            items = groupFavoritesByLibrary(favorites),
+                            key = { "favorites_lib_${it.libraryId ?: "unknown"}" },
+                        ) { shelf ->
+                            TvFavoritesShelfRow(
+                                title = favoritesShelfTitle(shelf),
+                                items = shelf.items,
+                                lastFocusedItemId = if (shouldRestoreFocus) lastFocusedItemId else null,
+                                onItemFocused = onItemFocused,
+                                horizontalBringIntoViewSpec = defaultBringIntoViewSpec,
+                                onItemClick = onItemClick,
+                            )
+                        }
                     }
                 }
             }
@@ -123,13 +146,14 @@ fun TvFavoritesScreen(
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun TvFavoritesShelfRow(
     title: String,
     items: List<MediaItemSummary>,
     lastFocusedItemId: String?,
     onItemFocused: (String) -> Unit,
+    horizontalBringIntoViewSpec: BringIntoViewSpec,
     onItemClick: (MediaItemSummary) -> Unit,
 ) {
     val rowState = rememberLazyListState()
@@ -137,70 +161,72 @@ private fun TvFavoritesShelfRow(
     var restored by remember(lastFocusedItemId) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(text = title, style = MaterialTheme.typography.titleLarge)
-        LazyRow(
-            state = rowState,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.focusRestorer(),
-        ) {
-            items(items, key = { it.id }) { item ->
-                val cardModifier =
-                    Modifier
-                        .width(128.dp)
-                        .then(
-                            if (item.id == lastFocusedItemId) {
-                                Modifier
-                                    .focusRequester(restoreRequester)
-                                    .onGloballyPositioned {
-                                        if (!restored) {
-                                            restored = true
-                                            runCatching { restoreRequester.requestFocus() }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides horizontalBringIntoViewSpec) {
+            LazyRow(
+                state = rowState,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.focusRestorer(),
+            ) {
+                items(items, key = { it.id }) { item ->
+                    val cardModifier =
+                        Modifier
+                            .width(128.dp)
+                            .then(
+                                if (item.id == lastFocusedItemId) {
+                                    Modifier
+                                        .focusRequester(restoreRequester)
+                                        .onGloballyPositioned {
+                                            if (!restored) {
+                                                restored = true
+                                                runCatching { restoreRequester.requestFocus() }
+                                            }
                                         }
-                                    }
-                            } else {
-                                Modifier
-                            },
-                        ).onFocusChanged { state ->
-                            if (state.isFocused) onItemFocused(item.id)
-                        }
-                Card(
-                    onClick = { onItemClick(item) },
-                    modifier = cardModifier,
-                ) {
-                    Column {
-                        Box(modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type))) {
-                            HearthArtworkImage(
-                                imageUrl = item.imageUrl,
-                                contentDescription = item.title,
-                                itemType = item.type,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                            if (item.watched && item.type != MediaItemType.ALBUM && item.type != MediaItemType.TRACK) {
-                                Icon(
-                                    imageVector = Icons.Filled.Check,
-                                    contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
-                                )
+                                } else {
+                                    Modifier
+                                },
+                            ).onFocusChanged { state ->
+                                if (state.isFocused) onItemFocused(item.id)
                             }
-                        }
-                        Column(
-                            modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Text(
-                                text = item.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            item.subtitle?.let { subtitle ->
+                    Card(
+                        onClick = { onItemClick(item) },
+                        modifier = cardModifier,
+                    ) {
+                        Column {
+                            Box(modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type))) {
+                                HearthArtworkImage(
+                                    imageUrl = item.imageUrl,
+                                    contentDescription = item.title,
+                                    itemType = item.type,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                if (item.watched && item.type != MediaItemType.ALBUM && item.type != MediaItemType.TRACK) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
+                                    )
+                                }
+                            }
+                            Column(
+                                modifier = Modifier.padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
                                 Text(
-                                    text = subtitle,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    text = item.title,
+                                    style = MaterialTheme.typography.titleSmall,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                item.subtitle?.let { subtitle ->
+                                    Text(
+                                        text = subtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }
