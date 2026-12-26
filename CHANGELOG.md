@@ -19,7 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Moved TV music library `Play all` and icon-only `Shuffle all` controls inline into the header row alongside the Music title; the artist/genre filter row now renders only when a filter is active.
 
 ### Fixed
-- Added `paddedBringIntoViewSpec` with `16dp` horizontal margin and shelf padding on TV Home `LazyRow` shelves so focused scaled cards do not clip on the left or right viewport edges while scrolling.
+- Added `paddedBringIntoViewSpec` with `16dp` horizontal margin and shelf padding on TV Home, Favorites, and Search `LazyRow` shelves (and `PaddingValues(horizontal = 8.dp, vertical = 6.dp)` on the season chip row) so focused scaled cards and chips do not clip on viewport edges while scrolling.
+- Updated light theme `HearthAmber` (`#B54B0D`) for WCAG AA contrast (`5.13:1` on light background, `5.28:1` with white text) and raised dark `outlineVariant` (`#73655D`) for better border visibility.
+- Added `tvCardContentDescription(item)` (title, subtitle, duration, and played state) on TV media cards, artist names on album card descriptions, `TvCardSubtitle` and filled `CheckCircle` watched badges on TV Search cards, and `Role.Button` semantics on the mobile track row click target.
 - Updated TV focus/search test selectors (`onNodeWithContentDescription`) and `:app-tv` Roborazzi screenshot goldens for the standard card layout and shelf padding.
 
 ## [0.1.11] - 2026-12-26
