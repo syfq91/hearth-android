@@ -18,14 +18,18 @@ colors:
   pure-white: "#FFFFFF"
   pure-black: "#000000"
   soft-mist: "#F3EDF7"
-  lavender-haze: "#E7E0EC"
-  mauve-gray: "#49454F"
-  dusk-gray: "#CAC4D0"
-  mist-violet: "#E6E0E9"
-  smoke-violet: "#36343B"
-  plum-veil: "#E8DEF8"
-  plum-ink: "#1D192B"
-  dark-plum: "#4A4458"
+  warm-surface-dark: "#352F2C"
+  warm-on-surface-dark: "#D0C4BC"
+  warm-container-dark: "#52443C"
+  warm-container-on-dark: "#F3DDD2"
+  warm-outline-dark: "#998E86"
+  warm-outline-variant-dark: "#73655D"
+  warm-surface-light: "#F0E6DE"
+  warm-on-surface-light: "#52453D"
+  warm-container-light: "#F3DDD2"
+  warm-container-on-light: "#251912"
+  warm-outline-light: "#83756C"
+  warm-outline-variant-light: "#D5C6BC"
   crimson: "#B3261E"
   crimson-glow: "#F2B8B5"
   crimson-veil: "#F9DEDC"
@@ -34,7 +38,6 @@ colors:
   sepia-ink: "#3E3022"
   reader-black: "#121212"
   reader-ash: "#E6E1E5"
-  tv-night: "#1C1B1F"
 typography:
   headline-large:
     fontFamily: "Roboto, sans-serif"
@@ -223,7 +226,7 @@ components:
 
 Hearth Android is a quiet room lined with the user's own shelves. Posters, album covers, book jackets and video frames are the objects on those shelves, and the interface is the warm, low-glare light that lets them be seen. Everything structural sits in charcoal or parchment neutrals, with a single ember accent reserved for action and live playback so the user always knows where the warmth is coming from.
 
-The visual voice is warm, quiet and content-first: calm, self-assured, and unhurried, with no need to compete with the media. It deliberately rejects neon streaming-service bling, glassmorphism, badge clutter, and generic purple Material defaults as an aesthetic. Material 3's inherited plum and lavender containers still appear where the baseline scheme supplies them (selected chips and queue rows), but the product's own identity is carried by Ember on Charcoal & Parchment, rounded media artwork, and generous breathing room—not by decoration.
+The visual voice is warm, quiet and content-first: calm, self-assured, and unhurried, with no need to compete with the media. It deliberately rejects neon streaming-service bling, glassmorphism, badge clutter, and generic purple Material defaults. Both mobile and TV wrap in `HearthTheme` with Ember on Charcoal & Parchment and warm neutral surface/container tokens, rounded media artwork, and generous breathing room—not decoration.
 
 Across phone, tablet and TV, the same primitives repeat: a 20dp gutter and a compact page header on touch devices, a 48dp-safe 10-foot shell on TV, poster cards that lift gently off the surface, centered state views, and translucent player chrome that dissolves over media. Motion is left to Compose's defaults (ripple, standard fades, animated visibility, animated scrolling); there is no custom motion or shadow vocabulary to learn. The result should feel like a trusted piece of furniture in the home rather than an app demanding attention.
 
@@ -251,12 +254,9 @@ A warm two-tone palette: Ember on Charcoal & Parchment, with a supporting Clay w
 - **Smoke** (#1E1B24): Dark-theme surface one tonal step above Charcoal; cards and sheets sit here.
 - **Parchment** (#FFFBF8): Light-theme background. **Cream** (#FFF8F4) is the light-theme surface one step warmer and lighter, used for cards and input fields.
 - **Ink** (#1E1B18): Light-theme onBackground/onSurface text.
-- **Soft Mist** (#F3EDF7): Dark-theme onBackground/onSurface text; the same hex is also the inherited M3 light surfaceContainer that tints the light NavigationBar.
-- **Lavender Haze** (#E7E0EC): Light-theme surfaceVariant—artwork placeholders, unselected chip backgrounds, and the MiniPlayer surface. **Mauve Gray** (#49454F) is its light onSurfaceVariant (secondary text, unselected icons) and dark surfaceVariant.
-- **Dusk Gray** (#CAC4D0): Dark-theme onSurfaceVariant for secondary text and icons.
-- **Mist Violet** (#E6E0E9) / **Smoke Violet** (#36343B): Light and dark surfaceContainerHighest pair used by the filled tonal Card (settings sections, download rows, episode rows).
-- **Plum Veil** (#E8DEF8) / **Plum Ink** (#1D192B) / **Dark Plum** (#4A4458): Inherited M3 secondaryContainer family (dark onSecondaryContainer is also #E8DEF8); selected queue rows and selected chips use it in the light scheme.
-- **TV Night** (#1C1B1F): The `androidx.tv.material3.darkColorScheme()` baseline background captured in TV renders. The TV app does not wrap in `HearthTheme`; its colors come from the TV Material baseline unless a screen explicitly tints with primary/error.
+- **Soft Mist** (#F3EDF7): Dark-theme onBackground/onSurface text.
+- **Warm Neutral Surface Tokens**: Dark theme uses `surfaceVariant` (#352F2C), `onSurfaceVariant` (#D0C4BC), `secondaryContainer` (#52443C), `onSecondaryContainer` (#F3DDD2), `surfaceContainerLowest`..`Highest` (#100E13–#363034), `outline` (#998E86), and `outlineVariant` (#73655D). Light theme uses `surfaceVariant` (#F0E6DE), `onSurfaceVariant` (#52453D), `secondaryContainer` (#F3DDD2), `onSecondaryContainer` (#251912), `surfaceContainerLowest`..`Highest` (#FFFFFF–#E8E0D9), `outline` (#83756C), and `outlineVariant` (#D5C6BC).
+- **TV Theme (`HearthTvTheme`)**: `TvMainActivity` wraps in `HearthTheme(darkTheme = true)` and `androidx.tv.material3.MaterialTheme(colorScheme = HearthTvDarkColorScheme)`, mapping `primary`, `secondary`, `background`, `surface`, `surfaceVariant`, `border` (`outline`), `borderVariant` (`outlineVariant`), `tertiary*` (`secondary*`), and `inverseSurface`/`inverseOnSurface` (`primary`/`onPrimary`) from `HearthDarkColorScheme`.
 
 ### Status and Reader Surfaces
 - **Crimson** (#B3261E): Light-theme error text and error state messages; **Crimson Veil** (#F9DEDC) and **Crimson Deep** (#8C1D18) form the light/dark errorContainer pair used by the cleartext warning and error notices. **Crimson Glow** (#F2B8B5) is the dark-theme error text role.
@@ -331,9 +331,7 @@ Rounding is **Material-native**: `HearthTheme` does not override `Shapes`, so th
 
 **Reader (mobile only)** uses Readium for EPUB and a zoomable pager for comics. Top chrome is a surface bar at 94% alpha with back, title, TOC and settings `IconButton`s; the bottom status bar shows chapter/page, percentage and clock over a thin Ember progress line. Theme choices are FilterChips for LIGHT (Pure White on Ink), SEPIA (Sepia Paper on Sepia Ink) and DARK (Reader Black on Reader Ash); the settings sheet also exposes font size/family, page-turn, orientation and reading-direction chips, sliders and switches. Comic pages render on pure black with white controls.
 
-**Android TV** uses `androidx.tv.material3` components inside a charcoal TV Night (#1C1B1F) surface: 10-foot typography, `TvHomeShelfRow`/library grids of focusable cards with visible focus, a top `TabRow`, and 48dp/16dp/27dp shell padding. TV detail, login and now-playing screens reuse the same content hierarchy with larger spacing (TV content max 560–680dp) and remote key handling (D-pad, Back, Select, media keys, L1/R1 tabs, X search, Y now playing). The TV launcher banner is `320x180dp` on `#0E1116` with an `#FF8A3D` flame mark.
-
-**Legacy exception:** favorite/watched/delete active icon tints in several mobile and TV detail/home/detail screens still use raw `Color.Red` (#FF0000); music favorites correctly use `colorScheme.primary`. Treat the raw red as legacy to migrate toward Ember/error roles, not as a palette token.
+**Android TV** uses `androidx.tv.material3` components inside `HearthTvTheme` (`HearthTheme(darkTheme = true)` + `HearthTvDarkColorScheme` mapped from `HearthDarkColorScheme`): 10-foot typography, `StandardCardContainer` media cards (`14dp` title top padding to clear the focused `1.1x` scale + `2dp` `primary` border via `hearthCardBorder()`, centered `subtitle · duration` via `TvCardSubtitle`, filled `CheckCircle` watched badges with `onPrimary` circle backing, and rich TalkBack `tvCardContentDescription`), `paddedBringIntoViewSpec` (`16dp` horizontal shelf margin) on Home/Favorites/Search `LazyRow`s, inline music library `Play all` and icon-only `Shuffle all` header controls, `TabRow` / `Tab` accented via `hearthTabColors()` and `TabRowDefaults.PillIndicator`, and 48dp/16dp/27dp shell padding. TV detail, login and now-playing screens reuse the same content hierarchy with larger spacing (TV content max 560–680dp) and remote key handling (D-pad, Back, Select, media keys, L1/R1 tabs, X search, Y now playing). The TV launcher banner is `320x180dp` on `#0E1116` with an `#FF8A3D` flame mark. The TV app does not include `feature-reader`.
 
 ## Do's and Don'ts
 
@@ -353,10 +351,10 @@ Rounding is **Material-native**: `HearthTheme` does not override `Shapes`, so th
 - **Don't** introduce neon streaming-service accents, glassmorphism/blur panels, badge clutter, or generic purple as the app's brand color.
 - **Don't** add a custom typeface, custom `Shapes`, custom shadow tokens, or use display/hero type roles that the app does not currently define.
 - **Don't** fill large surfaces or static headings with Ember; if removing the tint does not clarify an action or active state, remove it.
-- **Don't** use raw `Color.Red` for new active/favorite/watched/delete states; migrate legacy red tints toward Ember or the error roles.
+- **Don't** use raw `Color.Red` for active/favorite/watched/delete states; use `colorScheme.primary` or the error roles.
 - **Don't** wrap whole screens or content in extra-large rounded containers or invent intermediate corner radii outside the M3 scale.
 - **Don't** put opaque control bars over video or comics; keep video background pure black with white controls and translucent black pills (65–85% alpha).
 - **Don't** replace translucent overlay pills with custom drop shadows or elevate static text blocks.
-- **Don't** use `HearthTheme` colors as evidence of TV palette: the TV app runs on `androidx.tv.material3.darkColorScheme()` (#1C1B1F background) and does not include `feature-reader`.
+- **Don't** assume `feature-reader` is available on TV; the TV app wraps `HearthTvDarkColorScheme` (mapped from `HearthDarkColorScheme`) and excludes `feature-reader`.
 - **Don't** add new hardcoded dp values where `HearthSpacing` already defines the rhythm, or new colors outside the tokens above.
 - **Don't** rely on hover or touch-only affordances on TV, and don't shrink TV targets below safe 48dp margins.
