@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `runtimeSeconds` on `MediaItemSummary` (forwarded from `ItemSummary` and `NextUpEpisode`), displayed as a centered `subtitle · duration` line (`1h 34m`, `2h`, `45m`) on TV movie and episode cards.
+
+### Changed
+- Switched TV media artwork cards (Home, Library Items, Favorites, Search, and Music Albums) from classic `Card` to `StandardCardContainer` with `14dp` title top padding so focused scaled borders clear the text below, and added `contentDescription = title` on inner focusable cards.
+- Replaced bare watched check marks on TV image cards and episode rows with filled `Icons.Filled.CheckCircle` badges (solid `onPrimary` circle backing behind artwork badges).
+- Applied the Hearth amber/orange accent (`MaterialTheme.colorScheme.primary`) to all focused TV card borders (`hearthCardBorder()`), `TabRow` / `Tab` indicators (`hearthTabColors()`), and `HearthTvDarkColorScheme` (`inverseSurface`/`inverseOnSurface`, `border`/`borderVariant`, and `tertiary*` mapped to `secondary*`).
+- Moved TV music library `Play all` and icon-only `Shuffle all` controls inline into the header row alongside the Music title; the artist/genre filter row now renders only when a filter is active.
+
+### Fixed
+- Added `paddedBringIntoViewSpec` with `16dp` horizontal margin and shelf padding on TV Home `LazyRow` shelves so focused scaled cards do not clip on the left or right viewport edges while scrolling.
+- Updated TV focus/search test selectors (`onNodeWithContentDescription`) and `:app-tv` Roborazzi screenshot goldens for the standard card layout and shelf padding.
+
 ## [0.1.11] - 2026-12-26
 
 ### Added
