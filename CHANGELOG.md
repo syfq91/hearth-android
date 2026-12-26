@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Global top loading bar overlay above the tab bar in the TV app across all non-video screens during refresh and server reconnect.
+- TV show detail episode cards now display the 16:9 episode still thumbnail, episode number/title, and 2-line overview description.
+
+### Changed
+- TV app now enables edge-to-edge and hides OS system bars with transient swipe reveal (`BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`) for fullscreen display on mobile devices.
+- Vertically centered focused rows via `LocalBringIntoViewSpec` on TV Home, Favorites, and Library Items screens (with extra bottom padding) so focused cards do not clip.
+
+### Fixed
+- Prevented left/right clipping on focused TV episode cards (`focusedScale = 1.02f` with `20dp` horizontal padding) and TV library grid cards (`16dp` grid padding).
+- Fixed tab bar navigation in the TV app so moving left/right across tabs keeps focus on the tab bar instead of auto-restoring focus into the page while still restoring focus when returning from detail views.
+
 ## [0.1.10] - 2026-12-26
 
 ### Added
