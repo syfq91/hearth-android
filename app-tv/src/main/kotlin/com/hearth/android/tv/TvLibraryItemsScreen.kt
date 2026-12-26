@@ -2,7 +2,6 @@ package com.hearth.android.tv
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -115,20 +114,7 @@ fun TvLibraryItemsScreen(
                 val targetFocusId = lastFocusedItemId ?: uiState.items.firstOrNull()?.id
                 val restoreRequester = remember { FocusRequester() }
                 var restored by remember(uiState.library?.id, targetFocusId) { mutableStateOf(false) }
-                val centerRowBringIntoViewSpec =
-                    remember {
-                        object : BringIntoViewSpec {
-                            override fun calculateScrollDistance(
-                                offset: Float,
-                                size: Float,
-                                containerSize: Float,
-                            ): Float {
-                                val targetLeadingEdge = (containerSize - size) / 2f
-                                return offset - targetLeadingEdge
-                            }
-                        }
-                    }
-                CompositionLocalProvider(LocalBringIntoViewSpec provides centerRowBringIntoViewSpec) {
+                CompositionLocalProvider(LocalBringIntoViewSpec provides CenterRowBringIntoViewSpec) {
                     LazyVerticalGrid(
                         state = gridState,
                         columns = GridCells.Adaptive(minSize = 144.dp),
@@ -170,7 +156,7 @@ fun TvLibraryItemsScreen(
                                     Box(modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio)) {
                                         HearthArtworkImage(
                                             imageUrl = item.imageUrl,
-                                            contentDescription = item.title,
+                                            contentDescription = null,
                                             itemType = item.type,
                                             modifier = Modifier.fillMaxSize(),
                                         )

@@ -106,20 +106,8 @@ fun TvFavoritesScreen(
             } else {
                 val listState = rememberLazyListState()
                 val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
-                val centerRowBringIntoViewSpec =
-                    remember {
-                        object : BringIntoViewSpec {
-                            override fun calculateScrollDistance(
-                                offset: Float,
-                                size: Float,
-                                containerSize: Float,
-                            ): Float {
-                                val targetLeadingEdge = (containerSize - size) / 2f
-                                return offset - targetLeadingEdge
-                            }
-                        }
-                    }
-                CompositionLocalProvider(LocalBringIntoViewSpec provides centerRowBringIntoViewSpec) {
+                val shelves = remember(favorites) { groupFavoritesByLibrary(favorites) }
+                CompositionLocalProvider(LocalBringIntoViewSpec provides CenterRowBringIntoViewSpec) {
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(top = 12.dp, bottom = 120.dp),
@@ -127,7 +115,7 @@ fun TvFavoritesScreen(
                         modifier = modifier.fillMaxSize(),
                     ) {
                         items(
-                            items = groupFavoritesByLibrary(favorites),
+                            items = shelves,
                             key = { "favorites_lib_${it.libraryId ?: "unknown"}" },
                         ) { shelf ->
                             TvFavoritesShelfRow(
@@ -196,7 +184,7 @@ private fun TvFavoritesShelfRow(
                             Box(modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type))) {
                                 HearthArtworkImage(
                                     imageUrl = item.imageUrl,
-                                    contentDescription = item.title,
+                                    contentDescription = null,
                                     itemType = item.type,
                                     modifier = Modifier.fillMaxSize(),
                                 )

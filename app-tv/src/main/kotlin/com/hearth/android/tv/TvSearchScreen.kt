@@ -5,6 +5,8 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -48,7 +51,7 @@ import com.hearth.android.feature.library.SearchResultState
 import com.hearth.android.feature.library.SearchUiState
 import com.hearth.android.feature.library.R as LibraryR
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun TvSearchScreen(
     uiState: SearchUiState,
@@ -169,38 +172,44 @@ fun TvSearchScreen(
                         LibraryR.string.search_section_tracks to results.tracks,
                     ).filter { it.second.isNotEmpty() }
 
-                LazyColumn(
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    sections.forEach { (titleRes, items) ->
-                        item(key = titleRes) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(text = stringResource(titleRes), style = MaterialTheme.typography.titleLarge)
-                                LazyRow(
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                    modifier = Modifier.focusRestorer(),
-                                ) {
-                                    items(items, key = { it.id }) { item ->
-                                        Card(
-                                            onClick = { onItemClick(item) },
-                                            modifier = Modifier.width(120.dp),
+                val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
+                CompositionLocalProvider(LocalBringIntoViewSpec provides CenterRowBringIntoViewSpec) {
+                    LazyColumn(
+                        contentPadding = PaddingValues(top = 12.dp, bottom = 120.dp),
+                        verticalArrangement = Arrangement.spacedBy(24.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        sections.forEach { (titleRes, items) ->
+                            item(key = titleRes) {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text(text = stringResource(titleRes), style = MaterialTheme.typography.titleLarge)
+                                    CompositionLocalProvider(LocalBringIntoViewSpec provides defaultBringIntoViewSpec) {
+                                        LazyRow(
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                            modifier = Modifier.focusRestorer(),
                                         ) {
-                                            Column {
-                                                HearthArtworkImage(
-                                                    imageUrl = item.imageUrl,
-                                                    contentDescription = item.title,
-                                                    itemType = item.type,
-                                                    modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type)),
-                                                )
-                                                Text(
-                                                    text = item.title,
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.padding(10.dp),
-                                                )
+                                            items(items, key = { it.id }) { item ->
+                                                Card(
+                                                    onClick = { onItemClick(item) },
+                                                    modifier = Modifier.width(120.dp),
+                                                ) {
+                                                    Column {
+                                                        HearthArtworkImage(
+                                                            imageUrl = item.imageUrl,
+                                                            contentDescription = null,
+                                                            itemType = item.type,
+                                                            modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type)),
+                                                        )
+                                                        Text(
+                                                            text = item.title,
+                                                            style = MaterialTheme.typography.titleSmall,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            modifier = Modifier.padding(10.dp),
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
