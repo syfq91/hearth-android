@@ -46,6 +46,7 @@ import androidx.tv.material3.OutlinedIconButton
 import androidx.tv.material3.StandardCardContainer
 import androidx.tv.material3.Tab
 import androidx.tv.material3.TabRow
+import androidx.tv.material3.TabRowDefaults
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicAlbum
@@ -120,7 +121,19 @@ fun TvMusicLibraryScreen(
                     )
                 }
             }
-            TabRow(selectedTabIndex = selectedIndex) {
+            TabRow(
+                selectedTabIndex = selectedIndex,
+                indicator = { tabPositions, doesTabRowHaveFocus ->
+                    tabPositions.getOrNull(selectedIndex)?.let { position ->
+                        TabRowDefaults.PillIndicator(
+                            currentTabPosition = position,
+                            doesTabRowHaveFocus = doesTabRowHaveFocus,
+                            activeColor = MaterialTheme.colorScheme.primary,
+                            inactiveColor = MaterialTheme.colorScheme.primaryContainer,
+                        )
+                    }
+                },
+            ) {
                 tabs.forEachIndexed { index, tab ->
                     val labelRes =
                         when (tab) {
@@ -133,6 +146,7 @@ fun TvMusicLibraryScreen(
                         selected = index == selectedIndex,
                         onFocus = { onTabSelected(tab) },
                         onClick = { onTabSelected(tab) },
+                        colors = hearthTabColors(),
                     ) {
                         Text(
                             text = stringResource(labelRes),

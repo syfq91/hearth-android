@@ -13,6 +13,8 @@ import androidx.tv.material3.Border
 import androidx.tv.material3.CardBorder
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.TabColors
+import androidx.tv.material3.TabDefaults
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
@@ -34,6 +36,15 @@ internal val CenterRowBringIntoViewSpec: BringIntoViewSpec =
 internal fun hearthCardBorder(): CardBorder =
     CardDefaults.border(
         focusedBorder = Border(border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)),
+    )
+
+@Composable
+internal fun hearthTabColors(): TabColors =
+    TabDefaults.pillIndicatorTabColors(
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        selectedContentColor = MaterialTheme.colorScheme.primary,
+        focusedContentColor = MaterialTheme.colorScheme.onPrimary,
+        focusedSelectedContentColor = MaterialTheme.colorScheme.onPrimary,
     )
 
 @Composable

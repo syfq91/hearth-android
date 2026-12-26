@@ -41,6 +41,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Tab
 import androidx.tv.material3.TabRow
+import androidx.tv.material3.TabRowDefaults
 import androidx.tv.material3.Text
 import com.hearth.android.core.api.SubtitleMode
 import com.hearth.android.core.model.AudioTrackOption
@@ -252,6 +253,16 @@ fun TvAppShell(
         ) {
             TabRow(
                 selectedTabIndex = selectedIndex,
+                indicator = { tabPositions, doesTabRowHaveFocus ->
+                    tabPositions.getOrNull(selectedIndex)?.let { position ->
+                        TabRowDefaults.PillIndicator(
+                            currentTabPosition = position,
+                            doesTabRowHaveFocus = doesTabRowHaveFocus,
+                            activeColor = MaterialTheme.colorScheme.primary,
+                            inactiveColor = MaterialTheme.colorScheme.primaryContainer,
+                        )
+                    }
+                },
                 modifier =
                     Modifier
                         .focusRequester(tabRowFocusRequester)
@@ -264,6 +275,7 @@ fun TvAppShell(
                         selected = index == selectedIndex,
                         onFocus = { selectedDestination = destination },
                         onClick = { selectedDestination = destination },
+                        colors = hearthTabColors(),
                         modifier = Modifier.focusRequester(tabFocusRequesters[index]),
                     ) {
                         Text(
