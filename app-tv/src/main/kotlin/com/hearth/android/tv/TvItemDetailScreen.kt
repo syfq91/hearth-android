@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
@@ -612,7 +613,7 @@ fun TvItemDetailScreen(
                                                     }
                                                     if (ep.watched) {
                                                         Icon(
-                                                            imageVector = Icons.Filled.Check,
+                                                            imageVector = Icons.Filled.CheckCircle,
                                                             contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
                                                             tint = MaterialTheme.colorScheme.primary,
                                                             modifier = Modifier.size(18.dp),
