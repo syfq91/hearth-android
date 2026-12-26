@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Global top loading bar overlay above the tab bar in the TV app across all non-video screens during refresh and server reconnect.
+- TV music library screen with `Albums`, `Artists`, `Songs`, and `Genres` tabs, artist/genre drill-down, pagination, and `Play all` / `Shuffle all` buttons (reusing `MusicBrowseViewModel`).
 - TV show detail episode cards now display the 16:9 episode still thumbnail, episode number/title, and 2-line overview description.
 
 ### Changed
