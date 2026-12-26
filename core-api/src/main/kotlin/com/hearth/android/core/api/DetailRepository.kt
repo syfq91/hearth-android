@@ -121,6 +121,7 @@ class HearthDetailRepository
         override suspend fun getSeasonEpisodes(seasonId: String): Result<List<EpisodeInfo>> =
             withContext(ioDispatcher) {
                 try {
+                    val baseUrl = serviceFactory.activeBaseUrl()
                     val api =
                         serviceFactory.createAuthenticatedService(ShowsApi::class.java)
                             ?: return@withContext Result.failure(IllegalStateException("No server configured."))
@@ -135,6 +136,11 @@ class HearthDetailRepository
                                 episodeNumber = ep.episodeNumber ?: 0,
                                 title = ep.title,
                                 overview = ep.overview,
+                                stillUrl =
+                                    baseUrl?.let { base ->
+                                        ImageUrlResolver.fromRelativeOrAbsoluteUrl(base, ep.still?.url)
+                                            ?: ImageUrlResolver.fromImageId(base, ep.still?.id)
+                                    },
                                 runtimeSeconds = ep.runtimeSeconds,
                                 watched = ep.watchState.watched == true,
                                 positionMs = (ep.watchState.positionMs ?: 0).toLong().coerceAtLeast(0L),

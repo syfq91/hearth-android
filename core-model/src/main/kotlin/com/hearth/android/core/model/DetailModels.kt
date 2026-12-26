@@ -39,6 +39,7 @@ data class EpisodeInfo(
     val episodeNumber: Int,
     val title: String,
     val overview: String? = null,
+    val stillUrl: String? = null,
     val runtimeSeconds: Int? = null,
     val watched: Boolean = false,
     val positionMs: Long = 0L,
