@@ -143,9 +143,9 @@ class TvDetailSearchTest {
             }
         }
 
-        composeRule.onNodeWithText("My Neighbor Totoro").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onNodeWithContentDescription("My Neighbor Totoro").performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("My Neighbor Totoro").performKeyInput {
+        composeRule.onNodeWithContentDescription("My Neighbor Totoro").performKeyInput {
             pressKey(Key.DirectionCenter)
         }
         assertEquals(movie, openedItem)

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
@@ -114,20 +115,20 @@ class TvBrowseFocusTest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Hidden Book").assertDoesNotExist()
-        composeRule.onNodeWithText("Second Movie").assertIsFocused()
+        composeRule.onNodeWithContentDescription("Second Movie").assertIsFocused()
         assertTrue(focusedIds.contains("m2"))
 
-        composeRule.onNodeWithText("Second Movie").performKeyInput {
+        composeRule.onNodeWithContentDescription("Second Movie").performKeyInput {
             pressKey(Key.DirectionLeft)
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("First Movie").assertIsFocused()
+        composeRule.onNodeWithContentDescription("First Movie").assertIsFocused()
 
-        composeRule.onNodeWithText("First Movie").performKeyInput {
+        composeRule.onNodeWithContentDescription("First Movie").performKeyInput {
             pressKey(Key.DirectionDown)
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Latest Show").assertIsFocused()
+        composeRule.onNodeWithContentDescription("Latest Show").assertIsFocused()
     }
 
     @OptIn(ExperimentalTestApi::class)
@@ -160,7 +161,7 @@ class TvBrowseFocusTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Back").assertDoesNotExist()
         composeRule.onNodeWithText("Sample Movie").assertIsDisplayed()
-        composeRule.onNodeWithText("Sample Movie").assertIsFocused()
+        composeRule.onNodeWithContentDescription("Sample Movie").assertIsFocused()
     }
 
     @OptIn(ExperimentalTestApi::class)
@@ -255,9 +256,9 @@ class TvBrowseFocusTest {
         }
 
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Home Movie").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onNodeWithContentDescription("Home Movie").performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Home Movie").assertIsFocused()
+        composeRule.onNodeWithContentDescription("Home Movie").assertIsFocused()
 
         // 1. Home item -> Home tab
         composeRule.runOnIdle { triggerBack() }
