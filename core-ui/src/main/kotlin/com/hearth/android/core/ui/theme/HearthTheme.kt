@@ -7,7 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-val HearthAmber = Color(0xFFB54B0D)
+val HearthAmber = Color(0xFFE07A38)
 val HearthAmberDark = Color(0xFFF49A5E)
 val HearthCharcoal = Color(0xFF141218)
 val HearthSurfaceDark = Color(0xFF1E1B24)
