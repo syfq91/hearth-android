@@ -8,6 +8,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +43,7 @@ import com.hearth.android.core.ui.theme.HearthCharcoal
 import com.hearth.android.core.ui.theme.HearthOnDark
 import com.hearth.android.core.ui.theme.HearthSurfaceDark
 import com.hearth.android.core.ui.theme.HearthTheme
+import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.HomeViewModel
 import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel
@@ -206,6 +209,7 @@ class TvMainActivity : ComponentActivity() {
                             val libraryState by libraryVm.uiState.collectAsStateWithLifecycle()
                             val homeVm: HomeViewModel = hiltViewModel()
                             val homeState by homeVm.uiState.collectAsStateWithLifecycle()
+                            val isReconnecting by sessionViewModel.isReconnecting.collectAsStateWithLifecycle()
                             val itemsVm: LibraryItemsViewModel = hiltViewModel()
                             val itemsState by itemsVm.uiState.collectAsStateWithLifecycle()
                             val detailVm: ItemDetailViewModel = hiltViewModel()
@@ -461,6 +465,18 @@ class TvMainActivity : ComponentActivity() {
                                     nowPlaying = nowPlayingState.playback,
                                     onOpenNowPlaying = { showNowPlaying = true },
                                 )
+                            }
+                            val isHomeRefreshing = (homeState as? HomeUiState.Loaded)?.isRefreshing == true
+                            val showTopLoadingBar = (isHomeRefreshing || isReconnecting) && playingItemId == null
+                            if (showTopLoadingBar) {
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    LinearProgressIndicator(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .align(Alignment.TopCenter),
+                                    )
+                                }
                             }
                         }
                     }

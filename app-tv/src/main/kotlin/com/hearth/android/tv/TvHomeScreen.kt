@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -108,13 +107,6 @@ fun TvHomeScreen(
                     verticalArrangement = Arrangement.spacedBy(24.dp),
                     modifier = modifier.fillMaxSize(),
                 ) {
-                    if (uiState.isRefreshing) {
-                        item(key = "home_refreshing") {
-                            LinearProgressIndicator(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
-                            )
-                        }
-                    }
                     val refreshErrorMessage = uiState.refreshErrorMessage
                     if (refreshErrorMessage != null) {
                         item(key = "home_refresh_error") {
