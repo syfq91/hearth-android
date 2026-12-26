@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LinearProgressIndicator
@@ -467,9 +468,12 @@ class TvMainActivity : ComponentActivity() {
                             if (showTopLoadingBar) {
                                 Box(modifier = Modifier.fillMaxSize()) {
                                     LinearProgressIndicator(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
                                         modifier =
                                             Modifier
                                                 .fillMaxWidth()
+                                                .displayCutoutPadding()
                                                 .align(Alignment.TopCenter),
                                     )
                                 }
