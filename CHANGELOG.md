@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reused `HearthDarkColorScheme` from `core-ui` in `HearthTvDarkColorScheme` (removing duplicated hex literals).
 - Memoized filtered/grouped shelf lists on TV Home and Favorites screens.
 - Enabled predictive Back (`android:enableOnBackInvokedCallback="true"`) in `app-tv` manifest and cleared duplicate `contentDescription` labels on decorative card artwork.
+- Bound all TV `CircularProgressIndicator` and `LinearProgressIndicator` widgets explicitly to `androidx.tv.material3.MaterialTheme.colorScheme` (`primary` / `surfaceVariant`), named video player overlay color constants, and harmonized progress bar style (`gapSize = 0.dp`, `drawStopIndicator = {}`) across TV player and episode cards.
+- Aligned TV search result card width to `128dp` (matching Home and Favorites).
+- Added `displayCutoutPadding()` to the TV app shell and top loading bar overlay and `imePadding()` to TV Settings for mobile sideloading.
 
 ## [0.1.10] - 2026-12-26
 
