@@ -518,7 +518,10 @@ fun TvItemDetailScreen(
 
                     if (detail is MediaDetail.Series && detail.seasons.isNotEmpty()) {
                         item {
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
                                 items(detail.seasons, key = { it.id }) { season ->
                                     FilterChip(
                                         selected = season.id == uiState.selectedSeasonId,

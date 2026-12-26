@@ -311,11 +311,13 @@ private fun TvMusicAlbumsGrid(
             StandardCardContainer(
                 modifier = Modifier.fillMaxWidth(),
                 imageCard = { interactionSource ->
+                    val albumDescription =
+                        listOfNotNull(album.title, album.artistName?.takeIf { it.isNotBlank() }).joinToString(", ")
                     Card(
                         onClick = { onAlbumClick(album) },
                         interactionSource = interactionSource,
                         border = hearthCardBorder(),
-                        modifier = Modifier.semantics { contentDescription = album.title },
+                        modifier = Modifier.semantics { contentDescription = albumDescription },
                     ) {
                         HearthArtworkImage(
                             imageUrl = album.artworkUrl,

@@ -262,11 +262,12 @@ private fun TvHomeShelfRow(
                     StandardCardContainer(
                         modifier = Modifier.width(128.dp),
                         imageCard = { interactionSource ->
+                            val cardDescription = tvCardContentDescription(item)
                             Card(
                                 onClick = { onItemClick(item) },
                                 interactionSource = interactionSource,
                                 border = hearthCardBorder(),
-                                modifier = focusModifier.semantics { contentDescription = item.title },
+                                modifier = focusModifier.semantics { contentDescription = cardDescription },
                             ) {
                                 Box(modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type))) {
                                     HearthArtworkImage(

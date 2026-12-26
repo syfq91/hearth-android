@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -18,6 +19,7 @@ import androidx.tv.material3.TabDefaults
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.feature.library.R as LibraryR
 
 @OptIn(ExperimentalFoundationApi::class)
 internal val CenterRowBringIntoViewSpec: BringIntoViewSpec =
@@ -83,6 +85,26 @@ internal fun TvCardSubtitle(item: MediaItemSummary) {
             modifier = Modifier.fillMaxWidth(),
         )
     }
+}
+
+@Composable
+internal fun tvCardContentDescription(item: MediaItemSummary): String {
+    val duration =
+        item.runtimeSeconds
+            ?.takeIf { it > 0 && (item.type == MediaItemType.MOVIE || item.type == MediaItemType.EPISODE) }
+            ?.let { formatCardDuration(it) }
+    val playedLabel =
+        if (item.watched && item.type != MediaItemType.ALBUM && item.type != MediaItemType.TRACK) {
+            stringResource(LibraryR.string.detail_mark_unplayed)
+        } else {
+            null
+        }
+    return listOfNotNull(
+        item.title,
+        item.subtitle?.takeIf { it.isNotBlank() },
+        duration,
+        playedLabel,
+    ).joinToString(", ")
 }
 
 private fun formatCardDuration(seconds: Int): String {

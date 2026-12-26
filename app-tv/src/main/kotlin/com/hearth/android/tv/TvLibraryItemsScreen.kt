@@ -158,11 +158,12 @@ fun TvLibraryItemsScreen(
                             StandardCardContainer(
                                 modifier = Modifier.fillMaxWidth(),
                                 imageCard = { interactionSource ->
+                                    val cardDescription = tvCardContentDescription(item)
                                     Card(
                                         onClick = { onItemClick(item) },
                                         interactionSource = interactionSource,
                                         border = hearthCardBorder(),
-                                        modifier = focusModifier.semantics { contentDescription = item.title },
+                                        modifier = focusModifier.semantics { contentDescription = cardDescription },
                                     ) {
                                         Box(modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio)) {
                                             HearthArtworkImage(

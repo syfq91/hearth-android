@@ -6,6 +6,7 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,13 +17,16 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -34,6 +38,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -48,6 +53,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.StandardCardContainer
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.components.artworkAspectRatio
 import com.hearth.android.feature.library.SearchResultState
@@ -175,7 +181,9 @@ fun TvSearchScreen(
                         LibraryR.string.search_section_tracks to results.tracks,
                     ).filter { it.second.isNotEmpty() }
 
-                val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
+                val horizontalMarginPx = with(LocalDensity.current) { 16.dp.toPx() }
+                val horizontalBringIntoViewSpec =
+                    remember(horizontalMarginPx) { paddedBringIntoViewSpec(horizontalMarginPx) }
                 CompositionLocalProvider(LocalBringIntoViewSpec provides CenterRowBringIntoViewSpec) {
                     LazyColumn(
                         contentPadding = PaddingValues(top = 12.dp, bottom = 120.dp),
@@ -186,13 +194,14 @@ fun TvSearchScreen(
                             item(key = titleRes) {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Text(text = stringResource(titleRes), style = MaterialTheme.typography.titleLarge)
-                                    CompositionLocalProvider(LocalBringIntoViewSpec provides defaultBringIntoViewSpec) {
+                                    CompositionLocalProvider(LocalBringIntoViewSpec provides horizontalBringIntoViewSpec) {
                                         LazyRow(
-                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                                             modifier = Modifier.focusRestorer(),
                                         ) {
                                             items(items, key = { it.id }) { item ->
+                                                val cardDescription = tvCardContentDescription(item)
                                                 StandardCardContainer(
                                                     modifier = Modifier.width(128.dp),
                                                     imageCard = { interactionSource ->
@@ -200,17 +209,53 @@ fun TvSearchScreen(
                                                             onClick = { onItemClick(item) },
                                                             interactionSource = interactionSource,
                                                             border = hearthCardBorder(),
-                                                            modifier = Modifier.semantics { contentDescription = item.title },
+                                                            modifier = Modifier.semantics { contentDescription = cardDescription },
                                                         ) {
-                                                            HearthArtworkImage(
-                                                                imageUrl = item.imageUrl,
-                                                                contentDescription = null,
-                                                                itemType = item.type,
+                                                            Box(
                                                                 modifier =
                                                                     Modifier
                                                                         .fillMaxWidth()
                                                                         .aspectRatio(artworkAspectRatio(item.type)),
-                                                            )
+                                                            ) {
+                                                                HearthArtworkImage(
+                                                                    imageUrl = item.imageUrl,
+                                                                    contentDescription = null,
+                                                                    itemType = item.type,
+                                                                    modifier = Modifier.fillMaxSize(),
+                                                                )
+                                                                if (item.watched &&
+                                                                    item.type != MediaItemType.ALBUM &&
+                                                                    item.type != MediaItemType.TRACK
+                                                                ) {
+                                                                    Box(
+                                                                        modifier =
+                                                                            Modifier
+                                                                                .align(Alignment.TopEnd)
+                                                                                .padding(6.dp)
+                                                                                .size(18.dp),
+                                                                        contentAlignment = Alignment.Center,
+                                                                    ) {
+                                                                        Box(
+                                                                            modifier =
+                                                                                Modifier
+                                                                                    .size(13.dp)
+                                                                                    .background(
+                                                                                        MaterialTheme.colorScheme.onPrimary,
+                                                                                        CircleShape,
+                                                                                    ),
+                                                                        )
+                                                                        Icon(
+                                                                            imageVector = Icons.Filled.CheckCircle,
+                                                                            contentDescription =
+                                                                                stringResource(
+                                                                                    LibraryR.string.detail_mark_unplayed,
+                                                                                ),
+                                                                            tint = MaterialTheme.colorScheme.primary,
+                                                                            modifier = Modifier.fillMaxSize(),
+                                                                        )
+                                                                    }
+                                                                }
+                                                            }
                                                         }
                                                     },
                                                     title = {
@@ -221,6 +266,9 @@ fun TvSearchScreen(
                                                             overflow = TextOverflow.Ellipsis,
                                                             modifier = Modifier.padding(top = 14.dp),
                                                         )
+                                                    },
+                                                    subtitle = {
+                                                        TvCardSubtitle(item)
                                                     },
                                                 )
                                             }
