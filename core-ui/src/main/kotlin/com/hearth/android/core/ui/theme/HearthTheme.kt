@@ -7,7 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-val HearthAmber = Color(0xFFE07A38)
+val HearthAmber = Color(0xFFB54B0D)
 val HearthAmberDark = Color(0xFFF49A5E)
 val HearthCharcoal = Color(0xFF141218)
 val HearthSurfaceDark = Color(0xFF1E1B24)
@@ -35,7 +35,7 @@ val HearthDarkColorScheme =
         surfaceContainerHigh = Color(0xFF2B262C),
         surfaceContainerHighest = Color(0xFF363034),
         outline = Color(0xFF998E86),
-        outlineVariant = Color(0xFF4F4540),
+        outlineVariant = Color(0xFF73655D),
     )
 
 private val LightColorScheme =
