@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-26
+
 ### Added
 - `runtimeSeconds` on `MediaItemSummary` (forwarded from `ItemSummary` and `NextUpEpisode`), displayed as a centered `subtitle · duration` line (`1h 34m`, `2h`, `45m`) on TV movie and episode cards.
 
@@ -22,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `paddedBringIntoViewSpec` with `16dp` horizontal margin and shelf padding on TV Home, Favorites, and Search `LazyRow` shelves (and `PaddingValues(horizontal = 8.dp, vertical = 6.dp)` on the season chip row) so focused scaled cards and chips do not clip on viewport edges while scrolling.
 - Updated light theme `HearthAmber` (`#B54B0D`) for WCAG AA contrast (`5.13:1` on light background, `5.28:1` with white text) and raised dark `outlineVariant` (`#73655D`) for better border visibility.
 - Added `tvCardContentDescription(item)` (title, subtitle, duration, and played state) on TV media cards, artist names on album card descriptions, `TvCardSubtitle` and filled `CheckCircle` watched badges on TV Search cards, and `Role.Button` semantics on the mobile track row click target.
-- Updated TV focus/search test selectors (`onNodeWithContentDescription`) and `:app-tv` Roborazzi screenshot goldens for the standard card layout and shelf padding.
+- Updated TV focus/search test selectors (`onNodeWithContentDescription`) and both `:app-tv` and `:app-mobile` Roborazzi screenshot goldens for the standard card layout, shelf padding, and contrast theme update.
 
 ## [0.1.11] - 2026-12-26
 
