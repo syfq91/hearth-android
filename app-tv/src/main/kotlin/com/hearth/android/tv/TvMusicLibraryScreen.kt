@@ -32,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
@@ -40,6 +42,8 @@ import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.OutlinedIconButton
+import androidx.tv.material3.StandardCardContainer
 import androidx.tv.material3.Tab
 import androidx.tv.material3.TabRow
 import androidx.tv.material3.Text
@@ -80,15 +84,42 @@ fun TvMusicLibraryScreen(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.weight(1f),
-            )
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Button(
+                    onClick = onPlayAllClick,
+                    enabled = !uiState.isResolvingPlayback,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(MusicR.string.music_play_all))
+                }
+                OutlinedIconButton(
+                    onClick = onShuffleAllClick,
+                    enabled = !uiState.isResolvingPlayback,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Shuffle,
+                        contentDescription = stringResource(MusicR.string.music_shuffle_all),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
             TabRow(selectedTabIndex = selectedIndex) {
                 tabs.forEachIndexed { index, tab ->
                     val labelRes =
@@ -115,35 +146,11 @@ fun TvMusicLibraryScreen(
 
         val activeArtist = uiState.selectedArtist?.takeIf { uiState.isShowingArtistDetail }
         val activeGenre = uiState.selectedGenre?.takeIf { uiState.isShowingGenreDetail }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Button(
-                onClick = onPlayAllClick,
-                enabled = !uiState.isResolvingPlayback,
+        if (activeArtist != null || activeGenre != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Filled.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(MusicR.string.music_play_all))
-            }
-            OutlinedButton(
-                onClick = onShuffleAllClick,
-                enabled = !uiState.isResolvingPlayback,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Shuffle,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(MusicR.string.music_shuffle_all))
-            }
-            if (activeArtist != null || activeGenre != null) {
                 Text(
                     text =
                         if (activeArtist != null) {
@@ -287,36 +294,44 @@ private fun TvMusicAlbumsGrid(
             if (hasMore && !isLoadingMore && index >= albums.size - 6) {
                 LaunchedEffect(albums.size) { onLoadMore() }
             }
-            Card(
-                onClick = { onAlbumClick(album) },
+            StandardCardContainer(
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column {
-                    HearthArtworkImage(
-                        imageUrl = album.artworkUrl,
-                        contentDescription = null,
-                        itemType = MediaItemType.ALBUM,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                imageCard = { interactionSource ->
+                    Card(
+                        onClick = { onAlbumClick(album) },
+                        interactionSource = interactionSource,
+                        border = hearthCardBorder(),
+                        modifier = Modifier.semantics { contentDescription = album.title },
+                    ) {
+                        HearthArtworkImage(
+                            imageUrl = album.artworkUrl,
+                            contentDescription = null,
+                            itemType = MediaItemType.ALBUM,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                        )
+                    }
+                },
+                title = {
+                    Text(
+                        text = album.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 14.dp),
                     )
-                    Column(modifier = Modifier.padding(12.dp)) {
+                },
+                subtitle = {
+                    album.artistName?.takeIf { it.isNotBlank() }?.let { artist ->
                         Text(
-                            text = album.title,
-                            style = MaterialTheme.typography.titleMedium,
+                            text = artist,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        album.artistName?.takeIf { it.isNotBlank() }?.let { artist ->
-                            Text(
-                                text = artist,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
                     }
-                }
-            }
+                },
+            )
         }
     }
 }
@@ -341,6 +356,7 @@ private fun TvMusicArtistsList(
             Card(
                 onClick = { onArtistClick(artist) },
                 scale = CardDefaults.scale(focusedScale = 1.02f),
+                border = hearthCardBorder(),
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -391,6 +407,7 @@ private fun TvMusicTracksList(
             Card(
                 onClick = { onTrackClick(track) },
                 scale = CardDefaults.scale(focusedScale = 1.02f),
+                border = hearthCardBorder(),
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -463,6 +480,7 @@ private fun TvMusicGenresList(
             }
             Card(
                 onClick = { onGenreClick(genre) },
+                border = hearthCardBorder(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
