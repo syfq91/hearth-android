@@ -2,6 +2,7 @@ package com.hearth.android.tv
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,8 +17,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,12 +37,15 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.Card
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.StandardCardContainer
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
@@ -132,9 +137,8 @@ fun TvLibraryItemsScreen(
                                     onLoadMore()
                                 }
                             }
-                            val cardModifier =
+                            val focusModifier =
                                 Modifier
-                                    .fillMaxWidth()
                                     .then(
                                         if (shouldRestoreFocus && item.id == targetFocusId) {
                                             Modifier
@@ -151,45 +155,57 @@ fun TvLibraryItemsScreen(
                                     ).onFocusChanged { state ->
                                         if (state.isFocused) onItemFocused(item.id)
                                     }
-                            Card(
-                                onClick = { onItemClick(item) },
-                                modifier = cardModifier,
-                            ) {
-                                Column {
-                                    Box(modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio)) {
-                                        HearthArtworkImage(
-                                            imageUrl = item.imageUrl,
-                                            contentDescription = null,
-                                            itemType = item.type,
-                                            modifier = Modifier.fillMaxSize(),
-                                        )
-                                        if (item.watched && item.type != MediaItemType.ALBUM && item.type != MediaItemType.TRACK) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Check,
-                                                contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
+                            StandardCardContainer(
+                                modifier = Modifier.fillMaxWidth(),
+                                imageCard = { interactionSource ->
+                                    Card(
+                                        onClick = { onItemClick(item) },
+                                        interactionSource = interactionSource,
+                                        border = hearthCardBorder(),
+                                        modifier = focusModifier.semantics { contentDescription = item.title },
+                                    ) {
+                                        Box(modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio)) {
+                                            HearthArtworkImage(
+                                                imageUrl = item.imageUrl,
+                                                contentDescription = null,
+                                                itemType = item.type,
+                                                modifier = Modifier.fillMaxSize(),
                                             )
+                                            if (item.watched && item.type != MediaItemType.ALBUM && item.type != MediaItemType.TRACK) {
+                                                Box(
+                                                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    Box(
+                                                        modifier =
+                                                            Modifier
+                                                                .size(13.dp)
+                                                                .background(MaterialTheme.colorScheme.onPrimary, CircleShape),
+                                                    )
+                                                    Icon(
+                                                        imageVector = Icons.Filled.CheckCircle,
+                                                        contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.fillMaxSize(),
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
-                                    Column(modifier = Modifier.padding(12.dp)) {
-                                        Text(
-                                            text = item.title,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        item.subtitle?.let { subtitle ->
-                                            Text(
-                                                text = subtitle,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                                },
+                                title = {
+                                    Text(
+                                        text = item.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = 14.dp),
+                                    )
+                                },
+                                subtitle = {
+                                    TvCardSubtitle(item)
+                                },
+                            )
                         }
                     }
                 }

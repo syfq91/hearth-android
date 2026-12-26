@@ -35,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,6 +45,7 @@ import androidx.tv.material3.Card
 import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.StandardCardContainer
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.ui.components.HearthArtworkImage
@@ -190,26 +193,36 @@ fun TvSearchScreen(
                                             modifier = Modifier.focusRestorer(),
                                         ) {
                                             items(items, key = { it.id }) { item ->
-                                                Card(
-                                                    onClick = { onItemClick(item) },
+                                                StandardCardContainer(
                                                     modifier = Modifier.width(128.dp),
-                                                ) {
-                                                    Column {
-                                                        HearthArtworkImage(
-                                                            imageUrl = item.imageUrl,
-                                                            contentDescription = null,
-                                                            itemType = item.type,
-                                                            modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type)),
-                                                        )
+                                                    imageCard = { interactionSource ->
+                                                        Card(
+                                                            onClick = { onItemClick(item) },
+                                                            interactionSource = interactionSource,
+                                                            border = hearthCardBorder(),
+                                                            modifier = Modifier.semantics { contentDescription = item.title },
+                                                        ) {
+                                                            HearthArtworkImage(
+                                                                imageUrl = item.imageUrl,
+                                                                contentDescription = null,
+                                                                itemType = item.type,
+                                                                modifier =
+                                                                    Modifier
+                                                                        .fillMaxWidth()
+                                                                        .aspectRatio(artworkAspectRatio(item.type)),
+                                                            )
+                                                        }
+                                                    },
+                                                    title = {
                                                         Text(
                                                             text = item.title,
                                                             style = MaterialTheme.typography.titleSmall,
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis,
-                                                            modifier = Modifier.padding(10.dp),
+                                                            modifier = Modifier.padding(top = 14.dp),
                                                         )
-                                                    }
-                                                }
+                                                    },
+                                                )
                                             }
                                         }
                                     }
