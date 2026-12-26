@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-26
+
 ### Added
 - Global top loading bar overlay above the tab bar in the TV app across all non-video screens during refresh and server reconnect.
 - TV music library screen with `Albums`, `Artists`, `Songs`, and `Genres` tabs, artist/genre drill-down, pagination, and `Play all` / `Shuffle all` buttons (reusing `MusicBrowseViewModel`).
@@ -29,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bound all TV `CircularProgressIndicator` and `LinearProgressIndicator` widgets explicitly to `androidx.tv.material3.MaterialTheme.colorScheme` (`primary` / `surfaceVariant`), named video player overlay color constants, and harmonized progress bar style (`gapSize = 0.dp`, `drawStopIndicator = {}`) across TV player and episode cards.
 - Aligned TV search result card width to `128dp` (matching Home and Favorites).
 - Added `displayCutoutPadding()` to the TV app shell and top loading bar overlay and `imePadding()` to TV Settings for mobile sideloading.
+- Updated `:app-tv` Roborazzi screenshot goldens for the TV UI updates.
 
 ## [0.1.10] - 2026-12-26
 
