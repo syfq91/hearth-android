@@ -69,12 +69,20 @@ internal val HearthTvDarkColorScheme =
         onSecondary = HearthDarkColorScheme.onSecondary,
         secondaryContainer = HearthDarkColorScheme.secondaryContainer,
         onSecondaryContainer = HearthDarkColorScheme.onSecondaryContainer,
+        tertiary = HearthDarkColorScheme.secondary,
+        onTertiary = HearthDarkColorScheme.onSecondary,
+        tertiaryContainer = HearthDarkColorScheme.secondaryContainer,
+        onTertiaryContainer = HearthDarkColorScheme.onSecondaryContainer,
         background = HearthDarkColorScheme.background,
         onBackground = HearthDarkColorScheme.onBackground,
         surface = HearthDarkColorScheme.surface,
         onSurface = HearthDarkColorScheme.onSurface,
         surfaceVariant = HearthDarkColorScheme.surfaceVariant,
         onSurfaceVariant = HearthDarkColorScheme.onSurfaceVariant,
+        inverseSurface = HearthDarkColorScheme.primary,
+        inverseOnSurface = HearthDarkColorScheme.onPrimary,
+        border = HearthDarkColorScheme.outline,
+        borderVariant = HearthDarkColorScheme.outlineVariant,
     )
 
 @Composable
