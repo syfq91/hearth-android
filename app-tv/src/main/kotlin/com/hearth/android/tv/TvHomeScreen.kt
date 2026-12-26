@@ -1,5 +1,7 @@
 package com.hearth.android.tv
 
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +50,7 @@ import com.hearth.android.core.ui.components.artworkAspectRatio
 import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.R as LibraryR
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun TvHomeScreen(
     uiState: HomeUiState,
@@ -101,87 +105,107 @@ fun TvHomeScreen(
                     Text(text = stringResource(LibraryR.string.home_empty), style = MaterialTheme.typography.bodyLarge)
                 }
             } else {
-                LazyColumn(
-                    state = listState,
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
-                    modifier = modifier.fillMaxSize(),
-                ) {
-                    val refreshErrorMessage = uiState.refreshErrorMessage
-                    if (refreshErrorMessage != null) {
-                        item(key = "home_refresh_error") {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(
-                                    text =
-                                        stringResource(
-                                            LibraryR.string.home_refresh_error_format,
-                                            refreshErrorMessage,
-                                        ),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Button(onClick = onRetryClick) {
-                                    Text(stringResource(LibraryR.string.libraries_retry))
-                                }
+                val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
+                val centerRowBringIntoViewSpec =
+                    remember {
+                        object : BringIntoViewSpec {
+                            override fun calculateScrollDistance(
+                                offset: Float,
+                                size: Float,
+                                containerSize: Float,
+                            ): Float {
+                                val targetLeadingEdge = (containerSize - size) / 2f
+                                return offset - targetLeadingEdge
                             }
                         }
                     }
-                    if (shelves.continueWatching.isNotEmpty()) {
-                        item(key = "continue_watching") {
-                            TvHomeShelfRow(
-                                title = stringResource(LibraryR.string.home_continue_watching),
-                                items = shelves.continueWatching,
-                                lastFocusedItemId = lastFocusedItemId,
-                                onItemFocused = onItemFocused,
-                                onItemClick = onItemClick,
-                            )
+                CompositionLocalProvider(LocalBringIntoViewSpec provides centerRowBringIntoViewSpec) {
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = PaddingValues(top = 12.dp, bottom = 120.dp),
+                        verticalArrangement = Arrangement.spacedBy(24.dp),
+                        modifier = modifier.fillMaxSize(),
+                    ) {
+                        val refreshErrorMessage = uiState.refreshErrorMessage
+                        if (refreshErrorMessage != null) {
+                            item(key = "home_refresh_error") {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text =
+                                            stringResource(
+                                                LibraryR.string.home_refresh_error_format,
+                                                refreshErrorMessage,
+                                            ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Button(onClick = onRetryClick) {
+                                        Text(stringResource(LibraryR.string.libraries_retry))
+                                    }
+                                }
+                            }
                         }
-                    }
-                    if (shelves.nextUp.isNotEmpty()) {
-                        item(key = "next_up") {
-                            TvHomeShelfRow(
-                                title = stringResource(LibraryR.string.home_next_up),
-                                items = shelves.nextUp,
-                                lastFocusedItemId = lastFocusedItemId,
-                                onItemFocused = onItemFocused,
-                                onItemClick = onItemClick,
-                            )
+                        if (shelves.continueWatching.isNotEmpty()) {
+                            item(key = "continue_watching") {
+                                TvHomeShelfRow(
+                                    title = stringResource(LibraryR.string.home_continue_watching),
+                                    items = shelves.continueWatching,
+                                    lastFocusedItemId = lastFocusedItemId,
+                                    onItemFocused = onItemFocused,
+                                    horizontalBringIntoViewSpec = defaultBringIntoViewSpec,
+                                    onItemClick = onItemClick,
+                                )
+                            }
                         }
-                    }
-                    if (shelves.recentAlbums.isNotEmpty()) {
-                        item(key = "recent_albums") {
-                            TvHomeShelfRow(
-                                title = stringResource(LibraryR.string.home_recently_added_albums),
-                                items = shelves.recentAlbums,
-                                lastFocusedItemId = lastFocusedItemId,
-                                onItemFocused = onItemFocused,
-                                onItemClick = onItemClick,
-                            )
+                        if (shelves.nextUp.isNotEmpty()) {
+                            item(key = "next_up") {
+                                TvHomeShelfRow(
+                                    title = stringResource(LibraryR.string.home_next_up),
+                                    items = shelves.nextUp,
+                                    lastFocusedItemId = lastFocusedItemId,
+                                    onItemFocused = onItemFocused,
+                                    horizontalBringIntoViewSpec = defaultBringIntoViewSpec,
+                                    onItemClick = onItemClick,
+                                )
+                            }
                         }
-                    }
-                    if (recentlyAddedLibraries.isNotEmpty()) {
-                        items(
-                            items = recentlyAddedLibraries,
-                            key = { "recently_added_lib_${it.libraryId}" },
-                        ) { shelf ->
-                            TvHomeShelfRow(
-                                title =
-                                    stringResource(
-                                        LibraryR.string.home_recently_added_library,
-                                        shelf.libraryName,
-                                    ),
-                                items = shelf.items,
-                                lastFocusedItemId = lastFocusedItemId,
-                                onItemFocused = onItemFocused,
-                                onItemClick = onItemClick,
-                            )
+                        if (shelves.recentAlbums.isNotEmpty()) {
+                            item(key = "recent_albums") {
+                                TvHomeShelfRow(
+                                    title = stringResource(LibraryR.string.home_recently_added_albums),
+                                    items = shelves.recentAlbums,
+                                    lastFocusedItemId = lastFocusedItemId,
+                                    onItemFocused = onItemFocused,
+                                    horizontalBringIntoViewSpec = defaultBringIntoViewSpec,
+                                    onItemClick = onItemClick,
+                                )
+                            }
+                        }
+                        if (recentlyAddedLibraries.isNotEmpty()) {
+                            items(
+                                items = recentlyAddedLibraries,
+                                key = { "recently_added_lib_${it.libraryId}" },
+                            ) { shelf ->
+                                TvHomeShelfRow(
+                                    title =
+                                        stringResource(
+                                            LibraryR.string.home_recently_added_library,
+                                            shelf.libraryName,
+                                        ),
+                                    items = shelf.items,
+                                    lastFocusedItemId = lastFocusedItemId,
+                                    onItemFocused = onItemFocused,
+                                    horizontalBringIntoViewSpec = defaultBringIntoViewSpec,
+                                    onItemClick = onItemClick,
+                                )
+                            }
                         }
                     }
                 }
@@ -190,13 +214,14 @@ fun TvHomeScreen(
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun TvHomeShelfRow(
     title: String,
     items: List<MediaItemSummary>,
     lastFocusedItemId: String?,
     onItemFocused: (String) -> Unit,
+    horizontalBringIntoViewSpec: BringIntoViewSpec,
     onItemClick: (MediaItemSummary) -> Unit,
 ) {
     val rowState = rememberLazyListState()
@@ -204,67 +229,71 @@ private fun TvHomeShelfRow(
     var restored by remember(lastFocusedItemId) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(text = title, style = MaterialTheme.typography.titleLarge)
-        LazyRow(
-            state = rowState,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.focusRestorer(),
-        ) {
-            items(items, key = { it.id }) { item ->
-                val cardModifier =
-                    Modifier
-                        .width(128.dp)
-                        .then(
-                            if (item.id == lastFocusedItemId) {
-                                Modifier
-                                    .focusRequester(restoreRequester)
-                                    .onGloballyPositioned {
-                                        if (!restored) {
-                                            restored = true
-                                            runCatching { restoreRequester.requestFocus() }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides horizontalBringIntoViewSpec) {
+            LazyRow(
+                state = rowState,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.focusRestorer(),
+            ) {
+                items(items, key = { it.id }) { item ->
+                    val cardModifier =
+                        Modifier
+                            .width(128.dp)
+                            .then(
+                                if (item.id == lastFocusedItemId) {
+                                    Modifier
+                                        .focusRequester(restoreRequester)
+                                        .onGloballyPositioned {
+                                            if (!restored) {
+                                                restored = true
+                                                runCatching { restoreRequester.requestFocus() }
+                                            }
                                         }
-                                    }
-                            } else {
-                                Modifier
-                            },
-                        ).onFocusChanged { state ->
-                            if (state.isFocused) onItemFocused(item.id)
-                        }
-                Card(
-                    onClick = { onItemClick(item) },
-                    modifier = cardModifier,
-                ) {
-                    Column {
-                        Box(modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type))) {
-                            HearthArtworkImage(
-                                imageUrl = item.imageUrl,
-                                contentDescription = item.title,
-                                itemType = item.type,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                            if (item.watched && item.type != MediaItemType.ALBUM && item.type != MediaItemType.TRACK) {
-                                Icon(
-                                    imageVector = Icons.Filled.Check,
-                                    contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
-                                )
+                                } else {
+                                    Modifier
+                                },
+                            ).onFocusChanged { state ->
+                                if (state.isFocused) {
+                                    onItemFocused(item.id)
+                                }
                             }
-                        }
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Text(
-                                text = item.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            item.subtitle?.let { sub ->
+                    Card(
+                        onClick = { onItemClick(item) },
+                        modifier = cardModifier,
+                    ) {
+                        Column {
+                            Box(modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type))) {
+                                HearthArtworkImage(
+                                    imageUrl = item.imageUrl,
+                                    contentDescription = item.title,
+                                    itemType = item.type,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                if (item.watched && item.type != MediaItemType.ALBUM && item.type != MediaItemType.TRACK) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.padding(10.dp)) {
                                 Text(
-                                    text = sub,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    text = item.title,
+                                    style = MaterialTheme.typography.titleSmall,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                item.subtitle?.let { sub ->
+                                    Text(
+                                        text = sub,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }
