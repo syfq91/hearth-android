@@ -296,6 +296,7 @@ internal fun ItemSummary.toMediaItemSummary(
         isFavorite = watchState.favorite == true,
         watched = watchState.watched == true,
         progressFraction = progress,
+        runtimeSeconds = runtime,
         albumId = albumId,
         libraryId = libraryId,
     )
@@ -324,6 +325,7 @@ internal fun NextUpEpisode.toMediaItemSummary(baseUrl: String): MediaItemSummary
         isFavorite = watchState.favorite == true,
         watched = watchState.watched == true,
         progressFraction = progress,
+        runtimeSeconds = runtime,
         libraryId = libraryId,
     )
 }

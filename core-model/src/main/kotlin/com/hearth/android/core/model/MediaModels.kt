@@ -46,6 +46,7 @@ data class MediaItemSummary(
     val isFavorite: Boolean = false,
     val watched: Boolean = false,
     val progressFraction: Float? = null,
+    val runtimeSeconds: Int? = null,
     val albumId: String? = null,
     val libraryId: String? = null,
     val libraryName: String? = null,
