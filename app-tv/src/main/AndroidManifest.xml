@@ -24,6 +24,7 @@
     <application
         android:name=".HearthTvApp"
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         tools:ignore="DataExtractionRules"
         android:banner="@drawable/tv_banner"
         android:icon="@mipmap/ic_launcher"
