@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +35,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Tab
@@ -42,6 +45,7 @@ import androidx.tv.material3.Text
 import com.hearth.android.core.api.SubtitleMode
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.Library
+import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicPlaybackState
@@ -52,6 +56,7 @@ import com.hearth.android.feature.library.ItemDetailUiState
 import com.hearth.android.feature.library.LibraryItemsUiState
 import com.hearth.android.feature.library.LibraryListUiState
 import com.hearth.android.feature.library.SearchUiState
+import com.hearth.android.feature.music.MusicBrowseViewModel
 import com.hearth.android.feature.settings.SettingsUiState
 
 enum class TvDestination(
@@ -350,20 +355,71 @@ fun TvAppShell(
 
             TvDestination.LIBRARIES -> {
                 if (selectedLibraryId != null) {
-                    TvLibraryItemsScreen(
-                        uiState = libraryItemsUiState,
-                        onBackClick = onBackFromLibraryItems,
-                        onItemClick = { item ->
-                            lastFocusedLibraryItemId = item.id
-                            onItemClick(item)
-                        },
-                        onLoadMore = onLoadMoreLibraryItems,
-                        onRetryClick = onRetryLibraryItemsClick,
-                        lastFocusedItemId = lastFocusedLibraryItemId,
-                        restoreFocus = !isHeaderFocused,
-                        onItemFocused = { lastFocusedLibraryItemId = it },
-                        modifier = Modifier.weight(1f).fillMaxSize(),
-                    )
+                    val library = libraryItemsUiState.library
+                    if (library?.type == LibraryType.MUSIC) {
+                        val musicVm: MusicBrowseViewModel = hiltViewModel()
+                        val musicState by musicVm.uiState.collectAsStateWithLifecycle()
+                        val handleMusicBack = {
+                            if (musicState.isShowingArtistDetail || musicState.isShowingGenreDetail) {
+                                musicVm.clearAlbumFilter()
+                            } else {
+                                onBackFromLibraryItems()
+                            }
+                        }
+                        LaunchedEffect(library.id) { musicVm.openLibrary(library) }
+                        TvMusicLibraryScreen(
+                            uiState = musicState,
+                            title = library.name,
+                            onBackClick = handleMusicBack,
+                            onTabSelected = musicVm::selectTab,
+                            onAlbumClick = { album ->
+                                onItemClick(
+                                    MediaItemSummary(
+                                        id = album.id,
+                                        title = album.title,
+                                        subtitle = album.artistName,
+                                        type = MediaItemType.ALBUM,
+                                        imageUrl = album.artworkUrl,
+                                    ),
+                                )
+                            },
+                            onArtistClick = musicVm::selectArtist,
+                            onTrackClick = { track ->
+                                onItemClick(
+                                    MediaItemSummary(
+                                        id = track.id,
+                                        title = track.title,
+                                        subtitle = track.artistName,
+                                        type = MediaItemType.TRACK,
+                                        imageUrl = track.artworkUrl,
+                                        albumId = track.albumId,
+                                    ),
+                                )
+                            },
+                            onGenreClick = musicVm::selectGenre,
+                            onClearFilterClick = musicVm::clearAlbumFilter,
+                            onLoadMore = musicVm::loadNextPage,
+                            onRetryClick = musicVm::retry,
+                            onPlayAllClick = { musicVm.playAll(shuffle = false, onPlaybackStarted = onOpenNowPlaying) },
+                            onShuffleAllClick = { musicVm.playAll(shuffle = true, onPlaybackStarted = onOpenNowPlaying) },
+                            modifier = Modifier.weight(1f).fillMaxSize(),
+                        )
+                    } else {
+                        TvLibraryItemsScreen(
+                            uiState = libraryItemsUiState,
+                            onBackClick = onBackFromLibraryItems,
+                            onItemClick = { item ->
+                                lastFocusedLibraryItemId = item.id
+                                onItemClick(item)
+                            },
+                            onLoadMore = onLoadMoreLibraryItems,
+                            onRetryClick = onRetryLibraryItemsClick,
+                            lastFocusedItemId = lastFocusedLibraryItemId,
+                            restoreFocus = !isHeaderFocused,
+                            onItemFocused = { lastFocusedLibraryItemId = it },
+                            modifier = Modifier.weight(1f).fillMaxSize(),
+                        )
+                    }
                 } else {
                     TvLibraryListScreen(
                         uiState = libraryListUiState,
