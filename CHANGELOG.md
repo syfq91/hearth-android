@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Prevented left/right clipping on focused TV episode cards (`focusedScale = 1.02f` with `20dp` horizontal padding) and TV library grid cards (`16dp` grid padding).
 - Fixed tab bar navigation in the TV app so moving left/right across tabs keeps focus on the tab bar instead of auto-restoring focus into the page while still restoring focus when returning from detail views.
+- Extracted shared `CenterRowBringIntoViewSpec` for TV browse screens and aligned `TvSearchScreen` row padding and vertical focus centering.
+- Added `imePadding()` and `verticalScroll` to TV login and server connection forms and responsive `widthIn` constraints to TV player menu panels.
+- Reused `HearthDarkColorScheme` from `core-ui` in `HearthTvDarkColorScheme` (removing duplicated hex literals).
+- Memoized filtered/grouped shelf lists on TV Home and Favorites screens.
+- Enabled predictive Back (`android:enableOnBackInvokedCallback="true"`) in `app-tv` manifest and cleared duplicate `contentDescription` labels on decorative card artwork.
 
 ## [0.1.10] - 2026-12-26
 
