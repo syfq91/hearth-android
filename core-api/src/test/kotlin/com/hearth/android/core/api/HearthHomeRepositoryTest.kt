@@ -164,11 +164,6 @@ class HearthHomeRepositoryTest {
     }
 
     @Test
-    fun `legacy music item type maps to album`() {
-        assertEquals(MediaItemType.ALBUM, MediaItemType.fromApi("music"))
-    }
-
-    @Test
     fun `episode item summary prefers series poster when requested`() {
         val item =
             ItemSummary(

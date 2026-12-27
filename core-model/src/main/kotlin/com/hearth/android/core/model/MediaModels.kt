@@ -23,7 +23,7 @@ enum class MediaItemType {
                 "movie" -> MOVIE
                 "series", "show" -> SERIES
                 "episode" -> EPISODE
-                "album", "music" -> ALBUM
+                "album" -> ALBUM
                 "track" -> TRACK
                 "book" -> BOOK
                 "person" -> PERSON
