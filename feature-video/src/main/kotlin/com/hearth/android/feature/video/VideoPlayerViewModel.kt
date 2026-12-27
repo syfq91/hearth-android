@@ -28,6 +28,8 @@ import com.hearth.android.core.model.PlaybackTrackSelection
 import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.core.model.activeAt
 import com.hearth.android.core.model.toFileUriString
+import com.hearth.android.core.player.FinalPlaybackPosition
+import com.hearth.android.core.player.FinalPlaybackPositionWriter
 import com.hearth.android.core.player.HearthPlayerHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -90,6 +92,7 @@ class VideoPlayerViewModel
         private val playbackRepository: PlaybackRepository,
         private val playbackPreferencesStore: PlaybackPreferencesStore,
         private val downloadRepository: DownloadRepository? = null,
+        private val finalPositionWriter: FinalPlaybackPositionWriter? = null,
     ) : ViewModel() {
         private val resolving = MutableStateFlow(false)
         private val resolveError = MutableStateFlow<String?>(null)
@@ -548,8 +551,20 @@ class VideoPlayerViewModel
             resolveJob = null
             openJob = null
             if (itemId != null) {
-                viewModelScope.launch(NonCancellable) {
-                    reportProgressSnapshot(itemId, snapshot, PlaybackProgressState.STOPPED)
+                val writer = finalPositionWriter
+                if (writer != null) {
+                    writer.submit(
+                        FinalPlaybackPosition(
+                            itemId = itemId,
+                            positionMs = snapshot.positionMs,
+                            durationMs = snapshot.durationMs.takeIf { it > 0L },
+                            state = PlaybackProgressState.STOPPED,
+                        ),
+                    )
+                } else {
+                    viewModelScope.launch(NonCancellable) {
+                        reportProgressSnapshot(itemId, snapshot, PlaybackProgressState.STOPPED)
+                    }
                 }
             }
             resolving.value = false
@@ -577,8 +592,20 @@ class VideoPlayerViewModel
             resolveJob?.cancel()
             openJob?.cancel()
             if (itemId != null) {
-                finalSyncScope.launch {
-                    reportProgressSnapshot(itemId, snapshot, PlaybackProgressState.STOPPED)
+                val writer = finalPositionWriter
+                if (writer != null) {
+                    writer.submit(
+                        FinalPlaybackPosition(
+                            itemId = itemId,
+                            positionMs = snapshot.positionMs,
+                            durationMs = snapshot.durationMs.takeIf { it > 0L },
+                            state = PlaybackProgressState.STOPPED,
+                        ),
+                    )
+                } else {
+                    finalSyncScope.launch {
+                        reportProgressSnapshot(itemId, snapshot, PlaybackProgressState.STOPPED)
+                    }
                 }
             }
             super.onCleared()
