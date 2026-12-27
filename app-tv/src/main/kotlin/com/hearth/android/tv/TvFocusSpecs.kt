@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -289,6 +291,26 @@ internal fun TvMediaShelfRow(
                                                 contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.fillMaxSize(),
+                                            )
+                                        }
+                                    } else {
+                                        val progress = item.progressFraction?.coerceIn(0f, 1f)
+                                        if (progress != null &&
+                                            progress > 0f &&
+                                            item.type != MediaItemType.ALBUM &&
+                                            item.type != MediaItemType.TRACK
+                                        ) {
+                                            LinearProgressIndicator(
+                                                progress = { progress },
+                                                color = MaterialTheme.colorScheme.primary,
+                                                trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
+                                                gapSize = 0.dp,
+                                                drawStopIndicator = {},
+                                                modifier =
+                                                    Modifier
+                                                        .align(Alignment.BottomCenter)
+                                                        .fillMaxWidth()
+                                                        .height(3.dp),
                                             )
                                         }
                                     }
