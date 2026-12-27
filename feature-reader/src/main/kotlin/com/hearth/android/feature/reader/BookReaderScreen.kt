@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -373,6 +374,8 @@ private fun ReadiumNavigatorHost(
         modifier = modifier,
     )
 
+    val systemDark = isSystemInDarkTheme()
+
     LaunchedEffect(publication, format, fragmentActivity) {
         val activity = fragmentActivity ?: return@LaunchedEffect
         val fm = activity.supportFragmentManager
@@ -397,7 +400,7 @@ private fun ReadiumNavigatorHost(
                     val factory =
                         EpubNavigatorFactory(publication).createFragmentFactory(
                             initialLocator = initialLocator,
-                            initialPreferences = preferences.toReadiumEpubPreferences(twoPageSpread),
+                            initialPreferences = preferences.toReadiumEpubPreferences(twoPageSpread, systemDark),
                             listener =
                                 object : EpubNavigatorFragment.Listener {
                                     override fun onExternalLinkActivated(url: AbsoluteUrl) {
@@ -483,10 +486,10 @@ private fun ReadiumNavigatorHost(
         }
     }
 
-    LaunchedEffect(navigatorFragment, preferences, twoPageSpread) {
+    LaunchedEffect(navigatorFragment, preferences, twoPageSpread, systemDark) {
         when (val fragment = navigatorFragment) {
             is EpubNavigatorFragment ->
-                fragment.submitPreferences(preferences.toReadiumEpubPreferences(twoPageSpread))
+                fragment.submitPreferences(preferences.toReadiumEpubPreferences(twoPageSpread, systemDark))
             is PdfNavigatorFragment<*, *> -> {
                 @Suppress("UNCHECKED_CAST")
                 (fragment as? PdfNavigatorFragment<*, PdfiumPreferences>)
@@ -691,14 +694,17 @@ private fun ComicPageReader(
     }
 }
 
-internal fun ReaderPreferences.toReadiumEpubPreferences(twoPageSpread: Boolean = false): EpubPreferences {
+internal fun ReaderPreferences.toReadiumEpubPreferences(
+    twoPageSpread: Boolean = false,
+    systemDark: Boolean = false,
+): EpubPreferences {
     val isPaginated = pageTurnMode == ReaderPageTurnMode.PAGINATED
     return EpubPreferences(
         theme =
             when (theme) {
+                ReaderTheme.SYSTEM -> if (systemDark) Theme.DARK else Theme.LIGHT
                 ReaderTheme.LIGHT -> Theme.LIGHT
                 ReaderTheme.DARK -> Theme.DARK
-                ReaderTheme.SEPIA -> Theme.SEPIA
             },
         fontFamily =
             when (fontFamily) {
@@ -814,9 +820,14 @@ private fun readerBackgroundColors(uiState: ReaderUiState): Pair<Color, Color> =
         uiState.isStreamedComic -> Color.Black to Color.White
         uiState.format == ReaderFormat.EPUB ->
             when (uiState.preferences.theme) {
+                ReaderTheme.SYSTEM ->
+                    if (isSystemInDarkTheme()) {
+                        Color(0xFF121212) to Color(0xFFE6E1E5)
+                    } else {
+                        Color.White to Color(0xFF1E1B18)
+                    }
                 ReaderTheme.LIGHT -> Color.White to Color(0xFF1E1B18)
                 ReaderTheme.DARK -> Color(0xFF121212) to Color(0xFFE6E1E5)
-                ReaderTheme.SEPIA -> Color(0xFFFAF4E8) to Color(0xFF3E3022)
             }
         else -> MaterialTheme.colorScheme.background to MaterialTheme.colorScheme.onBackground
     }
@@ -1080,8 +1091,8 @@ fun ReaderSettingsSheet(
                     ReaderTheme.entries.forEach { theme ->
                         val label =
                             when (theme) {
+                                ReaderTheme.SYSTEM -> stringResource(R.string.reader_theme_system)
                                 ReaderTheme.LIGHT -> stringResource(R.string.reader_theme_light)
-                                ReaderTheme.SEPIA -> stringResource(R.string.reader_theme_sepia)
                                 ReaderTheme.DARK -> stringResource(R.string.reader_theme_dark)
                             }
                         FilterChip(

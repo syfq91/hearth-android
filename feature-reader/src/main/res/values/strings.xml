@@ -5,8 +5,8 @@
     <string name="reader_toc_empty">No table of contents available</string>
     <string name="reader_settings">Reader settings</string>
     <string name="reader_theme">Theme</string>
+    <string name="reader_theme_system">System</string>
     <string name="reader_theme_light">Light</string>
-    <string name="reader_theme_sepia">Sepia</string>
     <string name="reader_theme_dark">Dark</string>
     <string name="reader_font_family">Font</string>
     <string name="reader_font_default">Default</string>

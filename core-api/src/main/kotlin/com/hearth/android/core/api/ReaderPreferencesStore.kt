@@ -42,9 +42,9 @@ class SharedPrefsReaderPreferencesStore
         }
 
         override fun get(): ReaderPreferences {
-            val themeName = prefs.getString(KEY_THEME, ReaderTheme.LIGHT.name)
+            val themeName = prefs.getString(KEY_THEME, ReaderTheme.SYSTEM.name)
             val theme =
-                ReaderTheme.entries.firstOrNull { it.name == themeName } ?: ReaderTheme.LIGHT
+                ReaderTheme.entries.firstOrNull { it.name == themeName } ?: ReaderTheme.SYSTEM
             val fontFamilyName = prefs.getString(KEY_FONT_FAMILY, ReaderFontFamily.DEFAULT.name)
             val fontFamily =
                 ReaderFontFamily.entries.firstOrNull { it.name == fontFamilyName } ?: ReaderFontFamily.DEFAULT

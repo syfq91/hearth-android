@@ -25,9 +25,9 @@ enum class ReaderFormat(
 }
 
 enum class ReaderTheme {
+    SYSTEM,
     LIGHT,
     DARK,
-    SEPIA,
 }
 
 enum class ReaderFontFamily {
@@ -97,7 +97,7 @@ data class LocalReadingProgress(
 }
 
 data class ReaderPreferences(
-    val theme: ReaderTheme = ReaderTheme.LIGHT,
+    val theme: ReaderTheme = ReaderTheme.SYSTEM,
     val fontFamily: ReaderFontFamily = ReaderFontFamily.DEFAULT,
     val fontSizePercent: Int = 100,
     val pageTurnMode: ReaderPageTurnMode = ReaderPageTurnMode.PAGINATED,

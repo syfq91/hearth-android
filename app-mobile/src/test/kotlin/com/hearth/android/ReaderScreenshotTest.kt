@@ -84,7 +84,7 @@ class ReaderScreenshotTest {
                     ReaderSettingsSheet(
                         preferences =
                             ReaderPreferences(
-                                theme = ReaderTheme.SEPIA,
+                                theme = ReaderTheme.SYSTEM,
                                 fontSizePercent = 120,
                                 pageTurnMode = ReaderPageTurnMode.PAGINATED,
                             ),

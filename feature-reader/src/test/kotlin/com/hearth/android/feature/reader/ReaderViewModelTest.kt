@@ -74,9 +74,9 @@ class ReaderViewModelTest {
                 preferencesStore = store,
             )
 
-        vm.setTheme(ReaderTheme.SEPIA)
-        assertEquals(ReaderTheme.SEPIA, vm.uiState.value.preferences.theme)
-        assertEquals(ReaderTheme.SEPIA, store.get().theme)
+        vm.setTheme(ReaderTheme.DARK)
+        assertEquals(ReaderTheme.DARK, vm.uiState.value.preferences.theme)
+        assertEquals(ReaderTheme.DARK, store.get().theme)
 
         vm.setFontFamily(ReaderFontFamily.OPEN_DYSLEXIC)
         assertEquals(ReaderFontFamily.OPEN_DYSLEXIC, vm.uiState.value.preferences.fontFamily)
