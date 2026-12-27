@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-12-27
+
 ### Added
 - Added a **System / Light / Dark** theme selector under Appearance in mobile Settings, backed by `ThemePreferencesStore` (`SharedPreferences`) and applied in `MainActivity` (including status/navigation bar icon appearance).
 - Added Android 13+ themed icon support (`ic_launcher_monochrome.xml` with `evenOdd` inner-flame cutout) to the mobile adaptive launcher icons.
@@ -18,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking**: removed legacy `cacheDir/books` migration (`ReadiumPublicationManager.migrateLegacyCache`) and `libraryId == null` fallback grouping for offline downloads (`DownloadedLibraryGroup.fallbackMediaType`).
 
 ### Changed
+- Replaced the reader **Sepia** theme with a **System** theme that follows the app's light/dark theme.
+- Swapped the **Favorites** and **Libraries** tabs in the TV app tab bar.
 - Upgraded Gradle wrapper (`9.7.0` → `9.9.4`), AGP (`9.3.3` → `9.5.3`), KSP (`2.3.15` → `2.3.16`), Compose BOM (`2025.04.01` → `2026.12.00`), TV Material (`1.0.0` → `1.1.0`), Media3 (`1.11.1` → `1.11.2`), OkHttp (`4.12.0` → `5.5.1`), Retrofit (`2.11.0` → `3.0.0`), Coil (`3.2.0` → `3.7.0`), Room (`2.7.1` → `2.8.5`), WorkManager (`2.10.1` → `2.12.0`), Lifecycle (`2.9.0` → `2.11.1`), Activity Compose (`1.10.1` → `1.13.1`), Navigation Compose (`2.9.0` → `2.10.2`), Hilt Navigation Compose (`1.2.0` → `1.4.0`), Core KTX (`1.16.0` → `1.20.0`), Fragment KTX (`1.8.6` → `1.9.2`), Coroutines (`1.10.2` → `1.11.0`), Kotlinx Serialization (`1.8.1` → `1.13.0`), ktlint plugin (`14.2.0` → `15.0.1`), Roborazzi (`1.81.0` → `1.84.0`), Mockito (`5.18.0` → `5.25.0`), Turbine (`1.2.0` → `1.2.1`), and OpenAPI Generator (`7.14.0` → `7.28.0`), and regenerated all `gradle.lockfile` files. Kotlin remains pinned at `2.4.21` because Hilt `2.61` supports Kotlin metadata up to `2.4.0`.
 - Migrated `PlaybackRepository.mapChapters` to accept `List<Map<String, Any>?>?` for OpenAPI Generator `7.28.0` output.
 - Migrated `SettingsScreen` and `ItemDetailScreen` from `MenuAnchorType` to `ExposedDropdownMenuAnchorType` with explicit `ExposedDropdownMenu` imports, and `VideoPlayerScreen` from the deprecated `Slider(value, ...)` overload to `SliderState` / `coercedValueAsFraction` for Material 3 `1.5.0`.
