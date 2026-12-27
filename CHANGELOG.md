@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Added gamepad/controller shortcuts (`L1`/`R1` tab cycling, `X` search, `Y` now playing, `Select` home, `L2`/`R2` focus step, and `B` back) to `HearthMobileShell` (covered by `MobileGamepadTest`), matching `TvAppShell`.
+
 ### Changed
 - Reverted light theme `HearthAmber` back to `#E07A38` to match `DESIGN.md`.
 - Updated `DESIGN.md` to reflect `HearthTvTheme`, warm neutral surface/container tokens, TV `StandardCardContainer` cards, inline music library header controls, and removal of the legacy `Color.Red` exception.
