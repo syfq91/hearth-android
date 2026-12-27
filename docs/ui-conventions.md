@@ -43,3 +43,8 @@ Defined in `core-ui/src/main/kotlin/com/hearth/android/core/ui/theme/HearthSpaci
 - Both mobile and TV display the current chapter title pill above the seekbar and the centered **End at** pill in the bottom control bar (mobile wide layout).
 - On TV (`TvVideoPlayerScreen`), the left playback button row and right secondary button row sit directly in the bottom control bar without `TvPlayerPill` background wrappers; pills remain on text labels only.
 - Skip segment, Skip credits, and the Next episode prompt share `controlsBottomOffset` (`176.dp` / `24.dp` on mobile, `180.dp` / `48.dp` on TV). The Next episode prompt appears when `hasEnded || activeCredits != null` and there is no error; Skip credits stacks above it on both mobile (`+ 156.dp`) and TV (`+ 180.dp`) when both are visible.
+
+## Theme & launcher icon
+
+- Mobile supports **System**, **Light**, and **Dark** theme modes via `SettingsScreen` (`onThemeModeChanged`), persisted in `ThemePreferencesStore` (`SharedPreferences`) and applied to `HearthTheme` in `MainActivity`. System status/navigation bar icon appearance updates to match the active theme.
+- Mobile adaptive launcher icons (`ic_launcher.xml`, `ic_launcher_round.xml`) declare a `<monochrome>` layer (`ic_launcher_monochrome.xml`) using `evenOdd` fill type so the inner flame renders as negative space on Android 13+ themed launchers.
