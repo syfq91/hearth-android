@@ -17,8 +17,6 @@ import com.hearth.android.core.model.PlaybackNegotiationResult
 import com.hearth.android.core.model.PlaybackProgressState
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.PlaybackSession
-import com.hearth.android.core.model.isAssFormat
-import com.hearth.android.core.model.resolveAssSubtitleUrl
 import com.hearth.android.core.model.sanitizePathSegment
 import com.hearth.android.core.model.toLrcText
 import com.hearth.android.core.model.toOfflineMusicTrack
@@ -141,15 +139,7 @@ internal fun downloadableSubtitles(
             label = sub.label,
             language = sub.language,
             format = sub.format,
-            // ASS tracks must download raw ASS bytes, not the WebVTT
-            // conversion (older servers advertise them with a .vtt URL;
-            // resolveAssSubtitleUrl adds raw=true).
-            remoteUrl =
-                if (sub.isAssFormat()) {
-                    resolveAssSubtitleUrl(subUrl)
-                } else {
-                    subUrl
-                },
+            remoteUrl = subUrl,
             localPath = localSubPath,
         )
     }

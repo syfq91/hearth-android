@@ -24,7 +24,6 @@ import com.hearth.android.core.model.PlaybackSession
 import com.hearth.android.core.model.PlaybackState
 import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.core.model.isAssFormat
-import com.hearth.android.core.model.resolveAssSubtitleUrl
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -361,9 +360,7 @@ class HearthPlayerHolder(
         val isAss = track.isAssFormat()
         val (resolvedUrl, mime) =
             if (isAss) {
-                // Raw ASS bytes (dedicated .ass endpoint, or ?raw=true on
-                // older servers) parsed by the ASS parser factory.
-                resolveAssSubtitleUrl(subUrl) to MimeTypes.TEXT_SSA
+                subUrl to MimeTypes.TEXT_SSA
             } else {
                 val mimeType =
                     when (track.format.lowercase()) {

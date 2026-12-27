@@ -26,7 +26,7 @@ class DownloadSubtitleSelectionTest {
                             language = "eng",
                             format = "ass",
                             isExternal = false,
-                            url = "http://192.168.0.100:8009/subtitles/emb-3.vtt",
+                            url = "http://192.168.0.100:8009/subtitles/emb-3.ass",
                         ),
                         SubtitleTrackOption(
                             id = "emb:4",
@@ -52,7 +52,7 @@ class DownloadSubtitleSelectionTest {
         val result = downloadableSubtitles(session, File("/tmp/videos/item-1"))
 
         assertEquals(listOf("emb:3", "sidecar-1"), result.map { it.id })
-        assertTrue(result[0].remoteUrl.endsWith("emb-3.vtt?raw=true"))
+        assertEquals("http://192.168.0.100:8009/subtitles/emb-3.ass", result[0].remoteUrl)
         assertTrue(result[0].localPath?.endsWith("subtitles/emb:3.ass") == true)
         assertEquals(
             "http://192.168.0.100:8009/subtitles/sidecar-1.srt",
