@@ -2,6 +2,7 @@ package com.hearth.android.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hearth.android.core.api.AppThemeMode
 import com.hearth.android.core.api.AppUpdateRepository
 import com.hearth.android.core.api.AppUpdateStatus
 import com.hearth.android.core.api.AppUpdateVariant
@@ -11,6 +12,7 @@ import com.hearth.android.core.api.DownloadPreferences
 import com.hearth.android.core.api.DownloadPreferencesStore
 import com.hearth.android.core.api.InMemoryDownloadPreferencesStore
 import com.hearth.android.core.api.InMemoryPlaybackPreferencesStore
+import com.hearth.android.core.api.InMemoryThemePreferencesStore
 import com.hearth.android.core.api.InMemoryUpdatePreferencesStore
 import com.hearth.android.core.api.NoOpAppUpdateRepository
 import com.hearth.android.core.api.NoOpServerConnectionRepository
@@ -21,6 +23,7 @@ import com.hearth.android.core.api.ServerConfigStore
 import com.hearth.android.core.api.ServerConnectionRepository
 import com.hearth.android.core.api.ServerVersionWarning
 import com.hearth.android.core.api.SubtitleMode
+import com.hearth.android.core.api.ThemePreferencesStore
 import com.hearth.android.core.api.UpdatePreferences
 import com.hearth.android.core.api.UpdatePreferencesStore
 import com.hearth.android.core.api.UserPreferencesRepository
@@ -57,6 +60,7 @@ data class SettingsUiState(
     val allowCleartext: Boolean = false,
     val serverEdit: ServerEditState = ServerEditState(),
     val wifiOnlyDownloads: Boolean = true,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val autoLandscapeVideo: Boolean = true,
     val preferredAudioLanguage: String? = null,
     val preferredSubtitleLanguage: String? = null,
@@ -82,6 +86,7 @@ class SettingsViewModel
         private val appUpdateRepository: AppUpdateRepository = NoOpAppUpdateRepository(),
         private val serverConnectionRepository: ServerConnectionRepository = NoOpServerConnectionRepository(),
         private val userPreferencesRepository: UserPreferencesRepository = NoOpUserPreferencesRepository(),
+        private val themePreferencesStore: ThemePreferencesStore = InMemoryThemePreferencesStore(),
     ) : ViewModel() {
         private val signingOut = MutableStateFlow(false)
         private val updateStatus = MutableStateFlow<AppUpdateStatus>(AppUpdateStatus.Idle)
@@ -111,13 +116,13 @@ class SettingsViewModel
                     Triple(authState to serverConfig, downloadPrefs, playbackPrefs)
                 },
                 updatePreferencesStore.preferences,
-                combine(signingOut, dismissedUpdateVersion) { isSigningOut, dismissedVersion ->
-                    isSigningOut to dismissedVersion
+                combine(signingOut, dismissedUpdateVersion, themePreferencesStore.themeMode) { isSigningOut, dismissedVersion, themeMode ->
+                    Triple(isSigningOut, dismissedVersion, themeMode)
                 },
                 updateStatus,
                 serverEdit,
-            ) { base, updatePrefs: UpdatePreferences, signOutAndDismissed, currentUpdateStatus, currentServerEdit ->
-                val (isSigningOut, dismissedVersion) = signOutAndDismissed
+            ) { base, updatePrefs: UpdatePreferences, signOutDismissedAndTheme, currentUpdateStatus, currentServerEdit ->
+                val (isSigningOut, dismissedVersion, themeMode) = signOutDismissedAndTheme
                 val (authAndServer, downloadPrefs, playbackPrefs) = base
                 val (authState, serverConfig) = authAndServer
                 val user = (authState as? AuthState.Authenticated)?.user
@@ -139,6 +144,7 @@ class SettingsViewModel
                     allowCleartext = serverConfig?.allowCleartext == true,
                     serverEdit = currentServerEdit,
                     wifiOnlyDownloads = downloadPrefs.wifiOnly,
+                    themeMode = themeMode,
                     autoLandscapeVideo = playbackPrefs.autoLandscapeVideo,
                     preferredAudioLanguage = playbackPrefs.preferredAudioLanguage,
                     preferredSubtitleLanguage = playbackPrefs.preferredSubtitleLanguage,
@@ -156,6 +162,10 @@ class SettingsViewModel
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = SettingsUiState(),
             )
+
+        fun onThemeModeChanged(mode: AppThemeMode) {
+            themePreferencesStore.setThemeMode(mode)
+        }
 
         fun onWifiOnlyDownloadsChanged(wifiOnly: Boolean) {
             downloadPreferencesStore.setWifiOnly(wifiOnly)

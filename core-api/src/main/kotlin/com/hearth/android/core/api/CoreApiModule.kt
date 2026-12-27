@@ -98,6 +98,10 @@ abstract class CoreApiModule {
 
     @Binds
     @Singleton
+    abstract fun bindThemePreferencesStore(impl: SharedPrefsThemePreferencesStore): ThemePreferencesStore
+
+    @Binds
+    @Singleton
     abstract fun bindAppUpdateRepository(impl: GitHubAppUpdateRepository): AppUpdateRepository
 
     @Binds

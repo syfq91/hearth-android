@@ -43,6 +43,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.hearth.android.core.api.AppThemeMode
 import com.hearth.android.core.api.AppUpdateStatus
 import com.hearth.android.core.api.SubtitleMode
 import com.hearth.android.core.api.isNewerAppVersion
@@ -66,6 +67,7 @@ fun SettingsScreen(
     onSaveServerClicked: (() -> Unit)? = null,
     onCancelEditServerClicked: (() -> Unit)? = null,
     onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)? = null,
+    onThemeModeChanged: ((AppThemeMode) -> Unit)? = null,
     onOpenDownloadsClicked: (() -> Unit)? = null,
     onAutoLandscapeVideoChanged: ((Boolean) -> Unit)? = null,
     onPreferredAudioLanguageChanged: ((String?) -> Unit)? = null,
@@ -264,6 +266,41 @@ fun SettingsScreen(
                                 Text(stringResource(R.string.settings_change_server))
                             }
                         }
+                    }
+                }
+            }
+
+            if (onThemeModeChanged != null) {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_appearance_section),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        val themeLabels =
+                            AppThemeMode.entries.map { mode ->
+                                mode to
+                                    stringResource(
+                                        when (mode) {
+                                            AppThemeMode.SYSTEM -> R.string.settings_appearance_theme_system
+                                            AppThemeMode.LIGHT -> R.string.settings_appearance_theme_light
+                                            AppThemeMode.DARK -> R.string.settings_appearance_theme_dark
+                                        },
+                                    )
+                            }
+                        SettingsDropdown(
+                            label = stringResource(R.string.settings_appearance_theme),
+                            selectedLabel =
+                                themeLabels
+                                    .firstOrNull { it.first == uiState.themeMode }
+                                    ?.second
+                                    .orEmpty(),
+                            options = themeLabels,
+                            onOptionSelected = onThemeModeChanged,
+                        )
                     }
                 }
             }

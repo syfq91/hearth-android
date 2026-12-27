@@ -11,6 +11,7 @@ import android.view.MotionEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,10 +40,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hearth.android.core.api.AppThemeMode
 import com.hearth.android.core.api.AppUpdateVariant
 import com.hearth.android.core.api.BookRepository
 import com.hearth.android.core.api.PlaybackPreferences
 import com.hearth.android.core.api.PlaybackPreferencesStore
+import com.hearth.android.core.api.ThemePreferencesStore
 import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaDetail
@@ -92,6 +95,9 @@ class MainActivity : FragmentActivity() {
 
     @Inject
     lateinit var playbackPreferencesStore: PlaybackPreferencesStore
+
+    @Inject
+    lateinit var themePreferencesStore: ThemePreferencesStore
 
     private var isPlayerActive by mutableStateOf(false)
     private var isReaderActive by mutableStateOf(false)
@@ -174,8 +180,24 @@ class MainActivity : FragmentActivity() {
             val playbackPrefs by playbackPreferencesStore.preferences.collectAsStateWithLifecycle(
                 initialValue = PlaybackPreferences(),
             )
+            val themeMode by themePreferencesStore.themeMode.collectAsStateWithLifecycle(
+                initialValue = AppThemeMode.SYSTEM,
+            )
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme =
+                when (themeMode) {
+                    AppThemeMode.SYSTEM -> systemDark
+                    AppThemeMode.LIGHT -> false
+                    AppThemeMode.DARK -> true
+                }
             val autoLandscapeVideo = playbackPrefs.autoLandscapeVideo
-            HearthTheme {
+            HearthTheme(darkTheme = darkTheme) {
+                DisposableEffect(darkTheme) {
+                    val controller = WindowCompat.getInsetsController(window, window.decorView)
+                    controller.isAppearanceLightStatusBars = !darkTheme
+                    controller.isAppearanceLightNavigationBars = !darkTheme
+                    onDispose {}
+                }
                 DisposableEffect(isPlayerActive, isReaderActive, inPipMode, autoLandscapeVideo) {
                     when {
                         isPlayerActive && !inPipMode -> enterFullscreen(autoLandscapeVideo)
@@ -693,6 +715,7 @@ class MainActivity : FragmentActivity() {
                                         detailVm.downloadEpisode(episode)
                                     },
                                     onWifiOnlyDownloadsChanged = settingsVm::onWifiOnlyDownloadsChanged,
+                                    onThemeModeChanged = settingsVm::onThemeModeChanged,
                                     onAutoLandscapeVideoChanged = settingsVm::onAutoLandscapeVideoChanged,
                                     onPreferredAudioLanguageChanged = settingsVm::onPreferredAudioLanguageChanged,
                                     onPreferredSubtitleLanguageChanged = settingsVm::onPreferredSubtitleLanguageChanged,

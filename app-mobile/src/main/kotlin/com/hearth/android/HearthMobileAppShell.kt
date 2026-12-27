@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hearth.android.core.api.AppThemeMode
 import com.hearth.android.core.api.SubtitleMode
 import com.hearth.android.core.model.AudioTrackOption
 import com.hearth.android.core.model.DownloadedItem
@@ -145,6 +146,7 @@ fun HearthMobileShell(
     onDownloadDetail: (() -> Unit)? = null,
     onDownloadEpisode: ((EpisodeInfo) -> Unit)? = null,
     onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)? = null,
+    onThemeModeChanged: ((AppThemeMode) -> Unit)? = null,
     onAutoLandscapeVideoChanged: ((Boolean) -> Unit)? = null,
     onPreferredAudioLanguageChanged: ((String?) -> Unit)? = null,
     onPreferredSubtitleLanguageChanged: ((String?) -> Unit)? = null,
@@ -406,6 +408,7 @@ fun HearthMobileShell(
                     onDownloadDetail = onDownloadDetail,
                     onDownloadEpisode = onDownloadEpisode,
                     onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
+                    onThemeModeChanged = onThemeModeChanged,
                     onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
                     onPreferredAudioLanguageChanged = onPreferredAudioLanguageChanged,
                     onPreferredSubtitleLanguageChanged = onPreferredSubtitleLanguageChanged,
@@ -515,6 +518,7 @@ fun HearthMobileShell(
                 onDownloadDetail = onDownloadDetail,
                 onDownloadEpisode = onDownloadEpisode,
                 onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
+                onThemeModeChanged = onThemeModeChanged,
                 onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
                 onPreferredAudioLanguageChanged = onPreferredAudioLanguageChanged,
                 onPreferredSubtitleLanguageChanged = onPreferredSubtitleLanguageChanged,
@@ -621,6 +625,7 @@ private fun MobileDestinationContent(
     onDownloadDetail: (() -> Unit)?,
     onDownloadEpisode: ((EpisodeInfo) -> Unit)?,
     onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)?,
+    onThemeModeChanged: ((AppThemeMode) -> Unit)?,
     onAutoLandscapeVideoChanged: ((Boolean) -> Unit)?,
     onPreferredAudioLanguageChanged: ((String?) -> Unit)?,
     onPreferredSubtitleLanguageChanged: ((String?) -> Unit)?,
@@ -699,6 +704,7 @@ private fun MobileDestinationContent(
             onSaveServerClicked = onSaveServerClicked,
             onCancelEditServerClicked = onCancelEditServerClicked,
             onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
+            onThemeModeChanged = onThemeModeChanged,
             onOpenDownloadsClicked = onOpenDownloads,
             onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
             onPreferredAudioLanguageChanged = onPreferredAudioLanguageChanged,

@@ -1,6 +1,7 @@
 package com.hearth.android.feature.settings
 
 import app.cash.turbine.test
+import com.hearth.android.core.api.AppThemeMode
 import com.hearth.android.core.api.AppUpdateInfo
 import com.hearth.android.core.api.AppUpdateRepository
 import com.hearth.android.core.api.AppUpdateStatus
@@ -10,6 +11,7 @@ import com.hearth.android.core.api.DownloadNetworkPolicy
 import com.hearth.android.core.api.DownloadPreferences
 import com.hearth.android.core.api.InMemoryDownloadPreferencesStore
 import com.hearth.android.core.api.InMemoryServerConfigStore
+import com.hearth.android.core.api.InMemoryThemePreferencesStore
 import com.hearth.android.core.api.InMemoryUpdatePreferencesStore
 import com.hearth.android.core.api.ServerConnectionRepository
 import com.hearth.android.core.api.UpdatePreferences
@@ -324,6 +326,34 @@ class SettingsViewModelTest {
                 assertFalse(saved.serverEdit.isEditing)
                 assertEquals("http://192.168.0.100:8009", saved.localServerUrl)
                 assertEquals(authState, authRepo.authState.value)
+            }
+        }
+
+    @Test
+    fun `themeMode defaults to SYSTEM and updates via store`() =
+        runTest {
+            val themeStore = InMemoryThemePreferencesStore()
+            val vm =
+                SettingsViewModel(
+                    FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user"))),
+                    InMemoryServerConfigStore(ServerConfig("https://hearth.example.com", allowCleartext = false)),
+                    downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
+                    themePreferencesStore = themeStore,
+                )
+
+            vm.uiState.test {
+                advanceUntilIdle()
+                assertEquals(AppThemeMode.SYSTEM, expectMostRecentItem().themeMode)
+
+                vm.onThemeModeChanged(AppThemeMode.DARK)
+                advanceUntilIdle()
+                assertEquals(AppThemeMode.DARK, expectMostRecentItem().themeMode)
+                assertEquals(AppThemeMode.DARK, themeStore.get())
+
+                vm.onThemeModeChanged(AppThemeMode.LIGHT)
+                advanceUntilIdle()
+                assertEquals(AppThemeMode.LIGHT, expectMostRecentItem().themeMode)
+                assertEquals(AppThemeMode.LIGHT, themeStore.get())
             }
         }
 
