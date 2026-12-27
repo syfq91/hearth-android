@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
@@ -27,13 +26,10 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,7 +53,6 @@ import androidx.tv.material3.FilterChip
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.OutlinedIconButton
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -717,11 +712,15 @@ private fun TvMediaStreamsCard(
                     streams.audioTracks.firstOrNull { it.index == trackSelection.audioTrackIndex }
                         ?: streams.audioTracks.firstOrNull { it.isDefault }
                         ?: streams.audioTracks.first()
-                TvTrackDropdownRow(
+                TvDropdownRow(
                     label = stringResource(R.string.tv_player_audio),
                     selectedLabel = selectedAudio.displayLabel(),
                     options = streams.audioTracks.map { it to it.displayLabel() },
                     onOptionSelected = { track -> onSelectAudioTrack(track) },
+                    labelStyle = MaterialTheme.typography.titleSmall,
+                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    labelModifier = Modifier.width(100.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 )
             } else if (streams.audio.isNotEmpty()) {
                 TvMediaStreamRow(
@@ -747,68 +746,21 @@ private fun TvMediaStreamsCard(
                     }
                 val options: List<Pair<SubtitleTrackOption?, String>> =
                     listOf(null to offLabel) + streams.subtitleTracks.map { it to it.displayLabel() }
-                TvTrackDropdownRow(
+                TvDropdownRow(
                     label = stringResource(R.string.tv_player_subtitles),
                     selectedLabel = selectedSubLabel,
                     options = options,
                     onOptionSelected = { track -> onSelectSubtitleTrack(track) },
+                    labelStyle = MaterialTheme.typography.titleSmall,
+                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    labelModifier = Modifier.width(100.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 )
             } else if (streams.subtitles.isNotEmpty()) {
                 TvMediaStreamRow(
                     label = stringResource(R.string.tv_player_subtitles),
                     values = streams.subtitles,
                 )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun <T> TvTrackDropdownRow(
-    label: String,
-    selectedLabel: String,
-    options: List<Pair<T, String>>,
-    onOptionSelected: (T) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(100.dp),
-        )
-        Box {
-            OutlinedButton(onClick = { expanded = true }) {
-                Text(
-                    text = selectedLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = Icons.Filled.ArrowDropDown,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-            ) {
-                options.forEach { (value, optionLabel) ->
-                    DropdownMenuItem(
-                        text = { Text(text = optionLabel) },
-                        onClick = {
-                            onOptionSelected(value)
-                            expanded = false
-                        },
-                    )
-                }
             }
         }
     }
