@@ -221,17 +221,8 @@ fun DownloadsScreen(
 }
 
 @Composable
-private fun downloadedLibraryTitle(group: DownloadedLibraryGroup): String {
-    group.libraryName?.let { return it }
-    val fallbackRes =
-        when (group.fallbackMediaType) {
-            DownloadMediaType.VIDEO -> R.string.downloads_section_videos
-            DownloadMediaType.MUSIC_TRACK -> R.string.downloads_section_music
-            DownloadMediaType.BOOK -> R.string.downloads_section_books
-            null -> group.libraryType.labelRes()
-        }
-    return stringResource(fallbackRes)
-}
+private fun downloadedLibraryTitle(group: DownloadedLibraryGroup): String =
+    group.libraryName ?: stringResource(group.libraryType.labelRes())
 
 @Composable
 private fun DownloadedLibraryCard(

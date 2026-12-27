@@ -6,7 +6,6 @@ import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.Library
 import com.hearth.android.core.model.LibraryType
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DownloadsGroupingTest {
@@ -54,27 +53,14 @@ class DownloadsGroupingTest {
     }
 
     @Test
-    fun `falls back to media type groups for legacy downloads without libraryId`() {
+    fun `omits downloads without libraryId`() {
         val items =
             listOf(
                 item("1", mediaType = DownloadMediaType.VIDEO, libraryId = null),
-                item("2", mediaType = DownloadMediaType.MUSIC_TRACK, libraryId = null),
-                item("3", mediaType = DownloadMediaType.VIDEO, libraryId = null),
-                item("4", mediaType = DownloadMediaType.BOOK, libraryId = null),
+                item("2", mediaType = DownloadMediaType.BOOK, libraryId = ""),
             )
 
-        val groups = groupDownloadsByLibrary(items = items, libraries = emptyList())
-
-        assertEquals(
-            listOf("type:BOOK", "type:MUSIC_TRACK", "type:VIDEO"),
-            groups.map { it.key },
-        )
-        assertEquals(
-            listOf(DownloadMediaType.BOOK, DownloadMediaType.MUSIC_TRACK, DownloadMediaType.VIDEO),
-            groups.map { it.fallbackMediaType },
-        )
-        assertNull(groups[0].libraryId)
-        assertEquals(listOf("1", "3"), groups.first { it.fallbackMediaType == DownloadMediaType.VIDEO }.items.map { it.itemId })
+        assertEquals(emptyList<DownloadedLibraryGroup>(), groupDownloadsByLibrary(items = items))
     }
 
     @Test
@@ -95,6 +81,5 @@ class DownloadsGroupingTest {
         assertEquals(1, groups.size)
         assertEquals("lib:lib-movies", groups[0].key)
         assertEquals("My Movies", groups[0].libraryName)
-        assertNull(groups[0].fallbackMediaType)
     }
 }

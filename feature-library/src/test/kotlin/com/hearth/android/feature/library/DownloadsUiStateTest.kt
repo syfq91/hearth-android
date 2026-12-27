@@ -18,6 +18,8 @@ class DownloadsUiStateTest {
                             itemId = "v1",
                             mediaType = DownloadMediaType.VIDEO,
                             title = "Movie 1",
+                            libraryId = "lib-videos",
+                            libraryName = "Videos",
                             remoteUrl = "",
                             localFilePath = "/tmp/v1.bin",
                             totalBytes = 1000L,
@@ -27,6 +29,8 @@ class DownloadsUiStateTest {
                             itemId = "v2",
                             mediaType = DownloadMediaType.VIDEO,
                             title = "Movie 2",
+                            libraryId = "lib-videos",
+                            libraryName = "Videos",
                             remoteUrl = "",
                             localFilePath = "/tmp/v2.bin",
                             totalBytes = 500L,
@@ -36,6 +40,8 @@ class DownloadsUiStateTest {
                             itemId = "b1",
                             mediaType = DownloadMediaType.BOOK,
                             title = "Book 1",
+                            libraryId = "lib-books",
+                            libraryName = "Books",
                             remoteUrl = "",
                             localFilePath = "/tmp/b1.epub",
                             totalBytes = 200L,
@@ -47,14 +53,14 @@ class DownloadsUiStateTest {
 
         assertEquals(2, state.libraryGroups.size)
         val bookGroup = state.libraryGroups[0]
-        assertEquals("type:BOOK", bookGroup.key)
-        assertEquals(DownloadMediaType.BOOK, bookGroup.fallbackMediaType)
+        assertEquals("lib:lib-books", bookGroup.key)
+        assertEquals("lib-books", bookGroup.libraryId)
         assertEquals(1, bookGroup.items.size)
         assertEquals(200L, bookGroup.totalBytes)
 
         val videoGroup = state.libraryGroups[1]
-        assertEquals("type:VIDEO", videoGroup.key)
-        assertEquals(DownloadMediaType.VIDEO, videoGroup.fallbackMediaType)
+        assertEquals("lib:lib-videos", videoGroup.key)
+        assertEquals("lib-videos", videoGroup.libraryId)
         assertEquals(2, videoGroup.items.size)
         assertEquals(1500L, videoGroup.totalBytes)
         assertTrue(state.musicTracks.isEmpty())

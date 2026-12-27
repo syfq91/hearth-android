@@ -17,15 +17,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * Downloaded items belonging to a single Hearth library (or a media-type fallback group
- * for downloads created before library metadata was stored).
- */
 data class DownloadedLibraryGroup(
     val key: String,
-    val libraryId: String?,
+    val libraryId: String,
     val libraryName: String?,
-    val fallbackMediaType: DownloadMediaType?,
     val libraryType: LibraryType,
     val items: List<DownloadedItem>,
 ) {
@@ -41,9 +36,9 @@ private fun DownloadedItem.fallbackLibraryType(): LibraryType =
     }
 
 /**
- * Groups downloaded items by Hearth server library, omitting libraries with no downloads.
- * Legacy items without a stored [DownloadedItem.libraryId] are grouped by [DownloadMediaType].
- * Groups matching [libraries] appear in server library order, followed by unmatched/fallback groups.
+ * Groups downloaded items by Hearth server library, omitting libraries with no downloads
+ * and items without a stored [DownloadedItem.libraryId].
+ * Groups matching [libraries] appear in server library order, followed by unmatched groups.
  */
 fun groupDownloadsByLibrary(
     items: List<DownloadedItem>,
@@ -54,28 +49,23 @@ fun groupDownloadsByLibrary(
     val libraryOrder = libraries.mapIndexed { index, lib -> lib.id to index }.toMap()
 
     return items
-        .groupBy { item ->
-            val libId = item.libraryId?.takeIf { it.isNotBlank() }
-            if (libId != null) {
-                "lib:$libId"
-            } else {
-                "type:${item.mediaType.name}"
-            }
-        }.map { (key, groupItems) ->
+        .mapNotNull { item ->
+            val libId = item.libraryId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            libId to item
+        }.groupBy({ it.first }, { it.second })
+        .map { (libId, groupItems) ->
             val first = groupItems.first()
-            val libId = first.libraryId?.takeIf { it.isNotBlank() }
-            val matchedLibrary = libId?.let { librariesById[it] }
+            val matchedLibrary = librariesById[libId]
             DownloadedLibraryGroup(
-                key = key,
+                key = "lib:$libId",
                 libraryId = libId,
                 libraryName = matchedLibrary?.name ?: groupItems.firstNotNullOfOrNull { it.libraryName?.takeIf(String::isNotBlank) },
-                fallbackMediaType = if (libId == null) first.mediaType else null,
                 libraryType = matchedLibrary?.type ?: first.fallbackLibraryType(),
                 items = groupItems,
             )
         }.sortedWith(
             compareBy(
-                { group -> group.libraryId?.let { libraryOrder[it] } ?: Int.MAX_VALUE },
+                { group -> libraryOrder[group.libraryId] ?: Int.MAX_VALUE },
                 { group -> group.libraryName.orEmpty() },
                 { group -> group.key },
             ),
