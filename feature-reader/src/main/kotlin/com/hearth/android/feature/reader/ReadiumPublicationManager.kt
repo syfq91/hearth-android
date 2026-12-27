@@ -36,7 +36,7 @@ interface PublicationLoader {
         format: String,
     ): File
 
-    /** Migrates legacy cache files and prunes stale ones. No-op by default. */
+    /** Prunes stale cache files. No-op by default. */
     suspend fun prepareCache() {}
 }
 
@@ -79,7 +79,6 @@ class ReadiumPublicationManager
         override suspend fun prepareCache() =
             withContext(Dispatchers.IO) {
                 val dir = booksDir().apply { mkdirs() }
-                migrateLegacyCache(File(context.cacheDir, "books"), dir)
                 pruneCacheDir(dir, System.currentTimeMillis())
             }
 
@@ -126,25 +125,6 @@ class ReadiumPublicationManager
             private const val BOOK_MAX_AGE_MS = 30L * DAY_MS
 
             fun extractToc(publication: Publication): List<BookTocEntry> = publication.tableOfContents.map { it.toTocEntry() }
-
-            /**
-             * Copies book files cached under the legacy `cacheDir/books`
-             * location into the persistent books directory. Existing
-             * destination files win; partial `.tmp` downloads are skipped.
-             */
-            internal fun migrateLegacyCache(
-                legacyDir: File,
-                booksDir: File,
-            ) {
-                if (!legacyDir.isDirectory) return
-                booksDir.mkdirs()
-                legacyDir.listFiles()?.forEach { legacy ->
-                    if (!legacy.isFile || legacy.name.endsWith(".tmp")) return@forEach
-                    val dest = File(booksDir, legacy.name)
-                    if (dest.exists() && dest.length() > 0L) return@forEach
-                    runCatching { legacy.copyTo(dest, overwrite = true) }
-                }
-            }
 
             /**
              * Deletes partial downloads older than a day and cached books
