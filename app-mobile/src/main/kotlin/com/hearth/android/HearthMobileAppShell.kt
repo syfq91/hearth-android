@@ -30,7 +30,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -154,6 +161,7 @@ fun HearthMobileShell(
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var showProfile by rememberSaveable { mutableStateOf(false) }
     val useNavigationRail = widthSizeClass != WindowWidthSizeClass.Compact
+    val focusManager = LocalFocusManager.current
     val onOpenLibrary: (Library) -> Unit = { library ->
         currentDestination = MobileDestination.LIBRARIES
         onLibraryClick(library)
@@ -183,10 +191,117 @@ fun HearthMobileShell(
         }
         currentDestination = destination
     }
+    val handleGamepadBack: () -> Boolean = {
+        when {
+            selectedItemId != null -> false
+            showProfile -> {
+                showProfile = false
+                true
+            }
+            showSearch -> {
+                showSearch = false
+                true
+            }
+            showFavorites -> {
+                showFavorites = false
+                true
+            }
+            showDownloads -> {
+                if (downloadsUiState.selectedLibraryKey != null) {
+                    onBackFromDownloadLibrary()
+                } else {
+                    onBackFromDownloads()
+                }
+                true
+            }
+            selectedLibraryId != null -> {
+                onBackFromLibraryItems()
+                true
+            }
+            currentDestination != MobileDestination.HOME -> {
+                onDestinationSelected(MobileDestination.HOME)
+                true
+            }
+            else -> false
+        }
+    }
+    val shellModifier =
+        modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { keyEvent ->
+                if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (keyEvent.key) {
+                    Key.ButtonL1 -> {
+                        if (selectedItemId == null) {
+                            val entries = MobileDestination.entries
+                            val index = entries.indexOf(currentDestination)
+                            onDestinationSelected(entries[(index - 1 + entries.size) % entries.size])
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    Key.ButtonR1 -> {
+                        if (selectedItemId == null) {
+                            val entries = MobileDestination.entries
+                            val index = entries.indexOf(currentDestination)
+                            onDestinationSelected(entries[(index + 1) % entries.size])
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    Key.ButtonX -> {
+                        if (selectedItemId == null) {
+                            if (showProfile) showProfile = false
+                            if (showFavorites) showFavorites = false
+                            if (showDownloads) onBackFromDownloads()
+                            showSearch = true
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    Key.ButtonY -> {
+                        if (nowPlaying?.currentTrack != null) {
+                            onExpandNowPlaying()
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    Key.ButtonSelect -> {
+                        if (selectedItemId == null) {
+                            onDestinationSelected(MobileDestination.HOME)
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    Key.ButtonL2 -> {
+                        if (selectedItemId == null) {
+                            repeat(2) { focusManager.moveFocus(FocusDirection.Up) }
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    Key.ButtonR2 -> {
+                        if (selectedItemId == null) {
+                            repeat(2) { focusManager.moveFocus(FocusDirection.Down) }
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    Key.ButtonB -> handleGamepadBack()
+                    else -> false
+                }
+            }
 
     if (useNavigationRail) {
         Scaffold(
-            modifier = modifier.fillMaxSize(),
+            modifier = shellModifier,
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 MiniPlayerFor(
@@ -307,7 +422,7 @@ fun HearthMobileShell(
         }
     } else {
         Scaffold(
-            modifier = modifier.fillMaxSize(),
+            modifier = shellModifier,
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 Column {
