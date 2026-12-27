@@ -59,6 +59,7 @@ import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicArtist
 import com.hearth.android.core.model.MusicGenre
 import com.hearth.android.core.model.MusicTrack
+import com.hearth.android.core.model.formatMinutesSecondsMs
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.theme.HearthTheme
@@ -477,7 +478,7 @@ private fun SongsList(
                 }
                 if (track.durationMs > 0L) {
                     Text(
-                        text = formatTrackDuration(track.durationMs),
+                        text = formatMinutesSecondsMs(track.durationMs),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -595,11 +596,6 @@ private fun tabLabelRes(tab: MusicBrowseTab): Int =
         MusicBrowseTab.SONGS -> R.string.music_tab_songs
         MusicBrowseTab.GENRES -> R.string.music_tab_genres
     }
-
-private fun formatTrackDuration(ms: Long): String {
-    val totalSeconds = (ms / 1000).coerceAtLeast(0)
-    return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
-}
 
 @Preview(showBackground = true)
 @Composable

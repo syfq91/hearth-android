@@ -19,6 +19,7 @@ import androidx.tv.material3.TabDefaults
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.formatCardDurationSeconds
 import com.hearth.android.feature.library.R as LibraryR
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -73,7 +74,7 @@ internal fun TvCardSubtitle(item: MediaItemSummary) {
     val duration =
         item.runtimeSeconds
             ?.takeIf { it > 0 && (item.type == MediaItemType.MOVIE || item.type == MediaItemType.EPISODE) }
-            ?.let { formatCardDuration(it) }
+            ?.let { formatCardDurationSeconds(it) }
     val text = listOfNotNull(item.subtitle?.takeIf { it.isNotBlank() }, duration).joinToString(" · ")
     if (text.isNotEmpty()) {
         Text(
@@ -92,7 +93,7 @@ internal fun tvCardContentDescription(item: MediaItemSummary): String {
     val duration =
         item.runtimeSeconds
             ?.takeIf { it > 0 && (item.type == MediaItemType.MOVIE || item.type == MediaItemType.EPISODE) }
-            ?.let { formatCardDuration(it) }
+            ?.let { formatCardDurationSeconds(it) }
     val playedLabel =
         if (item.watched && item.type != MediaItemType.ALBUM && item.type != MediaItemType.TRACK) {
             stringResource(LibraryR.string.detail_mark_unplayed)
@@ -105,15 +106,4 @@ internal fun tvCardContentDescription(item: MediaItemSummary): String {
         duration,
         playedLabel,
     ).joinToString(", ")
-}
-
-private fun formatCardDuration(seconds: Int): String {
-    val totalMinutes = seconds / 60
-    val hours = totalMinutes / 60
-    val minutes = totalMinutes % 60
-    return when {
-        hours > 0 && minutes > 0 -> "${hours}h ${minutes}m"
-        hours > 0 -> "${hours}h"
-        else -> "${minutes}m"
-    }
 }

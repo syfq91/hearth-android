@@ -56,6 +56,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicRepeatMode
+import com.hearth.android.core.model.formatMinutesSecondsMs
 import com.hearth.android.core.model.queueItemKeys
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.feature.music.LyricsView
@@ -222,11 +223,11 @@ fun TvNowPlayingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = formatMusicTime(positionMs),
+                    text = formatMinutesSecondsMs(positionMs),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = formatMusicTime(durationMs),
+                    text = formatMinutesSecondsMs(durationMs),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -444,10 +445,3 @@ fun TvNowPlayingScreen(
 }
 
 private const val MUSIC_SEEK_STEP_MS = 10_000L
-
-private fun formatMusicTime(ms: Long): String {
-    val totalSeconds = (ms / 1000L).coerceAtLeast(0L)
-    val minutes = totalSeconds / 60L
-    val seconds = totalSeconds % 60L
-    return "%d:%02d".format(minutes, seconds)
-}

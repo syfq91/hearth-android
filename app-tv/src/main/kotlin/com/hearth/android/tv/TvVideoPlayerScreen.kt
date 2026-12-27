@@ -77,6 +77,7 @@ import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
 import com.hearth.android.core.model.formatEpisodeCode
+import com.hearth.android.core.model.formatMediaDurationMs
 import com.hearth.android.feature.video.ChapterMarkersOverlay
 import com.hearth.android.feature.video.VideoPlayerUiState
 import kotlinx.coroutines.delay
@@ -577,7 +578,7 @@ fun TvPlayerControlsOverlay(
                 ) {
                     TvPlayerPill {
                         Text(
-                            text = formatTvDuration(positionMs),
+                            text = formatMediaDurationMs(positionMs),
                             style = MaterialTheme.typography.titleSmall,
                             color = PlayerOnOverlayColor,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -603,7 +604,7 @@ fun TvPlayerControlsOverlay(
                     val remainingMs = (durationMs - positionMs).coerceAtLeast(0L)
                     TvPlayerPill {
                         Text(
-                            text = if (durationMs > 0L) "-${formatTvDuration(remainingMs)}" else formatTvDuration(0L),
+                            text = if (durationMs > 0L) "-${formatMediaDurationMs(remainingMs)}" else formatMediaDurationMs(0L),
                             style = MaterialTheme.typography.titleSmall,
                             color = PlayerOnOverlayColor,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -993,7 +994,7 @@ private fun buildPlaybackInfoRows(
         val positionMs = uiState.playback.positionMs.coerceIn(0L, durationMs)
         rows +=
             stringResource(R.string.tv_player_info_position) to
-            "${formatTvDuration(positionMs)} / ${formatTvDuration(durationMs)}"
+            "${formatMediaDurationMs(positionMs)} / ${formatMediaDurationMs(durationMs)}"
     }
     return rows
 }
@@ -1013,18 +1014,6 @@ private fun tvSegmentSkipLabelRes(type: MediaSegmentType): Int =
         MediaSegmentType.PREVIEW -> R.string.tv_player_skip_preview
         MediaSegmentType.COMMERCIAL -> R.string.tv_player_skip_ad
     }
-
-private fun formatTvDuration(ms: Long): String {
-    val totalSeconds = (ms / 1000L).coerceAtLeast(0L)
-    val hours = totalSeconds / 3600L
-    val minutes = (totalSeconds % 3600L) / 60L
-    val seconds = totalSeconds % 60L
-    return if (hours > 0) {
-        "%d:%02d:%02d".format(hours, minutes, seconds)
-    } else {
-        "%d:%02d".format(minutes, seconds)
-    }
-}
 
 private const val SEEK_STEP_MS = 10_000L
 private const val CONTROLS_HIDE_DELAY_MS = 4_000L

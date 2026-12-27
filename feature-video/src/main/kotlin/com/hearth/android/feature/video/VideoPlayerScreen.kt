@@ -100,9 +100,9 @@ import com.hearth.android.core.model.MediaSegmentType
 import com.hearth.android.core.model.PlaybackMode
 import com.hearth.android.core.model.PlaybackQuality
 import com.hearth.android.core.model.SubtitleTrackOption
+import com.hearth.android.core.model.formatMediaDurationMs
 import kotlinx.coroutines.delay
 import java.util.Date
-import java.util.Locale
 import kotlin.math.roundToInt
 
 private enum class PlayerPickerSheet {
@@ -653,7 +653,7 @@ fun VideoPlayerScreen(
                     ) {
                         PlayerPill {
                             Text(
-                                text = formatDurationMs(position),
+                                text = formatMediaDurationMs(position),
                                 color = Color.White,
                                 style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -728,7 +728,7 @@ fun VideoPlayerScreen(
                         }
                         PlayerPill {
                             Text(
-                                text = if (duration > 0L) "-${formatDurationMs(remainingMs)}" else formatDurationMs(0L),
+                                text = if (duration > 0L) "-${formatMediaDurationMs(remainingMs)}" else formatMediaDurationMs(0L),
                                 color = Color.White,
                                 style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -1003,7 +1003,7 @@ private fun buildMobilePlaybackInfoRows(
         val positionMs = uiState.playback.positionMs.coerceIn(0L, durationMs)
         rows +=
             stringResource(R.string.player_info_position) to
-            "${formatDurationMs(positionMs)} / ${formatDurationMs(durationMs)}"
+            "${formatMediaDurationMs(positionMs)} / ${formatMediaDurationMs(durationMs)}"
     }
     return rows
 }
@@ -1311,17 +1311,5 @@ private fun segmentSkipLabelRes(type: MediaSegmentType): Int =
         MediaSegmentType.PREVIEW -> R.string.player_skip_preview
         MediaSegmentType.COMMERCIAL -> R.string.player_skip_ad
     }
-
-private fun formatDurationMs(ms: Long): String {
-    val totalSeconds = (ms / 1000L).coerceAtLeast(0L)
-    val hours = totalSeconds / 3600L
-    val minutes = (totalSeconds % 3600L) / 60L
-    val seconds = totalSeconds % 60L
-    return if (hours > 0L) {
-        String.format(Locale.ROOT, "%d:%02d:%02d", hours, minutes, seconds)
-    } else {
-        String.format(Locale.ROOT, "%d:%02d", minutes, seconds)
-    }
-}
 
 private const val CONTROLS_HIDE_DELAY_MS = 4_000L

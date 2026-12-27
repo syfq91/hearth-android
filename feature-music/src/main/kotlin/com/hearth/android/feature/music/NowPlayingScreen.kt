@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.min
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.MusicAlbum
 import com.hearth.android.core.model.MusicPlaybackState
+import com.hearth.android.core.model.formatMinutesSecondsMs
 import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicRepeatMode
 import com.hearth.android.core.model.MusicTrack
@@ -572,8 +573,8 @@ private fun ProgressSection(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(text = formatDuration(position), style = MaterialTheme.typography.labelSmall)
-            Text(text = formatDuration(playback.durationMs), style = MaterialTheme.typography.labelSmall)
+            Text(text = formatMinutesSecondsMs(position), style = MaterialTheme.typography.labelSmall)
+            Text(text = formatMinutesSecondsMs(playback.durationMs), style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -591,7 +592,7 @@ private fun InlineProgressSection(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = formatDuration(position),
+            text = formatMinutesSecondsMs(position),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -601,7 +602,7 @@ private fun InlineProgressSection(
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = formatDuration(playback.durationMs),
+            text = formatMinutesSecondsMs(playback.durationMs),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -864,14 +865,7 @@ private fun QueueRow(
     }
 }
 
-private fun MusicTrack.durationLabel(): String? = durationMs.takeIf { it > 0L }?.let { formatDuration(it) }
-
-private fun formatDuration(ms: Long): String {
-    val totalSeconds = (ms / 1000).coerceAtLeast(0)
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return "%d:%02d".format(minutes, seconds)
-}
+private fun MusicTrack.durationLabel(): String? = durationMs.takeIf { it > 0L }?.let { formatMinutesSecondsMs(it) }
 
 @Preview(showBackground = true)
 @Composable
