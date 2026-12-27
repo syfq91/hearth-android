@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reverted light theme `HearthAmber` back to `#E07A38` to match `DESIGN.md`.
 - Updated `DESIGN.md` to reflect `HearthTvTheme`, warm neutral surface/container tokens, TV `StandardCardContainer` cards, inline music library header controls, and removal of the legacy `Color.Red` exception.
 
+### Fixed
+- TV Settings now scrolls back to the top when pressing D-pad Up from the topmost focusable control before allowing focus to move to the tab bar (covered by `TvSettingsFocusTest`).
+
 ## [0.1.12] - 2026-12-26
 
 ### Added
