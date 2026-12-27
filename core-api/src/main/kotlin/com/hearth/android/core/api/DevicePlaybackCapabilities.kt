@@ -56,9 +56,15 @@ internal data class DevicePlaybackCapabilities(
 class DevicePlaybackCapabilitiesProvider(
     private val context: Context?,
 ) {
-    internal val capabilities: DevicePlaybackCapabilities by lazy {
+    private val staticCapabilities: DevicePlaybackCapabilities by lazy {
         probeDevicePlaybackCapabilities(context)
     }
+
+    internal val capabilities: DevicePlaybackCapabilities
+        get() =
+            staticCapabilities.copy(
+                hdrDisplaySupported = probeHdrDisplaySupported(context),
+            )
 
     companion object {
         fun withoutContext(): DevicePlaybackCapabilitiesProvider = DevicePlaybackCapabilitiesProvider(null)
@@ -197,25 +203,42 @@ private fun probeAndroidDeviceCapabilities(context: Context?): DevicePlaybackCap
         if (info.isEncoder) continue
         for (type in info.supportedTypes) {
             val caps = info.getCapabilitiesForType(type) ?: continue
-            when (type) {
-                MIME_AVC -> hasAvc = true
-                MIME_HEVC -> {
-                    hasHevc = true
-                    if (!hevcMain10 && caps.supportsHevcMain10()) hevcMain10 = true
+            val isClaimedVideo =
+                when (type) {
+                    MIME_AVC -> {
+                        hasAvc = true
+                        true
+                    }
+                    MIME_HEVC -> {
+                        hasHevc = true
+                        if (!hevcMain10 && caps.supportsHevcMain10()) hevcMain10 = true
+                        true
+                    }
+                    MIME_VP9 -> {
+                        hasVp9 = true
+                        true
+                    }
+                    MIME_AV1 -> {
+                        hasAv1 = true
+                        true
+                    }
+                    else -> false
                 }
-                MIME_VP9 -> hasVp9 = true
-                MIME_AV1 -> hasAv1 = true
+            val claimedAudioCodec = AUDIO_CODEC_BY_MIME[type]
+            if (claimedAudioCodec != null) {
+                presentAudioCodecs += claimedAudioCodec
+                caps.audioCapabilities?.let { ac ->
+                    val channels: Int = ac.maxInputChannelCount
+                    maxAudioChannels = maxOf(maxAudioChannels, channels)
+                    val sampleRate: Int? = ac.supportedSampleRates?.maxOrNull()
+                    if (sampleRate != null) maxAudioSampleRate = maxOf(maxAudioSampleRate, sampleRate)
+                }
             }
-            AUDIO_CODEC_BY_MIME[type]?.let { presentAudioCodecs += it }
-            caps.audioCapabilities?.let { ac ->
-                val channels: Int = ac.maxInputChannelCount
-                maxAudioChannels = maxOf(maxAudioChannels, channels)
-                val sampleRate: Int? = ac.supportedSampleRates?.maxOrNull()
-                if (sampleRate != null) maxAudioSampleRate = maxOf(maxAudioSampleRate, sampleRate)
-            }
-            caps.videoCapabilities?.let { vc ->
-                vc.supportedWidths?.upper?.let { maxWidth = maxOf(maxWidth, it) }
-                vc.supportedHeights?.upper?.let { maxHeight = maxOf(maxHeight, it) }
+            if (isClaimedVideo) {
+                caps.videoCapabilities?.let { vc ->
+                    vc.supportedWidths?.upper?.let { maxWidth = maxOf(maxWidth, it) }
+                    vc.supportedHeights?.upper?.let { maxHeight = maxOf(maxHeight, it) }
+                }
             }
         }
     }
