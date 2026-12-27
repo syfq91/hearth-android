@@ -547,11 +547,11 @@ internal fun resolveStreamUrl(
 private val CREDITS_TITLE_REGEX =
     Regex("""\b(end[\s_-]*credits?|credits?|outro)\b""", RegexOption.IGNORE_CASE)
 
-internal fun mapChapters(rawChapters: List<Map<String, Any>>?): List<ChapterInfo> {
+internal fun mapChapters(rawChapters: List<Map<String, Any>?>?): List<ChapterInfo> {
     if (rawChapters.isNullOrEmpty()) return emptyList()
     return rawChapters
         .mapNotNull { raw ->
-            val startSeconds = (raw["start_seconds"] as? Number)?.toDouble() ?: return@mapNotNull null
+            val startSeconds = (raw?.get("start_seconds") as? Number)?.toDouble() ?: return@mapNotNull null
             if (!startSeconds.isFinite() || startSeconds < 0.0) return@mapNotNull null
             val startMs = (startSeconds * 1000.0).toLong()
             val endSeconds = (raw["end_seconds"] as? Number)?.toDouble()
