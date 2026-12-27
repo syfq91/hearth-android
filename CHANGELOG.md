@@ -11,8 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Added gamepad/controller shortcuts (`L1`/`R1` tab cycling, `X` search, `Y` now playing, `Select` home, `L2`/`R2` focus step, and `B` back) to `HearthMobileShell` (covered by `MobileGamepadTest`), matching `TvAppShell`.
+- Added `FinalPlaybackPositionWriter` in `core-player` (application-owned coalescing queue with bounded retry and re-queue on failure/cancellation), wired into `VideoPlayerViewModel` `stop()` and `onCleared()`.
+- Added bottom `LinearProgressIndicator` overlay (`3.dp`) on TV shelf cards in `TvMediaShelfRow` for unwatched non-music items with `progressFraction > 0f`.
+- Enabled Gradle dependency locking (`lockAllConfigurations()`) with committed `gradle.lockfile` files and a `resolveAndLockAll` helper task.
 
 ### Changed
+- Hardened `.github/workflows/ci.yml` and `.github/workflows/release.yml` with least-privilege `permissions`, `timeout-minutes`, `persist-credentials: false`, and SHA-pinned GitHub Actions (`checkout`, `setup-java`, `setup-gradle`).
 - Reverted light theme `HearthAmber` back to `#E07A38` to match `DESIGN.md`.
 - Updated `DESIGN.md` to reflect `HearthTvTheme`, warm neutral surface/container tokens, TV `StandardCardContainer` cards, inline music library header controls, and removal of the legacy `Color.Red` exception.
 - Extracted shared `DurationFormatter` helpers (`formatMediaDurationMs`, `formatMinutesSecondsMs`, `formatCardDurationSeconds`) into `core-model`, consolidating duplicated duration formatters across `TvNowPlayingScreen`, `TvVideoPlayerScreen`, `TvFocusSpecs`, `MusicLibraryScreen`, `NowPlayingScreen`, and `VideoPlayerScreen`.
@@ -20,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Extracted shared `shouldAutoAllowCleartext` helper in `feature-settings` for `ServerConnectionViewModel` and `SettingsViewModel`.
 
 ### Fixed
+- Added `core-player/consumer-rules.pro` with R8 keep rules for `ass-media` (`MatroskaExtractor` reflective fields and `AssMatroskaExtractor`) plus readable Media3/OkHttp exception names.
+- Hardened MKV ASS font extraction with `SafeAssMatroskaExtractor` and `AssFontSession` in `core-player` (handles reordered `AttachedFile` EBML elements, enforces 16 MiB per-font / 64 MiB session byte budgets, rejects negative `contentSize`, deduplicates fonts by CRC32 fingerprint, fences stale generations, and propagates `IOException`/`ParserException` unwrapped).
+- Tightened `DevicePlaybackCapabilities` to scope video/audio ceilings to claimed codecs and re-probe `hdrDisplaySupported` dynamically.
 - TV Settings now scrolls back to the top when pressing D-pad Up from the topmost focusable control before allowing focus to move to the tab bar (covered by `TvSettingsFocusTest`).
 
 ## [0.1.12] - 2026-12-26

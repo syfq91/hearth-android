@@ -88,6 +88,12 @@ Run the full local check suite before pushing:
 ./gradlew ktlintCheck lint test verifyRoborazziDebug assembleDebug
 ```
 
+After updating dependency versions, refresh the committed Gradle lockfiles:
+
+```bash
+./gradlew resolveAndLockAll --write-locks
+```
+
 For release signing, configure `keystore.properties` at the repository root or set the `HEARTH_KEYSTORE_PATH` environment variable (see [docs/release-checklist.md](docs/release-checklist.md)).
 
 ## Documentation
