@@ -34,7 +34,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -153,30 +153,26 @@ fun MusicLibraryScreen(
                     SpacerWidth()
                     Text(stringResource(R.string.music_play_all))
                 }
-                OutlinedButton(
+                OutlinedIconButton(
                     onClick = onShuffleAllClick,
                     enabled = !uiState.isResolvingPlayback,
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Shuffle,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.music_shuffle_all),
                         modifier = Modifier.size(18.dp),
                     )
-                    SpacerWidth()
-                    Text(stringResource(R.string.music_shuffle_all))
                 }
                 if (uiState.isShowingArtistDetail || uiState.isShowingGenreDetail) {
-                    OutlinedButton(
+                    OutlinedIconButton(
                         onClick = onDownloadAllClick,
                         enabled = !uiState.isQueueingDownloads,
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Download,
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.music_download_all),
                             modifier = Modifier.size(18.dp),
                         )
-                        SpacerWidth()
-                        Text(stringResource(R.string.music_download_all))
                     }
                 }
                 if (uiState.isResolvingPlayback || uiState.isQueueingDownloads) {
