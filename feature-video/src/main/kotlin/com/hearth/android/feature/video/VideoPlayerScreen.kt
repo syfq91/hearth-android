@@ -56,6 +56,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -83,6 +84,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -145,6 +147,7 @@ fun VideoPlayerScreen(
     var seekFeedbackText by remember { mutableStateOf<String?>(null) }
     var videoScale by remember(uiState.playback.itemId) { mutableFloatStateOf(1f) }
     val context = LocalContext.current
+    val resources = LocalResources.current
     val activity = remember(context) { context.findActivity() }
     val audioManager = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
     var brightnessFraction by remember {
@@ -313,7 +316,7 @@ fun VideoPlayerScreen(
                     detectPinchZoom { zoomFactor ->
                         if (isInPictureInPicture) return@detectPinchZoom
                         videoScale = applyPinchZoom(videoScale, zoomFactor)
-                        seekFeedbackText = context.getString(R.string.player_zoom_format, videoScale)
+                        seekFeedbackText = resources.getString(R.string.player_zoom_format, videoScale)
                     }
                 }.pointerInput(isInPictureInPicture) {
                     detectVerticalDragGestures(
@@ -345,7 +348,7 @@ fun VideoPlayerScreen(
                                         window.attributes = attrs
                                     }
                                     seekFeedbackText =
-                                        context.getString(
+                                        resources.getString(
                                             R.string.player_brightness_format,
                                             (brightnessFraction * 100f).roundToInt(),
                                         )
@@ -365,7 +368,7 @@ fun VideoPlayerScreen(
                                         val targetVol = (volumeFraction * maxVol).roundToInt().coerceIn(0, maxVol)
                                         audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
                                         val pct = (targetVol.toFloat() / maxVol.toFloat() * 100f).roundToInt()
-                                        seekFeedbackText = context.getString(R.string.player_volume_format, pct)
+                                        seekFeedbackText = resources.getString(R.string.player_volume_format, pct)
                                     }
                                 }
                                 VerticalSwipeZone.CENTER -> Unit
@@ -662,8 +665,15 @@ fun VideoPlayerScreen(
                         Box(modifier = Modifier.weight(1f)) {
                             val sliderFraction = if (duration > 0L) position.toFloat() / duration.toFloat() else 0f
                             var pendingSeekFraction by remember { mutableStateOf<Float?>(null) }
+                            val sliderState = remember { SliderState(value = sliderFraction) }
+                            LaunchedEffect(sliderFraction, pendingSeekFraction) {
+                                val target = pendingSeekFraction ?: sliderFraction
+                                if (sliderState.value != target) {
+                                    sliderState.value = target
+                                }
+                            }
                             Slider(
-                                value = pendingSeekFraction ?: sliderFraction,
+                                state = sliderState,
                                 onValueChange = { fraction -> pendingSeekFraction = fraction },
                                 onValueChangeFinished = {
                                     val fraction = pendingSeekFraction
@@ -682,15 +692,7 @@ fun VideoPlayerScreen(
                                     )
                                 },
                                 track = { sliderState ->
-                                    val activeFraction =
-                                        if (sliderState.valueRange.endInclusive > sliderState.valueRange.start) {
-                                            (
-                                                (sliderState.value - sliderState.valueRange.start) /
-                                                    (sliderState.valueRange.endInclusive - sliderState.valueRange.start)
-                                            ).coerceIn(0f, 1f)
-                                        } else {
-                                            0f
-                                        }
+                                    val activeFraction = sliderState.coercedValueAsFraction.coerceIn(0f, 1f)
                                     Box(
                                         modifier =
                                             Modifier
