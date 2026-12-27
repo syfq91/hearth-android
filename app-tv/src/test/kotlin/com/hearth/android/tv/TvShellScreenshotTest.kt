@@ -55,7 +55,7 @@ class TvShellScreenshotTest {
         }
         composeRule.onAllNodesWithText("Home").onFirst().requestFocus()
         composeRule.onRoot().performKeyInput {
-            // Home -> Favorites -> Libraries -> Search -> Settings
+            // Home -> Libraries -> Favorites -> Search -> Settings
             pressKey(Key.DirectionRight)
             pressKey(Key.DirectionRight)
             pressKey(Key.DirectionRight)

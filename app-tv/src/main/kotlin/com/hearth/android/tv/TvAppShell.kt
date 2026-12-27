@@ -70,8 +70,8 @@ enum class TvDestination(
     val labelRes: Int,
 ) {
     HOME(R.string.nav_home),
-    FAVORITES(R.string.nav_favorites),
     LIBRARIES(R.string.nav_libraries),
+    FAVORITES(R.string.nav_favorites),
     SEARCH(R.string.nav_search),
     SETTINGS(R.string.nav_settings),
 }
@@ -138,7 +138,7 @@ fun TvAppShell(
     val selectedIndex = TvDestination.entries.indexOf(selectedDestination)
     val mainDestinations =
         remember {
-            listOf(TvDestination.HOME, TvDestination.FAVORITES, TvDestination.LIBRARIES)
+            listOf(TvDestination.HOME, TvDestination.LIBRARIES, TvDestination.FAVORITES)
         }
     val actionDestinations =
         remember {
