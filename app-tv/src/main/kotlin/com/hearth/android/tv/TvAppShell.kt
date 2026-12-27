@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +40,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Icon
+import androidx.tv.material3.IconButton
+import androidx.tv.material3.IconButtonDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Tab
@@ -130,10 +136,27 @@ fun TvAppShell(
     var lastFocusedLibraryItemId by rememberSaveable { mutableStateOf<String?>(null) }
     var isHeaderFocused by remember { mutableStateOf(false) }
     val selectedIndex = TvDestination.entries.indexOf(selectedDestination)
+    val mainDestinations =
+        remember {
+            listOf(TvDestination.HOME, TvDestination.FAVORITES, TvDestination.LIBRARIES)
+        }
+    val actionDestinations =
+        remember {
+            listOf(
+                TvDestination.SEARCH to Icons.Filled.Search,
+                TvDestination.SETTINGS to Icons.Filled.Settings,
+            )
+        }
     val homeIndex = TvDestination.entries.indexOf(TvDestination.HOME)
     val tabRowFocusRequester = remember { FocusRequester() }
     val tabFocusRequesters = remember { List(TvDestination.entries.size) { FocusRequester() } }
     val focusManager = LocalFocusManager.current
+    val requestDestinationFocus: (TvDestination) -> Unit = { destination ->
+        val idx = TvDestination.entries.indexOf(destination)
+        if (idx in tabFocusRequesters.indices) {
+            runCatching { tabFocusRequesters[idx].requestFocus() }
+        }
+    }
 
     val handleTopLevelBack: () -> Boolean = {
         when {
@@ -176,8 +199,9 @@ fun TvAppShell(
                         Key.ButtonL1 -> {
                             if (selectedItemId == null && selectedLibraryId == null) {
                                 val entries = TvDestination.entries
-                                selectedDestination = entries[(selectedIndex - 1 + entries.size) % entries.size]
-                                runCatching { tabRowFocusRequester.requestFocus() }
+                                val next = entries[(selectedIndex - 1 + entries.size) % entries.size]
+                                selectedDestination = next
+                                requestDestinationFocus(next)
                                 true
                             } else {
                                 false
@@ -186,8 +210,9 @@ fun TvAppShell(
                         Key.ButtonR1 -> {
                             if (selectedItemId == null && selectedLibraryId == null) {
                                 val entries = TvDestination.entries
-                                selectedDestination = entries[(selectedIndex + 1) % entries.size]
-                                runCatching { tabRowFocusRequester.requestFocus() }
+                                val next = entries[(selectedIndex + 1) % entries.size]
+                                selectedDestination = next
+                                requestDestinationFocus(next)
                                 true
                             } else {
                                 false
@@ -197,7 +222,7 @@ fun TvAppShell(
                             if (selectedItemId == null) {
                                 if (selectedLibraryId != null) onBackFromLibraryItems()
                                 selectedDestination = TvDestination.SEARCH
-                                runCatching { tabRowFocusRequester.requestFocus() }
+                                requestDestinationFocus(TvDestination.SEARCH)
                                 true
                             } else {
                                 false
@@ -251,28 +276,35 @@ fun TvAppShell(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val isMainDestinationSelected = selectedDestination in mainDestinations
+            val mainTabIndex =
+                if (isMainDestinationSelected) mainDestinations.indexOf(selectedDestination) else 0
             TabRow(
-                selectedTabIndex = selectedIndex,
+                selectedTabIndex = mainTabIndex,
                 indicator = { tabPositions, doesTabRowHaveFocus ->
-                    tabPositions.getOrNull(selectedIndex)?.let { position ->
-                        TabRowDefaults.PillIndicator(
-                            currentTabPosition = position,
-                            doesTabRowHaveFocus = doesTabRowHaveFocus,
-                            activeColor = MaterialTheme.colorScheme.primary,
-                            inactiveColor = MaterialTheme.colorScheme.primaryContainer,
-                        )
+                    if (isMainDestinationSelected) {
+                        tabPositions.getOrNull(mainTabIndex)?.let { position ->
+                            TabRowDefaults.PillIndicator(
+                                currentTabPosition = position,
+                                doesTabRowHaveFocus = doesTabRowHaveFocus,
+                                activeColor = MaterialTheme.colorScheme.primary,
+                                inactiveColor = MaterialTheme.colorScheme.primaryContainer,
+                            )
+                        }
                     }
                 },
                 modifier =
                     Modifier
                         .focusRequester(tabRowFocusRequester)
                         .focusProperties {
-                            onEnter = { tabFocusRequesters[selectedIndex].requestFocus() }
+                            onEnter = {
+                                tabFocusRequesters[mainTabIndex].requestFocus()
+                            }
                         },
             ) {
-                TvDestination.entries.forEachIndexed { index, destination ->
+                mainDestinations.forEachIndexed { index, destination ->
                     Tab(
-                        selected = index == selectedIndex,
+                        selected = destination == selectedDestination,
                         onFocus = { selectedDestination = destination },
                         onClick = { selectedDestination = destination },
                         colors = hearthTabColors(),
@@ -286,29 +318,71 @@ fun TvAppShell(
                     }
                 }
             }
-            val activeTrack = nowPlaying?.currentTrack
-            if (activeTrack != null) {
-                OutlinedButton(
-                    onClick = onOpenNowPlaying,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val activeTrack = nowPlaying?.currentTrack
+                if (activeTrack != null) {
+                    OutlinedButton(
+                        onClick = onOpenNowPlaying,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     ) {
-                        HearthArtworkImage(
-                            imageUrl = activeTrack.artworkUrl,
-                            contentDescription = stringResource(R.string.tv_music_now_playing),
-                            itemType = MediaItemType.ALBUM,
-                            modifier =
-                                Modifier
-                                    .size(28.dp)
-                                    .clip(MaterialTheme.shapes.small),
-                        )
-                        Text(
-                            text = activeTrack.title,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            HearthArtworkImage(
+                                imageUrl = activeTrack.artworkUrl,
+                                contentDescription = stringResource(R.string.tv_music_now_playing),
+                                itemType = MediaItemType.ALBUM,
+                                modifier =
+                                    Modifier
+                                        .size(28.dp)
+                                        .clip(MaterialTheme.shapes.small),
+                            )
+                            Text(
+                                text = activeTrack.title,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                actionDestinations.forEach { (destination, icon) ->
+                    val destIndex = TvDestination.entries.indexOf(destination)
+                    val isSelected = selectedDestination == destination
+                    IconButton(
+                        onClick = { selectedDestination = destination },
+                        colors =
+                            IconButtonDefaults.colors(
+                                containerColor =
+                                    if (isSelected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surface.copy(alpha = 0f)
+                                    },
+                                contentColor =
+                                    if (isSelected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                focusedContainerColor = MaterialTheme.colorScheme.primary,
+                                focusedContentColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                        modifier =
+                            Modifier
+                                .focusRequester(tabFocusRequesters[destIndex])
+                                .onFocusChanged {
+                                    if (it.isFocused) {
+                                        selectedDestination = destination
+                                    }
+                                },
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = stringResource(destination.labelRes),
                         )
                     }
                 }
