@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Reverted light theme `HearthAmber` back to `#E07A38` to match `DESIGN.md`.
 - Updated `DESIGN.md` to reflect `HearthTvTheme`, warm neutral surface/container tokens, TV `StandardCardContainer` cards, inline music library header controls, and removal of the legacy `Color.Red` exception.
+- Extracted shared `DurationFormatter` helpers (`formatMediaDurationMs`, `formatMinutesSecondsMs`, `formatCardDurationSeconds`) into `core-model`, consolidating duplicated duration formatters across `TvNowPlayingScreen`, `TvVideoPlayerScreen`, `TvFocusSpecs`, `MusicLibraryScreen`, `NowPlayingScreen`, and `VideoPlayerScreen`.
+- Extracted shared `TvDropdownRow` and `TvMediaShelfRow` composables into `app-tv/.../TvFocusSpecs.kt` (reused by `TvSettingsScreen`, `TvItemDetailScreen`, `TvHomeScreen`, and `TvFavoritesScreen`).
+- Extracted shared `shouldAutoAllowCleartext` helper in `feature-settings` for `ServerConnectionViewModel` and `SettingsViewModel`.
 
 ### Fixed
 - TV Settings now scrolls back to the top when pressing D-pad Up from the topmost focusable control before allowing focus to move to the tab bar (covered by `TvSettingsFocusTest`).

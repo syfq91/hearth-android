@@ -752,11 +752,20 @@ Sections 3, 4, 5 and 6 were addressed in a series of focused commits; section
 
 ### Remaining / intentionally deferred
 
-- **Section 2 (dead code)** was excluded by request: unused declarations,
-  resources (`nav_favorites`, `nav_search`, `settings_back`, `home_profile`,
-  `music_library_back`), unused dependencies, write-only model fields and the
-  duplication listed in 2.6 (including the duplicated `ApkInstaller` /
-  `AppUpdateCheckWorker` copies and build-script config).
+- **Section 2 (dead code / duplication):** unused declarations, unused
+  dependencies, write-only model fields, and the remaining duplication in 2.6
+  (`ApkInstaller` / `AppUpdateCheckWorker` copies and build-script config)
+  remain deferred (avoiding unapproved module/build-structure changes).
+  Status update (2026-12-27):
+  - `settings_back`, `home_profile`, and `music_library_back` are already
+    removed from resources; `nav_favorites` and `nav_search` are actively used
+    in `TvAppShell.kt`.
+  - Consolidated duration formatters into `core-model/.../DurationFormatter.kt`.
+  - Consolidated `TvSettingsDropdownRow` / `TvTrackDropdownRow` into
+    `TvDropdownRow` and `TvHomeShelfRow` / `TvFavoritesShelfRow` into
+    `TvMediaShelfRow` in `app-tv/.../TvFocusSpecs.kt`.
+  - Consolidated cleartext auto-selection logic into
+    `shouldAutoAllowCleartext` in `feature-settings`.
 - **5.1 architecture:** the Activity-level navigation state machine, the
   ~68-parameter `HearthMobileShell`, `SettingsScreen`'s nullable callbacks and
   the largest composables were not restructured; only logic extraction and
