@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-27
+
 ### Added
 - Added gamepad/controller shortcuts (`L1`/`R1` tab cycling, `X` search, `Y` now playing, `Select` home, `L2`/`R2` focus step, and `B` back) to `HearthMobileShell` (covered by `MobileGamepadTest`), matching `TvAppShell`.
 - Added `FinalPlaybackPositionWriter` in `core-player` (application-owned coalescing queue with bounded retry and re-queue on failure/cancellation), wired into `VideoPlayerViewModel` `stop()` and `onCleared()`.
