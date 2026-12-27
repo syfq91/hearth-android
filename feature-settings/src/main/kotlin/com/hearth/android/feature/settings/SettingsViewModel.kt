@@ -19,7 +19,6 @@ import com.hearth.android.core.api.PlaybackPreferences
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.api.ServerConfigStore
 import com.hearth.android.core.api.ServerConnectionRepository
-import com.hearth.android.core.api.ServerUrlValidator
 import com.hearth.android.core.api.ServerVersionWarning
 import com.hearth.android.core.api.SubtitleMode
 import com.hearth.android.core.api.UpdatePreferences
@@ -358,13 +357,13 @@ class SettingsViewModel
             currentAllowCleartext: Boolean,
             serverUrl: String,
             localUrl: String,
-        ): Boolean {
-            if (editAllowCleartextManuallySet) return currentAllowCleartext
-            return listOf(serverUrl, localUrl).any { input ->
-                val valid = ServerUrlValidator.validate(input) as? ServerUrlValidator.ValidationResult.Valid
-                valid != null && valid.isLocalIp && (!valid.hasExplicitScheme || valid.isCleartext)
-            }
-        }
+        ): Boolean =
+            shouldAutoAllowCleartext(
+                currentAllowCleartext = currentAllowCleartext,
+                manuallySet = editAllowCleartextManuallySet,
+                serverUrl = serverUrl,
+                localUrl = localUrl,
+            )
 
         fun onChangeServerClicked() {
             if (signingOut.value) return

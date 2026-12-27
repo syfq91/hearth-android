@@ -104,11 +104,24 @@ class ServerConnectionViewModel
             currentAllowCleartext: Boolean,
             serverUrl: String,
             localUrl: String,
-        ): Boolean {
-            if (allowCleartextManuallySet) return currentAllowCleartext
-            return listOf(serverUrl, localUrl).any { input ->
-                val valid = ServerUrlValidator.validate(input) as? ServerUrlValidator.ValidationResult.Valid
-                valid != null && valid.isLocalIp && (!valid.hasExplicitScheme || valid.isCleartext)
-            }
-        }
+        ): Boolean =
+            shouldAutoAllowCleartext(
+                currentAllowCleartext = currentAllowCleartext,
+                manuallySet = allowCleartextManuallySet,
+                serverUrl = serverUrl,
+                localUrl = localUrl,
+            )
     }
+
+internal fun shouldAutoAllowCleartext(
+    currentAllowCleartext: Boolean,
+    manuallySet: Boolean,
+    serverUrl: String,
+    localUrl: String,
+): Boolean {
+    if (manuallySet) return currentAllowCleartext
+    return listOf(serverUrl, localUrl).any { input ->
+        val valid = ServerUrlValidator.validate(input) as? ServerUrlValidator.ValidationResult.Valid
+        valid != null && valid.isLocalIp && (!valid.hasExplicitScheme || valid.isCleartext)
+    }
+}
