@@ -8,13 +8,13 @@ Verification of mandated media and reading libraries against project `minSdk 24`
 
 | Library | Coordinates | Version to Pin | `minSdk` | License |
 |---|---|---|---|---|
-| **AndroidX Media3** | `androidx.media3:media3-*` | `1.11.1` | 24 (matches project floor) | Apache-2.0 |
+| **AndroidX Media3** | `androidx.media3:media3-*` | `1.11.2` | 24 (matches project floor) | Apache-2.0 |
 | **libass-android (`ass-media`)** | `io.github.peerless2012:ass-media` | `0.5.1` (stable; `0.6.0-beta01` available) | 21 | MIT (bundles native `libass` stack) |
 | **Readium Kotlin Toolkit** | `org.readium.kotlin-toolkit:readium-*` | `3.4.0` (project uses Kotlin `2.4.21`) | 24 | BSD 3-Clause |
 
 ---
 
-## 2. AndroidX Media3 (`1.11.1`)
+## 2. AndroidX Media3 (`1.11.2`)
 
 - **Modules needed**: `media3-exoplayer`, `media3-exoplayer-hls`, `media3-session`, `media3-ui` (or Compose integration), `media3-datasource-okhttp`.
 - **Supported formats**:
@@ -23,7 +23,7 @@ Verification of mandated media and reading libraries against project `minSdk 24`
   - Subtitles (built-in): WebVTT, SRT, TTML, CEA-608/708.
 - **Known limits**:
   - Built-in subtitle rendering does not support full ASS/SSA styling, positioning, or animations; `ass-media` is required for ASS/SSA.
-  - Ensure `1.11.1` is used (stable) rather than `1.12.0-rc01`.
+  - Ensure `1.11.2` is used (stable) rather than `1.12.0-rc02`.
 
 ---
 
@@ -35,7 +35,7 @@ Verification of mandated media and reading libraries against project `minSdk 24`
   - Per `AGENTS.md`, keep `ass-media` behind a small interface in `core-player` so it can be swapped or disabled cleanly.
   - For embedded ASS tracks + MKV font attachments, feed Hearth's `/api/v1/media/{file_id}/subtitles/{stream_index}.ass` and `/api/v1/media/{file_id}/attachments/{attachment_index}` (see `docs/api-notes.md`).
 - **Known limits & Phase 3.4 verification**:
-  - **Media3 `1.11.1` compatibility**: Verified in Phase 3.4 that `ass-media:0.5.1` compiles and integrates cleanly with `media3:1.11.1` via `AssSubtitleController` / `AssMediaSubtitleController` (`AssHandler(AssRenderType.OVERLAY_CANVAS)`, `withAssSupport`, `withAssMkvSupport`).
+  - **Media3 `1.11.2` compatibility**: Verified that `ass-media:0.5.1` compiles and integrates cleanly with `media3:1.11.2` via `AssSubtitleController` / `AssMediaSubtitleController` (`AssHandler(AssRenderType.OVERLAY_CANVAS)`, `withAssSupport`, `withAssMkvSupport`).
   - Bundles native `.so` libraries (`libass`, `freetype`, `harfbuzz`, `fribidi`), increasing APK size — use ABI splits in Phase 7.2 and include third-party native license notices in Phase 7.6.
   - Sidecar `.ass` files: served raw at `/api/v1/subtitles/{subtitle_id}.ass` (added 2026-12-09); on older servers use `/api/v1/subtitles/{subtitle_id}.vtt?raw=true`. Android attaches external ASS tracks as `TEXT_SSA` subtitle configurations and registers `AssSubtitleParserFactory` on the media source factory for styled rendering.
   - **Transcoding behavior**: During `remux_hls` or `transcode_hls` without `burnInSubtitles`, embedded `.ass` tracks and MKV font attachments (`/api/v1/media/{file_id}/attachments/{index}`) are loaded into `AssHandler` (`addFont`). During `transcode_hls` with `force_burn_in_subtitles: true` (e.g. `burnInSubtitles == true` or bitmap PGS/DVD subtitles), the server burns subtitles into the video stream and `AssSubtitleController.setBypassed(true)` bypasses `ass-media` overlay/font loading to avoid duplicate rendering.
