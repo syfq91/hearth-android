@@ -37,7 +37,7 @@ Verification of mandated media and reading libraries against project `minSdk 24`
 - **Known limits & Phase 3.4 verification**:
   - **Media3 `1.11.2` compatibility**: Verified that `ass-media:0.5.1` compiles and integrates cleanly with `media3:1.11.2` via `AssSubtitleController` / `AssMediaSubtitleController` (`AssHandler(AssRenderType.OVERLAY_CANVAS)`, `withAssSupport`, `withAssMkvSupport`).
   - Bundles native `.so` libraries (`libass`, `freetype`, `harfbuzz`, `fribidi`), increasing APK size — use ABI splits in Phase 7.2 and include third-party native license notices in Phase 7.6.
-  - Sidecar `.ass` files: served raw at `/api/v1/subtitles/{subtitle_id}.ass` (added 2026-12-09); on older servers use `/api/v1/subtitles/{subtitle_id}.vtt?raw=true`. Android attaches external ASS tracks as `TEXT_SSA` subtitle configurations and registers `AssSubtitleParserFactory` on the media source factory for styled rendering.
+  - Sidecar `.ass` files: served raw at `/api/v1/subtitles/{subtitle_id}.ass` (added 2026-12-09). Android attaches external ASS tracks as `TEXT_SSA` subtitle configurations and registers `AssSubtitleParserFactory` on the media source factory for styled rendering.
   - **Transcoding behavior**: During `remux_hls` or `transcode_hls` without `burnInSubtitles`, embedded `.ass` tracks and MKV font attachments (`/api/v1/media/{file_id}/attachments/{index}`) are loaded into `AssHandler` (`addFont`). During `transcode_hls` with `force_burn_in_subtitles: true` (e.g. `burnInSubtitles == true` or bitmap PGS/DVD subtitles), the server burns subtitles into the video stream and `AssSubtitleController.setBypassed(true)` bypasses `ass-media` overlay/font loading to avoid duplicate rendering.
 
 ---
