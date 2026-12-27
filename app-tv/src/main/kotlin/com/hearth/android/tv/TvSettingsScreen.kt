@@ -26,9 +26,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,6 +53,7 @@ import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.feature.settings.PLAYBACK_LANGUAGE_CODES
 import com.hearth.android.feature.settings.SettingsUiState
 import com.hearth.android.feature.settings.toDisplayMessage
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.hearth.android.feature.settings.R as SettingsR
 
@@ -71,13 +79,49 @@ fun TvSettingsScreen(
     onDownloadUpdateClicked: (() -> Unit)? = null,
     onInstallUpdateClicked: ((String) -> Unit)? = null,
 ) {
+    val scrollState = rememberScrollState()
+    val coroutineScope = rememberCoroutineScope()
+    val editState = uiState.serverEdit
+    val firstFocusableId =
+        when {
+            editState.isEditing && onSaveServerClicked != null && onCancelEditServerClicked != null -> "server_url"
+            onEditServerClicked != null -> "edit_server"
+            onPreferredAudioLanguageChanged != null -> "audio_lang"
+            onPreferredSubtitleLanguageChanged != null -> "subtitle_lang"
+            onSubtitleModeChanged != null -> "subtitle_mode"
+            onAutoCheckUpdatesDailyChanged != null -> "auto_check"
+            onCheckForUpdateClicked != null -> "check_update"
+            else -> "sign_out"
+        }
+    var focusedId by remember { mutableStateOf<String?>(null) }
+
+    fun Modifier.trackFocus(id: String): Modifier =
+        onFocusChanged { state ->
+            if (state.isFocused) {
+                focusedId = id
+            } else if (focusedId == id) {
+                focusedId = null
+            }
+        }
+
     Column(
         modifier =
             modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp)
                 .imePadding()
-                .verticalScroll(rememberScrollState())
+                .onPreviewKeyEvent { keyEvent ->
+                    if (keyEvent.type == KeyEventType.KeyDown &&
+                        keyEvent.key == Key.DirectionUp &&
+                        scrollState.value > 0 &&
+                        focusedId == firstFocusableId
+                    ) {
+                        coroutineScope.launch { scrollState.animateScrollTo(0) }
+                        true
+                    } else {
+                        false
+                    }
+                }.verticalScroll(scrollState)
                 .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
@@ -116,7 +160,6 @@ fun TvSettingsScreen(
                     text = stringResource(SettingsR.string.settings_server_section),
                     style = MaterialTheme.typography.titleLarge,
                 )
-                val editState = uiState.serverEdit
                 if (editState.isEditing && onSaveServerClicked != null && onCancelEditServerClicked != null) {
                     val fieldColors =
                         OutlinedTextFieldDefaults.colors(
@@ -140,7 +183,7 @@ fun TvSettingsScreen(
                             ),
                         keyboardActions = KeyboardActions(onDone = { onSaveServerClicked() }),
                         colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().trackFocus("server_url"),
                     )
                     OutlinedTextField(
                         value = editState.localUrlInput,
@@ -157,7 +200,7 @@ fun TvSettingsScreen(
                             ),
                         keyboardActions = KeyboardActions(onDone = { onSaveServerClicked() }),
                         colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().trackFocus("server_url"),
                     )
                     OutlinedButton(
                         onClick = { onEditAllowCleartextChanged?.invoke(!editState.allowCleartext) },
@@ -237,6 +280,7 @@ fun TvSettingsScreen(
                         OutlinedButton(
                             onClick = onEditServerClicked,
                             enabled = !uiState.isSigningOut,
+                            modifier = Modifier.trackFocus("edit_server"),
                         ) {
                             Text(stringResource(SettingsR.string.settings_edit_server))
                         }
@@ -266,6 +310,7 @@ fun TvSettingsScreen(
                             label = stringResource(SettingsR.string.settings_playback_audio_language),
                             selectedCode = uiState.preferredAudioLanguage,
                             onSelect = onPreferredAudioLanguageChanged,
+                            buttonModifier = Modifier.trackFocus("audio_lang"),
                         )
                     }
                     if (onPreferredSubtitleLanguageChanged != null) {
@@ -273,6 +318,7 @@ fun TvSettingsScreen(
                             label = stringResource(SettingsR.string.settings_playback_subtitle_language),
                             selectedCode = uiState.preferredSubtitleLanguage,
                             onSelect = onPreferredSubtitleLanguageChanged,
+                            buttonModifier = Modifier.trackFocus("subtitle_lang"),
                         )
                     }
                     if (onSubtitleModeChanged != null) {
@@ -295,6 +341,7 @@ fun TvSettingsScreen(
                             selectedLabel = selectedLabel,
                             options = subtitleModeOptions,
                             onOptionSelected = onSubtitleModeChanged,
+                            buttonModifier = Modifier.trackFocus("subtitle_mode"),
                         )
                     }
                     Row(
@@ -406,7 +453,10 @@ fun TvSettingsScreen(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (onAutoCheckUpdatesDailyChanged != null) {
-                            OutlinedButton(onClick = { onAutoCheckUpdatesDailyChanged(!uiState.autoCheckUpdatesDaily) }) {
+                            OutlinedButton(
+                                onClick = { onAutoCheckUpdatesDailyChanged(!uiState.autoCheckUpdatesDaily) },
+                                modifier = Modifier.trackFocus("auto_check"),
+                            ) {
                                 val stateLabel =
                                     stringResource(
                                         if (uiState.autoCheckUpdatesDaily) {
@@ -421,20 +471,29 @@ fun TvSettingsScreen(
                         when (val status = uiState.updateStatus) {
                             is AppUpdateStatus.Available ->
                                 onDownloadUpdateClicked?.let { onDownload ->
-                                    Button(onClick = onDownload) {
+                                    Button(
+                                        onClick = onDownload,
+                                        modifier = Modifier.trackFocus("check_update"),
+                                    ) {
                                         Text(stringResource(SettingsR.string.settings_updates_download))
                                     }
                                 }
                             is AppUpdateStatus.ReadyToInstall ->
                                 onInstallUpdateClicked?.let { onInstall ->
-                                    Button(onClick = { onInstall(status.apkPath) }) {
+                                    Button(
+                                        onClick = { onInstall(status.apkPath) },
+                                        modifier = Modifier.trackFocus("check_update"),
+                                    ) {
                                         Text(stringResource(SettingsR.string.settings_updates_install))
                                     }
                                 }
                             AppUpdateStatus.Checking, is AppUpdateStatus.Downloading -> Unit
                             else ->
                                 onCheckForUpdateClicked?.let { onCheck ->
-                                    Button(onClick = onCheck) {
+                                    Button(
+                                        onClick = onCheck,
+                                        modifier = Modifier.trackFocus("check_update"),
+                                    ) {
                                         Text(stringResource(SettingsR.string.settings_updates_check))
                                     }
                                 }
@@ -448,6 +507,7 @@ fun TvSettingsScreen(
             Button(
                 onClick = onSignOutClicked,
                 enabled = !uiState.isSigningOut,
+                modifier = Modifier.trackFocus("sign_out"),
             ) {
                 Text(stringResource(SettingsR.string.settings_sign_out))
             }
@@ -467,6 +527,7 @@ private fun TvLanguageChoiceRow(
     label: String,
     selectedCode: String?,
     onSelect: (String?) -> Unit,
+    buttonModifier: Modifier = Modifier,
 ) {
     val autoLabel = stringResource(SettingsR.string.settings_playback_language_auto)
     val options = PLAYBACK_LANGUAGE_CODES.map { (code, name) -> code to (name ?: autoLabel) }
@@ -484,6 +545,7 @@ private fun TvLanguageChoiceRow(
         selectedLabel = selectedLabel,
         options = options,
         onOptionSelected = onSelect,
+        buttonModifier = buttonModifier,
     )
 }
 
@@ -493,6 +555,7 @@ private fun <T> TvSettingsDropdownRow(
     selectedLabel: String,
     options: List<Pair<T, String>>,
     onOptionSelected: (T) -> Unit,
+    buttonModifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Row(
@@ -505,7 +568,10 @@ private fun <T> TvSettingsDropdownRow(
             style = MaterialTheme.typography.bodyLarge,
         )
         Box {
-            OutlinedButton(onClick = { expanded = true }) {
+            OutlinedButton(
+                onClick = { expanded = true },
+                modifier = buttonModifier,
+            ) {
                 Text(
                     text = selectedLabel,
                     style = MaterialTheme.typography.bodyMedium,
