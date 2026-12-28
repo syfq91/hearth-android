@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Added Android 13+ themed icon support (`ic_launcher_monochrome.xml`) to `app-tv` adaptive launcher icons.
+
+### Changed
+- Aligned mobile and TV adaptive launcher icons (`ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`) to center the Hearth flame at `(54, 54)` and fit inside the `66dp` safe zone (`60dp` tall, max radius `30dp`).
+- Applied Material 2 product-icon treatments (upper-left matte lighting, ambient radial hearth glow, drop shadows, outer/inner flame gradients) across mobile and TV adaptive icons, legacy mipmap PNGs, and the TV banner.
+- Regenerated legacy `mipmap-*` `ic_launcher.png` (rounded square) and `ic_launcher_round.png` (circle) at `83.3%` of the `44dp` icon body to match the adaptive `72dp` visible mask fill.
+- Replaced `app-tv/src/main/res/drawable/tv_banner.xml` with `app-tv/src/main/res/drawable-xhdpi/tv_banner.png` (`320×180px`) featuring the Hearth flame and `Hearth` wordmark, resolving the `VectorRaster` lint warning.
+
+### Fixed
+- Restricted `TokenAuthenticator` retries, refreshes, and session-expiry notifications to configured Hearth server origins (`internal HttpUrl.isConfiguredServer`) so bearer tokens are never sent to third-party hosts on a `401`.
+
 ## [0.1.14] - 2026-12-27
 
 ### Added
