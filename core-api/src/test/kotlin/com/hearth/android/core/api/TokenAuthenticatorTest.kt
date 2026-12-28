@@ -3,6 +3,7 @@ package com.hearth.android.core.api
 import com.hearth.android.core.api.generated.apis.AuthApi
 import com.hearth.android.core.api.generated.models.TokenPair
 import com.hearth.android.core.model.AuthTokens
+import com.hearth.android.core.model.ServerConfig
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -21,6 +22,13 @@ import okhttp3.Response as OkHttpResponse
 import retrofit2.Response as RetrofitResponse
 
 class TokenAuthenticatorTest {
+    private val defaultServerConfig =
+        ServerConfig(
+            baseUrl = "https://example.com",
+            localBaseUrl = "http://192.168.1.50:8009",
+            allowCleartext = true,
+        )
+
     @Test
     fun `concurrent 401s from different authenticator instances refresh only once`() {
         val tokenStore =
@@ -65,6 +73,7 @@ class TokenAuthenticatorTest {
                     tokenStore = tokenStore,
                     refreshApiProvider = { fakeAuthApi },
                     onSessionExpired = {},
+                    serverConfigProvider = { defaultServerConfig },
                 )
             }
 
@@ -133,6 +142,7 @@ class TokenAuthenticatorTest {
                 tokenStore = tokenStore,
                 refreshApiProvider = { fakeAuthApi },
                 onSessionExpired = {},
+                serverConfigProvider = { defaultServerConfig },
             )
 
         val result = authenticator.authenticate(null, unauthorized("old-access"))
@@ -164,6 +174,7 @@ class TokenAuthenticatorTest {
                 tokenStore = tokenStore,
                 refreshApiProvider = { fakeAuthApi },
                 onSessionExpired = { expiredCalls.incrementAndGet() },
+                serverConfigProvider = { defaultServerConfig },
             )
 
         val result = authenticator.authenticate(null, unauthorized("old-access"))
@@ -196,6 +207,7 @@ class TokenAuthenticatorTest {
                 tokenStore = tokenStore,
                 refreshApiProvider = { fakeAuthApi },
                 onSessionExpired = { expiredCalls.incrementAndGet() },
+                serverConfigProvider = { defaultServerConfig },
             )
 
         val result = authenticator.authenticate(null, unauthorized("old-access"))
@@ -229,6 +241,7 @@ class TokenAuthenticatorTest {
                 tokenStore = tokenStore,
                 refreshApiProvider = { fakeAuthApi },
                 onSessionExpired = { expiredCalls.incrementAndGet() },
+                serverConfigProvider = { defaultServerConfig },
             )
 
         val result = authenticator.authenticate(null, unauthorized("old-access"))
@@ -251,6 +264,7 @@ class TokenAuthenticatorTest {
                 tokenStore = tokenStore,
                 refreshApiProvider = { null },
                 onSessionExpired = { expiredCalls.incrementAndGet() },
+                serverConfigProvider = { defaultServerConfig },
             )
         val retried =
             OkHttpResponse
@@ -274,11 +288,107 @@ class TokenAuthenticatorTest {
         assertNull(tokenStore.getTokens())
     }
 
-    private fun unauthorized(accessToken: String): OkHttpResponse {
+    @Test
+    fun `401 from non-configured origin does not refresh or expire session`() {
+        val tokenStore =
+            InMemoryTokenStore(
+                AuthTokens(accessToken = "old-access", refreshToken = "old-refresh", expiresAtEpochMs = 0L),
+            )
+        val refreshCalls = AtomicInteger(0)
+        val expiredCalls = AtomicInteger(0)
+        val fakeAuthApi =
+            Proxy.newProxyInstance(
+                AuthApi::class.java.classLoader,
+                arrayOf(AuthApi::class.java),
+            ) { _, method, _ ->
+                if (method.name.contains("Refresh", ignoreCase = true)) {
+                    refreshCalls.incrementAndGet()
+                }
+                null
+            } as AuthApi
+        val authenticator =
+            TokenAuthenticator(
+                tokenStore = tokenStore,
+                refreshApiProvider = { fakeAuthApi },
+                onSessionExpired = { expiredCalls.incrementAndGet() },
+                serverConfigProvider = { defaultServerConfig },
+            )
+
+        val foreignUrls =
+            listOf(
+                "https://evil.example.net/api/v1/items",
+                "https://example.com:8443/api/v1/items",
+                "http://example.com/api/v1/items",
+            )
+        for (url in foreignUrls) {
+            val result = authenticator.authenticate(null, unauthorized("old-access", url))
+            assertNull(result)
+        }
+        val retriedForeign =
+            OkHttpResponse
+                .Builder()
+                .request(
+                    Request
+                        .Builder()
+                        .url("https://evil.example.net/api/v1/items")
+                        .build(),
+                ).protocol(Protocol.HTTP_1_1)
+                .code(401)
+                .message("Unauthorized")
+                .priorResponse(unauthorized("old-access", "https://evil.example.net/api/v1/items"))
+                .build()
+        assertNull(authenticator.authenticate(null, retriedForeign))
+
+        assertEquals(0, refreshCalls.get())
+        assertEquals(0, expiredCalls.get())
+        assertEquals("old-access", tokenStore.getTokens()?.accessToken)
+    }
+
+    @Test
+    fun `401 from configured localBaseUrl refreshes and retries`() {
+        val tokenStore =
+            InMemoryTokenStore(
+                AuthTokens(accessToken = "old-access", refreshToken = "old-refresh", expiresAtEpochMs = 0L),
+            )
+        val fakeAuthApi =
+            Proxy.newProxyInstance(
+                AuthApi::class.java.classLoader,
+                arrayOf(AuthApi::class.java),
+            ) { _, method, _ ->
+                if (method.name.contains("Refresh", ignoreCase = true)) {
+                    RetrofitResponse.success(
+                        TokenPair(
+                            accessToken = "new-access",
+                            expiresIn = 900,
+                            refreshExpiresIn = 2_592_000,
+                            refreshToken = "new-refresh",
+                        ),
+                    )
+                } else {
+                    null
+                }
+            } as AuthApi
+        val authenticator =
+            TokenAuthenticator(
+                tokenStore = tokenStore,
+                refreshApiProvider = { fakeAuthApi },
+                onSessionExpired = {},
+                serverConfigProvider = { defaultServerConfig },
+            )
+
+        val result = authenticator.authenticate(null, unauthorized("old-access", "http://192.168.1.50:8009/api/v1/items"))
+
+        assertEquals("Bearer new-access", result?.header("Authorization"))
+    }
+
+    private fun unauthorized(
+        accessToken: String,
+        url: String = "https://example.com/api/v1/items",
+    ): OkHttpResponse {
         val request =
             Request
                 .Builder()
-                .url("https://example.com/api/v1/items")
+                .url(url)
                 .header("Authorization", "Bearer $accessToken")
                 .build()
         return OkHttpResponse
