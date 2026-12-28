@@ -27,6 +27,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.core.ui.focus.CenterRowBringIntoViewSpec
+import com.hearth.android.core.ui.focus.paddedBringIntoViewSpec
 import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.R as LibraryR
 

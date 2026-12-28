@@ -56,6 +56,8 @@ import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.components.artworkAspectRatio
+import com.hearth.android.core.ui.focus.CenterRowBringIntoViewSpec
+import com.hearth.android.core.ui.focus.paddedBringIntoViewSpec
 import com.hearth.android.feature.library.SearchResultState
 import com.hearth.android.feature.library.SearchUiState
 import com.hearth.android.feature.library.R as LibraryR

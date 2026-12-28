@@ -54,6 +54,7 @@ import com.hearth.android.core.model.MusicArtist
 import com.hearth.android.core.model.MusicGenre
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.focus.CenterRowBringIntoViewSpec
 import com.hearth.android.feature.music.MusicBrowseTab
 import com.hearth.android.feature.music.MusicLibraryUiState
 import com.hearth.android.feature.music.R as MusicR

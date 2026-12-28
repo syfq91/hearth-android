@@ -26,6 +26,8 @@ import com.hearth.android.core.ui.components.HearthErrorState
 import com.hearth.android.core.ui.components.HearthLoadingState
 import com.hearth.android.core.ui.components.HearthMediaItemCard
 import com.hearth.android.core.ui.components.HearthPageHeader
+import com.hearth.android.core.ui.focus.ProvideCenterRowBringIntoView
+import com.hearth.android.core.ui.focus.ProvidePaddedHorizontalBringIntoView
 import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 
@@ -101,20 +103,22 @@ fun FavoritesScreen(
                 if (favorites.isEmpty()) {
                     HearthEmptyState(message = stringResource(R.string.favorites_empty))
                 } else {
-                    LazyColumn(
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        items(
-                            items = shelves,
-                            key = { "favorites_lib_${it.libraryId ?: "unknown"}" },
-                        ) { shelf ->
-                            FavoritesShelfRow(
-                                title = favoritesShelfTitle(shelf),
-                                items = shelf.items,
-                                onItemClick = onItemClick,
-                            )
+                    ProvideCenterRowBringIntoView {
+                        LazyColumn(
+                            contentPadding = PaddingValues(bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(20.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            items(
+                                items = shelves,
+                                key = { "favorites_lib_${it.libraryId ?: "unknown"}" },
+                            ) { shelf ->
+                                FavoritesShelfRow(
+                                    title = favoritesShelfTitle(shelf),
+                                    items = shelf.items,
+                                    onItemClick = onItemClick,
+                                )
+                            }
                         }
                     }
                 }
@@ -135,16 +139,18 @@ private fun FavoritesShelfRow(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal),
         )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(items, key = { it.id }) { item ->
-                HearthMediaItemCard(
-                    item = item,
-                    onClick = { onItemClick(item) },
-                    modifier = Modifier.width(136.dp),
-                )
+        ProvidePaddedHorizontalBringIntoView {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(items, key = { it.id }) { item ->
+                    HearthMediaItemCard(
+                        item = item,
+                        onClick = { onItemClick(item) },
+                        modifier = Modifier.width(136.dp),
+                    )
+                }
             }
         }
     }

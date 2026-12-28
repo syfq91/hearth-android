@@ -51,6 +51,7 @@ import com.hearth.android.core.model.LibraryType
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.focus.CenterRowBringIntoViewSpec
 import com.hearth.android.feature.library.LibraryItemsUiState
 import com.hearth.android.feature.library.R as LibraryR
 

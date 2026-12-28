@@ -50,6 +50,7 @@ import com.hearth.android.core.model.toFileUriString
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.components.HearthEmptyState
 import com.hearth.android.core.ui.components.HearthPageHeader
+import com.hearth.android.core.ui.focus.ProvideCenterRowBringIntoView
 import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 import java.io.File
@@ -98,18 +99,20 @@ fun DownloadsScreen(
                 onProfileClick = onProfileClick,
             )
 
-            LazyColumn(
-                contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                items(selectedLibrary.items, key = { it.itemId }) { item ->
-                    DownloadedItemCard(
-                        item = item,
-                        onClick = { if (item.isCompleted) onItemClick(item) },
-                        onRetryClick = { onRetryClick(item.itemId) },
-                        onDeleteClick = { pendingDeleteItem = item },
-                    )
+            ProvideCenterRowBringIntoView {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(selectedLibrary.items, key = { it.itemId }) { item ->
+                        DownloadedItemCard(
+                            item = item,
+                            onClick = { if (item.isCompleted) onItemClick(item) },
+                            onRetryClick = { onRetryClick(item.itemId) },
+                            onDeleteClick = { pendingDeleteItem = item },
+                        )
+                    }
                 }
             }
         } else {
@@ -159,16 +162,18 @@ fun DownloadsScreen(
             if (uiState.libraryGroups.isEmpty()) {
                 HearthEmptyState(message = stringResource(R.string.downloads_empty))
             } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    items(uiState.libraryGroups, key = { it.key }) { group ->
-                        DownloadedLibraryCard(
-                            group = group,
-                            onClick = { onLibraryClick(group.key) },
-                        )
+                ProvideCenterRowBringIntoView {
+                    LazyColumn(
+                        contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(uiState.libraryGroups, key = { it.key }) { group ->
+                            DownloadedLibraryCard(
+                                group = group,
+                                onClick = { onLibraryClick(group.key) },
+                            )
+                        }
                     }
                 }
             }

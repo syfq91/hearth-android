@@ -79,6 +79,7 @@ import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.formatMinutesSecondsMs
 import com.hearth.android.core.model.queueItemKeys
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.focus.ProvideCenterRowBringIntoView
 import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 
@@ -249,77 +250,79 @@ fun NowPlayingScreen(
                     val wideArtworkSize = min(maxWidth * 0.24f, maxHeight * 0.45f).coerceIn(136.dp, 260.dp)
                     val queueKeys = remember(playback.queue.items) { playback.queue.items.queueItemKeys() }
 
-                    LazyColumn(
-                        contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxHeight().widthIn(max = 1200.dp).fillMaxWidth(),
-                    ) {
-                        if (useWideHero) {
+                    ProvideCenterRowBringIntoView {
+                        LazyColumn(
+                            contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxHeight().widthIn(max = 1200.dp).fillMaxWidth(),
+                        ) {
+                            if (useWideHero) {
+                                item {
+                                    WideNowPlayingHero(
+                                        track = current,
+                                        playback = playback,
+                                        artworkSize = wideArtworkSize,
+                                        isFavorite = uiState.isFavorite,
+                                        hasLyrics = uiState.lyrics != null,
+                                        onToggleLyrics = onToggleLyrics,
+                                        onToggleFavorite = onToggleFavorite,
+                                        onArtistClick = onArtistClick,
+                                        onSeekTo = onSeekTo,
+                                        onTogglePlayPause = onTogglePlayPause,
+                                        onNext = onNext,
+                                        onPrevious = onPrevious,
+                                        onToggleShuffle = onToggleShuffle,
+                                        onCycleRepeat = onCycleRepeat,
+                                    )
+                                }
+                                item { HorizontalDivider() }
+                            } else {
+                                item {
+                                    NowPlayingHeader(
+                                        track = current,
+                                        isFavorite = uiState.isFavorite,
+                                        hasLyrics = uiState.lyrics != null,
+                                        onToggleLyrics = onToggleLyrics,
+                                        onToggleFavorite = onToggleFavorite,
+                                        onArtistClick = onArtistClick,
+                                    )
+                                }
+                                item {
+                                    ProgressSection(
+                                        playback = playback,
+                                        onSeekTo = onSeekTo,
+                                    )
+                                }
+                                item {
+                                    TransportControls(
+                                        playback = playback,
+                                        onTogglePlayPause = onTogglePlayPause,
+                                        onNext = onNext,
+                                        onPrevious = onPrevious,
+                                        onToggleShuffle = onToggleShuffle,
+                                        onCycleRepeat = onCycleRepeat,
+                                    )
+                                }
+                            }
                             item {
-                                WideNowPlayingHero(
-                                    track = current,
-                                    playback = playback,
-                                    artworkSize = wideArtworkSize,
-                                    isFavorite = uiState.isFavorite,
-                                    hasLyrics = uiState.lyrics != null,
-                                    onToggleLyrics = onToggleLyrics,
-                                    onToggleFavorite = onToggleFavorite,
-                                    onArtistClick = onArtistClick,
-                                    onSeekTo = onSeekTo,
-                                    onTogglePlayPause = onTogglePlayPause,
-                                    onNext = onNext,
-                                    onPrevious = onPrevious,
-                                    onToggleShuffle = onToggleShuffle,
-                                    onCycleRepeat = onCycleRepeat,
+                                QueueHeader(count = playback.queue.items.size)
+                            }
+                            itemsIndexed(
+                                playback.queue.items,
+                                key = { index, _ -> queueKeys[index] },
+                            ) { index, track ->
+                                QueueRow(
+                                    track = track,
+                                    isCurrent = index == playback.currentIndex,
+                                    showInlineArtist = showInlineQueueArtist,
+                                    canMoveUp = index > 0,
+                                    canMoveDown = index < playback.queue.items.lastIndex,
+                                    onClick = { onTrackClick(index) },
+                                    onMoveUp = { onMoveInQueue(index, index - 1) },
+                                    onMoveDown = { onMoveInQueue(index, index + 1) },
+                                    onRemove = { onRemoveFromQueue(index) },
                                 )
                             }
-                            item { HorizontalDivider() }
-                        } else {
-                            item {
-                                NowPlayingHeader(
-                                    track = current,
-                                    isFavorite = uiState.isFavorite,
-                                    hasLyrics = uiState.lyrics != null,
-                                    onToggleLyrics = onToggleLyrics,
-                                    onToggleFavorite = onToggleFavorite,
-                                    onArtistClick = onArtistClick,
-                                )
-                            }
-                            item {
-                                ProgressSection(
-                                    playback = playback,
-                                    onSeekTo = onSeekTo,
-                                )
-                            }
-                            item {
-                                TransportControls(
-                                    playback = playback,
-                                    onTogglePlayPause = onTogglePlayPause,
-                                    onNext = onNext,
-                                    onPrevious = onPrevious,
-                                    onToggleShuffle = onToggleShuffle,
-                                    onCycleRepeat = onCycleRepeat,
-                                )
-                            }
-                        }
-                        item {
-                            QueueHeader(count = playback.queue.items.size)
-                        }
-                        itemsIndexed(
-                            playback.queue.items,
-                            key = { index, _ -> queueKeys[index] },
-                        ) { index, track ->
-                            QueueRow(
-                                track = track,
-                                isCurrent = index == playback.currentIndex,
-                                showInlineArtist = showInlineQueueArtist,
-                                canMoveUp = index > 0,
-                                canMoveDown = index < playback.queue.items.lastIndex,
-                                onClick = { onTrackClick(index) },
-                                onMoveUp = { onMoveInQueue(index, index - 1) },
-                                onMoveDown = { onMoveInQueue(index, index + 1) },
-                                onRemove = { onRemoveFromQueue(index) },
-                            )
                         }
                     }
                 }

@@ -49,6 +49,8 @@ import com.hearth.android.core.ui.components.HearthErrorState
 import com.hearth.android.core.ui.components.HearthLoadingState
 import com.hearth.android.core.ui.components.HearthMediaItemCard
 import com.hearth.android.core.ui.components.HearthPageHeader
+import com.hearth.android.core.ui.focus.ProvideCenterRowBringIntoView
+import com.hearth.android.core.ui.focus.ProvidePaddedHorizontalBringIntoView
 import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 
@@ -173,67 +175,69 @@ fun HomeScreen(
                         )
                     }
                 } else {
-                    LazyColumn(
-                        state = listState,
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        if (shelves.continueWatching.isNotEmpty()) {
-                            item {
-                                HomeShelfRow(
-                                    title = stringResource(R.string.home_continue_watching),
-                                    items = shelves.continueWatching,
-                                    onItemClick = onItemClick,
-                                )
+                    ProvideCenterRowBringIntoView {
+                        LazyColumn(
+                            state = listState,
+                            contentPadding = PaddingValues(bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(20.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            if (shelves.continueWatching.isNotEmpty()) {
+                                item {
+                                    HomeShelfRow(
+                                        title = stringResource(R.string.home_continue_watching),
+                                        items = shelves.continueWatching,
+                                        onItemClick = onItemClick,
+                                    )
+                                }
                             }
-                        }
-                        if (shelves.continueReading.isNotEmpty()) {
-                            item {
-                                HomeShelfRow(
-                                    title = stringResource(R.string.home_continue_reading),
-                                    items = shelves.continueReading,
-                                    onItemClick = onItemClick,
-                                )
+                            if (shelves.continueReading.isNotEmpty()) {
+                                item {
+                                    HomeShelfRow(
+                                        title = stringResource(R.string.home_continue_reading),
+                                        items = shelves.continueReading,
+                                        onItemClick = onItemClick,
+                                    )
+                                }
                             }
-                        }
-                        if (shelves.nextUp.isNotEmpty()) {
-                            item {
-                                HomeShelfRow(
-                                    title = stringResource(R.string.home_next_up),
-                                    items = shelves.nextUp,
-                                    onItemClick = onItemClick,
-                                )
+                            if (shelves.nextUp.isNotEmpty()) {
+                                item {
+                                    HomeShelfRow(
+                                        title = stringResource(R.string.home_next_up),
+                                        items = shelves.nextUp,
+                                        onItemClick = onItemClick,
+                                    )
+                                }
                             }
-                        }
-                        if (shelves.recentAlbums.isNotEmpty()) {
-                            item {
-                                HomeShelfRow(
-                                    title = stringResource(R.string.home_recently_added_albums),
-                                    items = shelves.recentAlbums,
-                                    onItemClick = onItemClick,
-                                    onOpenLibraryClick = onOpenMusicLibraryClick,
-                                    openLibraryContentDescription =
-                                        stringResource(R.string.home_open_music_library),
-                                )
+                            if (shelves.recentAlbums.isNotEmpty()) {
+                                item {
+                                    HomeShelfRow(
+                                        title = stringResource(R.string.home_recently_added_albums),
+                                        items = shelves.recentAlbums,
+                                        onItemClick = onItemClick,
+                                        onOpenLibraryClick = onOpenMusicLibraryClick,
+                                        openLibraryContentDescription =
+                                            stringResource(R.string.home_open_music_library),
+                                    )
+                                }
                             }
-                        }
-                        if (shelves.recentlyAddedByLibrary.isNotEmpty()) {
-                            items(
-                                items = shelves.recentlyAddedByLibrary,
-                                key = { "recently_added_lib_${it.libraryId}" },
-                            ) { shelf ->
-                                HomeShelfRow(
-                                    title = stringResource(R.string.home_recently_added_library, shelf.libraryName),
-                                    items = shelf.items,
-                                    onItemClick = onItemClick,
-                                    onOpenLibraryClick =
-                                        onOpenLibraryClick?.let { callback ->
-                                            { callback(Library(shelf.libraryId, shelf.libraryName, shelf.libraryType)) }
-                                        },
-                                    openLibraryContentDescription =
-                                        stringResource(R.string.home_open_library, shelf.libraryName),
-                                )
+                            if (shelves.recentlyAddedByLibrary.isNotEmpty()) {
+                                items(
+                                    items = shelves.recentlyAddedByLibrary,
+                                    key = { "recently_added_lib_${it.libraryId}" },
+                                ) { shelf ->
+                                    HomeShelfRow(
+                                        title = stringResource(R.string.home_recently_added_library, shelf.libraryName),
+                                        items = shelf.items,
+                                        onItemClick = onItemClick,
+                                        onOpenLibraryClick =
+                                            onOpenLibraryClick?.let { callback ->
+                                                { callback(Library(shelf.libraryId, shelf.libraryName, shelf.libraryType)) }
+                                            },
+                                        openLibraryContentDescription =
+                                            stringResource(R.string.home_open_library, shelf.libraryName),
+                                    )
+                                }
                             }
                         }
                     }
@@ -270,16 +274,18 @@ private fun HomeShelfRow(
                 }
             }
         }
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(items, key = { it.id }) { item ->
-                HearthMediaItemCard(
-                    item = item,
-                    onClick = { onItemClick(item) },
-                    modifier = Modifier.width(136.dp),
-                )
+        ProvidePaddedHorizontalBringIntoView {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(items, key = { it.id }) { item ->
+                    HearthMediaItemCard(
+                        item = item,
+                        onClick = { onItemClick(item) },
+                        modifier = Modifier.width(136.dp),
+                    )
+                }
             }
         }
     }

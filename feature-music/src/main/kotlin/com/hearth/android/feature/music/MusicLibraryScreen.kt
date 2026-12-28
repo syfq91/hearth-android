@@ -62,6 +62,7 @@ import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.formatMinutesSecondsMs
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.components.HearthPageHeader
+import com.hearth.android.core.ui.focus.ProvideCenterRowBringIntoView
 import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 
@@ -317,52 +318,54 @@ private fun AlbumsGrid(
     onAlbumClick: (MusicAlbum) -> Unit,
     onLoadMore: () -> Unit,
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 136.dp),
-        contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->
-            if (hasMore && !isLoadingMore && index >= albums.size - 6) {
-                LaunchedEffect(albums.size) { onLoadMore() }
-            }
-            ElevatedCard(onClick = { onAlbumClick(album) }) {
-                Column {
-                    HearthArtworkImage(
-                        imageUrl = album.artworkUrl,
-                        contentDescription = null,
-                        itemType = MediaItemType.ALBUM,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                    )
-                    Column(
-                        modifier = Modifier.padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = album.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            minLines = 2,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+    ProvideCenterRowBringIntoView {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 136.dp),
+            contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->
+                if (hasMore && !isLoadingMore && index >= albums.size - 6) {
+                    LaunchedEffect(albums.size) { onLoadMore() }
+                }
+                ElevatedCard(onClick = { onAlbumClick(album) }) {
+                    Column {
+                        HearthArtworkImage(
+                            imageUrl = album.artworkUrl,
+                            contentDescription = null,
+                            itemType = MediaItemType.ALBUM,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                         )
-                        album.artistName?.let { artist ->
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
                             Text(
-                                text = artist,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
+                                text = album.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                minLines = 2,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                            album.artistName?.let { artist ->
+                                Text(
+                                    text = artist,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
-        if (isLoadingMore) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                LoadingMoreRow()
+            if (isLoadingMore) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    LoadingMoreRow()
+                }
             }
         }
     }
@@ -374,54 +377,56 @@ private fun ArtistsList(
     onArtistClick: (MusicArtist) -> Unit,
     onLoadMore: () -> Unit,
 ) {
-    LazyColumn(
-        contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        itemsIndexed(uiState.artists, key = { _, artist -> artist.id }) { index, artist ->
-            if (uiState.hasMore && !uiState.isLoadingMore && index >= uiState.artists.size - 6) {
-                LaunchedEffect(uiState.artists.size) { onLoadMore() }
-            }
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { onArtistClick(artist) }
-                        .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                HearthArtworkImage(
-                    imageUrl = artist.artworkUrl,
-                    contentDescription = artist.name,
-                    itemType = MediaItemType.PERSON,
-                    modifier = Modifier.size(52.dp).clip(MaterialTheme.shapes.small),
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = artist.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+    ProvideCenterRowBringIntoView {
+        LazyColumn(
+            contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            itemsIndexed(uiState.artists, key = { _, artist -> artist.id }) { index, artist ->
+                if (uiState.hasMore && !uiState.isLoadingMore && index >= uiState.artists.size - 6) {
+                    LaunchedEffect(uiState.artists.size) { onLoadMore() }
+                }
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onArtistClick(artist) }
+                            .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    HearthArtworkImage(
+                        imageUrl = artist.artworkUrl,
+                        contentDescription = artist.name,
+                        itemType = MediaItemType.PERSON,
+                        modifier = Modifier.size(52.dp).clip(MaterialTheme.shapes.small),
                     )
-                    Text(
-                        text =
-                            stringResource(
-                                R.string.music_artist_counts,
-                                pluralStringResource(R.plurals.music_album_count, artist.albumCount, artist.albumCount),
-                                pluralStringResource(R.plurals.music_track_count, artist.trackCount, artist.trackCount),
-                            ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = artist.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.music_artist_counts,
+                                    pluralStringResource(R.plurals.music_album_count, artist.albumCount, artist.albumCount),
+                                    pluralStringResource(R.plurals.music_track_count, artist.trackCount, artist.trackCount),
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
-        }
-        if (uiState.isLoadingMore) {
-            item { LoadingMoreRow() }
+            if (uiState.isLoadingMore) {
+                item { LoadingMoreRow() }
+            }
         }
     }
 }
@@ -436,91 +441,93 @@ private fun SongsList(
     onPlayNextClick: ((MusicTrack) -> Unit)? = null,
     onAddToQueueClick: ((MusicTrack) -> Unit)? = null,
 ) {
-    LazyColumn(
-        contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
-            if (hasMore && !isLoadingMore && index >= tracks.size - 6) {
-                LaunchedEffect(tracks.size) { onLoadMore() }
-            }
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { onTrackClick(track) }
-                        .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                HearthArtworkImage(
-                    imageUrl = track.artworkUrl,
-                    contentDescription = null,
-                    itemType = MediaItemType.TRACK,
-                    modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.small),
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = track.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+    ProvideCenterRowBringIntoView {
+        LazyColumn(
+            contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
+                if (hasMore && !isLoadingMore && index >= tracks.size - 6) {
+                    LaunchedEffect(tracks.size) { onLoadMore() }
+                }
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onTrackClick(track) }
+                            .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    HearthArtworkImage(
+                        imageUrl = track.artworkUrl,
+                        contentDescription = null,
+                        itemType = MediaItemType.TRACK,
+                        modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.small),
                     )
-                    val subtitle = listOfNotNull(track.artistName, track.albumTitle).joinToString(" • ")
-                    if (subtitle.isNotBlank()) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = track.title,
+                            style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                    }
-                }
-                if (track.durationMs > 0L) {
-                    Text(
-                        text = formatMinutesSecondsMs(track.durationMs),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (onPlayNextClick != null || onAddToQueueClick != null) {
-                    var menuExpanded by remember { mutableStateOf(false) }
-                    IconButton(onClick = { menuExpanded = true }) {
-                        Icon(
-                            imageVector = Icons.Filled.MoreVert,
-                            contentDescription = stringResource(R.string.music_more_options),
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                    ) {
-                        if (onPlayNextClick != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.music_play_next)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onPlayNextClick(track)
-                                },
+                        val subtitle = listOfNotNull(track.artistName, track.albumTitle).joinToString(" • ")
+                        if (subtitle.isNotBlank()) {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        if (onAddToQueueClick != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.music_add_to_queue)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onAddToQueueClick(track)
-                                },
+                    }
+                    if (track.durationMs > 0L) {
+                        Text(
+                            text = formatMinutesSecondsMs(track.durationMs),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (onPlayNextClick != null || onAddToQueueClick != null) {
+                        var menuExpanded by remember { mutableStateOf(false) }
+                        IconButton(onClick = { menuExpanded = true }) {
+                            Icon(
+                                imageVector = Icons.Filled.MoreVert,
+                                contentDescription = stringResource(R.string.music_more_options),
                             )
+                        }
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                        ) {
+                            if (onPlayNextClick != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.music_play_next)) },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onPlayNextClick(track)
+                                    },
+                                )
+                            }
+                            if (onAddToQueueClick != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.music_add_to_queue)) },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onAddToQueueClick(track)
+                                    },
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
-        if (isLoadingMore) {
-            item { LoadingMoreRow() }
+            if (isLoadingMore) {
+                item { LoadingMoreRow() }
+            }
         }
     }
 }
@@ -531,47 +538,49 @@ private fun GenresList(
     onGenreClick: (MusicGenre) -> Unit,
     onLoadMore: () -> Unit,
 ) {
-    LazyColumn(
-        contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        itemsIndexed(uiState.genres, key = { _, genre -> genre.name }) { index, genre ->
-            if (uiState.hasMore && !uiState.isLoadingMore && index >= uiState.genres.size - 6) {
-                LaunchedEffect(uiState.genres.size) { onLoadMore() }
-            }
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { onGenreClick(genre) }
-                        .padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = genre.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text =
-                            stringResource(
-                                R.string.music_artist_counts,
-                                pluralStringResource(R.plurals.music_album_count, genre.albumCount, genre.albumCount),
-                                pluralStringResource(R.plurals.music_track_count, genre.trackCount, genre.trackCount),
-                            ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+    ProvideCenterRowBringIntoView {
+        LazyColumn(
+            contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            itemsIndexed(uiState.genres, key = { _, genre -> genre.name }) { index, genre ->
+                if (uiState.hasMore && !uiState.isLoadingMore && index >= uiState.genres.size - 6) {
+                    LaunchedEffect(uiState.genres.size) { onLoadMore() }
+                }
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onGenreClick(genre) }
+                            .padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = genre.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.music_artist_counts,
+                                    pluralStringResource(R.plurals.music_album_count, genre.albumCount, genre.albumCount),
+                                    pluralStringResource(R.plurals.music_track_count, genre.trackCount, genre.trackCount),
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
-        }
-        if (uiState.isLoadingMore) {
-            item { LoadingMoreRow() }
+            if (uiState.isLoadingMore) {
+                item { LoadingMoreRow() }
+            }
         }
     }
 }

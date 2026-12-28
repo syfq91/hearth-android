@@ -45,6 +45,7 @@ import com.hearth.android.core.ui.components.HearthErrorState
 import com.hearth.android.core.ui.components.HearthLoadingState
 import com.hearth.android.core.ui.components.HearthMediaItemCard
 import com.hearth.android.core.ui.components.HearthPageHeader
+import com.hearth.android.core.ui.focus.ProvideCenterRowBringIntoView
 import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 
@@ -106,59 +107,61 @@ fun LibraryItemsScreen(
             else -> {
                 val aspectRatio =
                     if (uiState.library?.type == LibraryType.MUSIC) 1f else 2f / 3f
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 136.dp),
-                    contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    items(uiState.folders, key = { folder -> "folder:${folder.path}" }) { folder ->
-                        FolderGridCard(
-                            folder = folder,
-                            aspectRatio = aspectRatio,
-                            onClick = { onFolderClick(folder) },
-                        )
-                    }
+                ProvideCenterRowBringIntoView {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 136.dp),
+                        contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(uiState.folders, key = { folder -> "folder:${folder.path}" }) { folder ->
+                            FolderGridCard(
+                                folder = folder,
+                                aspectRatio = aspectRatio,
+                                onClick = { onFolderClick(folder) },
+                            )
+                        }
 
-                    itemsIndexed(uiState.items, key = { _, item -> "item:${item.id}" }) { index, item ->
-                        if (uiState.hasMore && !uiState.isLoadingMore && index >= uiState.items.size - 6) {
-                            LaunchedEffect(uiState.items.size) {
-                                onLoadMore()
+                        itemsIndexed(uiState.items, key = { _, item -> "item:${item.id}" }) { index, item ->
+                            if (uiState.hasMore && !uiState.isLoadingMore && index >= uiState.items.size - 6) {
+                                LaunchedEffect(uiState.items.size) {
+                                    onLoadMore()
+                                }
+                            }
+                            MediaItemGridCard(
+                                item = item,
+                                aspectRatio = aspectRatio,
+                                onClick = { onItemClick(item) },
+                            )
+                        }
+
+                        if (uiState.isLoadingMore) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    CircularProgressIndicator()
+                                }
                             }
                         }
-                        MediaItemGridCard(
-                            item = item,
-                            aspectRatio = aspectRatio,
-                            onClick = { onItemClick(item) },
-                        )
-                    }
 
-                    if (uiState.isLoadingMore) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                CircularProgressIndicator()
-                            }
-                        }
-                    }
-
-                    if (uiState.errorMessage != null && !uiState.isLoadingMore) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.library_items_error_format, uiState.errorMessage),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                                TextButton(onClick = onLoadMore) {
-                                    Text(stringResource(R.string.libraries_retry))
+                        if (uiState.errorMessage != null && !uiState.isLoadingMore) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.library_items_error_format, uiState.errorMessage),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                    TextButton(onClick = onLoadMore) {
+                                        Text(stringResource(R.string.libraries_retry))
+                                    }
                                 }
                             }
                         }

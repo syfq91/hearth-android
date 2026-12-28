@@ -37,6 +37,7 @@ import com.hearth.android.core.ui.components.HearthEmptyState
 import com.hearth.android.core.ui.components.HearthErrorState
 import com.hearth.android.core.ui.components.HearthLoadingState
 import com.hearth.android.core.ui.components.HearthPageHeader
+import com.hearth.android.core.ui.focus.ProvideCenterRowBringIntoView
 import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 
@@ -92,18 +93,20 @@ fun LibraryListScreen(
             }
 
             is LibraryListUiState.Loaded -> {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 160.dp),
-                    contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    items(uiState.libraries, key = { it.id }) { library ->
-                        LibraryCard(
-                            library = library,
-                            onClick = { onLibraryClick(library) },
-                        )
+                ProvideCenterRowBringIntoView {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 160.dp),
+                        contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(uiState.libraries, key = { it.id }) { library ->
+                            LibraryCard(
+                                library = library,
+                                onClick = { onLibraryClick(library) },
+                            )
+                        }
                     }
                 }
             }

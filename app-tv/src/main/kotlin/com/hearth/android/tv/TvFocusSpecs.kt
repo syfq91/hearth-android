@@ -69,38 +69,6 @@ import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.components.artworkAspectRatio
 import com.hearth.android.feature.library.R as LibraryR
 
-@OptIn(ExperimentalFoundationApi::class)
-internal val CenterRowBringIntoViewSpec: BringIntoViewSpec =
-    object : BringIntoViewSpec {
-        override fun calculateScrollDistance(
-            offset: Float,
-            size: Float,
-            containerSize: Float,
-        ): Float {
-            val targetLeadingEdge = (containerSize - size) / 2f
-            return offset - targetLeadingEdge
-        }
-    }
-
-@OptIn(ExperimentalFoundationApi::class)
-internal fun paddedBringIntoViewSpec(marginPx: Float): BringIntoViewSpec =
-    object : BringIntoViewSpec {
-        override fun calculateScrollDistance(
-            offset: Float,
-            size: Float,
-            containerSize: Float,
-        ): Float {
-            val trailingEdge = offset + size
-            val safeTrailing = containerSize - marginPx
-            return when {
-                size >= containerSize - 2f * marginPx -> offset
-                offset < marginPx -> offset - marginPx
-                trailingEdge > safeTrailing -> trailingEdge - safeTrailing
-                else -> 0f
-            }
-        }
-    }
-
 @Composable
 internal fun hearthCardBorder(): CardBorder =
     CardDefaults.border(

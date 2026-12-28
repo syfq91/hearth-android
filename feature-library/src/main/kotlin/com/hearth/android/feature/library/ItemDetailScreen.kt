@@ -86,6 +86,8 @@ import com.hearth.android.core.model.formatMediaDisplayTitle
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.components.HearthErrorState
 import com.hearth.android.core.ui.components.HearthLoadingState
+import com.hearth.android.core.ui.focus.ProvideCenterRowBringIntoView
+import com.hearth.android.core.ui.focus.ProvidePaddedHorizontalBringIntoView
 import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 import kotlin.math.roundToInt
@@ -122,82 +124,84 @@ fun ItemDetailScreen(
                 movieDetail.episodeNumber,
             )
         Box(modifier = modifier.fillMaxSize()) {
-            LazyColumn(
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                item {
-                    MovieHeroHeader(
-                        detail = movieDetail,
-                        hasOngoingProgress = uiState.hasOngoingProgress,
-                        downloadStatus = uiState.effectiveDownloadStatus,
-                        downloadProgress = uiState.effectiveDownloadProgress,
-                        isEnqueuingDownload = uiState.isEnqueuingDownload,
-                        onToggleFavorite = onToggleFavorite,
-                        onToggleWatched = onToggleWatched,
-                        onDownloadClick = onDownloadClick,
-                        onDeleteDownloadClick = onDeleteDownloadClick,
-                        onRetryDownloadClick = onRetryDownloadClick,
-                        onPlayFromStartClick = onPlayFromStartClick?.let { cb -> { cb(movieDetail.id, displayTitle) } },
-                        onPlayClick = onPlayClick?.let { cb -> { cb(movieDetail.id, displayTitle) } },
-                    )
-                }
-
-                uiState.downloadErrorMessage?.let { message ->
+            ProvideCenterRowBringIntoView {
+                LazyColumn(
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
                     item {
-                        Text(
-                            text = stringResource(R.string.detail_download_error_format, message),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal),
+                        MovieHeroHeader(
+                            detail = movieDetail,
+                            hasOngoingProgress = uiState.hasOngoingProgress,
+                            downloadStatus = uiState.effectiveDownloadStatus,
+                            downloadProgress = uiState.effectiveDownloadProgress,
+                            isEnqueuingDownload = uiState.isEnqueuingDownload,
+                            onToggleFavorite = onToggleFavorite,
+                            onToggleWatched = onToggleWatched,
+                            onDownloadClick = onDownloadClick,
+                            onDeleteDownloadClick = onDeleteDownloadClick,
+                            onRetryDownloadClick = onRetryDownloadClick,
+                            onPlayFromStartClick = onPlayFromStartClick?.let { cb -> { cb(movieDetail.id, displayTitle) } },
+                            onPlayClick = onPlayClick?.let { cb -> { cb(movieDetail.id, displayTitle) } },
                         )
                     }
-                }
 
-                if (movieDetail.genres.isNotEmpty()) {
-                    item {
-                        Box(modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal)) {
-                            GenreChips(movieDetail.genres)
-                        }
-                    }
-                }
-                movieDetail.overview?.let { overview ->
-                    item {
-                        Text(
-                            text = overview,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal),
-                        )
-                    }
-                }
-                if (!movieDetail.mediaStreams.isEmpty) {
-                    item {
-                        Box(modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal)) {
-                            MediaStreamsCard(
-                                streams = movieDetail.mediaStreams,
-                                trackSelection = uiState.trackSelection,
-                                onSelectAudioTrack = onSelectAudioTrack,
-                                onSelectSubtitleTrack = onSelectSubtitleTrack,
-                            )
-                        }
-                    }
-                }
-                if (movieDetail.cast.isNotEmpty()) {
-                    item {
-                        Column(
-                            modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
+                    uiState.downloadErrorMessage?.let { message ->
+                        item {
                             Text(
-                                text = stringResource(R.string.detail_cast_heading),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                text = movieDetail.cast.joinToString(", "),
+                                text = stringResource(R.string.detail_download_error_format, message),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal),
                             )
+                        }
+                    }
+
+                    if (movieDetail.genres.isNotEmpty()) {
+                        item {
+                            Box(modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal)) {
+                                GenreChips(movieDetail.genres)
+                            }
+                        }
+                    }
+                    movieDetail.overview?.let { overview ->
+                        item {
+                            Text(
+                                text = overview,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal),
+                            )
+                        }
+                    }
+                    if (!movieDetail.mediaStreams.isEmpty) {
+                        item {
+                            Box(modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal)) {
+                                MediaStreamsCard(
+                                    streams = movieDetail.mediaStreams,
+                                    trackSelection = uiState.trackSelection,
+                                    onSelectAudioTrack = onSelectAudioTrack,
+                                    onSelectSubtitleTrack = onSelectSubtitleTrack,
+                                )
+                            }
+                        }
+                    }
+                    if (movieDetail.cast.isNotEmpty()) {
+                        item {
+                            Column(
+                                modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.detail_cast_heading),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    text = movieDetail.cast.joinToString(", "),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
@@ -247,278 +251,282 @@ fun ItemDetailScreen(
 
             uiState.detail != null -> {
                 val detail = uiState.detail
-                LazyColumn(
-                    contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    item {
-                        DetailHeader(
-                            detail = detail,
-                            hasOngoingProgress = uiState.hasOngoingProgress,
-                            downloadItem = uiState.downloadItem,
-                            downloadStatus = uiState.effectiveDownloadStatus,
-                            downloadProgress = uiState.effectiveDownloadProgress,
-                            isEnqueuingDownload = uiState.isEnqueuingDownload,
-                            onToggleFavorite = onToggleFavorite,
-                            onToggleWatched = onToggleWatched,
-                            onDownloadClick = onDownloadClick,
-                            onDeleteDownloadClick = onDeleteDownloadClick,
-                            onRetryDownloadClick = onRetryDownloadClick,
-                            onPlayFromStartClick =
-                                when (detail) {
-                                    is MediaDetail.Movie ->
-                                        onPlayFromStartClick?.let { cb ->
-                                            {
-                                                cb(
-                                                    detail.id,
-                                                    formatMediaDisplayTitle(
-                                                        detail.title,
-                                                        detail.seriesTitle,
-                                                        detail.seasonNumber,
-                                                        detail.episodeNumber,
-                                                    ),
-                                                )
-                                            }
-                                        }
-                                    is MediaDetail.Series ->
-                                        onPlayFromStartClick?.let { cb ->
-                                            uiState.episodes.firstOrNull()?.let { ep ->
-                                                { cb(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}") }
-                                            }
-                                        }
-                                    else -> null
-                                },
-                            onPlayClick =
-                                when (detail) {
-                                    is MediaDetail.Movie ->
-                                        onPlayClick?.let { cb ->
-                                            {
-                                                cb(
-                                                    detail.id,
-                                                    formatMediaDisplayTitle(
-                                                        detail.title,
-                                                        detail.seriesTitle,
-                                                        detail.seasonNumber,
-                                                        detail.episodeNumber,
-                                                    ),
-                                                )
-                                            }
-                                        }
-                                    is MediaDetail.Series ->
-                                        onPlayClick?.let { cb ->
-                                            uiState.episodes.firstOrNull()?.let { ep ->
-                                                { cb(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}") }
-                                            }
-                                        }
-                                    is MediaDetail.Album ->
-                                        onPlayAlbum?.let { albumCallback ->
-                                            ({ albumCallback(detail.id, detail.tracks.firstOrNull()?.id) })
-                                        }
-                                    is MediaDetail.Book ->
-                                        onReadBook?.let { readCallback ->
-                                            ({ readCallback(detail.id, detail.title, detail.formats) })
-                                        }
-                                },
-                        )
-                    }
-
-                    uiState.downloadErrorMessage?.let { message ->
+                ProvideCenterRowBringIntoView {
+                    LazyColumn(
+                        contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
                         item {
-                            Text(
-                                text = stringResource(R.string.detail_download_error_format, message),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error,
+                            DetailHeader(
+                                detail = detail,
+                                hasOngoingProgress = uiState.hasOngoingProgress,
+                                downloadItem = uiState.downloadItem,
+                                downloadStatus = uiState.effectiveDownloadStatus,
+                                downloadProgress = uiState.effectiveDownloadProgress,
+                                isEnqueuingDownload = uiState.isEnqueuingDownload,
+                                onToggleFavorite = onToggleFavorite,
+                                onToggleWatched = onToggleWatched,
+                                onDownloadClick = onDownloadClick,
+                                onDeleteDownloadClick = onDeleteDownloadClick,
+                                onRetryDownloadClick = onRetryDownloadClick,
+                                onPlayFromStartClick =
+                                    when (detail) {
+                                        is MediaDetail.Movie ->
+                                            onPlayFromStartClick?.let { cb ->
+                                                {
+                                                    cb(
+                                                        detail.id,
+                                                        formatMediaDisplayTitle(
+                                                            detail.title,
+                                                            detail.seriesTitle,
+                                                            detail.seasonNumber,
+                                                            detail.episodeNumber,
+                                                        ),
+                                                    )
+                                                }
+                                            }
+                                        is MediaDetail.Series ->
+                                            onPlayFromStartClick?.let { cb ->
+                                                uiState.episodes.firstOrNull()?.let { ep ->
+                                                    { cb(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}") }
+                                                }
+                                            }
+                                        else -> null
+                                    },
+                                onPlayClick =
+                                    when (detail) {
+                                        is MediaDetail.Movie ->
+                                            onPlayClick?.let { cb ->
+                                                {
+                                                    cb(
+                                                        detail.id,
+                                                        formatMediaDisplayTitle(
+                                                            detail.title,
+                                                            detail.seriesTitle,
+                                                            detail.seasonNumber,
+                                                            detail.episodeNumber,
+                                                        ),
+                                                    )
+                                                }
+                                            }
+                                        is MediaDetail.Series ->
+                                            onPlayClick?.let { cb ->
+                                                uiState.episodes.firstOrNull()?.let { ep ->
+                                                    { cb(ep.id, "${detail.title} - E${ep.episodeNumber} ${ep.title}") }
+                                                }
+                                            }
+                                        is MediaDetail.Album ->
+                                            onPlayAlbum?.let { albumCallback ->
+                                                ({ albumCallback(detail.id, detail.tracks.firstOrNull()?.id) })
+                                            }
+                                        is MediaDetail.Book ->
+                                            onReadBook?.let { readCallback ->
+                                                ({ readCallback(detail.id, detail.title, detail.formats) })
+                                            }
+                                    },
                             )
                         }
-                    }
 
-                    when (detail) {
-                        is MediaDetail.Movie -> {
-                            if (detail.genres.isNotEmpty()) {
-                                item { GenreChips(detail.genres) }
+                        uiState.downloadErrorMessage?.let { message ->
+                            item {
+                                Text(
+                                    text = stringResource(R.string.detail_download_error_format, message),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
                             }
-                            detail.overview?.let { overview ->
-                                item { Text(text = overview, style = MaterialTheme.typography.bodyMedium) }
-                            }
-                            if (!detail.mediaStreams.isEmpty) {
-                                item {
-                                    MediaStreamsCard(
-                                        streams = detail.mediaStreams,
-                                        trackSelection = uiState.trackSelection,
-                                        onSelectAudioTrack = onSelectAudioTrack,
-                                        onSelectSubtitleTrack = onSelectSubtitleTrack,
-                                    )
+                        }
+
+                        when (detail) {
+                            is MediaDetail.Movie -> {
+                                if (detail.genres.isNotEmpty()) {
+                                    item { GenreChips(detail.genres) }
+                                }
+                                detail.overview?.let { overview ->
+                                    item { Text(text = overview, style = MaterialTheme.typography.bodyMedium) }
+                                }
+                                if (!detail.mediaStreams.isEmpty) {
+                                    item {
+                                        MediaStreamsCard(
+                                            streams = detail.mediaStreams,
+                                            trackSelection = uiState.trackSelection,
+                                            onSelectAudioTrack = onSelectAudioTrack,
+                                            onSelectSubtitleTrack = onSelectSubtitleTrack,
+                                        )
+                                    }
+                                }
+                                if (detail.cast.isNotEmpty()) {
+                                    item {
+                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(
+                                                text = stringResource(R.string.detail_cast_heading),
+                                                style = MaterialTheme.typography.titleMedium,
+                                            )
+                                            Text(
+                                                text = detail.cast.joinToString(", "),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
                                 }
                             }
-                            if (detail.cast.isNotEmpty()) {
-                                item {
-                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+
+                            is MediaDetail.Series -> {
+                                if (detail.genres.isNotEmpty()) {
+                                    item { GenreChips(detail.genres) }
+                                }
+                                detail.overview?.let { overview ->
+                                    item { Text(text = overview, style = MaterialTheme.typography.bodyMedium) }
+                                }
+                                if (detail.seasons.isNotEmpty()) {
+                                    item {
                                         Text(
-                                            text = stringResource(R.string.detail_cast_heading),
+                                            text = stringResource(R.string.detail_seasons_heading),
                                             style = MaterialTheme.typography.titleMedium,
                                         )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        ProvidePaddedHorizontalBringIntoView {
+                                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                items(detail.seasons, key = { it.id }) { season ->
+                                                    FilterChip(
+                                                        selected = season.id == uiState.selectedSeasonId,
+                                                        onClick = { onSeasonSelected(season.id) },
+                                                        label = { Text(season.title) },
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    item {
                                         Text(
-                                            text = detail.cast.joinToString(", "),
+                                            text = stringResource(R.string.detail_episodes_heading),
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
+                                    }
+                                    if (uiState.isLoadingEpisodes) {
+                                        item {
+                                            Box(
+                                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                CircularProgressIndicator()
+                                            }
+                                        }
+                                    } else if (uiState.episodesErrorMessage != null) {
+                                        item {
+                                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Text(
+                                                    text =
+                                                        stringResource(
+                                                            R.string.detail_episodes_error_format,
+                                                            uiState.episodesErrorMessage,
+                                                        ),
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.error,
+                                                )
+                                                TextButton(onClick = onRetryEpisodesClick) {
+                                                    Text(stringResource(R.string.libraries_retry))
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        items(uiState.episodes, key = { it.id }) { episode ->
+                                            EpisodeRow(
+                                                episode = episode,
+                                                downloadItem = uiState.downloadsByItemId[episode.id],
+                                                onDownloadClick = onDownloadEpisodeClick?.let { cb -> ({ cb(episode) }) },
+                                                onDeleteDownloadClick = onDeleteDownloadClick?.let { cb -> ({ cb(episode.id) }) },
+                                                onRetryDownloadClick = onRetryDownloadClick?.let { cb -> ({ cb(episode.id) }) },
+                                                onClick =
+                                                    onPlayClick?.let { callback ->
+                                                        {
+                                                            callback(
+                                                                episode.id,
+                                                                "${detail.title} - E${episode.episodeNumber} ${episode.title}",
+                                                            )
+                                                        }
+                                                    },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            is MediaDetail.Album -> {
+                                if (detail.genres.isNotEmpty()) {
+                                    item { GenreChips(detail.genres) }
+                                }
+                                item {
+                                    Text(
+                                        text = stringResource(R.string.detail_tracks_heading),
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                }
+                                item {
+                                    val discs = detail.tracks.mapNotNull { it.discNumber }.distinct()
+                                    val showDiscHeaders = discs.size > 1
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        var lastDisc: Int? = null
+                                        detail.tracks.forEach { track ->
+                                            val discNumber = track.discNumber
+                                            if (showDiscHeaders && discNumber != null && discNumber != lastDisc) {
+                                                lastDisc = discNumber
+                                                Text(
+                                                    text = stringResource(R.string.detail_disc_heading, discNumber),
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                                                )
+                                            }
+                                            Row(
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        .clickable(
+                                                            enabled = onPlayAlbum != null,
+                                                            role = Role.Button,
+                                                        ) {
+                                                            onPlayAlbum?.invoke(detail.id, track.id)
+                                                        }.padding(vertical = 8.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Text(
+                                                    text = "${track.trackNumber}. ${track.title}",
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                track.durationSeconds?.let { sec ->
+                                                    Text(
+                                                        text = "%d:%02d".format(sec / 60, sec % 60),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            is MediaDetail.Book -> {
+                                detail.overview?.let { overview ->
+                                    item { Text(text = overview, style = MaterialTheme.typography.bodyMedium) }
+                                }
+                                if (detail.formats.isNotEmpty()) {
+                                    item {
+                                        Text(
+                                            text =
+                                                stringResource(
+                                                    R.string.detail_formats_format,
+                                                    detail.formats.joinToString(", ").uppercase(),
+                                                ),
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
-                                }
-                            }
-                        }
-
-                        is MediaDetail.Series -> {
-                            if (detail.genres.isNotEmpty()) {
-                                item { GenreChips(detail.genres) }
-                            }
-                            detail.overview?.let { overview ->
-                                item { Text(text = overview, style = MaterialTheme.typography.bodyMedium) }
-                            }
-                            if (detail.seasons.isNotEmpty()) {
-                                item {
-                                    Text(
-                                        text = stringResource(R.string.detail_seasons_heading),
-                                        style = MaterialTheme.typography.titleMedium,
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        items(detail.seasons, key = { it.id }) { season ->
-                                            FilterChip(
-                                                selected = season.id == uiState.selectedSeasonId,
-                                                onClick = { onSeasonSelected(season.id) },
-                                                label = { Text(season.title) },
-                                            )
-                                        }
-                                    }
-                                }
-                                item {
-                                    Text(
-                                        text = stringResource(R.string.detail_episodes_heading),
-                                        style = MaterialTheme.typography.titleMedium,
-                                    )
-                                }
-                                if (uiState.isLoadingEpisodes) {
-                                    item {
-                                        Box(
-                                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            CircularProgressIndicator()
-                                        }
-                                    }
-                                } else if (uiState.episodesErrorMessage != null) {
-                                    item {
-                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(
-                                                text =
-                                                    stringResource(
-                                                        R.string.detail_episodes_error_format,
-                                                        uiState.episodesErrorMessage,
-                                                    ),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.error,
-                                            )
-                                            TextButton(onClick = onRetryEpisodesClick) {
-                                                Text(stringResource(R.string.libraries_retry))
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    items(uiState.episodes, key = { it.id }) { episode ->
-                                        EpisodeRow(
-                                            episode = episode,
-                                            downloadItem = uiState.downloadsByItemId[episode.id],
-                                            onDownloadClick = onDownloadEpisodeClick?.let { cb -> ({ cb(episode) }) },
-                                            onDeleteDownloadClick = onDeleteDownloadClick?.let { cb -> ({ cb(episode.id) }) },
-                                            onRetryDownloadClick = onRetryDownloadClick?.let { cb -> ({ cb(episode.id) }) },
-                                            onClick =
-                                                onPlayClick?.let { callback ->
-                                                    {
-                                                        callback(
-                                                            episode.id,
-                                                            "${detail.title} - E${episode.episodeNumber} ${episode.title}",
-                                                        )
-                                                    }
-                                                },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        is MediaDetail.Album -> {
-                            if (detail.genres.isNotEmpty()) {
-                                item { GenreChips(detail.genres) }
-                            }
-                            item {
-                                Text(
-                                    text = stringResource(R.string.detail_tracks_heading),
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                            }
-                            item {
-                                val discs = detail.tracks.mapNotNull { it.discNumber }.distinct()
-                                val showDiscHeaders = discs.size > 1
-                                Column(modifier = Modifier.fillMaxWidth()) {
-                                    var lastDisc: Int? = null
-                                    detail.tracks.forEach { track ->
-                                        val discNumber = track.discNumber
-                                        if (showDiscHeaders && discNumber != null && discNumber != lastDisc) {
-                                            lastDisc = discNumber
-                                            Text(
-                                                text = stringResource(R.string.detail_disc_heading, discNumber),
-                                                style = MaterialTheme.typography.titleSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-                                            )
-                                        }
-                                        Row(
-                                            modifier =
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    .clickable(
-                                                        enabled = onPlayAlbum != null,
-                                                        role = Role.Button,
-                                                    ) {
-                                                        onPlayAlbum?.invoke(detail.id, track.id)
-                                                    }.padding(vertical = 8.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text(
-                                                text = "${track.trackNumber}. ${track.title}",
-                                                style = MaterialTheme.typography.bodyLarge,
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                            track.durationSeconds?.let { sec ->
-                                                Text(
-                                                    text = "%d:%02d".format(sec / 60, sec % 60),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        is MediaDetail.Book -> {
-                            detail.overview?.let { overview ->
-                                item { Text(text = overview, style = MaterialTheme.typography.bodyMedium) }
-                            }
-                            if (detail.formats.isNotEmpty()) {
-                                item {
-                                    Text(
-                                        text =
-                                            stringResource(
-                                                R.string.detail_formats_format,
-                                                detail.formats.joinToString(", ").uppercase(),
-                                            ),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
                                 }
                             }
                         }

@@ -42,6 +42,8 @@ import com.hearth.android.core.ui.components.HearthErrorState
 import com.hearth.android.core.ui.components.HearthLoadingState
 import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.components.artworkAspectRatio
+import com.hearth.android.core.ui.focus.ProvideCenterRowBringIntoView
+import com.hearth.android.core.ui.focus.ProvidePaddedHorizontalBringIntoView
 import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 
@@ -107,37 +109,39 @@ fun SearchScreen(
 
             is SearchResultState.Loaded -> {
                 val results = result.results
-                LazyColumn(
-                    contentPadding = PaddingValues(vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    val sections =
-                        listOf(
-                            R.string.search_section_movies to results.movies,
-                            R.string.search_section_series to results.series,
-                            R.string.search_section_episodes to results.episodes,
-                            R.string.search_section_albums to results.albums,
-                            R.string.search_section_tracks to results.tracks,
-                            R.string.search_section_books to results.books,
-                        ).filter { it.second.isNotEmpty() }
+                ProvideCenterRowBringIntoView {
+                    LazyColumn(
+                        contentPadding = PaddingValues(vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        val sections =
+                            listOf(
+                                R.string.search_section_movies to results.movies,
+                                R.string.search_section_series to results.series,
+                                R.string.search_section_episodes to results.episodes,
+                                R.string.search_section_albums to results.albums,
+                                R.string.search_section_tracks to results.tracks,
+                                R.string.search_section_books to results.books,
+                            ).filter { it.second.isNotEmpty() }
 
-                    sections.forEach { (titleRes, items) ->
-                        item(key = titleRes) {
-                            SearchMediaSection(
-                                title = stringResource(titleRes),
-                                items = items,
-                                onItemClick = onItemClick,
-                            )
+                        sections.forEach { (titleRes, items) ->
+                            item(key = titleRes) {
+                                SearchMediaSection(
+                                    title = stringResource(titleRes),
+                                    items = items,
+                                    onItemClick = onItemClick,
+                                )
+                            }
                         }
-                    }
 
-                    if (results.people.isNotEmpty()) {
-                        item(key = R.string.search_section_people) {
-                            SearchPeopleSection(
-                                title = stringResource(R.string.search_section_people),
-                                people = results.people,
-                            )
+                        if (results.people.isNotEmpty()) {
+                            item(key = R.string.search_section_people) {
+                                SearchPeopleSection(
+                                    title = stringResource(R.string.search_section_people),
+                                    people = results.people,
+                                )
+                            }
                         }
                     }
                 }
@@ -158,37 +162,39 @@ private fun SearchMediaSection(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal),
         )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(items, key = { it.id }) { item ->
-                ElevatedCard(
-                    onClick = { onItemClick(item) },
-                    modifier = Modifier.width(130.dp),
-                ) {
-                    Column {
-                        HearthArtworkImage(
-                            imageUrl = item.imageUrl,
-                            contentDescription = item.title,
-                            itemType = item.type,
-                            modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type)),
-                        )
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Text(
-                                text = item.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+        ProvidePaddedHorizontalBringIntoView {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(items, key = { it.id }) { item ->
+                    ElevatedCard(
+                        onClick = { onItemClick(item) },
+                        modifier = Modifier.width(130.dp),
+                    ) {
+                        Column {
+                            HearthArtworkImage(
+                                imageUrl = item.imageUrl,
+                                contentDescription = item.title,
+                                itemType = item.type,
+                                modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio(item.type)),
                             )
-                            item.subtitle?.let { sub ->
+                            Column(modifier = Modifier.padding(8.dp)) {
                                 Text(
-                                    text = sub,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = item.title,
+                                    style = MaterialTheme.typography.titleSmall,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                item.subtitle?.let { sub ->
+                                    Text(
+                                        text = sub,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }
@@ -209,34 +215,36 @@ private fun SearchPeopleSection(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal),
         )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(people, key = { it.id }) { person ->
-                ElevatedCard(modifier = Modifier.width(120.dp)) {
-                    Column {
-                        HearthArtworkImage(
-                            imageUrl = person.imageUrl,
-                            contentDescription = person.name,
-                            itemType = MediaItemType.PERSON,
-                            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                        )
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Text(
-                                text = person.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+        ProvidePaddedHorizontalBringIntoView {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(people, key = { it.id }) { person ->
+                    ElevatedCard(modifier = Modifier.width(120.dp)) {
+                        Column {
+                            HearthArtworkImage(
+                                imageUrl = person.imageUrl,
+                                contentDescription = person.name,
+                                itemType = MediaItemType.PERSON,
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                             )
-                            person.role?.let { role ->
+                            Column(modifier = Modifier.padding(8.dp)) {
                                 Text(
-                                    text = role,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = person.name,
+                                    style = MaterialTheme.typography.titleSmall,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                person.role?.let { role ->
+                                    Text(
+                                        text = role,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }
