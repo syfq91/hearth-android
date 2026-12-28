@@ -65,19 +65,19 @@ class AuthInterceptor(
             nowMs: Long,
             leadTimeMs: Long,
         ): Boolean = expiresAtEpochMs > 0L && nowMs + leadTimeMs >= expiresAtEpochMs
+    }
+}
 
-        fun HttpUrl.isConfiguredServer(config: ServerConfig?): Boolean {
-            if (config == null) return false
-            val origins =
-                listOfNotNull(
-                    config.baseUrl.toHttpUrlOrNull(),
-                    config.localBaseUrl?.toHttpUrlOrNull(),
-                )
-            return origins.any { origin ->
-                origin.scheme.equals(scheme, ignoreCase = true) &&
-                    origin.host.equals(host, ignoreCase = true) &&
-                    origin.port == port
-            }
-        }
+internal fun HttpUrl.isConfiguredServer(config: ServerConfig?): Boolean {
+    if (config == null) return false
+    val origins =
+        listOfNotNull(
+            config.baseUrl.toHttpUrlOrNull(),
+            config.localBaseUrl?.toHttpUrlOrNull(),
+        )
+    return origins.any { origin ->
+        origin.scheme.equals(scheme, ignoreCase = true) &&
+            origin.host.equals(host, ignoreCase = true) &&
+            origin.port == port
     }
 }
