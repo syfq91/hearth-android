@@ -1,28 +1,105 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Official Hearth flame (web/static/icons/icon.svg), scaled into the adaptive-icon safe zone. -->
+    <!--
+        Official Hearth flame (web/static/icons/icon.svg), centered at (54, 54)
+        and scaled to 60dp tall (max radius 30dp) inside the 66dp adaptive-icon
+        safe zone. Treated with Material 2 upper-left lighting, soft drop shadow,
+        and matte surface finish gradients.
+    -->
+    <!-- Outer soft drop shadow (offset down-right from 45-degree upper-left light). -->
     <group
         android:pivotX="256"
-        android:pivotY="256"
-        android:scaleX="0.1771875"
-        android:scaleY="0.1771875"
-        android:translateX="-202"
-        android:translateY="-202">
+        android:pivotY="263"
+        android:scaleX="0.1554404"
+        android:scaleY="0.1554404"
+        android:translateX="-200"
+        android:translateY="-206">
         <path
-            android:fillColor="#FF8A3D"
+            android:fillColor="#1A000000"
             android:pathData="M256,70 c14,48 4,80 -18,108 -16,20 -34,36 -34,60 0,11 4,21 11,29 -25,-11 -42,-33 -45,-61 -25,31 -40,68 -40,106 0,84 56,144 126,144 s126,-60 126,-144 c0,-64 -31,-123 -80,-164 6,36 -2,60 -22,78 4,-50 -16,-98 -24,-156 Z" />
+    </group>
+    <!-- Tighter contact shadow directly under the flame. -->
+    <group
+        android:pivotX="256"
+        android:pivotY="263"
+        android:scaleX="0.1554404"
+        android:scaleY="0.1554404"
+        android:translateX="-201"
+        android:translateY="-207.5">
+        <path
+            android:fillColor="#26000000"
+            android:pathData="M256,70 c14,48 4,80 -18,108 -16,20 -34,36 -34,60 0,11 4,21 11,29 -25,-11 -42,-33 -45,-61 -25,31 -40,68 -40,106 0,84 56,144 126,144 s126,-60 126,-144 c0,-64 -31,-123 -80,-164 6,36 -2,60 -22,78 4,-50 -16,-98 -24,-156 Z" />
+    </group>
+    <!-- Main flame layers. -->
+    <group
+        android:pivotX="256"
+        android:pivotY="263"
+        android:scaleX="0.1554404"
+        android:scaleY="0.1554404"
+        android:translateX="-202"
+        android:translateY="-209">
+        <!-- Outer flame with upper-left tint and lower-right shade. -->
+        <path android:pathData="M256,70 c14,48 4,80 -18,108 -16,20 -34,36 -34,60 0,11 4,21 11,29 -25,-11 -42,-33 -45,-61 -25,31 -40,68 -40,106 0,84 56,144 126,144 s126,-60 126,-144 c0,-64 -31,-123 -80,-164 6,36 -2,60 -22,78 4,-50 -16,-98 -24,-156 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="360"
+                    android:endY="445"
+                    android:startX="170"
+                    android:startY="85"
+                    android:type="linear">
+                    <item
+                        android:color="#FFFFA661"
+                        android:offset="0" />
+                    <item
+                        android:color="#FFFF8A3D"
+                        android:offset="0.45" />
+                    <item
+                        android:color="#FFD9621C"
+                        android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <!-- Subtle recessed shadow beneath inner flame core for layered depth. -->
+        <group
+            android:scaleX="0.42"
+            android:scaleY="0.42"
+            android:translateX="152"
+            android:translateY="216">
+            <path
+                android:fillColor="#2E7A2B00"
+                android:pathData="M256,70 c14,48 4,80 -18,108 -16,20 -34,36 -34,60 0,11 4,21 11,29 -25,-11 -42,-33 -45,-61 -25,31 -40,68 -40,106 0,84 56,144 126,144 s126,-60 126,-144 c0,-64 -31,-123 -80,-164 6,36 -2,60 -22,78 4,-50 -16,-98 -24,-156 Z" />
+        </group>
+        <!-- Inner flame core with matte warm gradient. -->
         <group
             android:scaleX="0.42"
             android:scaleY="0.42"
             android:translateX="148.48"
             android:translateY="211.54">
-            <path
-                android:fillColor="#FFD2A0"
-                android:pathData="M256,70 c14,48 4,80 -18,108 -16,20 -34,36 -34,60 0,11 4,21 11,29 -25,-11 -42,-33 -45,-61 -25,31 -40,68 -40,106 0,84 56,144 126,144 s126,-60 126,-144 c0,-64 -31,-123 -80,-164 6,36 -2,60 -22,78 4,-50 -16,-98 -24,-156 Z" />
+            <path android:pathData="M256,70 c14,48 4,80 -18,108 -16,20 -34,36 -34,60 0,11 4,21 11,29 -25,-11 -42,-33 -45,-61 -25,31 -40,68 -40,106 0,84 56,144 126,144 s126,-60 126,-144 c0,-64 -31,-123 -80,-164 6,36 -2,60 -22,78 4,-50 -16,-98 -24,-156 Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:endX="360"
+                        android:endY="445"
+                        android:startX="170"
+                        android:startY="85"
+                        android:type="linear">
+                        <item
+                            android:color="#FFFFE8CC"
+                            android:offset="0" />
+                        <item
+                            android:color="#FFFFD2A0"
+                            android:offset="0.5" />
+                        <item
+                            android:color="#FFF0AC67"
+                            android:offset="1" />
+                    </gradient>
+                </aapt:attr>
+            </path>
         </group>
     </group>
 </vector>

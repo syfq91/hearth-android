@@ -1,10 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#0E1116"
-        android:pathData="M0,0h108v108h-108z" />
+    <!-- Opaque matte base with Material 2 upper-left to lower-right surface finish. -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="108"
+                android:endY="108"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item
+                    android:color="#FF1A2029"
+                    android:offset="0" />
+                <item
+                    android:color="#FF0E1116"
+                    android:offset="0.55" />
+                <item
+                    android:color="#FF090B0E"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Soft warm ambient glow radiating from the hearth flame. -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="58"
+                android:gradientRadius="42"
+                android:type="radial">
+                <item
+                    android:color="#3DFF8A3D"
+                    android:offset="0" />
+                <item
+                    android:color="#14FF8A3D"
+                    android:offset="0.5" />
+                <item
+                    android:color="#000E1116"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

@@ -4,13 +4,14 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Single-color silhouette aligned 1:1 with ic_launcher_foreground inside the 66dp safe zone. -->
     <group
         android:pivotX="256"
-        android:pivotY="256"
-        android:scaleX="0.1771875"
-        android:scaleY="0.1771875"
+        android:pivotY="263"
+        android:scaleX="0.1554404"
+        android:scaleY="0.1554404"
         android:translateX="-202"
-        android:translateY="-202">
+        android:translateY="-209">
         <path
             android:fillColor="#FF000000"
             android:fillType="evenOdd"
