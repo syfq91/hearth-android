@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Single-color silhouette aligned 1:1 with ic_launcher_foreground inside the 66dp safe zone. -->
+    <group
+        android:pivotX="256"
+        android:pivotY="263"
+        android:scaleX="0.1554404"
+        android:scaleY="0.1554404"
+        android:translateX="-202"
+        android:translateY="-209">
+        <path
+            android:fillColor="#FF000000"
+            android:fillType="evenOdd"
+            android:pathData="M256,70 c14,48 4,80 -18,108 -16,20 -34,36 -34,60 0,11 4,21 11,29 -25,-11 -42,-33 -45,-61 -25,31 -40,68 -40,106 0,84 56,144 126,144 s126,-60 126,-144 c0,-64 -31,-123 -80,-164 6,36 -2,60 -22,78 4,-50 -16,-98 -24,-156 Z M256,240.94 c5.88,20.16 1.68,33.6 -7.56,45.36 -6.72,8.4 -14.28,15.12 -14.28,25.2 0,4.62 1.68,8.82 4.62,12.18 -10.5,-4.62 -17.64,-13.86 -18.9,-25.62 -10.5,13.02 -16.8,28.56 -16.8,44.52 0,35.28 23.52,60.48 52.92,60.48 s52.92,-25.2 52.92,-60.48 c0,-26.88 -13.02,-51.66 -33.6,-68.88 2.52,15.12 -0.84,25.2 -9.24,32.76 1.68,-21 -6.72,-41.16 -10.08,-65.52 Z" />
+    </group>
+</vector>
