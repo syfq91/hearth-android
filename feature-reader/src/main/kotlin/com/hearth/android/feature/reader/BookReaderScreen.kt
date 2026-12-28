@@ -164,6 +164,7 @@ fun BookReaderScreen(
     onReaderOrientationSelected: (ReaderOrientation) -> Unit = {},
     comicPageUrlProvider: (bookId: String, pageNumber: Int) -> String? = { _, _ -> null },
     okHttpClientProvider: () -> OkHttpClient,
+    bottomControls: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val readerContext = LocalContext.current
@@ -292,6 +293,7 @@ fun BookReaderScreen(
             onBackClick = onBackClick,
             onTocClick = { onShowTocChange(true) },
             onSettingsClick = { onShowSettingsChange(true) },
+            bottomControls = bottomControls,
         )
 
         if (uiState.showToc) {
@@ -930,6 +932,7 @@ fun ReaderControlsOverlay(
     pageLabel: String? = null,
     showStatusBar: Boolean = true,
     clockTime: String? = null,
+    bottomControls: (@Composable () -> Unit)? = null,
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -982,14 +985,18 @@ fun ReaderControlsOverlay(
                 modifier = Modifier.align(Alignment.TopCenter),
             )
 
-            if (showStatusBar) {
-                ReaderStatusBar(
-                    chapterTitle = chapterTitle,
-                    pageLabel = pageLabel,
-                    percentage = percentage,
-                    clockTime = clockTime,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
+            if (showStatusBar || bottomControls != null) {
+                Column(modifier = Modifier.align(Alignment.BottomCenter)) {
+                    bottomControls?.invoke()
+                    if (showStatusBar) {
+                        ReaderStatusBar(
+                            chapterTitle = chapterTitle,
+                            pageLabel = pageLabel,
+                            percentage = percentage,
+                            clockTime = clockTime,
+                        )
+                    }
+                }
             }
         }
     }

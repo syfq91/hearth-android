@@ -13,10 +13,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
@@ -65,6 +70,7 @@ import com.hearth.android.feature.library.LibraryListUiState
 import com.hearth.android.feature.library.LibraryListViewModel
 import com.hearth.android.feature.library.SearchViewModel
 import com.hearth.android.feature.music.LyricsScreen
+import com.hearth.android.feature.music.MiniPlayer
 import com.hearth.android.feature.music.MusicBrowseViewModel
 import com.hearth.android.feature.music.NowPlayingScreen
 import com.hearth.android.feature.music.NowPlayingViewModel
@@ -407,8 +413,10 @@ class MainActivity : FragmentActivity() {
                                 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                             }
 
-                            DisposableEffect(readingBookId) {
-                                isReaderActive = readingBookId != null
+                            val showingNowPlayingOverlay =
+                                showNowPlaying || (nowPlayingState.showLyrics && lyrics != null)
+                            DisposableEffect(readingBookId, showingNowPlayingOverlay) {
+                                isReaderActive = readingBookId != null && !showingNowPlayingOverlay
                                 onDispose {
                                     isReaderActive = false
                                 }
@@ -474,25 +482,118 @@ class MainActivity : FragmentActivity() {
                                 )
                             } else if (readingBookId != null) {
                                 BackHandler { closeReader() }
-                                BookReaderScreen(
-                                    uiState = readerState,
-                                    onBackClick = { closeReader() },
-                                    onRetryClick = readerVm::retry,
-                                    onToggleControls = readerVm::toggleControls,
-                                    onShowTocChange = readerVm::setShowToc,
-                                    onShowSettingsChange = readerVm::setShowSettings,
-                                    onThemeSelected = readerVm::setTheme,
-                                    onPageTurnModeSelected = readerVm::setPageTurnMode,
-                                    onLocationChanged = readerVm::onLocationChanged,
-                                    onComicReadingDirectionSelected = readerVm::setComicReadingDirection,
-                                    onFontFamilySelected = readerVm::setFontFamily,
-                                    onComicPageChanged = readerVm::onComicPageChanged,
-                                    onComicJumpToPage = readerVm::jumpToComicPage,
-                                    onFontSizePercentSelected = readerVm::setFontSizePercent,
-                                    onReaderOrientationSelected = readerVm::setReaderOrientation,
-                                    comicPageUrlProvider = { id, page -> readerVm.comicPageUrl(id, page) },
-                                    okHttpClientProvider = readerVm::authenticatedOkHttpClient,
-                                )
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    BookReaderScreen(
+                                        uiState = readerState,
+                                        onBackClick = { closeReader() },
+                                        onRetryClick = readerVm::retry,
+                                        onToggleControls = readerVm::toggleControls,
+                                        onShowTocChange = readerVm::setShowToc,
+                                        onShowSettingsChange = readerVm::setShowSettings,
+                                        onThemeSelected = readerVm::setTheme,
+                                        onPageTurnModeSelected = readerVm::setPageTurnMode,
+                                        onLocationChanged = readerVm::onLocationChanged,
+                                        onComicReadingDirectionSelected = readerVm::setComicReadingDirection,
+                                        onFontFamilySelected = readerVm::setFontFamily,
+                                        onComicPageChanged = readerVm::onComicPageChanged,
+                                        onComicJumpToPage = readerVm::jumpToComicPage,
+                                        onFontSizePercentSelected = readerVm::setFontSizePercent,
+                                        onReaderOrientationSelected = readerVm::setReaderOrientation,
+                                        comicPageUrlProvider = { id, page -> readerVm.comicPageUrl(id, page) },
+                                        okHttpClientProvider = readerVm::authenticatedOkHttpClient,
+                                        bottomControls =
+                                            nowPlayingState.playback.currentTrack?.let {
+                                                {
+                                                    MiniPlayer(
+                                                        playback = nowPlayingState.playback,
+                                                        onExpand = { showNowPlaying = true },
+                                                        onTogglePlayPause = nowPlayingVm::togglePlayPause,
+                                                        onNext = nowPlayingVm::next,
+                                                        hasLyrics = lyrics != null,
+                                                        onShowLyrics = { nowPlayingVm.setLyricsVisible(true) },
+                                                        modifier =
+                                                            Modifier.windowInsetsPadding(
+                                                                WindowInsets.safeDrawing.only(
+                                                                    WindowInsetsSides.Bottom,
+                                                                ),
+                                                            ),
+                                                    )
+                                                }
+                                            },
+                                    )
+                                    if (showNowPlaying) {
+                                        BackHandler { showNowPlaying = false }
+                                        Surface(modifier = Modifier.fillMaxSize()) {
+                                            NowPlayingScreen(
+                                                uiState = nowPlayingState,
+                                                onCollapseClick = { showNowPlaying = false },
+                                                onCloseClick = {
+                                                    nowPlayingVm.releasePlayer()
+                                                    showNowPlaying = false
+                                                },
+                                                onTogglePlayPause = nowPlayingVm::togglePlayPause,
+                                                onNext = nowPlayingVm::next,
+                                                onPrevious = nowPlayingVm::previous,
+                                                onSeekTo = nowPlayingVm::seekTo,
+                                                onToggleShuffle = nowPlayingVm::toggleShuffle,
+                                                onCycleRepeat = nowPlayingVm::cycleRepeatMode,
+                                                onMoveInQueue = { from, to -> nowPlayingVm.moveInQueue(from, to) },
+                                                onRemoveFromQueue = nowPlayingVm::removeFromQueue,
+                                                onTrackClick = nowPlayingVm::playTrackAt,
+                                                onRetryClick = nowPlayingVm::retryLastAlbum,
+                                                onToggleLyrics = {
+                                                    nowPlayingVm.setLyricsVisible(true)
+                                                    showNowPlaying = false
+                                                },
+                                                onToggleFavorite = nowPlayingVm::toggleFavorite,
+                                                onArtistClick = { artistId, artistName ->
+                                                    val musicLibrary =
+                                                        (libraryState as? LibraryListUiState.Loaded)
+                                                            ?.libraries
+                                                            ?.firstOrNull { it.type == LibraryType.MUSIC }
+                                                    if (musicLibrary != null) {
+                                                        showNowPlaying = false
+                                                        closeReader()
+                                                        selectedItemId = null
+                                                        selectedLibraryId = musicLibrary.id
+                                                        musicVm.openArtist(
+                                                            library = musicLibrary,
+                                                            artist =
+                                                                MusicArtist(
+                                                                    id = artistId,
+                                                                    name = artistName.orEmpty(),
+                                                                    albumCount = 0,
+                                                                    trackCount = 0,
+                                                                ),
+                                                        )
+                                                    }
+                                                },
+                                                modifier = Modifier.safeDrawingPadding(),
+                                            )
+                                        }
+                                    } else if (nowPlayingState.showLyrics && lyrics != null) {
+                                        BackHandler { nowPlayingVm.setLyricsVisible(false) }
+                                        Surface(modifier = Modifier.fillMaxSize()) {
+                                            LyricsScreen(
+                                                lyrics = lyrics,
+                                                playback = nowPlayingState.playback,
+                                                onClose = { nowPlayingVm.setLyricsVisible(false) },
+                                                onClosePlayerClick = {
+                                                    nowPlayingVm.releasePlayer()
+                                                    showNowPlaying = false
+                                                },
+                                                onSeekToLine = nowPlayingVm::seekTo,
+                                                onTogglePlayPause = nowPlayingVm::togglePlayPause,
+                                                onNext = nowPlayingVm::next,
+                                                onExpandPlayer = {
+                                                    nowPlayingVm.setLyricsVisible(false)
+                                                    showNowPlaying = true
+                                                },
+                                                modifier = Modifier.safeDrawingPadding(),
+                                            )
+                                        }
+                                    }
+                                }
                             } else if (showNowPlaying) {
                                 BackHandler { showNowPlaying = false }
                                 NowPlayingScreen(
