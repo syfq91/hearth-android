@@ -9,8 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.15] - 2026-12-28
+
 ### Added
 - Added Android 13+ themed icon support (`ic_launcher_monochrome.xml`) to `app-tv` adaptive launcher icons.
+- Show music `MiniPlayer` in the mobile book reader overlay alongside the header bar when a track is loaded, with Now Playing and Lyrics opening over the reader without resetting book position.
+- Shared `CenterRowBringIntoViewSpec` (`core-ui/.../HearthFocusSpecs.kt`) across mobile and TV scrollable lists and grids.
 
 ### Changed
 - Aligned mobile and TV adaptive launcher icons (`ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`) to center the Hearth flame at `(54, 54)` and fit inside the `66dp` safe zone (`60dp` tall, max radius `30dp`).
@@ -20,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Restricted `TokenAuthenticator` retries, refreshes, and session-expiry notifications to configured Hearth server origins (`internal HttpUrl.isConfiguredServer`) so bearer tokens are never sent to third-party hosts on a `401`.
+- Aligned cards, player controls, copy, and spacing tokens across mobile and TV screens (with updated Roborazzi screenshot goldens).
 
 ## [0.1.14] - 2026-12-27
 
