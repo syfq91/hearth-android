@@ -3,6 +3,7 @@ package com.hearth.android.core.api
 import com.hearth.android.core.api.generated.apis.AuthApi
 import com.hearth.android.core.api.generated.models.RefreshRequest
 import com.hearth.android.core.model.AuthTokens
+import com.hearth.android.core.model.ServerConfig
 import kotlinx.coroutines.runBlocking
 import okhttp3.Authenticator
 import okhttp3.Request
@@ -12,16 +13,24 @@ import okhttp3.Route
 /**
  * Handles 401 Unauthorized responses by rotating the single-use refresh token.
  * Refresh calls are serialized to prevent concurrent reuse of a rotated token.
+ *
+ * Only configured Hearth server origins are refreshed/retried so credentials
+ * are never sent to third-party hosts after a redirect or external URL.
  */
 class TokenAuthenticator(
     private val tokenStore: TokenStore,
     private val refreshApiProvider: () -> AuthApi?,
     private val onSessionExpired: () -> Unit,
+    private val serverConfigProvider: () -> ServerConfig?,
 ) : Authenticator {
     override fun authenticate(
         route: Route?,
         response: Response,
     ): Request? {
+        if (!response.request.url.isConfiguredServer(serverConfigProvider())) {
+            return null
+        }
+
         if (responseCount(response) >= MAX_RETRY_COUNT) {
             // Retried request rejected again: refreshed credentials are dead too.
             tokenStore.clear()

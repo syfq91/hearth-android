@@ -79,6 +79,7 @@ class HearthServiceFactory
                     tokenStore = tokenStore,
                     refreshApiProvider = refreshApiProvider,
                     onSessionExpired = onSessionExpired,
+                    serverConfigProvider = { serverConfigStore.get() },
                 )
             val authInterceptor =
                 AuthInterceptor(
