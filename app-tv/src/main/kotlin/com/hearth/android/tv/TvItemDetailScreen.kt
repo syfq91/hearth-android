@@ -263,7 +263,7 @@ fun TvItemDetailScreen(
                                                     detail.year?.toString(),
                                                     detail.contentRating?.takeIf { it.isNotBlank() },
                                                     detail.rating?.let { "★ %.1f".format(it) },
-                                                    detail.runtimeSeconds?.let { "${it / 60}m" },
+                                                    detail.runtimeSeconds?.let { "${it / 60} min" },
                                                     detail.genres
                                                         .take(3)
                                                         .joinToString(", ")
@@ -604,7 +604,7 @@ fun TvItemDetailScreen(
                                                 ) {
                                                     ep.runtimeSeconds?.takeIf { it > 0 }?.let { sec ->
                                                         Text(
-                                                            text = "${sec / 60}m",
+                                                            text = "${sec / 60} min",
                                                             style = MaterialTheme.typography.bodySmall,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         )

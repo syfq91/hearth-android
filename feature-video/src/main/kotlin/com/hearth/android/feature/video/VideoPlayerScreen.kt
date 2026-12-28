@@ -688,7 +688,7 @@ fun VideoPlayerScreen(
                                         modifier =
                                             Modifier
                                                 .size(14.dp)
-                                                .background(color = Color.White, shape = CircleShape),
+                                                .background(color = MaterialTheme.colorScheme.primary, shape = CircleShape),
                                     )
                                 },
                                 track = { sliderState ->
@@ -777,41 +777,50 @@ fun VideoPlayerScreen(
                             }
                         } else {
                             val containerWidth = maxWidth
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Row(
-                                    modifier = Modifier.widthIn(min = containerWidth),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
+                                if (endAtTime != null) {
+                                    EndAtPill(endAtTime = endAtTime)
+                                }
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
                                 ) {
-                                    TransportControlsPill(
-                                        isPlaying = uiState.playback.isPlaying,
-                                        hasChapters = chapters.isNotEmpty(),
-                                        onSkipPreviousChapter = onSkipPreviousChapter,
-                                        onRewind = { onSeekTo((position - seekStepMs).coerceAtLeast(0L)) },
-                                        onTogglePlayPause = onTogglePlayPause,
-                                        onForward = { onSeekTo((position + seekStepMs).coerceAtMost(maxSeekPos)) },
-                                        onSkipNextChapter = onSkipNextChapter,
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    ActionsControlsPill(
-                                        hasPreviousEpisode = uiState.previousEpisode != null,
-                                        hasNextEpisode = uiState.nextEpisode != null,
-                                        hasAudioTracks = !uiState.session?.audioTracks.isNullOrEmpty(),
-                                        hasSubtitleTracks = !uiState.session?.subtitleTracks.isNullOrEmpty(),
-                                        hasPip = onEnterPictureInPicture != null,
-                                        onPlayPreviousEpisode = onPlayPreviousEpisode,
-                                        onPlayNextEpisode = onPlayNextEpisode,
-                                        onOpenAudio = { activePicker = PlayerPickerSheet.AUDIO },
-                                        onOpenSubtitles = { activePicker = PlayerPickerSheet.SUBTITLE },
-                                        onOpenQuality = { activePicker = PlayerPickerSheet.QUALITY },
-                                        onOpenInfo = { activePicker = PlayerPickerSheet.INFO },
-                                        onEnterPictureInPicture = onEnterPictureInPicture ?: {},
-                                    )
+                                    Row(
+                                        modifier = Modifier.widthIn(min = containerWidth),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        TransportControlsPill(
+                                            isPlaying = uiState.playback.isPlaying,
+                                            hasChapters = chapters.isNotEmpty(),
+                                            onSkipPreviousChapter = onSkipPreviousChapter,
+                                            onRewind = { onSeekTo((position - seekStepMs).coerceAtLeast(0L)) },
+                                            onTogglePlayPause = onTogglePlayPause,
+                                            onForward = { onSeekTo((position + seekStepMs).coerceAtMost(maxSeekPos)) },
+                                            onSkipNextChapter = onSkipNextChapter,
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        ActionsControlsPill(
+                                            hasPreviousEpisode = uiState.previousEpisode != null,
+                                            hasNextEpisode = uiState.nextEpisode != null,
+                                            hasAudioTracks = !uiState.session?.audioTracks.isNullOrEmpty(),
+                                            hasSubtitleTracks = !uiState.session?.subtitleTracks.isNullOrEmpty(),
+                                            hasPip = onEnterPictureInPicture != null,
+                                            onPlayPreviousEpisode = onPlayPreviousEpisode,
+                                            onPlayNextEpisode = onPlayNextEpisode,
+                                            onOpenAudio = { activePicker = PlayerPickerSheet.AUDIO },
+                                            onOpenSubtitles = { activePicker = PlayerPickerSheet.SUBTITLE },
+                                            onOpenQuality = { activePicker = PlayerPickerSheet.QUALITY },
+                                            onOpenInfo = { activePicker = PlayerPickerSheet.INFO },
+                                            onEnterPictureInPicture = onEnterPictureInPicture ?: {},
+                                        )
+                                    }
                                 }
                             }
                         }

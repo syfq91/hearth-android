@@ -86,6 +86,7 @@ import com.hearth.android.core.model.formatMediaDisplayTitle
 import com.hearth.android.core.ui.components.HearthArtworkImage
 import com.hearth.android.core.ui.components.HearthErrorState
 import com.hearth.android.core.ui.components.HearthLoadingState
+import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 import kotlin.math.roundToInt
 
@@ -149,14 +150,14 @@ fun ItemDetailScreen(
                             text = stringResource(R.string.detail_download_error_format, message),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(horizontal = 20.dp),
+                            modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal),
                         )
                     }
                 }
 
                 if (movieDetail.genres.isNotEmpty()) {
                     item {
-                        Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal)) {
                             GenreChips(movieDetail.genres)
                         }
                     }
@@ -166,13 +167,13 @@ fun ItemDetailScreen(
                         Text(
                             text = overview,
                             style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(horizontal = 20.dp),
+                            modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal),
                         )
                     }
                 }
                 if (!movieDetail.mediaStreams.isEmpty) {
                     item {
-                        Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal)) {
                             MediaStreamsCard(
                                 streams = movieDetail.mediaStreams,
                                 trackSelection = uiState.trackSelection,
@@ -185,7 +186,7 @@ fun ItemDetailScreen(
                 if (movieDetail.cast.isNotEmpty()) {
                     item {
                         Column(
-                            modifier = Modifier.padding(horizontal = 20.dp),
+                            modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
@@ -247,7 +248,7 @@ fun ItemDetailScreen(
             uiState.detail != null -> {
                 val detail = uiState.detail
                 LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
@@ -574,6 +575,7 @@ private fun MovieHeroHeader(
                 imageUrl = heroImageUrl,
                 contentDescription = detail.title,
                 itemType = itemType,
+                showPlaceholderIcon = false,
                 modifier = Modifier.matchParentSize(),
             )
             Box(
@@ -594,7 +596,12 @@ private fun MovieHeroHeader(
                     Modifier
                         .fillMaxWidth()
                         .align(Alignment.BottomStart)
-                        .padding(start = 20.dp, end = 20.dp, top = topTextPadding, bottom = 4.dp),
+                        .padding(
+                            start = HearthSpacing.ScreenHorizontal,
+                            end = HearthSpacing.ScreenHorizontal,
+                            top = topTextPadding,
+                            bottom = 4.dp,
+                        ),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (seriesTitle != null) {

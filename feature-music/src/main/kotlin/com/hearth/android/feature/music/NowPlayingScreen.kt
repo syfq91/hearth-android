@@ -79,6 +79,7 @@ import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.formatMinutesSecondsMs
 import com.hearth.android.core.model.queueItemKeys
 import com.hearth.android.core.ui.components.HearthArtworkImage
+import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 
 @Composable
@@ -249,7 +250,7 @@ fun NowPlayingScreen(
                     val queueKeys = remember(playback.queue.items) { playback.queue.items.queueItemKeys() }
 
                     LazyColumn(
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxHeight().widthIn(max = 1200.dp).fillMaxWidth(),
                     ) {

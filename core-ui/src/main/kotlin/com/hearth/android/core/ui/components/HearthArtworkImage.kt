@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,9 +31,14 @@ fun HearthArtworkImage(
     contentDescription: String?,
     itemType: MediaItemType,
     modifier: Modifier = Modifier,
+    showPlaceholderIcon: Boolean = true,
 ) {
     Box(modifier = modifier) {
-        ArtworkPlaceholder(itemType = itemType, modifier = Modifier.fillMaxSize())
+        ArtworkPlaceholder(
+            itemType = itemType,
+            showIcon = showPlaceholderIcon,
+            modifier = Modifier.fillMaxSize(),
+        )
         if (!imageUrl.isNullOrBlank()) {
             AsyncImage(
                 model = imageUrl,
@@ -47,6 +53,7 @@ fun HearthArtworkImage(
 @Composable
 private fun ArtworkPlaceholder(
     itemType: MediaItemType,
+    showIcon: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val icon =
@@ -55,17 +62,20 @@ private fun ArtworkPlaceholder(
             MediaItemType.SERIES, MediaItemType.EPISODE -> Icons.Filled.Tv
             MediaItemType.ALBUM, MediaItemType.TRACK -> Icons.Filled.Album
             MediaItemType.BOOK -> Icons.AutoMirrored.Filled.MenuBook
-            MediaItemType.PERSON, MediaItemType.UNKNOWN -> Icons.Filled.Movie
+            MediaItemType.PERSON -> Icons.Filled.Person
+            MediaItemType.UNKNOWN -> Icons.Filled.Movie
         }
     Box(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(36.dp),
-        )
+        if (showIcon) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(36.dp),
+            )
+        }
     }
 }

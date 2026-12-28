@@ -49,6 +49,7 @@ import com.hearth.android.core.ui.components.HearthErrorState
 import com.hearth.android.core.ui.components.HearthLoadingState
 import com.hearth.android.core.ui.components.HearthMediaItemCard
 import com.hearth.android.core.ui.components.HearthPageHeader
+import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 
 @Composable
@@ -146,7 +147,7 @@ fun HomeScreen(
                         shelves.recentlyAddedByLibrary.isNotEmpty()
                 if (uiState.refreshErrorMessage != null) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = HearthSpacing.ScreenHorizontal, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -252,7 +253,7 @@ private fun HomeShelfRow(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = HearthSpacing.ScreenHorizontal),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -270,7 +271,7 @@ private fun HomeShelfRow(
             }
         }
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
+            contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(items, key = { it.id }) { item ->

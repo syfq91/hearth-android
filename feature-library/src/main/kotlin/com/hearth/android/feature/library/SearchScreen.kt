@@ -42,6 +42,7 @@ import com.hearth.android.core.ui.components.HearthErrorState
 import com.hearth.android.core.ui.components.HearthLoadingState
 import com.hearth.android.core.ui.components.HearthPageHeader
 import com.hearth.android.core.ui.components.artworkAspectRatio
+import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 
 @Composable
@@ -77,7 +78,7 @@ fun SearchScreen(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 4.dp),
+                    .padding(horizontal = HearthSpacing.ScreenHorizontal, vertical = 4.dp),
         )
 
         when (val result = uiState.resultState) {
@@ -155,10 +156,10 @@ private fun SearchMediaSection(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal),
         )
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
+            contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(items, key = { it.id }) { item ->
@@ -206,10 +207,10 @@ private fun SearchPeopleSection(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier.padding(horizontal = HearthSpacing.ScreenHorizontal),
         )
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
+            contentPadding = PaddingValues(horizontal = HearthSpacing.ScreenHorizontal),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(people, key = { it.id }) { person ->

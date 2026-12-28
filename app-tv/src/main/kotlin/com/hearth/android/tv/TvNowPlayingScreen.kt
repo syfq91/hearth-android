@@ -376,6 +376,12 @@ fun TvNowPlayingScreen(
                     itemsIndexed(playback.queue.items, key = { index, _ -> queueKeys[index] }) { index, queueTrack ->
                         val isCurrent = index == playback.currentIndex
                         val lastIndex = playback.queue.items.lastIndex
+                        val actionsSlotWidth =
+                            when {
+                                playback.queue.items.size <= 1 -> 0.dp
+                                playback.queue.items.size == 2 -> 100.dp
+                                else -> 152.dp
+                            }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -412,28 +418,36 @@ fun TvNowPlayingScreen(
                                     }
                                 }
                             }
-                            if (!isCurrent) {
-                                if (index > 0) {
-                                    IconButton(onClick = { onMoveInQueue(index, index - 1) }) {
-                                        Icon(
-                                            imageVector = Icons.Filled.KeyboardArrowUp,
-                                            contentDescription = stringResource(R.string.tv_music_queue_move_up),
-                                        )
+                            if (actionsSlotWidth > 0.dp) {
+                                Row(
+                                    modifier = Modifier.width(actionsSlotWidth),
+                                    horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    if (!isCurrent) {
+                                        if (index > 0) {
+                                            IconButton(onClick = { onMoveInQueue(index, index - 1) }) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.KeyboardArrowUp,
+                                                    contentDescription = stringResource(R.string.tv_music_queue_move_up),
+                                                )
+                                            }
+                                        }
+                                        if (index < lastIndex) {
+                                            IconButton(onClick = { onMoveInQueue(index, index + 1) }) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.KeyboardArrowDown,
+                                                    contentDescription = stringResource(R.string.tv_music_queue_move_down),
+                                                )
+                                            }
+                                        }
+                                        IconButton(onClick = { onRemoveFromQueue(index) }) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Close,
+                                                contentDescription = stringResource(R.string.tv_music_queue_remove),
+                                            )
+                                        }
                                     }
-                                }
-                                if (index < lastIndex) {
-                                    IconButton(onClick = { onMoveInQueue(index, index + 1) }) {
-                                        Icon(
-                                            imageVector = Icons.Filled.KeyboardArrowDown,
-                                            contentDescription = stringResource(R.string.tv_music_queue_move_down),
-                                        )
-                                    }
-                                }
-                                IconButton(onClick = { onRemoveFromQueue(index) }) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Close,
-                                        contentDescription = stringResource(R.string.tv_music_queue_remove),
-                                    )
                                 }
                             }
                         }
