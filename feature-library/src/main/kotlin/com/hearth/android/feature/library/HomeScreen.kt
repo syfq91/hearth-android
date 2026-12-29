@@ -25,6 +25,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +71,16 @@ fun HomeScreen(
 ) {
     val listState = rememberLazyListState()
     var isTopBarVisible by rememberSaveable { mutableStateOf(true) }
+    val isAtTop by remember(listState) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+        }
+    }
+    LaunchedEffect(isAtTop) {
+        if (isAtTop) {
+            isTopBarVisible = true
+        }
+    }
     val topBarScrollConnection =
         remember(listState) {
             object : NestedScrollConnection {
@@ -76,6 +88,9 @@ fun HomeScreen(
                     available: Offset,
                     source: NestedScrollSource,
                 ): Offset {
+                    // Ignore programmatic/SideEffect scrolls so CenterRowBringIntoViewSpec
+                    // cannot oscillate with the collapsing header height.
+                    if (source != NestedScrollSource.UserInput) return Offset.Zero
                     if (available.y < -1f && listState.canScrollForward) {
                         isTopBarVisible = false
                     } else if (available.y > 1f) {
