@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.16] - 2026-12-29
+
 ### Added
 - Auto-set CBZ/CBR reading direction (`rtl`/`ltr`) from the server's `BookDetail.reading_direction` as a per-book override without overwriting global reader preferences.
 
@@ -19,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Switched `VideoPlayerScreen`'s `TrackSelectionDialog` from `Column` + `verticalScroll` to `LazyColumn`.
 
 ### Fixed
+- Prevented home header oscillation on controller navigation in `HomeScreen`.
+- Kept lyrics open across track changes or returned to the player in `app-mobile` / `feature-music`.
 - Stream book and comic downloads directly via OkHttp in `HearthBookRepository.downloadBookFile` instead of buffering the full response body in memory through Retrofit, fixing `OutOfMemoryError` crashes when opening large CBZ files.
 - Fixed `ServerConnectionScreen` "Server address" field using `ImeAction.Done` instead of `ImeAction.Next`.
 - Fixed `SettingsScreen` `.fillMaxWidth()` preceding `.widthIn(max = 640.dp)` on tablet and removed `mergeDescendants = true` on the playback language override row (adding `Modifier.weight(1f)` to the status label).
