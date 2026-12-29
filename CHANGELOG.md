@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stream book and comic downloads directly via OkHttp in `HearthBookRepository.downloadBookFile` instead of buffering the full response body in memory through Retrofit, fixing `OutOfMemoryError` crashes when opening large CBZ files.
 - Fixed `ServerConnectionScreen` "Server address" field using `ImeAction.Done` instead of `ImeAction.Next`.
 - Fixed `SettingsScreen` `.fillMaxWidth()` preceding `.widthIn(max = 640.dp)` on tablet and removed `mergeDescendants = true` on the playback language override row (adding `Modifier.weight(1f)` to the status label).
+- Removed duplicate top-edge `LinearProgressIndicator` during Home pull-to-refresh in `app-mobile` so only the `PullToRefreshBox` spinner is shown (keeping the top bar for `isReconnecting`).
 
 ## [0.1.15] - 2026-12-28
 

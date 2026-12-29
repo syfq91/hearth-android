@@ -62,7 +62,6 @@ import com.hearth.android.core.model.toOfflineMusicTrack
 import com.hearth.android.core.ui.input.TriggerKeySynthesizer
 import com.hearth.android.core.ui.theme.HearthTheme
 import com.hearth.android.feature.library.DownloadsViewModel
-import com.hearth.android.feature.library.HomeUiState
 import com.hearth.android.feature.library.HomeViewModel
 import com.hearth.android.feature.library.ItemDetailViewModel
 import com.hearth.android.feature.library.LibraryItemsViewModel
@@ -860,9 +859,8 @@ class MainActivity : FragmentActivity() {
                                     },
                                 )
                             }
-                            val isHomeRefreshing = (homeState as? HomeUiState.Loaded)?.isRefreshing == true
                             val showTopLoadingBar =
-                                (isHomeRefreshing || isReconnecting) &&
+                                isReconnecting &&
                                     playingItemId == null &&
                                     readingBookId == null
                             if (showTopLoadingBar) {
