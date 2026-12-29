@@ -79,9 +79,8 @@ fun ServerConnectionScreen(
                 keyboardOptions =
                     KeyboardOptions(
                         keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Done,
+                        imeAction = ImeAction.Next,
                     ),
-                keyboardActions = KeyboardActions(onDone = { onConnectClicked() }),
                 modifier = Modifier.fillMaxWidth(),
             )
 

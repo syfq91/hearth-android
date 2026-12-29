@@ -1,6 +1,7 @@
 package com.hearth.android.feature.library
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,12 +19,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -56,6 +59,7 @@ import com.hearth.android.core.ui.focus.ProvidePaddedHorizontalBringIntoView
 import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
@@ -163,16 +167,21 @@ fun HomeScreen(
                         shelves.recentAlbums.isNotEmpty() ||
                         shelves.recentlyAddedByLibrary.isNotEmpty()
                 if (uiState.refreshErrorMessage != null) {
+                    var isRefreshErrorExpanded by rememberSaveable(uiState.refreshErrorMessage) { mutableStateOf(false) }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = HearthSpacing.ScreenHorizontal, vertical = 4.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { isRefreshErrorExpanded = !isRefreshErrorExpanded }
+                                .padding(horizontal = HearthSpacing.ScreenHorizontal, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.home_refresh_error_format, uiState.refreshErrorMessage),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = if (isRefreshErrorExpanded) Int.MAX_VALUE else 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
@@ -191,67 +200,73 @@ fun HomeScreen(
                     }
                 } else {
                     ProvideCenterRowBringIntoView {
-                        LazyColumn(
-                            state = listState,
-                            contentPadding = PaddingValues(bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(20.dp),
+                        PullToRefreshBox(
+                            isRefreshing = uiState.isRefreshing,
+                            onRefresh = onRetryClick,
                             modifier = Modifier.fillMaxSize(),
                         ) {
-                            if (shelves.continueWatching.isNotEmpty()) {
-                                item {
-                                    HomeShelfRow(
-                                        title = stringResource(R.string.home_continue_watching),
-                                        items = shelves.continueWatching,
-                                        onItemClick = onItemClick,
-                                    )
+                            LazyColumn(
+                                state = listState,
+                                contentPadding = PaddingValues(bottom = 24.dp),
+                                verticalArrangement = Arrangement.spacedBy(20.dp),
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                if (shelves.continueWatching.isNotEmpty()) {
+                                    item {
+                                        HomeShelfRow(
+                                            title = stringResource(R.string.home_continue_watching),
+                                            items = shelves.continueWatching,
+                                            onItemClick = onItemClick,
+                                        )
+                                    }
                                 }
-                            }
-                            if (shelves.continueReading.isNotEmpty()) {
-                                item {
-                                    HomeShelfRow(
-                                        title = stringResource(R.string.home_continue_reading),
-                                        items = shelves.continueReading,
-                                        onItemClick = onItemClick,
-                                    )
+                                if (shelves.continueReading.isNotEmpty()) {
+                                    item {
+                                        HomeShelfRow(
+                                            title = stringResource(R.string.home_continue_reading),
+                                            items = shelves.continueReading,
+                                            onItemClick = onItemClick,
+                                        )
+                                    }
                                 }
-                            }
-                            if (shelves.nextUp.isNotEmpty()) {
-                                item {
-                                    HomeShelfRow(
-                                        title = stringResource(R.string.home_next_up),
-                                        items = shelves.nextUp,
-                                        onItemClick = onItemClick,
-                                    )
+                                if (shelves.nextUp.isNotEmpty()) {
+                                    item {
+                                        HomeShelfRow(
+                                            title = stringResource(R.string.home_next_up),
+                                            items = shelves.nextUp,
+                                            onItemClick = onItemClick,
+                                        )
+                                    }
                                 }
-                            }
-                            if (shelves.recentAlbums.isNotEmpty()) {
-                                item {
-                                    HomeShelfRow(
-                                        title = stringResource(R.string.home_recently_added_albums),
-                                        items = shelves.recentAlbums,
-                                        onItemClick = onItemClick,
-                                        onOpenLibraryClick = onOpenMusicLibraryClick,
-                                        openLibraryContentDescription =
-                                            stringResource(R.string.home_open_music_library),
-                                    )
+                                if (shelves.recentAlbums.isNotEmpty()) {
+                                    item {
+                                        HomeShelfRow(
+                                            title = stringResource(R.string.home_recently_added_albums),
+                                            items = shelves.recentAlbums,
+                                            onItemClick = onItemClick,
+                                            onOpenLibraryClick = onOpenMusicLibraryClick,
+                                            openLibraryContentDescription =
+                                                stringResource(R.string.home_open_music_library),
+                                        )
+                                    }
                                 }
-                            }
-                            if (shelves.recentlyAddedByLibrary.isNotEmpty()) {
-                                items(
-                                    items = shelves.recentlyAddedByLibrary,
-                                    key = { "recently_added_lib_${it.libraryId}" },
-                                ) { shelf ->
-                                    HomeShelfRow(
-                                        title = stringResource(R.string.home_recently_added_library, shelf.libraryName),
-                                        items = shelf.items,
-                                        onItemClick = onItemClick,
-                                        onOpenLibraryClick =
-                                            onOpenLibraryClick?.let { callback ->
-                                                { callback(Library(shelf.libraryId, shelf.libraryName, shelf.libraryType)) }
-                                            },
-                                        openLibraryContentDescription =
-                                            stringResource(R.string.home_open_library, shelf.libraryName),
-                                    )
+                                if (shelves.recentlyAddedByLibrary.isNotEmpty()) {
+                                    items(
+                                        items = shelves.recentlyAddedByLibrary,
+                                        key = { "recently_added_lib_${it.libraryId}" },
+                                    ) { shelf ->
+                                        HomeShelfRow(
+                                            title = stringResource(R.string.home_recently_added_library, shelf.libraryName),
+                                            items = shelf.items,
+                                            onItemClick = onItemClick,
+                                            onOpenLibraryClick =
+                                                onOpenLibraryClick?.let { callback ->
+                                                    { callback(Library(shelf.libraryId, shelf.libraryName, shelf.libraryType)) }
+                                                },
+                                            openLibraryContentDescription =
+                                                stringResource(R.string.home_open_library, shelf.libraryName),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -298,6 +313,7 @@ private fun HomeShelfRow(
                     HearthMediaItemCard(
                         item = item,
                         onClick = { onItemClick(item) },
+                        titleMaxLines = 2,
                         modifier = Modifier.width(136.dp),
                     )
                 }

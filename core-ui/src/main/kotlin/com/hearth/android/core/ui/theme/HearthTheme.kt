@@ -9,9 +9,9 @@ import androidx.compose.ui.graphics.Color
 
 val HearthAmber = Color(0xFFE07A38)
 val HearthAmberDark = Color(0xFFF49A5E)
-val HearthCharcoal = Color(0xFF141218)
-val HearthSurfaceDark = Color(0xFF1E1B24)
-val HearthOnDark = Color(0xFFF3EDF7)
+val HearthCharcoal = Color(0xFF171311)
+val HearthSurfaceDark = Color(0xFF1E1916)
+val HearthOnDark = Color(0xFFF4EAE2)
 
 val HearthDarkColorScheme =
     darkColorScheme(
@@ -29,11 +29,11 @@ val HearthDarkColorScheme =
         onSurface = HearthOnDark,
         surfaceVariant = Color(0xFF352F2C),
         onSurfaceVariant = Color(0xFFD0C4BC),
-        surfaceContainerLowest = Color(0xFF100E13),
-        surfaceContainerLow = Color(0xFF1B181F),
-        surfaceContainer = Color(0xFF211D23),
-        surfaceContainerHigh = Color(0xFF2B262C),
-        surfaceContainerHighest = Color(0xFF363034),
+        surfaceContainerLowest = Color(0xFF120E0C),
+        surfaceContainerLow = Color(0xFF1C1714),
+        surfaceContainer = Color(0xFF231D1A),
+        surfaceContainerHigh = Color(0xFF2D2622),
+        surfaceContainerHighest = Color(0xFF38302B),
         outline = Color(0xFF998E86),
         outlineVariant = Color(0xFF73655D),
     )

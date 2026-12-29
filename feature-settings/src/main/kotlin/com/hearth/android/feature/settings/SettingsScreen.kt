@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
@@ -80,7 +81,59 @@ fun SettingsScreen(
     onDownloadUpdateClicked: (() -> Unit)? = null,
     onInstallUpdateClicked: ((String) -> Unit)? = null,
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
+    var showSignOutConfirm by remember { mutableStateOf(false) }
+    var showChangeServerConfirm by remember { mutableStateOf(false) }
+
+    if (showSignOutConfirm) {
+        AlertDialog(
+            onDismissRequest = { showSignOutConfirm = false },
+            title = { Text(stringResource(R.string.settings_sign_out_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_sign_out_confirm_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showSignOutConfirm = false
+                        onSignOutClicked()
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_sign_out))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignOutConfirm = false }) {
+                    Text(stringResource(R.string.settings_cancel_edit_server))
+                }
+            },
+        )
+    }
+
+    if (showChangeServerConfirm) {
+        AlertDialog(
+            onDismissRequest = { showChangeServerConfirm = false },
+            title = { Text(stringResource(R.string.settings_change_server_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_change_server_confirm_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showChangeServerConfirm = false
+                        onChangeServerClicked()
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_change_server))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showChangeServerConfirm = false }) {
+                    Text(stringResource(R.string.settings_cancel_edit_server))
+                }
+            },
+        )
+    }
+
+    Column(
+        modifier = modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         HearthPageHeader(
             title = stringResource(R.string.profile_title),
             onBackClick = onBackClick,
@@ -89,10 +142,10 @@ fun SettingsScreen(
             modifier =
                 Modifier
                     .weight(1f)
+                    .widthIn(max = 640.dp)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp)
-                    .widthIn(max = 640.dp),
+                    .padding(horizontal = HearthSpacing.ScreenHorizontal, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
@@ -113,7 +166,7 @@ fun SettingsScreen(
                         value = uiState.role.ifBlank { "-" },
                     )
                     OutlinedButton(
-                        onClick = onSignOutClicked,
+                        onClick = { showSignOutConfirm = true },
                         enabled = !uiState.isSigningOut,
                     ) {
                         Text(stringResource(R.string.settings_sign_out))
@@ -260,7 +313,7 @@ fun SettingsScreen(
                                 }
                             }
                             OutlinedButton(
-                                onClick = onChangeServerClicked,
+                                onClick = { showChangeServerConfirm = true },
                                 enabled = !uiState.isSigningOut,
                             ) {
                                 Text(stringResource(R.string.settings_change_server))
@@ -432,7 +485,7 @@ fun SettingsScreen(
                             onSubtitleModeChanged != null
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -447,6 +500,7 @@ fun SettingsScreen(
                                         ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f).padding(end = 12.dp),
                                 )
                                 if (uiState.hasLocalPlaybackLanguageOverride && onResetPlaybackLanguageOverridesClicked != null) {
                                     OutlinedButton(onClick = onResetPlaybackLanguageOverridesClicked) {

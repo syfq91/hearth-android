@@ -15,13 +15,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hearth.android.core.model.MediaItemSummary
 import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.ui.R
 import com.hearth.android.core.ui.theme.HearthSpacing
 import com.hearth.android.core.ui.theme.HearthTheme
+import kotlin.math.roundToInt
 
 @Composable
 fun HearthMediaItemCard(
@@ -30,6 +35,7 @@ fun HearthMediaItemCard(
     modifier: Modifier = Modifier,
     aspectRatio: Float = artworkAspectRatio(item.type),
     titleMaxLines: Int = 1,
+    titleMinLines: Int = 1,
 ) {
     ElevatedCard(
         onClick = onClick,
@@ -44,11 +50,20 @@ fun HearthMediaItemCard(
                     modifier = Modifier.matchParentSize(),
                 )
                 item.progressFraction?.let { progress ->
+                    val progressLabel =
+                        stringResource(
+                            R.string.core_ui_progress_percent,
+                            (progress.coerceIn(0f, 1f) * 100f).roundToInt(),
+                        )
                     LinearProgressIndicator(
                         progress = { progress },
                         gapSize = 0.dp,
                         drawStopIndicator = {},
-                        modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.BottomCenter)
+                                .semantics { contentDescription = progressLabel },
                     )
                 }
             }
@@ -59,7 +74,7 @@ fun HearthMediaItemCard(
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleSmall,
-                    minLines = titleMaxLines,
+                    minLines = titleMinLines,
                     maxLines = titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )

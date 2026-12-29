@@ -40,6 +40,8 @@
     <string name="settings_username_label">Username</string>
     <string name="settings_role_label">Role</string>
     <string name="settings_sign_out">Sign out</string>
+    <string name="settings_sign_out_confirm_title">Sign out?</string>
+    <string name="settings_sign_out_confirm_message">You will need to sign in again to access your server.</string>
     <string name="settings_server_section">Server</string>
     <string name="settings_server_url_label">Address</string>
     <string name="settings_server_local_url_label">Local network address</string>
@@ -51,6 +53,8 @@
     <string name="settings_save_server">Save</string>
     <string name="settings_cancel_edit_server">Cancel</string>
     <string name="settings_change_server">Change server</string>
+    <string name="settings_change_server_confirm_title">Change server?</string>
+    <string name="settings_change_server_confirm_message">This will sign you out and disconnect from the current server.</string>
     <string name="settings_appearance_section">Appearance</string>
     <string name="settings_appearance_theme">Theme</string>
     <string name="settings_appearance_theme_system">System</string>

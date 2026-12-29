@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -904,6 +906,7 @@ fun VideoPlayerScreen(
                     onDismissRequest = { activePicker = null },
                     title = { Text(text = stringResource(R.string.player_info)) },
                     text = {
+                        // unslop-anything-ignore unvirtualized-list
                         Column(
                             modifier = Modifier.verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1040,10 +1043,11 @@ private fun TrackSelectionDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = title) },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-            ) {
-                options.forEachIndexed { index, (label, selected) ->
+            LazyColumn {
+                itemsIndexed(
+                    items = options,
+                    key = { index, (label, _) -> "${index}_$label" },
+                ) { index, (label, selected) ->
                     Row(
                         modifier =
                             Modifier
