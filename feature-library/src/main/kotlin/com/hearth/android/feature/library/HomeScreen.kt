@@ -27,6 +27,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -200,9 +202,20 @@ fun HomeScreen(
                     }
                 } else {
                     ProvideCenterRowBringIntoView {
+                        val pullToRefreshState = rememberPullToRefreshState()
                         PullToRefreshBox(
                             isRefreshing = uiState.isRefreshing,
                             onRefresh = onRetryClick,
+                            state = pullToRefreshState,
+                            indicator = {
+                                if (!uiState.isRefreshing) {
+                                    PullToRefreshDefaults.Indicator(
+                                        state = pullToRefreshState,
+                                        isRefreshing = false,
+                                        modifier = Modifier.align(Alignment.TopCenter),
+                                    )
+                                }
+                            },
                             modifier = Modifier.fillMaxSize(),
                         ) {
                             LazyColumn(

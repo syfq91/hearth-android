@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Restored the top-edge `LinearProgressIndicator` during Home refresh in `app-mobile` and hid `PullToRefreshBox`'s circular indicator while `isRefreshing` is true in `HomeScreen` (keeping drag feedback during pull).
+
 ## [0.1.16] - 2026-12-29
 
 ### Added
