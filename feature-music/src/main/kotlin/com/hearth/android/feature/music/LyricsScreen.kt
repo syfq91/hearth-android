@@ -2,6 +2,7 @@ package com.hearth.android.feature.music
 
 import android.app.Activity
 import android.view.WindowManager
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +40,7 @@ import com.hearth.android.core.ui.theme.HearthTheme
  */
 @Composable
 fun LyricsScreen(
-    lyrics: ParsedLyrics,
+    lyrics: ParsedLyrics?,
     playback: MusicPlaybackState,
     onClose: () -> Unit,
     onClosePlayerClick: () -> Unit,
@@ -82,12 +84,21 @@ fun LyricsScreen(
                     )
                 }
             }
-            LyricsView(
-                lyrics = lyrics,
-                positionMs = playback.positionMs,
-                onSeekToLine = onSeekToLine,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            )
+            if (lyrics != null) {
+                LyricsView(
+                    lyrics = lyrics,
+                    positionMs = playback.positionMs,
+                    onSeekToLine = onSeekToLine,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            } else {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
             if (playback.currentTrack != null) {
                 MiniPlayer(
                     playback = playback,

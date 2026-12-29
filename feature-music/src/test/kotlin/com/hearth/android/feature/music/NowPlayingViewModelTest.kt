@@ -12,6 +12,7 @@ import com.hearth.android.core.model.MusicQueue
 import com.hearth.android.core.model.MusicTrack
 import com.hearth.android.core.model.ParsedLyrics
 import com.hearth.android.core.player.MusicPlayerController
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -174,18 +175,22 @@ class NowPlayingViewModelTest {
                 )
             val queue = MusicQueue(listOf(track("a"), track("b")))
             val controller = FakeMusicPlayerController()
+            val lyricsGate = CompletableDeferred<Unit>()
             val repo =
                 FakeMusicRepository(
                     Result.failure(Exception()),
                     lyricsByTrackId = mapOf("a" to fetched),
-                )
+                ).apply { this.lyricsGate = lyricsGate }
             val vm = NowPlayingViewModel(repo, controller, FakeDetailRepository())
             backgroundScope.launch { vm.uiState.collect {} }
 
             controller.mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 0)
             runCurrent()
+            assertTrue(vm.uiState.value.isLoadingLyrics)
+            lyricsGate.complete(Unit)
             advanceUntilIdle()
 
+            assertFalse(vm.uiState.value.isLoadingLyrics)
             assertEquals(fetched, vm.uiState.value.lyrics)
             assertEquals(false, vm.uiState.value.showLyrics)
 
@@ -193,6 +198,7 @@ class NowPlayingViewModelTest {
             controller.mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 1)
             runCurrent()
             advanceUntilIdle()
+            assertFalse(vm.uiState.value.isLoadingLyrics)
             assertEquals(null, vm.uiState.value.lyrics)
         }
 
@@ -330,6 +336,7 @@ class NowPlayingViewModelTest {
         private val lyricsByTrackId: Map<String, ParsedLyrics?> = emptyMap(),
     ) : MusicRepository {
         var failLyrics: Boolean = false
+        var lyricsGate: CompletableDeferred<Unit>? = null
         val lyricsRequests = mutableListOf<String>()
 
         override suspend fun getAlbum(albumId: String): Result<MusicAlbum> = album
@@ -348,6 +355,7 @@ class NowPlayingViewModelTest {
 
         override suspend fun getLyrics(trackId: String): Result<ParsedLyrics?> {
             lyricsRequests += trackId
+            lyricsGate?.await()
             return if (failLyrics) {
                 Result.failure(java.io.IOException("offline"))
             } else {

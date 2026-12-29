@@ -312,14 +312,6 @@ class MainActivity : FragmentActivity() {
                             val playerState by playerVm.uiState.collectAsStateWithLifecycle()
                             val nowPlayingState by nowPlayingVm.uiState.collectAsStateWithLifecycle()
                             val lyrics = nowPlayingState.lyrics
-
-                            // A track without lyrics must not leave the lyrics
-                            // screen (or its "shown" state) lingering.
-                            LaunchedEffect(lyrics, nowPlayingState.showLyrics) {
-                                if (lyrics == null && nowPlayingState.showLyrics) {
-                                    nowPlayingVm.setLyricsVisible(false)
-                                }
-                            }
                             val readerVm: ReaderViewModel = hiltViewModel()
                             val readerState by readerVm.uiState.collectAsStateWithLifecycle()
                             val downloadsVm: DownloadsViewModel = hiltViewModel()
@@ -331,6 +323,23 @@ class MainActivity : FragmentActivity() {
                             var playingItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             var showNowPlaying by rememberSaveable { mutableStateOf(false) }
                             var readingBookId by rememberSaveable { mutableStateOf<String?>(null) }
+
+                            // Keep lyrics open while the next track's lyrics load;
+                            // if the track has no lyrics, return to the full player
+                            // instead of minimizing.
+                            LaunchedEffect(
+                                lyrics,
+                                nowPlayingState.showLyrics,
+                                nowPlayingState.isLoadingLyrics,
+                                nowPlayingState.playback.currentTrack,
+                            ) {
+                                if (nowPlayingState.showLyrics && lyrics == null && !nowPlayingState.isLoadingLyrics) {
+                                    nowPlayingVm.setLyricsVisible(false)
+                                    if (nowPlayingState.playback.currentTrack != null) {
+                                        showNowPlaying = true
+                                    }
+                                }
+                            }
 
                             // Navigation ids are saved across process death, but the
                             // Activity-scoped ViewModels start empty. Restore the detail
@@ -413,8 +422,10 @@ class MainActivity : FragmentActivity() {
                                 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                             }
 
+                            val showingLyricsOverlay =
+                                nowPlayingState.showLyrics && (lyrics != null || nowPlayingState.isLoadingLyrics)
                             val showingNowPlayingOverlay =
-                                showNowPlaying || (nowPlayingState.showLyrics && lyrics != null)
+                                showNowPlaying || showingLyricsOverlay
                             DisposableEffect(readingBookId, showingNowPlayingOverlay) {
                                 isReaderActive = readingBookId != null && !showingNowPlayingOverlay
                                 onDispose {
@@ -571,7 +582,7 @@ class MainActivity : FragmentActivity() {
                                                 modifier = Modifier.safeDrawingPadding(),
                                             )
                                         }
-                                    } else if (nowPlayingState.showLyrics && lyrics != null) {
+                                    } else if (showingLyricsOverlay) {
                                         BackHandler { nowPlayingVm.setLyricsVisible(false) }
                                         Surface(modifier = Modifier.fillMaxSize()) {
                                             LyricsScreen(
@@ -641,7 +652,7 @@ class MainActivity : FragmentActivity() {
                                     },
                                     modifier = Modifier.safeDrawingPadding(),
                                 )
-                            } else if (nowPlayingState.showLyrics && lyrics != null) {
+                            } else if (showingLyricsOverlay) {
                                 BackHandler { nowPlayingVm.setLyricsVisible(false) }
                                 LyricsScreen(
                                     lyrics = lyrics,

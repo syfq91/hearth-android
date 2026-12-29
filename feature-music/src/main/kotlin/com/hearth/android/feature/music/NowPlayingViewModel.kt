@@ -30,6 +30,8 @@ data class NowPlayingUiState(
     val errorMessage: String? = null,
     /** Parsed embedded lyrics of the current track; null when untagged. */
     val lyrics: ParsedLyrics? = null,
+    /** Whether lyrics for the current track are still being fetched from the server. */
+    val isLoadingLyrics: Boolean = false,
     /** Whether the lyrics panel replaces the artwork/queue. */
     val showLyrics: Boolean = false,
     /** Favorite state of the current track, including optimistic updates. */
@@ -59,6 +61,7 @@ class NowPlayingViewModel
         private val errorMessage = MutableStateFlow<String?>(null)
         private val showLyrics = MutableStateFlow(false)
         private val fetchedLyrics = MutableStateFlow<Map<String, ParsedLyrics?>>(emptyMap())
+        private val lyricsFetchFailed = MutableStateFlow<Set<String>>(emptySet())
         private val favoriteOverrides = MutableStateFlow<Map<String, Boolean>>(emptyMap())
         private val actionErrorMessage = MutableStateFlow<String?>(null)
         private val lyricsFetching = mutableSetOf<String>()
@@ -76,6 +79,7 @@ class NowPlayingViewModel
                     val track = playback.currentTrack
                     if (track != null && track.id != lastLyricsTrackId) {
                         lastLyricsTrackId = track.id
+                        lyricsFetchFailed.update { it - track.id }
                         maybeFetchLyrics(track)
                     }
                 }
@@ -99,14 +103,21 @@ class NowPlayingViewModel
                         showLyrics = showLyrics,
                     )
                 },
-                combine(fetchedLyrics, favoriteOverrides) { fetched, favorites ->
-                    fetched to favorites
+                combine(fetchedLyrics, favoriteOverrides, lyricsFetchFailed) { fetched, favorites, failed ->
+                    Triple(fetched, favorites, failed)
                 },
                 actionErrorMessage,
-            ) { base, (fetched, favorites), actionError ->
+            ) { base, (fetched, favorites, failed), actionError ->
                 val track = base.playback.currentTrack
+                val isLoadingLyrics =
+                    track != null &&
+                        track.lyrics == null &&
+                        !track.streamUrl.startsWith("file:") &&
+                        track.id !in fetched &&
+                        track.id !in failed
                 base.copy(
                     lyrics = resolveLyrics(track, fetched),
+                    isLoadingLyrics = isLoadingLyrics,
                     isFavorite = track?.let { favorites[it.id] ?: it.isFavorite } ?: false,
                     actionErrorMessage = actionError,
                 )
@@ -258,6 +269,9 @@ class NowPlayingViewModel
                     fetchedLyrics.update { current ->
                         if (track.id in current) current else current + (track.id to parsed)
                     }
+                    lyricsFetchFailed.update { it - track.id }
+                } else {
+                    lyricsFetchFailed.update { it + track.id }
                 }
             }
         }
@@ -285,6 +299,7 @@ class NowPlayingViewModel
             errorMessage.value = null
             showLyrics.value = false
             fetchedLyrics.value = emptyMap()
+            lyricsFetchFailed.value = emptySet()
             lyricsFetching.clear()
             favoriteOverrides.value = emptyMap()
             actionErrorMessage.value = null
