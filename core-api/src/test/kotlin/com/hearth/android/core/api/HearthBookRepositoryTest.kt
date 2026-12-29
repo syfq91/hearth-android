@@ -5,6 +5,9 @@ import com.hearth.android.core.model.LoginResult
 import com.hearth.android.core.model.ServerConfig
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -31,6 +34,52 @@ class HearthBookRepositoryTest {
             repo.comicPageUrl("book-1", 3, width = 1080),
         )
     }
+
+    @Test
+    fun `downloadBookFile streams response directly to disk and writes meta`() =
+        runTest {
+            val server = MockWebServer()
+            val payload = ByteArray(64 * 1024) { (it % 251).toByte() }
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(200)
+                    .addHeader("ETag", "\"v1\"")
+                    .setBody(okio.Buffer().write(payload)),
+            )
+            server.start()
+            val tempDir =
+                kotlin.io.path
+                    .createTempDirectory("hearth-dl-test-")
+                    .toFile()
+            try {
+                val serverStore =
+                    InMemoryServerConfigStore(
+                        ServerConfig(
+                            baseUrl =
+                                server
+                                    .url("/")
+                                    .toString()
+                                    .trimEnd('/'),
+                            allowCleartext = true,
+                        ),
+                    )
+                val factory = HearthServiceFactory(serverStore, InMemoryTokenStore(), OkHttpClient(), SessionExpiryBus())
+                val repo = HearthBookRepository(factory)
+                val dest = File(tempDir, "book-1.cbz")
+
+                val result = repo.downloadBookFile("book-1", "cbz", dest).getOrThrow()
+
+                assertEquals(dest, result)
+                assertArrayEquals(payload, dest.readBytes())
+                assertEquals("\"v1\"", BookFileMeta.read(dest)?.eTag)
+                val request = server.takeRequest()
+                assertEquals("GET", request.method)
+                assertEquals("/api/v1/books/book-1/file/cbz", request.path)
+            } finally {
+                tempDir.deleteRecursively()
+                server.shutdown()
+            }
+        }
 
     @Test
     fun `live server downloads epub and syncs reading progress`() =

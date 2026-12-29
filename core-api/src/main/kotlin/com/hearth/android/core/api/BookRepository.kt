@@ -112,36 +112,44 @@ class HearthBookRepository
                             return@withContext Result.success(destFile)
                         }
                     }
-                    val api =
-                        serviceFactory.createAuthenticatedService(BooksApi::class.java)
+                    val baseUrl =
+                        serviceFactory.activeBaseUrl()?.trimEnd('/')
                             ?: return@withContext Result.failure(IllegalStateException("No server configured"))
-                    val response = api.downloadBookFileApiV1BooksBookIdFileFormatGet(bookId, format)
-                    if (!response.isSuccessful) {
-                        return@withContext Result.failure(
-                            HearthNetworkErrorMapper.httpFailure(
-                                response.code(),
-                                "Failed to download book ($format): HTTP ${response.code()}",
-                            ),
-                        )
-                    }
-                    val body = response.body() ?: return@withContext Result.failure(IOException("Empty file body"))
-                    destFile.parentFile?.mkdirs()
-                    val tempFile = File(destFile.parentFile, "${destFile.name}.tmp")
-                    body.byteStream().use { input ->
-                        tempFile.outputStream().use { output ->
-                            input.copyTo(output)
+                    val request =
+                        Request
+                            .Builder()
+                            .url("$baseUrl/api/v1/books/$bookId/file/$format")
+                            .get()
+                            .build()
+                    val call = serviceFactory.createAuthenticatedOkHttpClient().newCall(request)
+                    call.execute().use { response ->
+                        if (!response.isSuccessful) {
+                            return@withContext Result.failure(
+                                HearthNetworkErrorMapper.httpFailure(
+                                    response.code,
+                                    "Failed to download book ($format): HTTP ${response.code}",
+                                ),
+                            )
                         }
-                    }
-                    if (!tempFile.renameTo(destFile)) {
-                        tempFile.copyTo(destFile, overwrite = true)
-                        tempFile.delete()
-                    }
-                    runCatching {
-                        BookFileMeta(
-                            eTag = response.headers().get("ETag"),
-                            lastModified = response.headers().get("Last-Modified"),
-                            contentLength = destFile.length(),
-                        ).writeTo(destFile)
+                        val body = response.body ?: return@withContext Result.failure(IOException("Empty file body"))
+                        destFile.parentFile?.mkdirs()
+                        val tempFile = File(destFile.parentFile, "${destFile.name}.tmp")
+                        body.byteStream().use { input ->
+                            tempFile.outputStream().use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                        if (!tempFile.renameTo(destFile)) {
+                            tempFile.copyTo(destFile, overwrite = true)
+                            tempFile.delete()
+                        }
+                        runCatching {
+                            BookFileMeta(
+                                eTag = response.header("ETag"),
+                                lastModified = response.header("Last-Modified"),
+                                contentLength = destFile.length(),
+                            ).writeTo(destFile)
+                        }
                     }
                     Result.success(destFile)
                 } catch (ce: CancellationException) {
