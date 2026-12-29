@@ -1,11 +1,18 @@
 package com.hearth.android.core.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 val HearthAmber = Color(0xFFE07A38)
 val HearthAmberDark = Color(0xFFF49A5E)
@@ -23,6 +30,10 @@ val HearthDarkColorScheme =
         onSecondary = Color(0xFF3B2E26),
         secondaryContainer = Color(0xFF52443C),
         onSecondaryContainer = Color(0xFFF3DDD2),
+        tertiary = Color(0xFFC6CB94),
+        onTertiary = Color(0xFF2F330A),
+        tertiaryContainer = Color(0xFF454A1E),
+        onTertiaryContainer = Color(0xFFE2E7AE),
         background = HearthCharcoal,
         onBackground = HearthOnDark,
         surface = HearthSurfaceDark,
@@ -48,6 +59,10 @@ private val LightColorScheme =
         onSecondary = Color.White,
         secondaryContainer = Color(0xFFF3DDD2),
         onSecondaryContainer = Color(0xFF251912),
+        tertiary = Color(0xFF5D6234),
+        onTertiary = Color.White,
+        tertiaryContainer = Color(0xFFE2E7AE),
+        onTertiaryContainer = Color(0xFF1A1D00),
         background = Color(0xFFFFFBF8),
         onBackground = Color(0xFF1E1B18),
         surface = Color(0xFFFFF8F4),
@@ -63,6 +78,34 @@ private val LightColorScheme =
         outlineVariant = Color(0xFFD5C6BC),
     )
 
+val HearthTypography =
+    Typography(
+        displayLarge = TextStyle(fontSize = 57.sp, lineHeight = 64.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.25).sp),
+        displayMedium = TextStyle(fontSize = 45.sp, lineHeight = 52.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp),
+        displaySmall = TextStyle(fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp),
+        headlineLarge = TextStyle(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp),
+        headlineMedium = TextStyle(fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp),
+        headlineSmall = TextStyle(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp),
+        titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp),
+        titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
+        titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp),
+        bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.5.sp),
+        bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.25.sp),
+        bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.4.sp),
+        labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp),
+        labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.5.sp),
+        labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.5.sp),
+    )
+
+val HearthShapes =
+    Shapes(
+        extraSmall = RoundedCornerShape(4.dp),
+        small = RoundedCornerShape(8.dp),
+        medium = RoundedCornerShape(12.dp),
+        large = RoundedCornerShape(16.dp),
+        extraLarge = RoundedCornerShape(28.dp),
+    )
+
 @Composable
 fun HearthTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -70,6 +113,8 @@ fun HearthTheme(
 ) {
     MaterialTheme(
         colorScheme = if (darkTheme) HearthDarkColorScheme else LightColorScheme,
+        typography = HearthTypography,
+        shapes = HearthShapes,
         content = content,
     )
 }

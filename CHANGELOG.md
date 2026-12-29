@@ -14,9 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Added `applicationIdSuffix = ".debug"` and debug app names (`Hearth Debug`, `Hearth TV Debug`) to `app-mobile` and `app-tv` debug builds so debug and release APKs can be installed side by side.
+- Applied Material 3 (`material-you`) tokens around the Hearth ember seed: explicit `HearthTypography` and `HearthShapes` scales, warm-olive `tertiary` color roles, warm charcoal dark surfaces/containers, `16dp` compact / `24dp` expanded horizontal spacing, and shadow-free tonal `Card` surfaces (`surfaceContainerLow`) in `HearthMediaItemCard`.
+- Added confirmation dialogs for `Sign out` and `Change server` on `SettingsScreen`, pull-to-refresh (`PullToRefreshBox`) and expandable refresh error banners on `HomeScreen`, and TalkBack progress semantics plus `titleMinLines`/`titleMaxLines` separation on `HearthMediaItemCard`.
+- Switched `VideoPlayerScreen`'s `TrackSelectionDialog` from `Column` + `verticalScroll` to `LazyColumn`.
 
 ### Fixed
 - Stream book and comic downloads directly via OkHttp in `HearthBookRepository.downloadBookFile` instead of buffering the full response body in memory through Retrofit, fixing `OutOfMemoryError` crashes when opening large CBZ files.
+- Fixed `ServerConnectionScreen` "Server address" field using `ImeAction.Done` instead of `ImeAction.Next`.
+- Fixed `SettingsScreen` `.fillMaxWidth()` preceding `.widthIn(max = 640.dp)` on tablet and removed `mergeDescendants = true` on the playback language override row (adding `Modifier.weight(1f)` to the status label).
 
 ## [0.1.15] - 2026-12-28
 
