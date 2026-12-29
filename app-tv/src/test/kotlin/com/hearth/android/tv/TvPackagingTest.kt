@@ -22,7 +22,8 @@ class TvPackagingTest {
 
         val appInfo = pm.getApplicationInfo(context.packageName, 0)
         assertNotEquals("Expected TV banner on application", 0, appInfo.banner)
-        assertEquals("Hearth TV", pm.getApplicationLabel(appInfo).toString())
+        val expectedLabel = if (context.packageName.endsWith(".debug")) "Hearth TV Debug" else "Hearth TV"
+        assertEquals(expectedLabel, pm.getApplicationLabel(appInfo).toString())
 
         val leanbackIntent =
             Intent(Intent.ACTION_MAIN).apply {
