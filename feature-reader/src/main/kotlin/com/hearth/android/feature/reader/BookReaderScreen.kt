@@ -237,7 +237,7 @@ fun BookReaderScreen(
                                 bookId = uiState.bookId,
                                 totalPages = uiState.totalPages,
                                 initialPage = uiState.currentPage,
-                                readingDirection = uiState.preferences.comicReadingDirection,
+                                readingDirection = uiState.effectiveComicReadingDirection,
                                 cbzArchivePath = uiState.cbzArchivePath,
                                 cbzEntries = uiState.cbzEntries,
                                 comicPageUrlProvider = comicPageUrlProvider,
@@ -337,6 +337,7 @@ fun BookReaderScreen(
             ReaderSettingsSheet(
                 preferences = uiState.preferences,
                 showComicReadingDirection = uiState.isStreamedComic,
+                selectedComicReadingDirection = uiState.effectiveComicReadingDirection,
                 showFontFamily = !uiState.isStreamedComic && uiState.format != ReaderFormat.PDF,
                 onDismiss = { onShowSettingsChange(false) },
                 onThemeSelected = onThemeSelected,
@@ -1070,6 +1071,7 @@ fun ReaderSettingsSheet(
     onThemeSelected: (ReaderTheme) -> Unit,
     onPageTurnModeSelected: (ReaderPageTurnMode) -> Unit,
     showComicReadingDirection: Boolean = false,
+    selectedComicReadingDirection: ComicReadingDirection = preferences.comicReadingDirection,
     onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},
     showFontFamily: Boolean = false,
     onFontFamilySelected: (ReaderFontFamily) -> Unit = {},
@@ -1284,11 +1286,11 @@ fun ReaderSettingsSheet(
                                         stringResource(R.string.reader_reading_direction_vertical)
                                 }
                             FilterChip(
-                                selected = preferences.comicReadingDirection == direction,
+                                selected = selectedComicReadingDirection == direction,
                                 onClick = { onComicReadingDirectionSelected(direction) },
                                 label = { Text(label) },
                                 leadingIcon =
-                                    if (preferences.comicReadingDirection == direction) {
+                                    if (selectedComicReadingDirection == direction) {
                                         {
                                             Icon(
                                                 imageVector = Icons.Filled.Check,

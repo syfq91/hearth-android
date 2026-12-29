@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Auto-set CBZ/CBR reading direction (`rtl`/`ltr`) from the server's `BookDetail.reading_direction` as a per-book override without overwriting global reader preferences.
+
 ### Changed
 - Added `applicationIdSuffix = ".debug"` and debug app names (`Hearth Debug`, `Hearth TV Debug`) to `app-mobile` and `app-tv` debug builds so debug and release APKs can be installed side by side.
 

@@ -41,3 +41,5 @@ Readium Kotlin Toolkit represents positions as JSON `Locator` objects (`href`, `
   - Page-based readers store `page:<1-based-page>` (e.g., `page:14`) in `locator`, and `(currentPage / totalPages) * 100.0` in `percentage`.
 - **Resuming on Android**:
   - `ReadingLocatorMapper.resolvePageNumber(progress, totalPages)` parses `page:N` or JSON `{"page": N, ...}` (used by Hearth's web PDF reader), and otherwise estimates the page from `percentage * totalPages`.
+- **Reading direction**:
+  - When opening a CBZ or CBR (streamed or locally cached), the reader fetches `BookDetail.reading_direction` (`"rtl"` / `"ltr"`) and applies it as a per-book override (`effectiveComicReadingDirection`) without overwriting the user's saved global preference. Selecting a direction manually in Settings still overrides immediately and persists as the default.

@@ -156,6 +156,29 @@ class ReaderViewModelTest {
         }
 
     @Test
+    fun `cbz auto sets reading direction from server without overwriting global preference`() =
+        runTest(testDispatcher) {
+            val store = InMemoryReaderPreferencesStore()
+            val repo = FakeBookRepository(readingDirectionOverride = "rtl")
+            val vm =
+                ReaderViewModel(
+                    bookRepository = repo,
+                    publicationLoader = FakePublicationLoader(),
+                    preferencesStore = store,
+                )
+
+            vm.openBook("cbz-rtl", "Manga", listOf("cbz"))
+            runCurrent()
+
+            assertEquals(ComicReadingDirection.RIGHT_TO_LEFT, vm.uiState.value.effectiveComicReadingDirection)
+            assertEquals(ComicReadingDirection.LEFT_TO_RIGHT, store.get().comicReadingDirection)
+
+            vm.setComicReadingDirection(ComicReadingDirection.VERTICAL)
+            assertEquals(ComicReadingDirection.VERTICAL, vm.uiState.value.effectiveComicReadingDirection)
+            assertEquals(ComicReadingDirection.VERTICAL, store.get().comicReadingDirection)
+        }
+
+    @Test
     fun `cbr opens via server page streaming and syncs page locator`() =
         runTest(testDispatcher) {
             val repo = FakeBookRepository()
@@ -585,6 +608,7 @@ class ReaderViewModelTest {
 
     private class FakeBookRepository(
         private val pageCountOverride: Int? = 20,
+        private val readingDirectionOverride: String? = null,
         private val serverProgress: BookReadingProgress? = null,
         private val updateFails: Boolean = false,
     ) : BookRepository {
@@ -598,6 +622,7 @@ class ReaderViewModelTest {
                     title = "Sample Comic",
                     formats = listOf("cbr"),
                     pageCount = pageCountOverride,
+                    readingDirection = readingDirectionOverride,
                 ),
             )
 

@@ -60,6 +60,7 @@ data class ReaderUiState(
     val comicScrollTargetPage: Int = 0,
     val comicScrollRequestId: Int = 0,
     val preferences: ReaderPreferences = ReaderPreferences(),
+    val comicReadingDirectionOverride: ComicReadingDirection? = null,
     val showControls: Boolean = false,
     val showToc: Boolean = false,
     val showSettings: Boolean = false,
@@ -67,6 +68,9 @@ data class ReaderUiState(
 ) {
     val isStreamedComic: Boolean
         get() = publication == null && (format == ReaderFormat.CBR || format == ReaderFormat.CBZ) && totalPages > 0
+
+    val effectiveComicReadingDirection: ComicReadingDirection
+        get() = comicReadingDirectionOverride ?: preferences.comicReadingDirection
 }
 
 @HiltViewModel
@@ -126,6 +130,7 @@ class ReaderViewModel
                     toc = emptyList(),
                     comicScrollTargetPage = 0,
                     comicScrollRequestId = 0,
+                    comicReadingDirectionOverride = null,
                     showControls = false,
                     showToc = false,
                     showSettings = false,
@@ -200,8 +205,13 @@ class ReaderViewModel
                 openServerStreamedComic(bookId, ReaderFormat.CBZ, backgroundDownload = false)
                 return
             }
-            val (savedProgress, syncedBaseline) =
-                resolveSavedProgress(bookId, bookRepository.getReadingProgress(bookId).getOrNull())
+            val (savedProgress, syncedBaseline, serverDirection) =
+                coroutineScope {
+                    val progressDeferred = async { bookRepository.getReadingProgress(bookId).getOrNull() }
+                    val detailDeferred = async { bookRepository.getBookDetail(bookId).getOrNull() }
+                    val (progress, baseline) = resolveSavedProgress(bookId, progressDeferred.await())
+                    Triple(progress, baseline, serverDirectionToComicDirection(detailDeferred.await()?.readingDirection))
+                }
             val totalPages = entries.size
             val startPage = ReadingLocatorMapper.resolvePageNumber(savedProgress, totalPages)
             val pct = (startPage.toDouble() / totalPages.toDouble()) * 100.0
@@ -217,6 +227,7 @@ class ReaderViewModel
                     totalPages = totalPages,
                     currentPage = startPage,
                     currentPercentage = pct,
+                    comicReadingDirectionOverride = serverDirection,
                     errorMessage = null,
                 )
             }
@@ -368,6 +379,7 @@ class ReaderViewModel
                     latestLocator = ReadingLocatorMapper.formatPageLocator(startPage)
                     lastSyncedLocator = syncedBaseline
                     latestPercentage = pct
+                    val serverDirection = serverDirectionToComicDirection(detail.readingDirection)
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -375,6 +387,7 @@ class ReaderViewModel
                             totalPages = totalPages,
                             currentPage = startPage,
                             currentPercentage = pct,
+                            comicReadingDirectionOverride = serverDirection,
                             errorMessage = null,
                         )
                     }
@@ -583,7 +596,12 @@ class ReaderViewModel
 
         fun setComicReadingDirection(direction: ComicReadingDirection) {
             preferencesStore.saveComicReadingDirection(direction)
-            _uiState.update { it.copy(preferences = it.preferences.copy(comicReadingDirection = direction)) }
+            _uiState.update {
+                it.copy(
+                    preferences = it.preferences.copy(comicReadingDirection = direction),
+                    comicReadingDirectionOverride = direction,
+                )
+            }
         }
 
         fun closeBook(onProgressSynced: () -> Unit = {}) {
@@ -661,6 +679,13 @@ class ReaderViewModel
 
         companion object {
             private const val SYNC_DEBOUNCE_MS = 2_000L
+
+            fun serverDirectionToComicDirection(readingDirection: String?): ComicReadingDirection? =
+                when (readingDirection?.trim()?.lowercase()) {
+                    "rtl" -> ComicReadingDirection.RIGHT_TO_LEFT
+                    "ltr" -> ComicReadingDirection.LEFT_TO_RIGHT
+                    else -> null
+                }
 
             fun selectFormat(formats: List<String>): ReaderFormat {
                 val parsed = formats.map { ReaderFormat.fromString(it) }

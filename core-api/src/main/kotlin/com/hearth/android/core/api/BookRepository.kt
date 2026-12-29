@@ -86,6 +86,7 @@ class HearthBookRepository
                             overview = book.overview,
                             formats = book.formats.orEmpty(),
                             pageCount = book.pageCount,
+                            readingDirection = book.readingDirection,
                             publisher = book.publisher,
                             coverUrl = ImageUrlResolver.fromImageId(baseUrl, book.coverImageId),
                             progressPercent = book.progress?.percentage?.toDouble(),

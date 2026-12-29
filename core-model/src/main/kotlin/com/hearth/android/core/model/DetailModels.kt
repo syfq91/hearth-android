@@ -139,6 +139,7 @@ sealed interface MediaDetail {
         val overview: String? = null,
         val formats: List<String> = emptyList(),
         val pageCount: Int? = null,
+        val readingDirection: String? = null,
         val publisher: String? = null,
         val coverUrl: String? = null,
         val progressPercent: Double? = null,
