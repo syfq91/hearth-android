@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Added `applicationIdSuffix = ".debug"` and debug app names (`Hearth Debug`, `Hearth TV Debug`) to `app-mobile` and `app-tv` debug builds so debug and release APKs can be installed side by side.
+
 ### Fixed
 - Stream book and comic downloads directly via OkHttp in `HearthBookRepository.downloadBookFile` instead of buffering the full response body in memory through Retrofit, fixing `OutOfMemoryError` crashes when opening large CBZ files.
 
