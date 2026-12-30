@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,8 +76,15 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -186,6 +194,8 @@ fun BookReaderScreen(
     }
 
     var activeNavigator by remember { mutableStateOf<Navigator?>(null) }
+    var comicTurnPage by remember { mutableStateOf<((Int) -> Boolean)?>(null) }
+    val readerFocusRequester = remember { FocusRequester() }
     val statusPageLabel =
         when {
             uiState.format == ReaderFormat.EPUB && uiState.totalPagesInChapter > 0 ->
@@ -202,6 +212,31 @@ fun BookReaderScreen(
         !uiState.isLoading &&
             uiState.errorMessage == null &&
             (uiState.isStreamedComic || uiState.publication != null)
+
+    LaunchedEffect(hasActiveContent, uiState.showControls, uiState.showToc, uiState.showSettings) {
+        if (hasActiveContent && !uiState.showControls && !uiState.showToc && !uiState.showSettings) {
+            runCatching { readerFocusRequester.requestFocus() }
+        }
+    }
+
+    fun handleHorizontalDirection(isLeft: Boolean): Boolean {
+        if (uiState.isStreamedComic) {
+            val isRtl = uiState.effectiveComicReadingDirection == ComicReadingDirection.RIGHT_TO_LEFT
+            val delta =
+                when {
+                    isLeft -> if (isRtl) 1 else -1
+                    else -> if (isRtl) -1 else 1
+                }
+            return comicTurnPage?.invoke(delta) ?: false
+        }
+        val overflowNav = activeNavigator as? OverflowableNavigator ?: return false
+        if (isLeft) {
+            overflowNav.goBackward(animated = true)
+        } else {
+            overflowNav.goForward(animated = true)
+        }
+        return true
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         when {
@@ -231,7 +266,28 @@ fun BookReaderScreen(
                             .background(statusBgColor)
                             .windowInsetsPadding(WindowInsets.safeDrawing),
                 ) {
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .focusRequester(readerFocusRequester)
+                                .focusable()
+                                .onPreviewKeyEvent { keyEvent ->
+                                    if (keyEvent.type != KeyEventType.KeyDown ||
+                                        uiState.showControls ||
+                                        uiState.showToc ||
+                                        uiState.showSettings
+                                    ) {
+                                        return@onPreviewKeyEvent false
+                                    }
+                                    when (keyEvent.key) {
+                                        Key.DirectionLeft -> handleHorizontalDirection(isLeft = true)
+                                        Key.DirectionRight -> handleHorizontalDirection(isLeft = false)
+                                        else -> false
+                                    }
+                                },
+                    ) {
                         if (uiState.isStreamedComic) {
                             ComicPageReader(
                                 bookId = uiState.bookId,
@@ -243,6 +299,7 @@ fun BookReaderScreen(
                                 comicPageUrlProvider = comicPageUrlProvider,
                                 okHttpClientProvider = okHttpClientProvider,
                                 onPageChanged = onComicPageChanged,
+                                onTurnPageHandlerChanged = { comicTurnPage = it },
                                 scrollTargetPage = uiState.comicScrollTargetPage,
                                 scrollRequestId = uiState.comicScrollRequestId,
                                 onTap = onToggleControls,
@@ -515,6 +572,7 @@ private fun ComicPageReader(
     onPageChanged: (Int) -> Unit,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
+    onTurnPageHandlerChanged: (((Int) -> Boolean)?) -> Unit = {},
     scrollTargetPage: Int = 0,
     scrollRequestId: Int = 0,
 ) {
@@ -540,6 +598,28 @@ private fun ComicPageReader(
             initialPage = initialIndex,
             pageCount = { totalPages },
         )
+
+    DisposableEffect(readingDirection, totalPages, listState, pagerState) {
+        if (totalPages <= 0) {
+            onTurnPageHandlerChanged(null)
+        } else {
+            onTurnPageHandlerChanged { delta ->
+                if (delta == 0) {
+                    false
+                } else {
+                    if (readingDirection == ComicReadingDirection.VERTICAL) {
+                        val target = (listState.firstVisibleItemIndex + delta).coerceIn(0, totalPages - 1)
+                        coroutineScope.launch { listState.animateScrollToItem(target) }
+                    } else {
+                        val target = (pagerState.currentPage + delta).coerceIn(0, totalPages - 1)
+                        coroutineScope.launch { pagerState.animateScrollToPage(target) }
+                    }
+                    true
+                }
+            }
+        }
+        onDispose { onTurnPageHandlerChanged(null) }
+    }
 
     if (readingDirection == ComicReadingDirection.VERTICAL) {
         LaunchedEffect(listState, readingDirection, scrollRequestId) {
