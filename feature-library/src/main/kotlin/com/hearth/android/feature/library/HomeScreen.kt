@@ -2,6 +2,7 @@ package com.hearth.android.feature.library
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -87,6 +89,8 @@ fun HomeScreen(
             isTopBarVisible = true
         }
     }
+    val isDragged by listState.interactionSource.collectIsDraggedAsState()
+    val isDraggedState = rememberUpdatedState(isDragged)
     val topBarScrollConnection =
         remember(listState) {
             object : NestedScrollConnection {
@@ -94,9 +98,11 @@ fun HomeScreen(
                     available: Offset,
                     source: NestedScrollSource,
                 ): Offset {
-                    // Ignore programmatic/SideEffect scrolls so CenterRowBringIntoViewSpec
-                    // cannot oscillate with the collapsing header height.
-                    if (source != NestedScrollSource.UserInput) return Offset.Zero
+                    // Only collapse/expand the header for actual touch drags.
+                    // BringIntoView focus scrolls (controller/D-pad) also arrive with
+                    // NestedScrollSource.UserInput and would otherwise oscillate with the
+                    // collapsing header height.
+                    if (source != NestedScrollSource.UserInput || !isDraggedState.value) return Offset.Zero
                     if (available.y < -1f && listState.canScrollForward) {
                         isTopBarVisible = false
                     } else if (available.y > 1f) {
