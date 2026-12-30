@@ -68,6 +68,7 @@ fun SettingsScreen(
     onSaveServerClicked: (() -> Unit)? = null,
     onCancelEditServerClicked: (() -> Unit)? = null,
     onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)? = null,
+    onSmartDownloadsEnabledChanged: ((Boolean) -> Unit)? = null,
     onThemeModeChanged: ((AppThemeMode) -> Unit)? = null,
     onOpenDownloadsClicked: (() -> Unit)? = null,
     onAutoLandscapeVideoChanged: ((Boolean) -> Unit)? = null,
@@ -358,7 +359,10 @@ fun SettingsScreen(
                 }
             }
 
-            if (onWifiOnlyDownloadsChanged != null || onOpenDownloadsClicked != null) {
+            if (onWifiOnlyDownloadsChanged != null ||
+                onSmartDownloadsEnabledChanged != null ||
+                onOpenDownloadsClicked != null
+            ) {
                 ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -391,6 +395,32 @@ fun SettingsScreen(
                                 Switch(
                                     checked = uiState.wifiOnlyDownloads,
                                     onCheckedChange = onWifiOnlyDownloadsChanged,
+                                )
+                            }
+                        }
+                        if (onSmartDownloadsEnabledChanged != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_downloads_smart),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_downloads_smart_subtitle),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = uiState.smartDownloadsEnabled,
+                                    onCheckedChange = onSmartDownloadsEnabledChanged,
                                 )
                             }
                         }

@@ -827,6 +827,7 @@ class MainActivity : FragmentActivity() {
                                         detailVm.downloadEpisode(episode)
                                     },
                                     onWifiOnlyDownloadsChanged = settingsVm::onWifiOnlyDownloadsChanged,
+                                    onSmartDownloadsEnabledChanged = settingsVm::onSmartDownloadsEnabledChanged,
                                     onThemeModeChanged = settingsVm::onThemeModeChanged,
                                     onAutoLandscapeVideoChanged = settingsVm::onAutoLandscapeVideoChanged,
                                     onPreferredAudioLanguageChanged = settingsVm::onPreferredAudioLanguageChanged,

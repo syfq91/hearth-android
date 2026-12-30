@@ -280,6 +280,7 @@ class ItemDetailViewModelTest {
             artworkUrl: String?,
             libraryId: String?,
             libraryName: String?,
+            isSmartDownload: Boolean,
         ): Result<Unit> {
             if (failEnqueue) return Result.failure(IllegalStateException("No space left"))
             items.value =

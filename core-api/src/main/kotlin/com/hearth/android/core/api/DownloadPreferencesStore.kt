@@ -11,7 +11,17 @@ import javax.inject.Singleton
 
 data class DownloadPreferences(
     val wifiOnly: Boolean = true,
-)
+    val smartDownloadsEnabled: Boolean = false,
+    val smartDownloadEpisodesPerShow: Int = DEFAULT_SMART_EPISODES_PER_SHOW,
+    val smartDownloadMaxShows: Int = DEFAULT_SMART_MAX_SHOWS,
+    val smartDownloadMaxMovies: Int = DEFAULT_SMART_MAX_MOVIES,
+) {
+    companion object {
+        const val DEFAULT_SMART_EPISODES_PER_SHOW = 3
+        const val DEFAULT_SMART_MAX_SHOWS = 5
+        const val DEFAULT_SMART_MAX_MOVIES = 2
+    }
+}
 
 /**
  * Stores user preferences for offline media downloads.
@@ -22,6 +32,8 @@ interface DownloadPreferencesStore {
     fun get(): DownloadPreferences
 
     fun setWifiOnly(wifiOnly: Boolean)
+
+    fun setSmartDownloadsEnabled(enabled: Boolean) = Unit
 }
 
 class InMemoryDownloadPreferencesStore(
@@ -34,6 +46,10 @@ class InMemoryDownloadPreferencesStore(
 
     override fun setWifiOnly(wifiOnly: Boolean) {
         _preferences.value = _preferences.value.copy(wifiOnly = wifiOnly)
+    }
+
+    override fun setSmartDownloadsEnabled(enabled: Boolean) {
+        _preferences.value = _preferences.value.copy(smartDownloadsEnabled = enabled)
     }
 }
 
@@ -57,16 +73,23 @@ class SharedPrefsDownloadPreferencesStore
 
         override fun setWifiOnly(wifiOnly: Boolean) {
             prefs.edit { putBoolean(KEY_WIFI_ONLY, wifiOnly) }
-            _preferences.value = DownloadPreferences(wifiOnly = wifiOnly)
+            _preferences.value = _preferences.value.copy(wifiOnly = wifiOnly)
+        }
+
+        override fun setSmartDownloadsEnabled(enabled: Boolean) {
+            prefs.edit { putBoolean(KEY_SMART_DOWNLOADS_ENABLED, enabled) }
+            _preferences.value = _preferences.value.copy(smartDownloadsEnabled = enabled)
         }
 
         private fun readPrefs(): DownloadPreferences =
             DownloadPreferences(
                 wifiOnly = prefs.getBoolean(KEY_WIFI_ONLY, true),
+                smartDownloadsEnabled = prefs.getBoolean(KEY_SMART_DOWNLOADS_ENABLED, false),
             )
 
         private companion object {
             const val PREFS_NAME = "hearth_download_prefs"
             const val KEY_WIFI_ONLY = "wifi_only"
+            const val KEY_SMART_DOWNLOADS_ENABLED = "smart_downloads_enabled"
         }
     }

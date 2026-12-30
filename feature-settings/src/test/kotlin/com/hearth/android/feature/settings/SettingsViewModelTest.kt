@@ -14,6 +14,7 @@ import com.hearth.android.core.api.InMemoryServerConfigStore
 import com.hearth.android.core.api.InMemoryThemePreferencesStore
 import com.hearth.android.core.api.InMemoryUpdatePreferencesStore
 import com.hearth.android.core.api.ServerConnectionRepository
+import com.hearth.android.core.api.SmartDownloadsPolicy
 import com.hearth.android.core.api.UpdatePreferences
 import com.hearth.android.core.model.AuthState
 import com.hearth.android.core.model.LoginResult
@@ -149,6 +150,29 @@ class SettingsViewModelTest {
 
             assertFalse(downloadPrefs.get().wifiOnly)
             assertEquals(1, policy.reapplyCount)
+        }
+
+    @Test
+    fun `smart downloads toggle persists preference and reapplies smart policy`() =
+        runTest {
+            val serverStore = InMemoryServerConfigStore()
+            val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user")))
+            val downloadPrefs = InMemoryDownloadPreferencesStore(DownloadPreferences(smartDownloadsEnabled = false))
+            val smartPolicy = FakeSmartDownloadsPolicy()
+            val vm =
+                SettingsViewModel(
+                    authRepo,
+                    serverStore,
+                    downloadPreferencesStore = downloadPrefs,
+                    downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
+                    smartDownloadsPolicy = smartPolicy,
+                )
+
+            vm.onSmartDownloadsEnabledChanged(true)
+            advanceUntilIdle()
+
+            assertTrue(downloadPrefs.get().smartDownloadsEnabled)
+            assertEquals(1, smartPolicy.reapplyCount)
         }
 
     @Test
@@ -361,6 +385,14 @@ class SettingsViewModelTest {
         var reapplyCount = 0
 
         override suspend fun reapplyWifiOnlyPolicy() {
+            reapplyCount++
+        }
+    }
+
+    private class FakeSmartDownloadsPolicy : SmartDownloadsPolicy {
+        var reapplyCount = 0
+
+        override fun reapplySmartDownloadsPolicy() {
             reapplyCount++
         }
     }

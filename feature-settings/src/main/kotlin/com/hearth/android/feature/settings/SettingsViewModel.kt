@@ -16,12 +16,14 @@ import com.hearth.android.core.api.InMemoryThemePreferencesStore
 import com.hearth.android.core.api.InMemoryUpdatePreferencesStore
 import com.hearth.android.core.api.NoOpAppUpdateRepository
 import com.hearth.android.core.api.NoOpServerConnectionRepository
+import com.hearth.android.core.api.NoOpSmartDownloadsPolicy
 import com.hearth.android.core.api.NoOpUserPreferencesRepository
 import com.hearth.android.core.api.PlaybackPreferences
 import com.hearth.android.core.api.PlaybackPreferencesStore
 import com.hearth.android.core.api.ServerConfigStore
 import com.hearth.android.core.api.ServerConnectionRepository
 import com.hearth.android.core.api.ServerVersionWarning
+import com.hearth.android.core.api.SmartDownloadsPolicy
 import com.hearth.android.core.api.SubtitleMode
 import com.hearth.android.core.api.ThemePreferencesStore
 import com.hearth.android.core.api.UpdatePreferences
@@ -60,6 +62,7 @@ data class SettingsUiState(
     val allowCleartext: Boolean = false,
     val serverEdit: ServerEditState = ServerEditState(),
     val wifiOnlyDownloads: Boolean = true,
+    val smartDownloadsEnabled: Boolean = false,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val autoLandscapeVideo: Boolean = true,
     val preferredAudioLanguage: String? = null,
@@ -82,6 +85,7 @@ class SettingsViewModel
         private val downloadPreferencesStore: DownloadPreferencesStore = InMemoryDownloadPreferencesStore(),
         private val playbackPreferencesStore: PlaybackPreferencesStore = InMemoryPlaybackPreferencesStore(),
         private val downloadNetworkPolicy: DownloadNetworkPolicy,
+        private val smartDownloadsPolicy: SmartDownloadsPolicy = NoOpSmartDownloadsPolicy,
         private val updatePreferencesStore: UpdatePreferencesStore = InMemoryUpdatePreferencesStore(),
         private val appUpdateRepository: AppUpdateRepository = NoOpAppUpdateRepository(),
         private val serverConnectionRepository: ServerConnectionRepository = NoOpServerConnectionRepository(),
@@ -144,6 +148,7 @@ class SettingsViewModel
                     allowCleartext = serverConfig?.allowCleartext == true,
                     serverEdit = currentServerEdit,
                     wifiOnlyDownloads = downloadPrefs.wifiOnly,
+                    smartDownloadsEnabled = downloadPrefs.smartDownloadsEnabled,
                     themeMode = themeMode,
                     autoLandscapeVideo = playbackPrefs.autoLandscapeVideo,
                     preferredAudioLanguage = playbackPrefs.preferredAudioLanguage,
@@ -172,6 +177,11 @@ class SettingsViewModel
             viewModelScope.launch {
                 downloadNetworkPolicy.reapplyWifiOnlyPolicy()
             }
+        }
+
+        fun onSmartDownloadsEnabledChanged(enabled: Boolean) {
+            downloadPreferencesStore.setSmartDownloadsEnabled(enabled)
+            smartDownloadsPolicy.reapplySmartDownloadsPolicy()
         }
 
         fun onAutoLandscapeVideoChanged(enabled: Boolean) {

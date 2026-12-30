@@ -61,6 +61,7 @@ interface DownloadRepository {
         artworkUrl: String? = null,
         libraryId: String? = null,
         libraryName: String? = null,
+        isSmartDownload: Boolean = false,
     ): Result<Unit>
 
     suspend fun enqueueMusicTrackDownload(
@@ -195,6 +196,7 @@ class HearthDownloadRepository
             artworkUrl: String?,
             libraryId: String?,
             libraryName: String?,
+            isSmartDownload: Boolean,
         ): Result<Unit> =
             withContext(ioDispatcher) {
                 try {
@@ -250,6 +252,7 @@ class HearthDownloadRepository
                             durationMs = session.durationMs,
                             status = DownloadStatus.QUEUED,
                             createdAtMs = System.currentTimeMillis(),
+                            isSmartDownload = isSmartDownload,
                         )
                     dao.upsert(item.toEntity())
                     scheduleWorker(itemId)

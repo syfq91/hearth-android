@@ -114,6 +114,10 @@ abstract class CoreApiModule {
 
     @Binds
     @Singleton
+    abstract fun bindSmartDownloadsPolicy(impl: HearthSmartDownloadsPolicy): SmartDownloadsPolicy
+
+    @Binds
+    @Singleton
     abstract fun bindCatalogCache(impl: RoomCatalogCache): CatalogCache
 
     @Binds
@@ -151,8 +155,11 @@ abstract class CoreApiModule {
                     context,
                     DownloadDatabase::class.java,
                     "hearth_downloads.db",
-                ).addMigrations(DownloadDatabase.MIGRATION_1_2, DownloadDatabase.MIGRATION_2_3)
-                .build()
+                ).addMigrations(
+                    DownloadDatabase.MIGRATION_1_2,
+                    DownloadDatabase.MIGRATION_2_3,
+                    DownloadDatabase.MIGRATION_3_4,
+                ).build()
 
         @Provides
         @Singleton

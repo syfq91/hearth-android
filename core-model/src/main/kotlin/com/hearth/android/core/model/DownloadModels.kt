@@ -57,6 +57,8 @@ data class DownloadedItem(
     val createdAtMs: Long = 0L,
     /** Lyrics snapshot (LRC or plain text) captured at enqueue time; null when untagged. */
     val lyrics: String? = null,
+    /** True when managed automatically by Smart Downloads (auto-deleted after watched). */
+    val isSmartDownload: Boolean = false,
 ) {
     val isCompleted: Boolean
         get() = status == DownloadStatus.COMPLETED
@@ -122,4 +124,8 @@ interface DownloadScheduler {
     fun cancelDownload(itemId: String)
 
     fun schedulePendingProgressSync()
+
+    fun scheduleSmartDownloads() = Unit
+
+    fun cancelSmartDownloads() = Unit
 }

@@ -275,6 +275,7 @@ class MusicBrowseViewModelTest {
             artworkUrl: String?,
             libraryId: String?,
             libraryName: String?,
+            isSmartDownload: Boolean,
         ): Result<Unit> = Result.success(Unit)
 
         override suspend fun enqueueMusicTrackDownload(

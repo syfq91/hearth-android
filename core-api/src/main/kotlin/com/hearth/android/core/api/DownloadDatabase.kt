@@ -47,6 +47,7 @@ data class DownloadedItemEntity(
     val lyrics: String? = null,
     val libraryId: String? = null,
     val libraryName: String? = null,
+    val isSmartDownload: Boolean = false,
 )
 
 @Entity(tableName = "pending_progress")
@@ -122,7 +123,7 @@ interface DownloadDao {
 
 @Database(
     entities = [DownloadedItemEntity::class, PendingProgressEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class DownloadDatabase : RoomDatabase() {
@@ -141,6 +142,13 @@ abstract class DownloadDatabase : RoomDatabase() {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL("ALTER TABLE downloads ADD COLUMN libraryId TEXT")
                     db.execSQL("ALTER TABLE downloads ADD COLUMN libraryName TEXT")
+                }
+            }
+
+        val MIGRATION_3_4 =
+            object : Migration(3, 4) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE downloads ADD COLUMN isSmartDownload INTEGER NOT NULL DEFAULT 0")
                 }
             }
     }
@@ -175,6 +183,7 @@ internal fun DownloadedItemEntity.toDomain(): DownloadedItem =
         lyrics = lyrics,
         libraryId = libraryId,
         libraryName = libraryName,
+        isSmartDownload = isSmartDownload,
     )
 
 internal fun DownloadedItem.toEntity(): DownloadedItemEntity =
@@ -204,6 +213,7 @@ internal fun DownloadedItem.toEntity(): DownloadedItemEntity =
         lyrics = lyrics,
         libraryId = libraryId,
         libraryName = libraryName,
+        isSmartDownload = isSmartDownload,
     )
 
 internal fun PendingProgressEntity.toDomain(): PendingProgressSync =
