@@ -286,6 +286,116 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `auto check opens dialog when cached latest version is newer even if recently checked`() =
+        runTest {
+            val updateInfo =
+                AppUpdateInfo(
+                    versionName = "0.2.0",
+                    releaseNotes = "Fixes",
+                    assetName = "hearth-mobile-0.2.0-universal.apk",
+                    downloadUrl = "https://github.com/syfq91/hearth-android/releases/download/v0.2.0/hearth-mobile-0.2.0-universal.apk",
+                    sizeBytes = 1024L,
+                    checksumUrl = null,
+                    htmlUrl = null,
+                )
+            val nowMs = 1_000_000L
+            val updatePrefs =
+                InMemoryUpdatePreferencesStore(
+                    UpdatePreferences(
+                        autoCheckDaily = true,
+                        lastCheckedAtMs = nowMs - 60_000L,
+                        latestAvailableVersion = "0.2.0",
+                    ),
+                )
+            val fakeUpdateRepo =
+                object : AppUpdateRepository {
+                    override suspend fun checkForUpdate(
+                        currentVersion: String,
+                        variant: AppUpdateVariant,
+                        supportedAbis: List<String>,
+                    ): Result<AppUpdateInfo?> = Result.success(updateInfo)
+
+                    override suspend fun downloadUpdate(
+                        info: AppUpdateInfo,
+                        targetDir: File,
+                        onProgress: (Float?) -> Unit,
+                    ): Result<File> = Result.success(File(targetDir, info.assetName))
+                }
+            val vm =
+                SettingsViewModel(
+                    FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user"))),
+                    InMemoryServerConfigStore(),
+                    downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
+                    updatePreferencesStore = updatePrefs,
+                    appUpdateRepository = fakeUpdateRepo,
+                )
+
+            vm.uiState.test {
+                advanceUntilIdle()
+                vm.onAppStartedCheckForUpdate("0.1.0", AppUpdateVariant.MOBILE, listOf("arm64-v8a"), nowMs = nowMs)
+                advanceUntilIdle()
+                assertTrue(expectMostRecentItem().showUpdateDialog)
+            }
+        }
+
+    @Test
+    fun `background worker saving newer version opens update dialog while app is running`() =
+        runTest {
+            val updateInfo =
+                AppUpdateInfo(
+                    versionName = "0.2.0",
+                    releaseNotes = "Fixes",
+                    assetName = "hearth-mobile-0.2.0-universal.apk",
+                    downloadUrl = "https://github.com/syfq91/hearth-android/releases/download/v0.2.0/hearth-mobile-0.2.0-universal.apk",
+                    sizeBytes = 1024L,
+                    checksumUrl = null,
+                    htmlUrl = null,
+                )
+            val nowMs = 1_000_000L
+            val updatePrefs =
+                InMemoryUpdatePreferencesStore(
+                    UpdatePreferences(
+                        autoCheckDaily = true,
+                        lastCheckedAtMs = nowMs,
+                        latestAvailableVersion = null,
+                    ),
+                )
+            val fakeUpdateRepo =
+                object : AppUpdateRepository {
+                    override suspend fun checkForUpdate(
+                        currentVersion: String,
+                        variant: AppUpdateVariant,
+                        supportedAbis: List<String>,
+                    ): Result<AppUpdateInfo?> = Result.success(updateInfo)
+
+                    override suspend fun downloadUpdate(
+                        info: AppUpdateInfo,
+                        targetDir: File,
+                        onProgress: (Float?) -> Unit,
+                    ): Result<File> = Result.success(File(targetDir, info.assetName))
+                }
+            val vm =
+                SettingsViewModel(
+                    FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user"))),
+                    InMemoryServerConfigStore(),
+                    downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
+                    updatePreferencesStore = updatePrefs,
+                    appUpdateRepository = fakeUpdateRepo,
+                )
+
+            vm.uiState.test {
+                advanceUntilIdle()
+                vm.onAppStartedCheckForUpdate("0.1.0", AppUpdateVariant.MOBILE, listOf("arm64-v8a"), nowMs = nowMs)
+                advanceUntilIdle()
+                assertFalse(expectMostRecentItem().showUpdateDialog)
+
+                updatePrefs.setLastCheckResult(checkedAtMs = nowMs + 1_000L, latestAvailableVersion = "0.2.0")
+                advanceUntilIdle()
+                assertTrue(expectMostRecentItem().showUpdateDialog)
+            }
+        }
+
+    @Test
     fun `edit server updates config without signing out and reports errors`() =
         runTest {
             val serverStore =

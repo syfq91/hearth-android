@@ -31,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -274,27 +275,17 @@ class MainActivity : FragmentActivity() {
                         is AppEntryState.Ready -> {
                             val settingsVm: SettingsViewModel = hiltViewModel()
                             val settingsState by settingsVm.uiState.collectAsStateWithLifecycle()
-                            LaunchedEffect(Unit) {
-                                val currentVersion =
+                            val appVersionName =
+                                remember {
                                     runCatching {
                                         packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
                                     }.getOrDefault("")
+                                }
+                            LaunchedEffect(Unit) {
                                 settingsVm.onAppStartedCheckForUpdate(
-                                    currentVersion = currentVersion,
+                                    currentVersion = appVersionName,
                                     variant = AppUpdateVariant.MOBILE,
                                     supportedAbis = Build.SUPPORTED_ABIS.toList(),
-                                )
-                            }
-                            if (settingsState.showUpdateDialog) {
-                                AppUpdateDialog(
-                                    updateStatus = settingsState.updateStatus,
-                                    onDownloadClicked = {
-                                        settingsVm.onDownloadUpdateClicked(File(cacheDir, "updates"))
-                                    },
-                                    onInstallClicked = { apkPath ->
-                                        installUpdateApk(this@MainActivity, apkPath)
-                                    },
-                                    onDismiss = settingsVm::onDismissUpdateDialog,
                                 )
                             }
                             val libraryVm: LibraryListViewModel = hiltViewModel()
@@ -323,6 +314,19 @@ class MainActivity : FragmentActivity() {
                             var playingItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             var showNowPlaying by rememberSaveable { mutableStateOf(false) }
                             var readingBookId by rememberSaveable { mutableStateOf<String?>(null) }
+                            val isMediaActive = playingItemId != null || readingBookId != null
+                            if (settingsState.showUpdateDialog && !isMediaActive) {
+                                AppUpdateDialog(
+                                    updateStatus = settingsState.updateStatus,
+                                    onDownloadClicked = {
+                                        settingsVm.onDownloadUpdateClicked(File(cacheDir, "updates"))
+                                    },
+                                    onInstallClicked = { apkPath ->
+                                        installUpdateApk(this@MainActivity, apkPath)
+                                    },
+                                    onDismiss = settingsVm::onDismissUpdateDialog,
+                                )
+                            }
 
                             // Keep lyrics open while the next track's lyrics load;
                             // if the track has no lyrics, return to the full player
@@ -408,6 +412,11 @@ class MainActivity : FragmentActivity() {
                                                 if (sessionViewModel.onAppStarted()) {
                                                     homeVm.refresh()
                                                 }
+                                                settingsVm.onAppStartedCheckForUpdate(
+                                                    currentVersion = appVersionName,
+                                                    variant = AppUpdateVariant.MOBILE,
+                                                    supportedAbis = Build.SUPPORTED_ABIS.toList(),
+                                                )
                                             }
                                             Lifecycle.Event.ON_STOP -> {
                                                 sessionViewModel.onAppStopped()

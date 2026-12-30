@@ -97,7 +97,8 @@ class SettingsViewModel
         private val dismissedUpdateVersion = MutableStateFlow<String?>(null)
         private val serverEdit = MutableStateFlow(ServerEditState())
         private var editAllowCleartextManuallySet = false
-        private var autoCheckAttemptedThisSession = false
+        private var isCheckingAutoUpdate = false
+        private var appUpdateContext: AppUpdateContext? = null
 
         init {
             viewModelScope.launch {
@@ -105,6 +106,25 @@ class SettingsViewModel
                     if (state is AuthState.Authenticated) {
                         userPreferencesRepository.syncServerDefaults()
                     }
+                }
+            }
+            viewModelScope.launch {
+                updatePreferencesStore.preferences.collect { prefs ->
+                    val ctx = appUpdateContext ?: return@collect
+                    if (!prefs.autoCheckDaily) return@collect
+                    val latest = prefs.latestAvailableVersion ?: return@collect
+                    if (!isNewerAppVersion(latest, ctx.currentVersion)) return@collect
+                    if (dismissedUpdateVersion.value == latest) return@collect
+                    val existingVersion =
+                        when (val current = updateStatus.value) {
+                            is AppUpdateStatus.Available -> current.info.versionName
+                            is AppUpdateStatus.Downloading -> current.info.versionName
+                            is AppUpdateStatus.ReadyToInstall -> current.info.versionName
+                            is AppUpdateStatus.Checking -> return@collect
+                            else -> null
+                        }
+                    if (existingVersion == latest) return@collect
+                    fetchAutoUpdate(ctx.currentVersion, ctx.variant, ctx.supportedAbis, System.currentTimeMillis())
                 }
             }
         }
@@ -218,26 +238,50 @@ class SettingsViewModel
             supportedAbis: List<String>,
             nowMs: Long = System.currentTimeMillis(),
         ) {
-            if (autoCheckAttemptedThisSession || currentVersion.isBlank()) return
+            if (currentVersion.isBlank()) return
+            appUpdateContext = AppUpdateContext(currentVersion, variant, supportedAbis)
             val prefs = updatePreferencesStore.get()
             if (!prefs.autoCheckDaily) return
             val knownNewer =
-                prefs.latestAvailableVersion?.let { isNewerAppVersion(currentVersion, it) } == true
+                prefs.latestAvailableVersion?.let { isNewerAppVersion(it, currentVersion) } == true
             val isStale = prefs.lastCheckedAtMs <= 0L || (nowMs - prefs.lastCheckedAtMs) >= UPDATE_CHECK_INTERVAL_MS
             if (!knownNewer && !isStale) return
-            autoCheckAttemptedThisSession = true
+            val existingVersion =
+                when (val current = updateStatus.value) {
+                    is AppUpdateStatus.Available -> current.info.versionName
+                    is AppUpdateStatus.Downloading -> current.info.versionName
+                    is AppUpdateStatus.ReadyToInstall -> current.info.versionName
+                    else -> null
+                }
+            if (existingVersion != null && prefs.latestAvailableVersion == existingVersion) return
+            if (knownNewer && prefs.latestAvailableVersion == dismissedUpdateVersion.value) return
+            fetchAutoUpdate(currentVersion, variant, supportedAbis, nowMs)
+        }
+
+        private fun fetchAutoUpdate(
+            currentVersion: String,
+            variant: AppUpdateVariant,
+            supportedAbis: List<String>,
+            checkedAtMs: Long,
+        ) {
+            if (isCheckingAutoUpdate) return
+            isCheckingAutoUpdate = true
             viewModelScope.launch {
-                appUpdateRepository
-                    .checkForUpdate(currentVersion, variant, supportedAbis)
-                    .onSuccess { info ->
-                        updatePreferencesStore.setLastCheckResult(
-                            checkedAtMs = nowMs,
-                            latestAvailableVersion = info?.versionName,
-                        )
-                        if (info != null) {
-                            updateStatus.value = AppUpdateStatus.Available(info)
+                try {
+                    appUpdateRepository
+                        .checkForUpdate(currentVersion, variant, supportedAbis)
+                        .onSuccess { info ->
+                            updatePreferencesStore.setLastCheckResult(
+                                checkedAtMs = checkedAtMs,
+                                latestAvailableVersion = info?.versionName,
+                            )
+                            if (info != null) {
+                                updateStatus.value = AppUpdateStatus.Available(info)
+                            }
                         }
-                    }
+                } finally {
+                    isCheckingAutoUpdate = false
+                }
             }
         }
 
@@ -397,6 +441,12 @@ class SettingsViewModel
                 }
             }
         }
+
+        private data class AppUpdateContext(
+            val currentVersion: String,
+            val variant: AppUpdateVariant,
+            val supportedAbis: List<String>,
+        )
 
         private companion object {
             const val UPDATE_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L

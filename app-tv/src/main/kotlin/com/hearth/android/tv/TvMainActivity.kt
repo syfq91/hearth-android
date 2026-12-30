@@ -16,6 +16,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -187,27 +188,17 @@ class TvMainActivity : ComponentActivity() {
                         is AppEntryState.Ready -> {
                             val settingsVm: SettingsViewModel = hiltViewModel()
                             val settingsState by settingsVm.uiState.collectAsStateWithLifecycle()
-                            LaunchedEffect(Unit) {
-                                val currentVersion =
+                            val appVersionName =
+                                remember {
                                     runCatching {
                                         packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
                                     }.getOrDefault("")
+                                }
+                            LaunchedEffect(Unit) {
                                 settingsVm.onAppStartedCheckForUpdate(
-                                    currentVersion = currentVersion,
+                                    currentVersion = appVersionName,
                                     variant = AppUpdateVariant.TV,
                                     supportedAbis = Build.SUPPORTED_ABIS.toList(),
-                                )
-                            }
-                            if (settingsState.showUpdateDialog) {
-                                AppUpdateDialog(
-                                    updateStatus = settingsState.updateStatus,
-                                    onDownloadClicked = {
-                                        settingsVm.onDownloadUpdateClicked(File(cacheDir, "updates"))
-                                    },
-                                    onInstallClicked = { apkPath ->
-                                        installUpdateApk(this@TvMainActivity, apkPath)
-                                    },
-                                    onDismiss = settingsVm::onDismissUpdateDialog,
                                 )
                             }
                             val libraryVm: LibraryListViewModel = hiltViewModel()
@@ -228,6 +219,18 @@ class TvMainActivity : ComponentActivity() {
                             var selectedItemType by rememberSaveable { mutableStateOf<String?>(null) }
                             var playingItemId by rememberSaveable { mutableStateOf<String?>(null) }
                             var showNowPlaying by rememberSaveable { mutableStateOf(false) }
+                            if (settingsState.showUpdateDialog && playingItemId == null) {
+                                AppUpdateDialog(
+                                    updateStatus = settingsState.updateStatus,
+                                    onDownloadClicked = {
+                                        settingsVm.onDownloadUpdateClicked(File(cacheDir, "updates"))
+                                    },
+                                    onInstallClicked = { apkPath ->
+                                        installUpdateApk(this@TvMainActivity, apkPath)
+                                    },
+                                    onDismiss = settingsVm::onDismissUpdateDialog,
+                                )
+                            }
 
                             // Navigation ids survive process death, but the
                             // Activity-scoped ViewModels start empty. Reload the
@@ -283,6 +286,11 @@ class TvMainActivity : ComponentActivity() {
                                                 if (sessionViewModel.onAppStarted()) {
                                                     homeVm.refresh()
                                                 }
+                                                settingsVm.onAppStartedCheckForUpdate(
+                                                    currentVersion = appVersionName,
+                                                    variant = AppUpdateVariant.TV,
+                                                    supportedAbis = Build.SUPPORTED_ABIS.toList(),
+                                                )
                                             }
                                             Lifecycle.Event.ON_STOP -> {
                                                 sessionViewModel.onAppStopped()
