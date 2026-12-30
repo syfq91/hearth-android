@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Support controller/D-pad left and right page turning in `BookReaderScreen` for EPUB/PDF (via Readium `OverflowableNavigator`) and comics (honoring RTL and vertical reading direction) while overlays are closed.
+
+### Changed
+- Consistently cap Android Auto multi-item **Play all** / **Shuffle all** queue requests at 50 tracks (`MAX_LEVEL_ITEMS`) in `HearthLibrarySessionCallback`: artist and genre nodes now query `MusicRepository.getTracks(limit = 50, ...)` directly in one request, and all-albums, all-playlists, and recent nodes stop expanding containers once 50 tracks are collected.
+
+### Fixed
+- Show the in-app update dialog whenever a newer version is available (fixing reversed `isNewerAppVersion` arguments in `SettingsViewModel.onAppStartedCheckForUpdate`, observing background `AppUpdateCheckWorker` results while the app is open, and re-checking on `ON_START` when stale), while deferring the dialog until video playback or book reading ends.
+- Replaced the read-only `OutlinedTextField` anchor in mobile `SettingsDropdown` with a focusable `Surface` so controller/D-pad directional navigation no longer gets trapped on dropdown fields.
+- Gated `HomeScreen`'s collapsible top bar on `listState.interactionSource.collectIsDraggedAsState()` so controller/D-pad `BringIntoView` scrolls (which also use `NestedScrollSource.UserInput`) do not oscillate the header height.
+
 ## [0.1.17] - 2026-12-30
 
 ### Added
