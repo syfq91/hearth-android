@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.17] - 2026-12-30
+
 ### Added
 - Display album cover art when browsing Songs and Genres on mobile and TV, using the server's `poster` field on `TrackSummary`, `TrackDetail`, and `GenreSummary` (plus `PlaylistRepository` track mapping).
 - Added opt-in **Smart downloads** on mobile (Settings → Downloads, off by default): a Wi-Fi-only `WorkManager` job (`SmartDownloadsWorker` + `SmartDownloadsReconciler`) flushes pending offline progress first, keeps the next unwatched episodes of started shows and up to 2 in-progress/favorite movies downloaded, removes smart downloads after watching, and leaves manual downloads untouched.
