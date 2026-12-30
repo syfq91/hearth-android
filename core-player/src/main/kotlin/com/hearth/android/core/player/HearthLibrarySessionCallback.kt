@@ -338,7 +338,12 @@ class HearthLibrarySessionCallback
 
         private suspend fun allPlaylistTracks(downloads: Map<String, MusicTrack>): List<MusicTrack> {
             val playlists = playlistRepository.getPlaylists().getOrNull().orEmpty()
-            return playlists.take(EXPANSION_LIMIT).flatMap { playlistTracks(it.id, downloads) }
+            val resolved = mutableListOf<MusicTrack>()
+            for (playlist in playlists) {
+                resolved += playlistTracks(playlist.id, downloads)
+                if (resolved.size >= MAX_LEVEL_ITEMS) break
+            }
+            return resolved.take(MAX_LEVEL_ITEMS)
         }
 
         private suspend fun favoriteTracks(downloads: Map<String, MusicTrack>): List<MusicTrack> {
@@ -355,24 +360,32 @@ class HearthLibrarySessionCallback
         }
 
         private suspend fun recentTracks(downloads: Map<String, MusicTrack>): List<MusicTrack> {
-            val mostPlayed = musicRepository.getMostPlayed(RECENT_LIMIT).getOrNull()
-            val recentAlbums = musicRepository.getRecentlyAddedAlbums(RECENT_LIMIT).getOrNull().orEmpty()
+            val mostPlayed = musicRepository.getMostPlayed(MAX_LEVEL_ITEMS).getOrNull()
+            val recentAlbums = musicRepository.getRecentlyAddedAlbums(MAX_LEVEL_ITEMS).getOrNull().orEmpty()
             val resolved = mutableListOf<MusicTrack>()
             mostPlayed?.tracks?.let { resolved += upgradeWithDownloads(it, downloads) }
-            for (album in recentAlbums.take(EXPANSION_LIMIT)) {
-                resolved += albumTracks(album.id, downloads)
+            if (resolved.size < MAX_LEVEL_ITEMS) {
+                for (album in recentAlbums) {
+                    resolved += albumTracks(album.id, downloads)
+                    if (resolved.size >= MAX_LEVEL_ITEMS) break
+                }
             }
-            return resolved
+            return resolved.take(MAX_LEVEL_ITEMS)
         }
 
         private suspend fun allAlbumTracks(downloads: Map<String, MusicTrack>): List<MusicTrack> {
             val albums =
                 musicRepository
-                    .getAlbums(limit = EXPANSION_LIMIT)
+                    .getAlbums(limit = MAX_LEVEL_ITEMS)
                     .getOrNull()
                     ?.items
                     .orEmpty()
-            return albums.flatMap { albumTracks(it.id, downloads) }
+            val resolved = mutableListOf<MusicTrack>()
+            for (album in albums) {
+                resolved += albumTracks(album.id, downloads)
+                if (resolved.size >= MAX_LEVEL_ITEMS) break
+            }
+            return resolved.take(MAX_LEVEL_ITEMS)
         }
 
         private suspend fun songTracks(downloads: Map<String, MusicTrack>): List<MusicTrack> {
@@ -389,26 +402,26 @@ class HearthLibrarySessionCallback
             artistId: String,
             downloads: Map<String, MusicTrack>,
         ): List<MusicTrack> {
-            val albums =
+            val tracks =
                 musicRepository
-                    .getAlbums(limit = EXPANSION_LIMIT, artistId = artistId)
+                    .getTracks(limit = MAX_LEVEL_ITEMS, artistId = artistId)
                     .getOrNull()
                     ?.items
                     .orEmpty()
-            return albums.flatMap { albumTracks(it.id, downloads) }
+            return upgradeWithDownloads(tracks, downloads)
         }
 
         private suspend fun genreTracks(
             genre: String,
             downloads: Map<String, MusicTrack>,
         ): List<MusicTrack> {
-            val albums =
+            val tracks =
                 musicRepository
-                    .getAlbums(limit = EXPANSION_LIMIT, genre = genre)
+                    .getTracks(limit = MAX_LEVEL_ITEMS, genre = genre)
                     .getOrNull()
                     ?.items
                     .orEmpty()
-            return albums.flatMap { albumTracks(it.id, downloads) }
+            return upgradeWithDownloads(tracks, downloads)
         }
 
         internal fun resumptionItems(): MediaSession.MediaItemsWithStartPosition {
@@ -1054,9 +1067,6 @@ class HearthLibrarySessionCallback
             const val RECENT_LIMIT = 20
             const val SEARCH_LIMIT = 20
             const val MAX_SEARCH_RESULTS = 16
-
-            /** Cap on containers expanded when a whole node is played. */
-            const val EXPANSION_LIMIT = 10
             const val ACTION_ICON_SIZE_PX = 96
         }
     }
