@@ -8,7 +8,7 @@ Native Android client for the [Hearth](https://github.com/syfq91/hearth) self-ho
 - **Video Playback**: Media3 (`ExoPlayer`) with direct play and automatic transcode fallback, ASS/SSA subtitle rendering via `libass-android` (`ass-media`), chapter/segment skipping, audio/subtitle/quality selection, and Picture-in-Picture on mobile.
 - **Music & Android Auto**: Background `MediaSessionService` playback, queue management, synced/unsynced lyrics, and Android Auto media browsing/resumption.
 - **Books & Comics (Mobile)**: EPUB, PDF, and comic reading powered by Readium Kotlin Toolkit with reading progress sync.
-- **Offline Downloads**: Download media for offline playback and sync progress when reconnected.
+- **Offline Downloads**: Download media for offline playback with progress sync on reconnect, opt-in Wi-Fi smart downloads (mobile, off by default), and automatic offline fallback on Home and detail screens when the server is unreachable.
 - **TV & Gamepad Support**: 10-foot `androidx.tv` UI with D-pad focus restoration, media-remote keys, and full gamepad controls on TV plus playback shortcuts on mobile.
 - **Self-Hosted Friendly**: User-configured server URL with automatic local LAN endpoint fallback, encrypted token storage, and explicit opt-in for plain HTTP on local networks.
 - **App Updates**: Optional GitHub Releases update checker/downloader (with SHA-256 verification via `SHA256SUMS.txt` and an opt-in daily auto-check toggle, off by default).

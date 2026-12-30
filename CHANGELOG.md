@@ -9,8 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Display album cover art when browsing Songs and Genres on mobile and TV, using the server's `poster` field on `TrackSummary`, `TrackDetail`, and `GenreSummary` (plus `PlaylistRepository` track mapping).
+- Added opt-in **Smart downloads** on mobile (Settings → Downloads, off by default): a Wi-Fi-only `WorkManager` job (`SmartDownloadsWorker` + `SmartDownloadsReconciler`) flushes pending offline progress first, keeps the next unwatched episodes of started shows and up to 2 in-progress/favorite movies downloaded, removes smart downloads after watching, and leaves manual downloads untouched.
+- Added automatic offline fallback for `HomeViewModel` and `ItemDetailViewModel` when the server is unreachable and `CatalogCache` misses: Home shows completed local downloads with the refresh error/retry banner, and ItemDetail opens downloaded movies, episodes, series, albums, and books directly from local records.
+
 ### Changed
 - Restored the top-edge `LinearProgressIndicator` during Home refresh in `app-mobile` and hid `PullToRefreshBox`'s circular indicator while `isRefreshing` is true in `HomeScreen` (keeping drag feedback during pull).
+- Bumped `DownloadDatabase` from version 3 to 4 (`MIGRATION_3_4`) to add `isSmartDownload` on `downloads`.
 
 ## [0.1.16] - 2026-12-29
 
