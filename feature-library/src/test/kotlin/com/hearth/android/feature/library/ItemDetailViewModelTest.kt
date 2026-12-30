@@ -254,9 +254,105 @@ class ItemDetailViewModelTest {
             assertEquals(null, vm.uiState.value.activeTrackSelection)
         }
 
+    @Test
+    fun `offline movie detail falls back to completed download when server and cache fail`() =
+        runTest {
+            val downloads = FakeDownloadRepo()
+            downloads.seedCompleted(
+                DownloadedItem(
+                    itemId = "m-offline",
+                    mediaType = DownloadMediaType.VIDEO,
+                    title = "Downloaded Movie",
+                    durationMs = 7_200_000L,
+                    remoteUrl = "http://localhost/m-offline",
+                    localFilePath = "/tmp/m-offline.bin",
+                    status = DownloadStatus.COMPLETED,
+                ),
+            )
+            val vm =
+                ItemDetailViewModel(
+                    detailRepository =
+                        FakeDetailRepo(
+                            detail = MediaDetail.Movie(id = "m-offline", title = "Unused"),
+                            episodesBySeason = emptyMap(),
+                            onGetDetail = { _, _ -> Result.failure(IllegalStateException("Offline")) },
+                        ),
+                    downloadRepository = downloads,
+                )
+
+            vm.load("m-offline", MediaItemType.MOVIE)
+            advanceUntilIdle()
+
+            val detail = vm.uiState.value.detail as MediaDetail.Movie
+            assertEquals("Downloaded Movie", detail.title)
+            assertEquals(7_200, detail.runtimeSeconds)
+            assertEquals(null, vm.uiState.value.errorMessage)
+        }
+
+    @Test
+    fun `offline series detail synthesizes seasons and episodes from completed downloads`() =
+        runTest {
+            val downloads = FakeDownloadRepo()
+            downloads.seedCompleted(
+                DownloadedItem(
+                    itemId = "ep-1",
+                    mediaType = DownloadMediaType.VIDEO,
+                    title = "Pilot",
+                    seriesTitle = "Offline Show",
+                    seasonNumber = 1,
+                    episodeNumber = 1,
+                    parentId = "show-offline",
+                    remoteUrl = "http://localhost/ep-1",
+                    localFilePath = "/tmp/ep-1.bin",
+                    status = DownloadStatus.COMPLETED,
+                ),
+            )
+            downloads.seedCompleted(
+                DownloadedItem(
+                    itemId = "ep-2",
+                    mediaType = DownloadMediaType.VIDEO,
+                    title = "Second",
+                    seriesTitle = "Offline Show",
+                    seasonNumber = 1,
+                    episodeNumber = 2,
+                    parentId = "show-offline",
+                    remoteUrl = "http://localhost/ep-2",
+                    localFilePath = "/tmp/ep-2.bin",
+                    status = DownloadStatus.COMPLETED,
+                ),
+            )
+            val vm =
+                ItemDetailViewModel(
+                    detailRepository =
+                        FakeDetailRepo(
+                            detail = MediaDetail.Series(id = "show-offline", title = "Unused"),
+                            episodesBySeason = emptyMap(),
+                            onGetDetail = { _, _ -> Result.failure(IllegalStateException("Offline")) },
+                        ),
+                    downloadRepository = downloads,
+                )
+
+            vm.load("show-offline", MediaItemType.SERIES)
+            advanceUntilIdle()
+
+            val detail = vm.uiState.value.detail as MediaDetail.Series
+            assertEquals("Offline Show", detail.title)
+            assertEquals(1, detail.seasons.size)
+            assertEquals(
+                listOf("ep-1", "ep-2"),
+                vm.uiState.value.episodes
+                    .map { it.id },
+            )
+            assertEquals(null, vm.uiState.value.errorMessage)
+        }
+
     private class FakeDownloadRepo : DownloadRepository {
         var failEnqueue: Boolean = false
         private val items = MutableStateFlow<List<DownloadedItem>>(emptyList())
+
+        fun seedCompleted(item: DownloadedItem) {
+            items.value = items.value + item
+        }
 
         override fun observeAllDownloads(): Flow<List<DownloadedItem>> = items
 
@@ -267,7 +363,8 @@ class ItemDetailViewModelTest {
 
         override suspend fun getDownload(itemId: String): DownloadedItem? = items.value.firstOrNull { it.itemId == itemId }
 
-        override suspend fun getCompletedDownload(itemId: String): DownloadedItem? = null
+        override suspend fun getCompletedDownload(itemId: String): DownloadedItem? =
+            items.value.firstOrNull { it.itemId == itemId && it.isCompleted }
 
         override suspend fun enqueueVideoDownload(
             itemId: String,

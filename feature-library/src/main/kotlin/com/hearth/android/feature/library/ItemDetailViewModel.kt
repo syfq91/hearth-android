@@ -5,21 +5,27 @@ import androidx.lifecycle.viewModelScope
 import com.hearth.android.core.api.DetailRepository
 import com.hearth.android.core.api.DownloadRepository
 import com.hearth.android.core.model.AudioTrackOption
+import com.hearth.android.core.model.DownloadMediaType
 import com.hearth.android.core.model.DownloadStatus
 import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.EpisodeInfo
 import com.hearth.android.core.model.MediaDetail
 import com.hearth.android.core.model.MediaItemType
 import com.hearth.android.core.model.PlaybackTrackSelection
+import com.hearth.android.core.model.SeasonInfo
 import com.hearth.android.core.model.SubtitleTrackOption
+import com.hearth.android.core.model.TrackInfo
 import com.hearth.android.core.model.formatEpisodeCode
+import com.hearth.android.core.model.toFileUriString
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import javax.inject.Inject
 
 data class ItemDetailUiState(
@@ -156,6 +162,26 @@ class ItemDetailViewModel
                             }
                         }.onFailure { error ->
                             if (lastItemId != itemId) return@onFailure
+                            val currentDetail = _uiState.value.detail
+                            if (currentDetail == null) {
+                                val offlineFallback = buildOfflineDetail(itemId, type)
+                                if (offlineFallback != null) {
+                                    val (offlineDetail, offlineEpisodes) = offlineFallback
+                                    val firstSeasonId =
+                                        (offlineDetail as? MediaDetail.Series)?.seasons?.firstOrNull()?.id
+                                    _uiState.update { state ->
+                                        state.copy(
+                                            isLoading = false,
+                                            detail = offlineDetail,
+                                            selectedSeasonId = firstSeasonId,
+                                            episodes = offlineEpisodes,
+                                            errorMessage = null,
+                                            episodesErrorMessage = null,
+                                        )
+                                    }
+                                    return@onFailure
+                                }
+                            }
                             _uiState.update { state ->
                                 state.copy(
                                     isLoading = false,
@@ -429,6 +455,17 @@ class ItemDetailViewModel
                             if (lastItemId != itemId || _uiState.value.selectedSeasonId != seasonId) {
                                 return@onFailure
                             }
+                            val offlineEpisodes = itemId?.let { loadOfflineEpisodesForSeason(it, seasonId) }.orEmpty()
+                            if (offlineEpisodes.isNotEmpty()) {
+                                _uiState.update {
+                                    it.copy(
+                                        isLoadingEpisodes = false,
+                                        episodes = offlineEpisodes,
+                                        episodesErrorMessage = null,
+                                    )
+                                }
+                                return@onFailure
+                            }
                             _uiState.update {
                                 it.copy(
                                     isLoadingEpisodes = false,
@@ -437,5 +474,146 @@ class ItemDetailViewModel
                             }
                         }
                 }
+        }
+
+        private suspend fun buildOfflineDetail(
+            itemId: String,
+            type: MediaItemType,
+        ): Pair<MediaDetail, List<EpisodeInfo>>? =
+            when (type) {
+                MediaItemType.SERIES -> {
+                    val children =
+                        downloadRepository
+                            .observeByParentId(itemId)
+                            .first()
+                            .filter { it.isCompleted && it.mediaType == DownloadMediaType.VIDEO }
+                    if (children.isEmpty()) return null
+                    val seasonsMap =
+                        children
+                            .groupBy { it.seasonNumber ?: 1 }
+                            .toSortedMap()
+                    val seasons =
+                        seasonsMap.map { (seasonNumber, eps) ->
+                            SeasonInfo(
+                                id = offlineSeasonId(seasonNumber),
+                                seasonNumber = seasonNumber,
+                                title = "Season $seasonNumber",
+                                episodeCount = eps.size,
+                            )
+                        }
+                    val first = children.first()
+                    val firstSeasonNumber = seasonsMap.firstKey()
+                    val firstEpisodes =
+                        seasonsMap[firstSeasonNumber]
+                            .orEmpty()
+                            .sortedBy { it.episodeNumber ?: 0 }
+                            .map { it.toEpisodeInfo() }
+                    val detail =
+                        MediaDetail.Series(
+                            id = itemId,
+                            title = first.seriesTitle ?: first.title,
+                            posterUrl = first.offlineArtworkUrl(),
+                            seasons = seasons,
+                            libraryId = first.libraryId,
+                        )
+                    detail to firstEpisodes
+                }
+
+                MediaItemType.ALBUM -> {
+                    val children =
+                        downloadRepository
+                            .observeByParentId(itemId)
+                            .first()
+                            .filter { it.isCompleted && it.mediaType == DownloadMediaType.MUSIC_TRACK }
+                    if (children.isEmpty()) return null
+                    val first = children.first()
+                    val tracks =
+                        children.mapIndexed { index, track ->
+                            TrackInfo(
+                                id = track.itemId,
+                                trackNumber = index + 1,
+                                title = track.title,
+                                durationSeconds = (track.durationMs / 1_000L).toInt().takeIf { it > 0 },
+                            )
+                        }
+                    MediaDetail.Album(
+                        id = itemId,
+                        title = first.subtitle ?: first.title,
+                        posterUrl = first.offlineArtworkUrl(),
+                        tracks = tracks,
+                        libraryId = first.libraryId,
+                    ) to emptyList()
+                }
+
+                MediaItemType.BOOK -> {
+                    val item = downloadRepository.getCompletedDownload(itemId) ?: return null
+                    MediaDetail.Book(
+                        id = item.itemId,
+                        title = item.title,
+                        authorName = item.subtitle,
+                        formats = listOfNotNull(item.format),
+                        coverUrl = item.offlineArtworkUrl(),
+                        libraryId = item.libraryId,
+                    ) to emptyList()
+                }
+
+                else -> {
+                    val item = downloadRepository.getCompletedDownload(itemId) ?: return null
+                    MediaDetail.Movie(
+                        id = item.itemId,
+                        title = item.title,
+                        runtimeSeconds = (item.durationMs / 1_000L).toInt().takeIf { it > 0 },
+                        posterUrl = item.offlineArtworkUrl(),
+                        seriesId = item.parentId,
+                        seriesTitle = item.seriesTitle,
+                        seasonNumber = item.seasonNumber,
+                        episodeNumber = item.episodeNumber,
+                        libraryId = item.libraryId,
+                    ) to emptyList()
+                }
+            }
+
+        private suspend fun loadOfflineEpisodesForSeason(
+            seriesId: String,
+            seasonId: String,
+        ): List<EpisodeInfo> {
+            val targetSeasonNumber =
+                _uiState.value.detail
+                    ?.let { it as? MediaDetail.Series }
+                    ?.seasons
+                    ?.firstOrNull { it.id == seasonId }
+                    ?.seasonNumber
+                    ?: seasonId.removePrefix(OFFLINE_SEASON_PREFIX).toIntOrNull()
+                    ?: return emptyList()
+            return downloadRepository
+                .observeByParentId(seriesId)
+                .first()
+                .filter {
+                    it.isCompleted &&
+                        it.mediaType == DownloadMediaType.VIDEO &&
+                        (it.seasonNumber ?: 1) == targetSeasonNumber
+                }.sortedBy { it.episodeNumber ?: 0 }
+                .map { it.toEpisodeInfo() }
+        }
+
+        private fun DownloadedItem.toEpisodeInfo(): EpisodeInfo =
+            EpisodeInfo(
+                id = itemId,
+                episodeNumber = episodeNumber ?: 0,
+                title = title,
+                stillUrl = offlineArtworkUrl(),
+                runtimeSeconds = (durationMs / 1_000L).toInt().takeIf { it > 0 },
+            )
+
+        private fun DownloadedItem.offlineArtworkUrl(): String? =
+            localArtworkPath
+                ?.takeIf { File(it).exists() }
+                ?.let { File(it).toFileUriString() }
+                ?: remoteArtworkUrl
+
+        private companion object {
+            const val OFFLINE_SEASON_PREFIX = "offline-season-"
+
+            fun offlineSeasonId(seasonNumber: Int): String = "$OFFLINE_SEASON_PREFIX$seasonNumber"
         }
     }

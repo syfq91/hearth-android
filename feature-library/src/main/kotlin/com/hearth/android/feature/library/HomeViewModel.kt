@@ -2,13 +2,21 @@ package com.hearth.android.feature.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hearth.android.core.api.DownloadRepository
 import com.hearth.android.core.api.HomeRepository
+import com.hearth.android.core.model.DownloadMediaType
+import com.hearth.android.core.model.DownloadedItem
 import com.hearth.android.core.model.HomeShelves
+import com.hearth.android.core.model.MediaItemSummary
+import com.hearth.android.core.model.MediaItemType
+import com.hearth.android.core.model.toFileUriString
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.io.File
 import javax.inject.Inject
 
 sealed interface HomeUiState {
@@ -32,6 +40,7 @@ class HomeViewModel
     @Inject
     constructor(
         private val homeRepository: HomeRepository,
+        private val downloadRepository: DownloadRepository? = null,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
         val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -92,16 +101,69 @@ class HomeViewModel
                     }.onFailure { error ->
                         val message = error.localizedMessage ?: "Unknown error"
                         val loaded = _uiState.value as? HomeUiState.Loaded
-                        _uiState.value =
-                            if (loaded != null) {
+                        if (loaded != null) {
+                            _uiState.value =
                                 loaded.copy(
                                     isRefreshing = false,
                                     refreshErrorMessage = message,
                                 )
-                            } else {
-                                HomeUiState.Error(message)
-                            }
+                        } else {
+                            val offlineShelves = buildOfflineShelves()
+                            _uiState.value =
+                                if (offlineShelves != null && !offlineShelves.isEmpty) {
+                                    HomeUiState.Loaded(
+                                        shelves = offlineShelves,
+                                        isRefreshing = false,
+                                        refreshErrorMessage = message,
+                                    )
+                                } else {
+                                    HomeUiState.Error(message)
+                                }
+                        }
                     }
             }
         }
+
+        private suspend fun buildOfflineShelves(): HomeShelves? {
+            val completed =
+                downloadRepository
+                    ?.observeAllDownloads()
+                    ?.first()
+                    ?.filter { it.isCompleted }
+                    .orEmpty()
+            if (completed.isEmpty()) return null
+            val movies =
+                completed
+                    .filter { it.mediaType == DownloadMediaType.VIDEO && it.parentId == null }
+                    .map { it.toSummary(MediaItemType.MOVIE) }
+            val episodes =
+                completed
+                    .filter { it.mediaType == DownloadMediaType.VIDEO && it.parentId != null }
+                    .map { it.toSummary(MediaItemType.EPISODE) }
+            val books =
+                completed
+                    .filter { it.mediaType == DownloadMediaType.BOOK }
+                    .map { it.toSummary(MediaItemType.BOOK) }
+            return HomeShelves(
+                continueWatching = movies,
+                nextUp = episodes,
+                continueReading = books,
+            ).takeUnless { it.isEmpty }
+        }
+
+        private fun DownloadedItem.toSummary(type: MediaItemType): MediaItemSummary =
+            MediaItemSummary(
+                id = itemId,
+                title = title,
+                subtitle = subtitle ?: seriesTitle,
+                type = type,
+                imageUrl =
+                    localArtworkPath
+                        ?.takeIf { File(it).exists() }
+                        ?.let { File(it).toFileUriString() }
+                        ?: remoteArtworkUrl,
+                runtimeSeconds = (durationMs / 1_000L).toInt().takeIf { it > 0 },
+                libraryId = libraryId,
+                libraryName = libraryName,
+            )
     }
