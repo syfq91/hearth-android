@@ -553,9 +553,16 @@ private fun GenresList(
                         Modifier
                             .fillMaxWidth()
                             .clickable { onGenreClick(genre) }
-                            .padding(vertical = 12.dp),
+                            .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    HearthArtworkImage(
+                        imageUrl = genre.artworkUrl,
+                        contentDescription = null,
+                        itemType = MediaItemType.ALBUM,
+                        modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.small),
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = genre.name,

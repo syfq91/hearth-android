@@ -142,6 +142,7 @@ data class MusicArtist(
 /** A genre summary for the music browse Genres tab. */
 data class MusicGenre(
     val name: String,
+    val artworkUrl: String? = null,
     val albumCount: Int = 0,
     val trackCount: Int = 0,
 )

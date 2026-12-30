@@ -96,8 +96,11 @@ class HearthPlaylistRepository
                 }
             }
 
-        private fun TrackSummary.toMusicTrack(baseUrl: String): MusicTrack =
-            MusicTrack(
+        private fun TrackSummary.toMusicTrack(baseUrl: String): MusicTrack {
+            val artworkUrl =
+                ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster?.url)
+                    ?: ImageUrlResolver.fromImageId(baseUrl, poster?.id)
+            return MusicTrack(
                 id = id,
                 title = title,
                 albumId = albumId,
@@ -108,6 +111,7 @@ class HearthPlaylistRepository
                 trackNumber = trackNumber,
                 durationMs = durationSeconds?.toDouble()?.times(1000.0)?.toLong() ?: 0L,
                 streamUrl = resolveStreamUrl(baseUrl, streamUrl),
-                artworkUrl = null,
+                artworkUrl = artworkUrl,
             )
+        }
     }

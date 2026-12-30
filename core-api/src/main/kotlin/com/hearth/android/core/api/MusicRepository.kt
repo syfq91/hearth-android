@@ -147,18 +147,22 @@ class HearthMusicRepository
                         return@withContext HearthNetworkErrorMapper.httpResult(response.code())
                     }
                     val track = response.body() ?: return@withContext Result.failure(IOException("Empty response"))
+                    val trackArtwork =
+                        ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, track.poster?.url)
+                            ?: ImageUrlResolver.fromImageId(baseUrl, track.poster?.id)
                     val albumArtwork =
-                        track.albumId?.let { id ->
-                            val albumRes = api.getAlbumDetailApiV1AlbumsAlbumIdGet(id)
-                            if (albumRes.isSuccessful) {
-                                albumRes.body()?.poster?.let { poster ->
-                                    ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster.url)
-                                        ?: ImageUrlResolver.fromImageId(baseUrl, poster.id)
+                        trackArtwork
+                            ?: track.albumId?.let { id ->
+                                val albumRes = api.getAlbumDetailApiV1AlbumsAlbumIdGet(id)
+                                if (albumRes.isSuccessful) {
+                                    albumRes.body()?.poster?.let { poster ->
+                                        ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster.url)
+                                            ?: ImageUrlResolver.fromImageId(baseUrl, poster.id)
+                                    }
+                                } else {
+                                    null
                                 }
-                            } else {
-                                null
                             }
-                        }
                     Result.success(track.toMusicTrack(baseUrl, albumArtwork))
                 } catch (ce: CancellationException) {
                     throw ce
@@ -380,6 +384,9 @@ class HearthMusicRepository
         ): Result<MusicPaged<MusicGenre>> =
             withContext(ioDispatcher) {
                 try {
+                    val baseUrl =
+                        serviceFactory.activeBaseUrl()
+                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
                     val api =
                         serviceFactory.createAuthenticatedService(MusicApi::class.java)
                             ?: return@withContext Result.failure(IllegalStateException("No server configured."))
@@ -396,7 +403,7 @@ class HearthMusicRepository
                         response.body() ?: return@withContext Result.failure(IOException("Empty response"))
                     Result.success(
                         MusicPaged(
-                            items = body.items.map { it.toMusicGenre() },
+                            items = body.items.map { it.toMusicGenre(baseUrl) },
                             totalCount = body.total,
                         ),
                     )
@@ -418,9 +425,12 @@ class HearthMusicRepository
                 trackCount = trackCount ?: 0,
             )
 
-        private fun GenreSummary.toMusicGenre(): MusicGenre =
+        private fun GenreSummary.toMusicGenre(baseUrl: String): MusicGenre =
             MusicGenre(
                 name = name,
+                artworkUrl =
+                    ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster?.url)
+                        ?: ImageUrlResolver.fromImageId(baseUrl, poster?.id),
                 albumCount = albumCount ?: 0,
                 trackCount = trackCount ?: 0,
             )
@@ -463,8 +473,12 @@ class HearthMusicRepository
         private fun TrackSummary.toMusicTrack(
             baseUrl: String,
             artworkUrl: String?,
-        ): MusicTrack =
-            buildMusicTrack(
+        ): MusicTrack {
+            val resolvedArtwork =
+                ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster?.url)
+                    ?: ImageUrlResolver.fromImageId(baseUrl, poster?.id)
+                    ?: artworkUrl
+            return buildMusicTrack(
                 id = id,
                 title = title,
                 albumId = albumId,
@@ -478,15 +492,20 @@ class HearthMusicRepository
                 channels = channels,
                 sampleRate = sampleRate,
                 baseUrl = baseUrl,
-                artworkUrl = artworkUrl,
+                artworkUrl = resolvedArtwork,
                 isFavorite = watchState?.favorite == true,
             )
+        }
 
         private fun TrackDetail.toMusicTrack(
             baseUrl: String,
             artworkUrl: String?,
-        ): MusicTrack =
-            buildMusicTrack(
+        ): MusicTrack {
+            val resolvedArtwork =
+                ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, poster?.url)
+                    ?: ImageUrlResolver.fromImageId(baseUrl, poster?.id)
+                    ?: artworkUrl
+            return buildMusicTrack(
                 id = id,
                 title = title,
                 albumId = albumId,
@@ -500,9 +519,10 @@ class HearthMusicRepository
                 channels = channels,
                 sampleRate = sampleRate,
                 baseUrl = baseUrl,
-                artworkUrl = artworkUrl,
+                artworkUrl = resolvedArtwork,
                 isFavorite = watchState?.favorite == true,
             )
+        }
 
         private fun buildMusicTrack(
             id: String,

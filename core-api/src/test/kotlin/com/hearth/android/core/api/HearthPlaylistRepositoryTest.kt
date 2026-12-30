@@ -7,6 +7,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -99,7 +100,14 @@ class HearthPlaylistRepositoryTest {
                             "id": "t-0",
                             "title": "First",
                             "stream_url": "/api/v1/stream/audio/t-0",
-                            "duration_seconds": 170
+                            "duration_seconds": 170,
+                            "poster": {
+                              "id": "img-t0",
+                              "url": "/api/v1/images/img-t0",
+                              "kind": "poster",
+                              "width": 500,
+                              "height": 500
+                            }
                           }
                         },
                         {
@@ -126,6 +134,8 @@ class HearthPlaylistRepositoryTest {
 
             assertEquals(listOf("t-0", "t-1"), detail.tracks.map { it.id })
             assertTrue(detail.tracks[0].streamUrl.contains("/api/v1/stream/audio/t-0"))
+            assertTrue(detail.tracks[0].artworkUrl!!.contains("/api/v1/images/img-t0"))
+            assertNull(detail.tracks[1].artworkUrl)
             assertEquals(170_000L, detail.tracks[0].durationMs)
         }
 }
