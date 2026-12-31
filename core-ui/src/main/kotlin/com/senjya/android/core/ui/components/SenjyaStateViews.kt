@@ -1,7 +1,5 @@
 package com.senjya.android.core.ui.components
 
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,15 +7,19 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -39,7 +41,7 @@ fun SenjyaLoadingState(modifier: Modifier = Modifier) {
 fun SenjyaEmptyState(
     message: String,
     modifier: Modifier = Modifier,
-    @DrawableRes illustrationRes: Int? = R.drawable.state_empty_library,
+    icon: ImageVector? = Icons.Outlined.VideoLibrary,
 ) {
     Box(
         modifier = modifier.fillMaxSize().padding(SenjyaSpacing.StatePadding),
@@ -49,11 +51,12 @@ fun SenjyaEmptyState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(SenjyaSpacing.Lg),
         ) {
-            if (illustrationRes != null) {
-                Image(
-                    painter = painterResource(illustrationRes),
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(96.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(48.dp),
                 )
             }
             Text(
@@ -71,7 +74,7 @@ fun SenjyaErrorState(
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
     retryLabel: String = stringResource(R.string.core_ui_retry),
-    @DrawableRes illustrationRes: Int? = R.drawable.state_offline,
+    icon: ImageVector? = Icons.Filled.CloudOff,
     secondaryAction: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Box(
@@ -82,11 +85,12 @@ fun SenjyaErrorState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(SenjyaSpacing.Md),
         ) {
-            if (illustrationRes != null) {
-                Image(
-                    painter = painterResource(illustrationRes),
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(96.dp),
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(48.dp),
                 )
             }
             Text(

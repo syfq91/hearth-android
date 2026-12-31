@@ -6,7 +6,6 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -40,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -62,7 +61,6 @@ import com.senjya.android.core.ui.focus.CenterRowBringIntoViewSpec
 import com.senjya.android.core.ui.focus.paddedBringIntoViewSpec
 import com.senjya.android.feature.library.SearchResultState
 import com.senjya.android.feature.library.SearchUiState
-import com.senjya.android.core.ui.R as CoreUiR
 import com.senjya.android.feature.library.R as LibraryR
 
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
@@ -154,10 +152,11 @@ fun TvSearchScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Image(
-                            painter = painterResource(CoreUiR.drawable.state_no_results),
+                        Icon(
+                            imageVector = Icons.Filled.SearchOff,
                             contentDescription = null,
-                            modifier = Modifier.size(96.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(48.dp),
                         )
                         Text(
                             text = stringResource(LibraryR.string.search_empty_format, result.query),

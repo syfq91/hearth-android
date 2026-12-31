@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,7 +47,6 @@ import com.senjya.android.core.ui.focus.ProvideCenterRowBringIntoView
 import com.senjya.android.core.ui.focus.ProvidePaddedHorizontalBringIntoView
 import com.senjya.android.core.ui.theme.SenjyaSpacing
 import com.senjya.android.core.ui.theme.SenjyaTheme
-import com.senjya.android.core.ui.R as CoreUiR
 
 @Composable
 fun SearchScreen(
@@ -100,7 +100,7 @@ fun SearchScreen(
             is SearchResultState.Empty -> {
                 SenjyaEmptyState(
                     message = stringResource(R.string.search_empty_format, result.query),
-                    illustrationRes = CoreUiR.drawable.state_no_results,
+                    icon = Icons.Filled.SearchOff,
                 )
             }
 
