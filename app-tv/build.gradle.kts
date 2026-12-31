@@ -119,7 +119,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.media3.ui)
-    implementation(libs.coil.compose)
+    implementation(libs.coil)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
