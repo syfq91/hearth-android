@@ -6,7 +6,7 @@ package com.senjya.android.core.api
  * warning so feature gaps are explainable.
  */
 object ServerVersionWarning {
-    private val MINIMUM = listOf(1, 1, 0)
+    private val MINIMUM = listOf(1, 0, 0)
 
     fun evaluate(
         version: String?,
