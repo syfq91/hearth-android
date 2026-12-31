@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Adopted the `senjya-design` brand and design system across mobile and TV: dusk indigo/warm-sun colour tokens (dark default + light theme), semantic colours (`focus`, `success`, `warning`, `danger`) via `SenjyaThemeTokens`, self-hosted Outfit font (`400`/`500`/`600`, SIL OFL 1.1 in `core-ui/FONT_LICENSE_OUTFIT.txt`), updated radii (`8`/`12`/`20dp`), `4dp` progress bar height, `#FFD166` TV focus ring, new adaptive launcher icons and vector `tv_banner.xml`, dark-only mobile video player wrapper, dusk-aligned `BookReaderScreen` light/dark themes, `SenjyaLogo` on splash/login/server-connection screens, and converted vector placeholders/state illustrations (`placeholder_poster`, `placeholder_thumbnail`, `placeholder_avatar`, `state_empty_library`, `state_no_results`, `state_offline`).
+
 ## [0.1.18] - 2026-12-31
 
 ### Added
