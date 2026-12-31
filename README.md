@@ -96,6 +96,10 @@ After updating dependency versions, refresh the committed Gradle lockfiles:
 
 For release signing, configure `keystore.properties` at the repository root or set the `SENJYA_KEYSTORE_PATH` environment variable (see [docs/release-checklist.md](docs/release-checklist.md)).
 
+## Design System
+
+The app uses the Senjya dusk palette (dark default, light theme, System/Dark/Light setting on mobile), semantic tokens via `SenjyaThemeTokens` (including the `#FFD166` dark / `#2E1F66` light focus ring), adaptive and monochrome launcher icons, a vector TV banner, and self-hosted **Outfit** fonts (`400`/`500`/`600`). Outfit is licensed under the SIL Open Font License 1.1; see [core-ui/FONT_LICENSE_OUTFIT.txt](core-ui/FONT_LICENSE_OUTFIT.txt).
+
 ## Documentation
 
 - [Architecture & Decisions](docs/decisions.md)
