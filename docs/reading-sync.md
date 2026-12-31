@@ -1,8 +1,8 @@
 # Reading Position Sync (`docs/reading-sync.md`)
 
-Hearth stores per-user, per-book reading progress on `GET/PUT /api/v1/books/{book_id}/progress` with Last-Write-Wins semantics (`updated_at`).
+Senjya stores per-user, per-book reading progress on `GET/PUT /api/v1/books/{book_id}/progress` with Last-Write-Wins semantics (`updated_at`).
 
-## Hearth `BookProgress` Schema
+## Senjya `BookProgress` Schema
 
 | Field | Type | Notes |
 | --- | --- | --- |
@@ -19,9 +19,9 @@ Reader downloads live in `filesDir/books/{bookId}.{format}` (persistent, not `ca
 
 ## Locator Mapping
 
-### 1. EPUB (Readium `Locator` <-> Hearth `BookProgress`)
+### 1. EPUB (Readium `Locator` <-> Senjya `BookProgress`)
 
-Readium Kotlin Toolkit represents positions as JSON `Locator` objects (`href`, `type`, `title`, `locations.progression`, `locations.totalProgression`, `locations.position`). Hearth's web reader (`foliate-js`) stores EPUB CFI strings (`epubcfi(...)`) alongside `percentage`.
+Readium Kotlin Toolkit represents positions as JSON `Locator` objects (`href`, `type`, `title`, `locations.progression`, `locations.totalProgression`, `locations.position`). Senjya's web reader (`foliate-js`) stores EPUB CFI strings (`epubcfi(...)`) alongside `percentage`.
 
 - **Saving from Android**:
   - Android serializes the Readium `Locator` via `locator.toJSON().toString()` into `BookProgressRequest.locator`, and `locations.totalProgression * 100.0` into `BookProgressRequest.percentage`.
@@ -40,6 +40,6 @@ Readium Kotlin Toolkit represents positions as JSON `Locator` objects (`href`, `
 - **Saving from Android**:
   - Page-based readers store `page:<1-based-page>` (e.g., `page:14`) in `locator`, and `(currentPage / totalPages) * 100.0` in `percentage`.
 - **Resuming on Android**:
-  - `ReadingLocatorMapper.resolvePageNumber(progress, totalPages)` prefers the server's structured `progress.page` field when present, then parses `page:N` or JSON `{"page": N, ...}` (used by Hearth's web PDF reader), and otherwise estimates the page from `percentage * totalPages`.
+  - `ReadingLocatorMapper.resolvePageNumber(progress, totalPages)` prefers the server's structured `progress.page` field when present, then parses `page:N` or JSON `{"page": N, ...}` (used by Senjya's web PDF reader), and otherwise estimates the page from `percentage * totalPages`.
 - **Reading direction**:
   - When opening a CBZ or CBR (streamed or locally cached), the reader fetches `BookDetail.reading_direction` (`"rtl"` / `"ltr"`) and applies it as a per-book override (`effectiveComicReadingDirection`) without overwriting the user's saved global preference. Selecting a direction manually in Settings still overrides immediately and persists as the default.

@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.hearth.android.core.api"
+    namespace = "com.senjya.android.core.api"
     compileSdk = 37
     compileSdkMinor = 1
 
@@ -29,7 +29,7 @@ android {
 
     testOptions {
         unitTests.all { test ->
-            listOf("hearth.test.url", "hearth.test.user", "hearth.test.password").forEach { prop ->
+            listOf("senjya.test.url", "senjya.test.user", "senjya.test.password").forEach { prop ->
                 System.getProperty(prop)?.let { value ->
                     test.systemProperty(prop, value)
                 }
@@ -54,7 +54,7 @@ openApiGenerate {
     library.set("jvm-retrofit2")
     inputSpec.set(
         layout.projectDirectory
-            .file("openapi/hearth-openapi.json")
+            .file("openapi/senjya-openapi.json")
             .asFile.absolutePath,
     )
     outputDir.set(
@@ -63,7 +63,7 @@ openApiGenerate {
             .get()
             .asFile.absolutePath,
     )
-    packageName.set("com.hearth.android.core.api.generated")
+    packageName.set("com.senjya.android.core.api.generated")
     configOptions.set(
         mapOf(
             "serializationLibrary" to "moshi",

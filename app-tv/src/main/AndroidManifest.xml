@@ -22,7 +22,7 @@
         android:required="false" />
 
     <application
-        android:name=".HearthTvApp"
+        android:name=".SenjyaTvApp"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
         tools:ignore="DataExtractionRules"

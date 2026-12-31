@@ -1,10 +1,10 @@
-# Hearth API Notes
+# Senjya API Notes
 
-Study of Hearth's REST API based on:
-- Hearth `1.1.0` OpenAPI schema (`docs/openapi.json` copied to `core-api/openapi/hearth-openapi.json`)
-- Hearth repository documentation: `docs/development/api.md` and `docs/development/reader-integration.md`
+Study of Senjya's REST API based on:
+- Senjya `1.0.0` OpenAPI schema (`docs/openapi.json` copied to `core-api/openapi/senjya-openapi.json`)
+- Senjya repository documentation: `docs/development/api.md` and `docs/development/reader-integration.md`
 
-> **Note on server version:** Minimum supported Hearth server is `1.1.0` (`ServerVersionWarning`). Pre-`1.1.0` workarounds (OpenAPI `int64` regex patch, book-library listing branch, parallel `/libraries` favorites lookup, client magic-byte sniffing) have been removed.
+> **Note on server version:** Minimum supported Senjya server is `1.0.0` (`ServerVersionWarning`). Legacy pre-`1.0.0` workarounds (OpenAPI `int64` regex patch, book-library listing branch, parallel `/libraries` favorites lookup, client magic-byte sniffing) have been removed.
 
 ---
 
@@ -39,7 +39,7 @@ Study of Hearth's REST API based on:
 | Logout | `POST /api/v1/auth/logout` | Revokes the refresh token family. |
 | Current user | `GET /api/v1/auth/me` | Bearer auth. Returns authenticated user profile & role (`admin` / `user`). |
 | User preferences | `GET /api/v1/users/me/preferences`, `PATCH /api/v1/users/me/preferences` | Per-user playback/UI preferences. |
-| Scoped media tokens | `POST /api/v1/auth/media-tokens` | Body: `{"item_id"?}` only — clients cannot choose the lifetime (fixed by `HEARTH_MEDIA_TOKEN_SECONDS`, default 6h, reported as `expires_in`). Returns short-lived HMAC token for `?token=` query param on stream/image/HLS URLs where headers cannot be attached. The Android app does not mint these; it sends Bearer via OkHttp, which the server also accepts on stream/image/HLS/book routes. |
+| Scoped media tokens | `POST /api/v1/auth/media-tokens` | Body: `{"item_id"?}` only — clients cannot choose the lifetime (fixed by `SENJYA_MEDIA_TOKEN_SECONDS`, default 6h, reported as `expires_in`). Returns short-lived HMAC token for `?token=` query param on stream/image/HLS URLs where headers cannot be attached. The Android app does not mint these; it sends Bearer via OkHttp, which the server also accepts on stream/image/HLS/book routes. |
 
 ---
 
@@ -48,7 +48,7 @@ Study of Hearth's REST API based on:
 | Feature | Method & Endpoint | Notes |
 |---|---|---|
 | Library list | `GET /api/v1/libraries` | Respects per-library user access (inaccessible libraries/items return `404`). |
-| Library items (paged) | `GET /api/v1/libraries/{library_id}/items` | Supports keyset pagination (`cursor`, `limit`, returns `next_cursor`, `has_more`) or numbered pagination (`offset`, `limit`, returns `total`). Also `GET /api/v1/libraries/{library_id}/folders`. Since Hearth `1.1.0`, omitting `folder` on book libraries returns all books across subfolders with cursor pagination. |
+| Library items (paged) | `GET /api/v1/libraries/{library_id}/items` | Supports keyset pagination (`cursor`, `limit`, returns `next_cursor`, `has_more`) or numbered pagination (`offset`, `limit`, returns `total`). Also `GET /api/v1/libraries/{library_id}/folders`. In Senjya `1.0.0`, omitting `folder` on book libraries returns all books across subfolders with cursor pagination. |
 | Item detail | `GET /api/v1/items/{item_id}` | Returns metadata, `files` (with probed `streams` + `subtitles`), `people`, `images`, `watch_state`, `genres`, `provider_ids`. |
 | TV hierarchy | `GET /api/v1/series`, `GET /api/v1/series/{series_id}`, `GET /api/v1/series/{series_id}/seasons`, `GET /api/v1/seasons/{season_id}/episodes`, `GET /api/v1/episodes/{episode_id}` | Full show → season → episode navigation. |
 | Music browse | `GET /api/v1/artists`, `GET /api/v1/artists/{artist_id}`, `GET /api/v1/albums`, `GET /api/v1/albums/{album_id}`, `GET /api/v1/tracks`, `GET /api/v1/tracks/{track_id}`, `GET /api/v1/genres` | Album/artist/track browsing. |
@@ -94,7 +94,7 @@ Study of Hearth's REST API based on:
 
 ### 4.4 Progress, Watch State & Next Episode
 - **Report progress**: `POST /api/v1/items/{item_id}/progress` with `{"position_ms": int, "duration_ms": int?, "state": "playing"|"paused"|"stopped", "client_name": str?, "device_id": str?, "device_name": str?}`. Android sends a persistent per-install `device_id` plus client/device names so admin session views can identify the device (otherwise the server falls back to User-Agent parsing).
-  - Auto-marks `watched: true` at **90%** (`HEARTH_WATCHED_THRESHOLD`) or credits chapter.
+  - Auto-marks `watched: true` at **90%** (`SENJYA_WATCHED_THRESHOLD`) or credits chapter.
 - **Manual watch toggle**: `POST /api/v1/items/{item_id}/watched`, `POST /api/v1/seasons/{season_id}/watched`, `POST /api/v1/series/{series_id}/watched`.
 - **Next episode**: `GET /api/v1/series/{series_id}/next-up`.
 - **Real-time events**: `GET /api/v1/events` (SSE; emits `playback.progress`, `library.updated`, `scan.*`).
@@ -110,7 +110,7 @@ Study of Hearth's REST API based on:
 | Discovery shelves | `GET /api/v1/music/most-played`, `GET /api/v1/music/random`, `GET /api/v1/music/recently-added` | For music home/browse. |
 | Playlists | `GET/POST /api/v1/playlists`, `GET/PATCH/DELETE /api/v1/playlists/{playlist_id}`, `POST .../items`, `PUT .../items/order`, `DELETE .../items/{item_id}` | User playlist management. |
 | Audio progress | `POST /api/v1/items/{item_id}/progress` | Tracks are addressable as items. Server auto-queues a ListenBrainz scrobble past 50% or 4 minutes if user configured a token. Verified 2026-12-02: reporting progress for a track id updates `watch_state.position_ms`/`play_count`/`last_played_at`. |
-| ListenBrainz config | `GET/PUT/DELETE /api/v1/users/me/listenbrainz` | Exposes whether scrobbling is configured on the user's profile; no separate third-party integration needed in the app. Phase 4.4 relies on this: the app only reports progress, and Hearth scrobbles server-side when the user has a token configured. |
+| ListenBrainz config | `GET/PUT/DELETE /api/v1/users/me/listenbrainz` | Exposes whether scrobbling is configured on the user's profile; no separate third-party integration needed in the app. Phase 4.4 relies on this: the app only reports progress, and Senjya scrobbles server-side when the user has a token configured. |
 | Track lyrics | `GET /api/v1/tracks/{track_id}/lyrics` | Server reads lyrics live per request (ADR 080): same-stem `.lrc` sidecar wins over embedded tags (ID3 USLT/SYLT, Vorbis `LYRICS`, MP4 `©lyr`, APE `Lyrics`). Returns `{track_id, source: "sidecar"|"embedded", synced, lines: [{time_seconds|null, text}]}` with timestamps already parsed; 404 `lyrics_not_found` when untagged or the file is missing. Android maps this to `ParsedLyrics` (`core-model`), fetches it when the current track changes, and shows synced highlighting or plain text in the Now Playing lyrics panel. Downloads snapshot the parsed lyrics as LRC text. Older servers without the endpoint 404 and the panel stays hidden. |
 
 ---
@@ -141,6 +141,6 @@ Study of Hearth's REST API based on:
 ## 7. Open Questions & Unclear Items
 
 1. **External (sidecar) `.ass` subtitle delivery**: Resolved 2026-12-09 — the server now exposes `GET /api/v1/subtitles/{subtitle_id}.ass` (raw ASS/SSA) and advertises it for ASS/SSA sidecars; Android renders those via ass-media and derives `?raw=true` URLs for older servers that advertise `.vtt` URLs for ASS sidecars.
-2. **Readium Locator vs. EPUB CFI sync**: Readium Kotlin Toolkit uses JSON `Locator` objects (`href`, `locations.progression`, `locations.position`), whereas Hearth's web client (`foliate-js`) stores `epubcfi(...)` strings in `BookProgress.locator`. In Phase 5.2, we must verify whether Readium's `locations` or a CFI-compatible mapping/fallback (`percentage`) is needed for cross-device resume with the web UI.
-3. **`android_tv` capability preset**: `ClientCapabilities.preset` mentions `android_tv` in `api.md`. Need to verify the exact codec/container defaults Hearth assumes for `android_tv` vs sending explicit `MediaCodecList`-derived capabilities from Android.
+2. **Readium Locator vs. EPUB CFI sync**: Readium Kotlin Toolkit uses JSON `Locator` objects (`href`, `locations.progression`, `locations.position`), whereas Senjya's web client (`foliate-js`) stores `epubcfi(...)` strings in `BookProgress.locator`. In Phase 5.2, we must verify whether Readium's `locations` or a CFI-compatible mapping/fallback (`percentage`) is needed for cross-device resume with the web UI.
+3. **`android_tv` capability preset**: `ClientCapabilities.preset` mentions `android_tv` in `api.md`. Need to verify the exact codec/container defaults Senjya assumes for `android_tv` vs sending explicit `MediaCodecList`-derived capabilities from Android.
 4. **Scoped Media Token usage in Media3/Coil**: Confirm whether Bearer `Authorization` headers work on `/api/v1/stream/*`, `/api/v1/images/*`, and `/api/v1/hls/*` for native Android HTTP clients (OkHttp/Media3/Coil), or if `?token=` media tokens are preferred/required for HLS child playlists.

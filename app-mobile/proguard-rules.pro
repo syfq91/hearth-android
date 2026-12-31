@@ -1,1 +1,1 @@
-# Hearth Mobile ProGuard rules
+# Senjya Mobile ProGuard rules

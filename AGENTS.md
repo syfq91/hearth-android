@@ -1,12 +1,12 @@
 # AGENTS.md
 
-Guidance for AI coding agents working on **Hearth Android**, a native Android client (phone, tablet, Android TV) for the [Hearth](https://github.com/syfq91/hearth) self-hosted media server. Read this file fully before making changes.
+Guidance for AI coding agents working on **Senjya Android**, a native Android client (phone, tablet, Android TV) for the [Senjya](https://github.com/syfq91/senjya) self-hosted media server. Read this file fully before making changes.
 
 ## Project summary
 
-- Hearth serves movies, TV, music, books and comics from the user's own server. This app is a client for it.
+- Senjya serves movies, TV, music, books and comics from the user's own server. This app is a client for it.
 - Targets: **phone**, **tablet**, **Android TV**.
-- Hearth is a work in progress and its API can change. Treat the server's OpenAPI schema as the source of truth for the API.
+- Senjya is a work in progress and its API can change. Treat the server's OpenAPI schema as the source of truth for the API.
 
 ## Mandated technology choices
 
@@ -20,7 +20,7 @@ Do not replace these without asking the user.
 | Video and music playback | Media3 (ExoPlayer, MediaSession) |
 | ASS/SSA subtitles | [libass-android](https://github.com/peerless2012/libass-android) via its Media3 extension (`io.github.peerless2012:ass-media`) |
 | Book reading (mobile only) | Readium Kotlin Toolkit |
-| Networking | Typed client generated from Hearth's OpenAPI schema |
+| Networking | Typed client generated from Senjya's OpenAPI schema |
 | DI | Hilt (or Koin if the user prefers; ask once, then stay consistent) |
 | Async | Kotlin coroutines and Flow |
 | Build | Gradle with Kotlin DSL and a version catalog (`libs.versions.toml`) |
@@ -62,14 +62,14 @@ Run these before declaring work finished. Fix failures; do not skip or disable c
 
 If a command does not exist yet, say so rather than inventing success.
 
-## Working with the Hearth server
+## Working with the Senjya server
 
 - Generate the API client from the server's OpenAPI schema. Do not hand-write request and response types that the schema already defines.
 - Never hardcode server URLs, credentials or tokens. The user enters the server address at first run.
 - Store tokens in encrypted storage (Android Keystore-backed). Never log tokens, passwords or full authorization headers.
 - Home servers are often plain HTTP on the local network. Handle cleartext through an explicit, user-visible choice and a scoped network security config, not a blanket `usesCleartextTraffic="true"` without justification.
-- For testing, run a local Hearth instance with sample media (Docker, see the Hearth README). Prefer it over mocks for integration tests; use mocks only for unit tests.
-- Playback must follow Hearth's documented playback contract. Read `docs/development/api.md` in the Hearth repo before writing playback code.
+- For testing, run a local Senjya instance with sample media (Docker, see the Senjya README). Prefer it over mocks for integration tests; use mocks only for unit tests.
+- Playback must follow Senjya's documented playback contract. Read `docs/development/api.md` in the Senjya repo before writing playback code.
 
 ## Feature conventions
 
@@ -82,7 +82,7 @@ If a command does not exist yet, say so rather than inventing success.
 
 ### Reading (mobile only)
 - Use Readium for EPUB first. Check its support for PDF and CBZ before adding other libraries. Confirm CBR (RAR) support before promising it.
-- Map Readium locators to whatever reading-position format Hearth stores. Document the mapping in `docs/`.
+- Map Readium locators to whatever reading-position format Senjya stores. Document the mapping in `docs/`.
 - Check Readium's license terms against how the app will be distributed.
 
 ### Android TV
@@ -124,26 +124,26 @@ If a command does not exist yet, say so rather than inventing success.
 - Changing a mandated technology choice or module structure.
 - Adding analytics, crash reporting or any third-party service that sends data off the device.
 - Changing permissions, signing configuration, or application IDs.
-- Anything that deletes user data or modifies the Hearth server.
+- Anything that deletes user data or modifies the Senjya server.
 - Raising the minimum SDK version.
 
 ## Security and privacy
 
-- The app talks only to the user's own Hearth server. No telemetry and no external requests without explicit approval.
+- The app talks only to the user's own Senjya server. No telemetry and no external requests without explicit approval.
 - Do not commit secrets, keystores or `.env` files.
 - Treat all server responses, file names and subtitle or book content as untrusted input.
 
 ## Known risks
 
-- Hearth's API is still changing. Regenerate the client and fix breakages rather than patching generated code.
+- Senjya's API is still changing. Regenerate the client and fix breakages rather than patching generated code.
 - libass-android is a small community library. Pin its version and note any workaround in `docs/`.
 - ASS handling during transcoding may need server-side support. Report findings instead of guessing.
 - TV focus handling is the most error-prone area. Verify it by running the app.
 
 ## Decided project settings
 
-- Application IDs: `com.hearth.android` (mobile) and `com.hearth.android.tv` (TV), with `.debug` suffix on debug builds; app name "Hearth" ("Hearth Debug" / "Hearth TV Debug" on debug builds)
+- Application IDs: `com.senjya.android` (mobile) and `com.senjya.android.tv` (TV), with `.debug` suffix on debug builds; app name "Senjya" ("Senjya Debug" / "Senjya TV Debug" on debug builds)
 - SDK: `minSdk 24`, `targetSdk 36`, `compileSdk 37`
 - DI: Hilt
-- Minimum supported Hearth server: `1.1.0` (see `ServerVersionWarning`)
+- Minimum supported Senjya server: `1.0.0` (see `ServerVersionWarning`)
 - Distribution: GitHub Releases APKs only (see `docs/release-checklist.md`)

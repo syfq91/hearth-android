@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.hearth.android.core.ui"
+    namespace = "com.senjya.android.core.ui"
     compileSdk = 37
     compileSdkMinor = 1
 

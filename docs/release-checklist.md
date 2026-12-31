@@ -6,11 +6,11 @@ Distribution target: **GitHub Releases (direct sideload)** (per `docs/decisions.
 
 ## 1. Versioning
 
-- Both `app-mobile` and `app-tv` currently default to (overridable via `-PhearthVersionCode` / `-PhearthVersionName` in CI):
+- Both `app-mobile` and `app-tv` currently default to (overridable via `-PsenjyaVersionCode` / `-PsenjyaVersionName` in CI):
   - `versionCode = 1`
   - `versionName = "0.1.0"`
-- Application IDs are `com.hearth.android` (mobile) and `com.hearth.android.tv` (TV).
-- The GitHub Actions release workflow (`.github/workflows/release.yml`) publishes signed ABI-split APKs (`hearth-mobile-<version>-<abi>.apk`, `hearth-tv-<version>-<abi>.apk`) and `SHA256SUMS.txt` to GitHub Releases on `v*` tags.
+- Application IDs are `com.senjya.android` (mobile) and `com.senjya.android.tv` (TV).
+- The GitHub Actions release workflow (`.github/workflows/release.yml`) publishes signed ABI-split APKs (`senjya-mobile-<version>-<abi>.apk`, `senjya-tv-<version>-<abi>.apk`) and `SHA256SUMS.txt` to GitHub Releases on `v*` tags.
 
 ---
 
@@ -19,7 +19,7 @@ Distribution target: **GitHub Releases (direct sideload)** (per `docs/decisions.
 - `.gitignore` excludes `*.jks`, `*.keystore`, and `keystore.properties`.
 - `app-mobile/build.gradle.kts` and `app-tv/build.gradle.kts` configure `signingConfigs.release` automatically when either:
   1. An untracked root `keystore.properties` exists with `storeFile`, `storePassword`, `keyAlias`, `keyPassword`, **or**
-  2. Environment variables `HEARTH_KEYSTORE_PATH`, `HEARTH_KEYSTORE_PASSWORD`, `HEARTH_KEY_ALIAS`, and `HEARTH_KEY_PASSWORD` are set.
+  2. Environment variables `SENJYA_KEYSTORE_PATH`, `SENJYA_KEYSTORE_PASSWORD`, `SENJYA_KEY_ALIAS`, and `SENJYA_KEY_PASSWORD` are set.
 - When none are set, `./gradlew assembleRelease` produces unsigned release APKs (suitable for CI verification).
 - **Action needed from user before distributing:** Provide or configure your release keystore (`keystore.properties` or env vars) to produce signed release APKs.
 
@@ -27,7 +27,7 @@ Distribution target: **GitHub Releases (direct sideload)** (per `docs/decisions.
 
 ## 3. GitHub Releases & Sideload Checklist
 
-- [x] **No proprietary blobs:** `readium-lcp` is excluded; CBR uses Hearth server-side `/books/{id}/pages/{n}` instead of a proprietary unrar native library.
+- [x] **No proprietary blobs:** `readium-lcp` is excluded; CBR uses Senjya server-side `/books/{id}/pages/{n}` instead of a proprietary unrar native library.
 - [x] **No telemetry / analytics:** No telemetry is sent; external requests occur only to `api.github.com` / `github.com` for app updates when the user taps **Check for updates** or enables **Auto-check updates daily** (off by default).
 - [x] **In-app update verification:** Both apps declare `REQUEST_INSTALL_PACKAGES` and a scoped `FileProvider` (`cache/updates/`). `GitHubAppUpdateRepository` enforces HTTPS host allowlisting, sanitizes filenames/paths, and verifies SHA-256 against `SHA256SUMS.txt` when present.
 - [x] **ABI splits + R8:** `splits.abi` (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`, `isUniversalApk = true`), `isMinifyEnabled = true`, and `isShrinkResources = true` enabled for `release`.

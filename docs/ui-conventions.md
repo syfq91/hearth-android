@@ -2,9 +2,9 @@
 
 Reusable mobile Compose primitives live in `core-ui` so feature modules stay visually consistent without duplicating boilerplate.
 
-## Spacing (`HearthSpacing`)
+## Spacing (`SenjyaSpacing`)
 
-Defined in `core-ui/src/main/kotlin/com/hearth/android/core/ui/theme/HearthSpacing.kt`:
+Defined in `core-ui/src/main/kotlin/com/senjya/android/core/ui/theme/SenjyaSpacing.kt`:
 
 - `ScreenHorizontal` (`20.dp`): standard horizontal margin for lists, grids, and header text edges.
 - `HeaderVertical` (`12.dp`) & `HeaderMinHeight` (`48.dp`): ensures every page header has a consistent `72.dp` minimum height.
@@ -14,9 +14,9 @@ Defined in `core-ui/src/main/kotlin/com/hearth/android/core/ui/theme/HearthSpaci
 
 ## Components (`core-ui/components`)
 
-- **`HearthPageHeader`**: standard screen header with `headlineMedium` title, optional `subtitle`, optional back button, optional `trailingActions`, and optional `onProfileClick` (`AccountCircle`). Used by `HomeScreen`, `DownloadsScreen`, `LibraryListScreen`, `FavoritesScreen`, `LibraryItemsScreen`, `SearchScreen`, `MusicLibraryScreen`, and `SettingsScreen`.
-- **`HearthLoadingState`**, **`HearthEmptyState`**, **`HearthErrorState`**: centered full-area loading spinner, muted empty message, and error message with retry button (plus optional `secondaryAction`).
-- **`HearthMediaItemCard`**: `ElevatedCard` poster/artwork tile with optional progress bar, title (`titleMaxLines` configurable for shelves vs grids), and single-line subtitle.
+- **`SenjyaPageHeader`**: standard screen header with `headlineMedium` title, optional `subtitle`, optional back button, optional `trailingActions`, and optional `onProfileClick` (`AccountCircle`). Used by `HomeScreen`, `DownloadsScreen`, `LibraryListScreen`, `FavoritesScreen`, `LibraryItemsScreen`, `SearchScreen`, `MusicLibraryScreen`, and `SettingsScreen`.
+- **`SenjyaLoadingState`**, **`SenjyaEmptyState`**, **`SenjyaErrorState`**: centered full-area loading spinner, muted empty message, and error message with retry button (plus optional `secondaryAction`).
+- **`SenjyaMediaItemCard`**: `ElevatedCard` poster/artwork tile with optional progress bar, title (`titleMaxLines` configurable for shelves vs grids), and single-line subtitle.
 
 ## Track preselection on detail views
 
@@ -46,5 +46,5 @@ Defined in `core-ui/src/main/kotlin/com/hearth/android/core/ui/theme/HearthSpaci
 
 ## Theme & launcher icon
 
-- Mobile supports **System**, **Light**, and **Dark** theme modes via `SettingsScreen` (`onThemeModeChanged`), persisted in `ThemePreferencesStore` (`SharedPreferences`) and applied to `HearthTheme` in `MainActivity`. System status/navigation bar icon appearance updates to match the active theme.
+- Mobile supports **System**, **Light**, and **Dark** theme modes via `SettingsScreen` (`onThemeModeChanged`), persisted in `ThemePreferencesStore` (`SharedPreferences`) and applied to `SenjyaTheme` in `MainActivity`. System status/navigation bar icon appearance updates to match the active theme.
 - Mobile adaptive launcher icons (`ic_launcher.xml`, `ic_launcher_round.xml`) declare a `<monochrome>` layer (`ic_launcher_monochrome.xml`) using `evenOdd` fill type so the inner flame renders as negative space on Android 13+ themed launchers.

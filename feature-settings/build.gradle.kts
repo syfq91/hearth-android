@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.hearth.android.feature.settings"
+    namespace = "com.senjya.android.feature.settings"
     compileSdk = 37
     compileSdkMinor = 1
 

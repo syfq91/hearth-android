@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
-        android:name=".HearthMobileApp"
+        android:name=".SenjyaMobileApp"
         android:allowBackup="false"
         tools:ignore="DataExtractionRules"
         android:icon="@mipmap/ic_launcher"
@@ -22,10 +22,10 @@
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
-        <!-- Voice search ("play X on Hearth") for Android Auto; the service
+        <!-- Voice search ("play X on Senjya") for Android Auto; the service
              itself is declared in core-player and merged in. -->
         <service
-            android:name="com.hearth.android.core.player.HearthPlaybackService"
+            android:name="com.senjya.android.core.player.SenjyaPlaybackService"
             android:exported="true"
             tools:node="merge">
             <intent-filter>

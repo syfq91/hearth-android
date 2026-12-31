@@ -52,10 +52,10 @@ jobs:
 
       - name: Validate signing secrets
         env:
-          KEYSTORE_B64: ${{ secrets.HEARTH_KEYSTORE_BASE64 }}
-          KEYSTORE_PASS: ${{ secrets.HEARTH_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.HEARTH_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.HEARTH_KEY_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.SENJYA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.SENJYA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SENJYA_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.SENJYA_KEY_PASSWORD }}
         run: |
           for var in KEYSTORE_B64 KEYSTORE_PASS KEY_ALIAS KEY_PASS; do
             if [ -z "${!var}" ]; then
@@ -83,20 +83,20 @@ jobs:
 
       - name: Decode release keystore
         env:
-          HEARTH_KEYSTORE_BASE64: ${{ secrets.HEARTH_KEYSTORE_BASE64 }}
+          SENJYA_KEYSTORE_BASE64: ${{ secrets.SENJYA_KEYSTORE_BASE64 }}
         run: |
-          printf '%s' "$HEARTH_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/release.jks"
+          printf '%s' "$SENJYA_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/release.jks"
 
       - name: Build signed release APKs
         env:
-          HEARTH_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
-          HEARTH_KEYSTORE_PASSWORD: ${{ secrets.HEARTH_KEYSTORE_PASSWORD }}
-          HEARTH_KEY_ALIAS: ${{ secrets.HEARTH_KEY_ALIAS }}
-          HEARTH_KEY_PASSWORD: ${{ secrets.HEARTH_KEY_PASSWORD }}
+          SENJYA_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          SENJYA_KEYSTORE_PASSWORD: ${{ secrets.SENJYA_KEYSTORE_PASSWORD }}
+          SENJYA_KEY_ALIAS: ${{ secrets.SENJYA_KEY_ALIAS }}
+          SENJYA_KEY_PASSWORD: ${{ secrets.SENJYA_KEY_PASSWORD }}
         run: |
           ./gradlew assembleRelease \
-            -PhearthVersionName="${{ steps.meta.outputs.version }}" \
-            -PhearthVersionCode="${{ steps.meta.outputs.version_code }}"
+            -PsenjyaVersionName="${{ steps.meta.outputs.version }}" \
+            -PsenjyaVersionCode="${{ steps.meta.outputs.version_code }}"
 
       - name: Remove decoded keystore
         if: always()
@@ -113,18 +113,18 @@ jobs:
             base=$(basename "$apk")
             abi=${base#app-mobile-}
             abi=${abi%-release.apk}
-            cp "$apk" "release-assets/hearth-mobile-${VERSION}-${abi}.apk"
+            cp "$apk" "release-assets/senjya-mobile-${VERSION}-${abi}.apk"
           done
 
           for apk in app-tv/build/outputs/apk/release/app-tv-*-release.apk; do
             base=$(basename "$apk")
             abi=${base#app-tv-}
             abi=${abi%-release.apk}
-            cp "$apk" "release-assets/hearth-tv-${VERSION}-${abi}.apk"
+            cp "$apk" "release-assets/senjya-tv-${VERSION}-${abi}.apk"
           done
 
-          if [ -z "$(ls -A release-assets/hearth-mobile-*.apk 2>/dev/null)" ] || \
-             [ -z "$(ls -A release-assets/hearth-tv-*.apk 2>/dev/null)" ]; then
+          if [ -z "$(ls -A release-assets/senjya-mobile-*.apk 2>/dev/null)" ] || \
+             [ -z "$(ls -A release-assets/senjya-tv-*.apk 2>/dev/null)" ]; then
             echo "Expected signed mobile and TV release APKs were not found" >&2
             ls -la app-mobile/build/outputs/apk/release/ app-tv/build/outputs/apk/release/ || true
             exit 1

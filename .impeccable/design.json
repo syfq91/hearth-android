@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-21T23:54:23Z",
-  "title": "Design System: Hearth Android",
+  "title": "Design System: Senjya Android",
   "extensions": {
     "colorMeta": {
       "ember": {
@@ -507,7 +507,7 @@
       },
       "headline-medium": {
         "displayName": "Headline Medium",
-        "purpose": "Page header title in HearthPageHeader; auth screen titles."
+        "purpose": "Page header title in SenjyaPageHeader; auth screen titles."
       },
       "headline-small": {
         "displayName": "Headline Small",
@@ -615,14 +615,14 @@
       "kind": "input",
       "refersTo": "input-outlined",
       "description": "M3 OutlinedTextField with 4dp corners and Cream field on light surfaces, used for server URL, credentials and search.",
-      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Server address</span><input class=\"ds-input\" type=\"url\" value=\"http://hearth.local:8080\" aria-label=\"Server address\"></label>",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Server address</span><input class=\"ds-input\" type=\"url\" value=\"http://senjya.local:8080\" aria-label=\"Server address\"></label>",
       "css": ".ds-field {\n  position: relative;\n  display: block;\n  max-width: 360px;\n  font-family: Roboto, Arial, sans-serif;\n}\n.ds-field-label {\n  position: absolute;\n  top: -9px;\n  left: 12px;\n  padding: 0 4px;\n  background: #FFF8F4;\n  color: #49454F;\n  font-size: 12px;\n  line-height: 16px;\n  letter-spacing: 0.4px;\n}\n.ds-input {\n  box-sizing: border-box;\n  width: 100%;\n  height: 56px;\n  padding: 0 16px;\n  border: 1px solid #49454F;\n  border-radius: 4px;\n  background: #FFF8F4;\n  color: #1E1B18;\n  font-family: Roboto, Arial, sans-serif;\n  font-size: 16px;\n  line-height: 24px;\n  letter-spacing: 0.5px;\n  outline: none;\n  transition: border-color 160ms ease, box-shadow 160ms ease;\n}\n.ds-input:hover {\n  border-color: #1E1B18;\n}\n.ds-input:focus-visible {\n  border-color: #E07A38;\n  box-shadow: inset 0 0 0 1px #E07A38;\n}\n.ds-input:active {\n  border-color: #E07A38;\n}"
     },
     {
       "name": "Media Item Card",
       "kind": "card",
       "refersTo": "card-media",
-      "description": "Elevated poster tile from HearthMediaItemCard: 2:3 artwork or 1:1 album art, progress strip, 8dp text padding, 12dp corners and 12dp shelf gaps.",
+      "description": "Elevated poster tile from SenjyaMediaItemCard: 2:3 artwork or 1:1 album art, progress strip, 8dp text padding, 12dp corners and 12dp shelf gaps.",
       "html": "<button class=\"ds-card\" type=\"button\"><span class=\"ds-card-art\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z\"/></svg><span class=\"ds-card-title\">Spirited Away</span></span><span class=\"ds-card-progress\"><span class=\"ds-card-progress-fill\"></span></span><span class=\"ds-card-text\"><span class=\"ds-card-name\">Spirited Away</span><span class=\"ds-card-subtitle\">2001</span></span></button>",
       "css": ".ds-card {\n  display: flex;\n  flex-direction: column;\n  width: 180px;\n  padding: 0;\n  border: none;\n  border-radius: 12px;\n  background: #FFF8F4;\n  color: #1E1B18;\n  overflow: hidden;\n  text-align: left;\n  font-family: Roboto, Arial, sans-serif;\n  cursor: pointer;\n  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);\n  transition: transform 160ms ease, box-shadow 160ms ease;\n}\n.ds-card-art {\n  position: relative;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  aspect-ratio: 2 / 3;\n  width: 100%;\n  background: #E7E0EC;\n  color: #49454F;\n}\n.ds-card-art .ds-icon {\n  width: 36px;\n  height: 36px;\n  fill: currentColor;\n}\n.ds-card-title {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  overflow: hidden;\n  clip-path: inset(50%);\n  white-space: nowrap;\n}\n.ds-card-progress {\n  display: block;\n  width: 100%;\n  height: 4px;\n  background: #E7E0EC;\n}\n.ds-card-progress-fill {\n  display: block;\n  width: 45%;\n  height: 100%;\n  background: #E07A38;\n}\n.ds-card-text {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  padding: 8px;\n}\n.ds-card-name {\n  font-size: 14px;\n  font-weight: 500;\n  line-height: 20px;\n  letter-spacing: 0.1px;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.ds-card-subtitle {\n  font-size: 12px;\n  font-weight: 400;\n  line-height: 16px;\n  letter-spacing: 0.4px;\n  color: #49454F;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.ds-card:hover {\n  transform: translateY(-2px);\n  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);\n}\n.ds-card:focus-visible {\n  outline: 2px solid #E07A38;\n  outline-offset: 2px;\n}\n.ds-card:active {\n  transform: translateY(0) scale(0.99);\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);\n}"
     },
@@ -660,8 +660,8 @@
     }
   ],
   "narrative": {
-    "northStar": "The Hearthside Shelf",
-    "overview": "Hearth Android is a quiet room lined with the user's own shelves. Posters, album covers, book jackets and video frames are the objects on those shelves, and the interface is the warm, low-glare light that lets them be seen. Everything structural sits in charcoal or parchment neutrals, with a single ember accent reserved for action and live playback so the user always knows where the warmth is coming from.\n\nThe visual voice is warm, quiet and content-first: calm, self-assured, and unhurried, with no need to compete with the media. It deliberately rejects neon streaming-service bling, glassmorphism, badge clutter, and generic purple Material defaults as an aesthetic. Material 3's inherited plum and lavender containers still appear where the baseline scheme supplies them (selected chips and queue rows), but the product's own identity is carried by Ember on Charcoal & Parchment, rounded media artwork, and generous breathing room—not by decoration.\n\nAcross phone, tablet and TV, the same primitives repeat: a 20dp gutter and a compact page header on touch devices, a 48dp-safe 10-foot shell on TV, poster cards that lift gently off the surface, centered state views, and translucent player chrome that dissolves over media. Motion is left to Compose's defaults (ripple, standard fades, animated visibility, animated scrolling); there is no custom motion or shadow vocabulary to learn. The result should feel like a trusted piece of furniture in the home rather than an app demanding attention.",
+    "northStar": "The Senjyaside Shelf",
+    "overview": "Senjya Android is a quiet room lined with the user's own shelves. Posters, album covers, book jackets and video frames are the objects on those shelves, and the interface is the warm, low-glare light that lets them be seen. Everything structural sits in charcoal or parchment neutrals, with a single ember accent reserved for action and live playback so the user always knows where the warmth is coming from.\n\nThe visual voice is warm, quiet and content-first: calm, self-assured, and unhurried, with no need to compete with the media. It deliberately rejects neon streaming-service bling, glassmorphism, badge clutter, and generic purple Material defaults as an aesthetic. Material 3's inherited plum and lavender containers still appear where the baseline scheme supplies them (selected chips and queue rows), but the product's own identity is carried by Ember on Charcoal & Parchment, rounded media artwork, and generous breathing room—not by decoration.\n\nAcross phone, tablet and TV, the same primitives repeat: a 20dp gutter and a compact page header on touch devices, a 48dp-safe 10-foot shell on TV, poster cards that lift gently off the surface, centered state views, and translucent player chrome that dissolves over media. Motion is left to Compose's defaults (ripple, standard fades, animated visibility, animated scrolling); there is no custom motion or shadow vocabulary to learn. The result should feel like a trusted piece of furniture in the home rather than an app demanding attention.",
     "keyCharacteristics": [
       "Warm amber accent (Ember) on charcoal dark surfaces and parchment light surfaces; media artwork supplies the rest of the color.",
       "Material 3 defaults for typography (Roboto), shapes (8/12/16/28dp) and elevation, with no custom typeface, shape provider or shadow tokens.",
@@ -677,7 +677,7 @@
       },
       {
         "name": "The Ember Means Action Rule",
-        "body": "On Hearth-themed screens Ember appears only where the user can act or where playback is live—primary buttons, the central play control, active shuffle/repeat/favorite, progress, or focus borders. It never fills backgrounds or decorates static headings. Audit test: if removing an Ember tint would not change what the user can do or what is currently active, remove it.",
+        "body": "On Senjya-themed screens Ember appears only where the user can act or where playback is live—primary buttons, the central play control, active shuffle/repeat/favorite, progress, or focus borders. It never fills backgrounds or decorates static headings. Audit test: if removing an Ember tint would not change what the user can do or what is currently active, remove it.",
         "section": "colors"
       },
       {
@@ -713,13 +713,13 @@
     ],
     "dos": [
       "**Do** keep media artwork as the primary source of color; reserve Ember (#E07A38 / #F49A5E in dark) for actions, active playback, progress and focus.",
-      "**Do** use `HearthSpacing.ScreenHorizontal` (20dp) for list, grid and header gutters, and 8dp only on header edges occupied by a 48dp icon button.",
-      "**Do** present page-level titles through `HearthPageHeader` (`headlineMedium`, optional `bodySmall` subtitle, 12dp vertical padding, 48dp minimum height).",
-      "**Do** use `HearthMediaItemCard`/`HearthArtworkImage` conventions for shelves and grids: 2:3 posters, 1:1 album art, 8dp card text padding, 12dp gaps, 12dp medium card corners, surfaceVariant placeholder with a 36dp type icon.",
+      "**Do** use `SenjyaSpacing.ScreenHorizontal` (20dp) for list, grid and header gutters, and 8dp only on header edges occupied by a 48dp icon button.",
+      "**Do** present page-level titles through `SenjyaPageHeader` (`headlineMedium`, optional `bodySmall` subtitle, 12dp vertical padding, 48dp minimum height).",
+      "**Do** use `SenjyaMediaItemCard`/`SenjyaArtworkImage` conventions for shelves and grids: 2:3 posters, 1:1 album art, 8dp card text padding, 12dp gaps, 12dp medium card corners, surfaceVariant placeholder with a 36dp type icon.",
       "**Do** layer with M3 tonal surfaces first (Parchment→Cream, Charcoal→Smoke, surfaceContainerHighest cards) and rely on default `ElevatedCard` lift plus the 3dp tonalElevation MiniPlayer.",
       "**Do** float player and reader chrome as translucent dark pills or 94% surface bars over media so video and comics stay the brightest elements.",
       "**Do** keep Material 3 default shapes (4/8/12/16/28dp) and reserve full pills for buttons and round player overlay controls.",
-      "**Do** use `HearthLoadingState`, `HearthEmptyState` and `HearthErrorState` for centered loading, muted empty, and error-with-retry states, with 24dp padding.",
+      "**Do** use `SenjyaLoadingState`, `SenjyaEmptyState` and `SenjyaErrorState` for centered loading, muted empty, and error-with-retry states, with 24dp padding.",
       "**Do** on Android TV keep every interactive element D-pad focusable with visible focus, 48dp horizontal safe insets, 10-foot sizing, and Back/Select/media-key support.",
       "**Do** keep all user-facing strings in string resources and preserve RTL, large-font and TalkBack label support."
     ],
@@ -731,8 +731,8 @@
       "**Don't** wrap whole screens or content in extra-large rounded containers or invent intermediate corner radii outside the M3 scale.",
       "**Don't** put opaque control bars over video or comics; keep video background pure black with white controls and translucent black pills (65–85% alpha).",
       "**Don't** replace translucent overlay pills with custom drop shadows or elevate static text blocks.",
-      "**Don't** use `HearthTheme` colors as evidence of TV palette: the TV app runs on `androidx.tv.material3.darkColorScheme()` (#1C1B1F background) and does not include `feature-reader`.",
-      "**Don't** add new hardcoded dp values where `HearthSpacing` already defines the rhythm, or new colors outside the tokens above.",
+      "**Don't** use `SenjyaTheme` colors as evidence of TV palette: the TV app runs on `androidx.tv.material3.darkColorScheme()` (#1C1B1F background) and does not include `feature-reader`.",
+      "**Don't** add new hardcoded dp values where `SenjyaSpacing` already defines the rhythm, or new colors outside the tokens above.",
       "**Don't** rely on hover or touch-only affordances on TV, and don't shrink TV targets below safe 48dp margins."
     ]
   }

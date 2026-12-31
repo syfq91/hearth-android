@@ -19,7 +19,7 @@ Verification of mandated media and reading libraries against project `minSdk 24`
 - **Modules needed**: `media3-exoplayer`, `media3-exoplayer-hls`, `media3-session`, `media3-ui` (or Compose integration), `media3-datasource-okhttp`.
 - **Supported formats**:
   - Containers: MP4 / fMP4, Matroska (MKV), WebM, HLS (`.m3u8` + `.m4s`), MP3, FLAC, Ogg.
-  - Codecs: Depends on device `MediaCodec` hardware/software decoders (H.264, HEVC, VP9, AV1 on newer devices, AAC, Opus, FLAC, MP3, AC-3/E-AC-3 where supported). Incompatible streams fall back to Hearth server-side `remux_hls` or `transcode_hls` via `POST /api/v1/items/{id}/playback-info`.
+  - Codecs: Depends on device `MediaCodec` hardware/software decoders (H.264, HEVC, VP9, AV1 on newer devices, AAC, Opus, FLAC, MP3, AC-3/E-AC-3 where supported). Incompatible streams fall back to Senjya server-side `remux_hls` or `transcode_hls` via `POST /api/v1/items/{id}/playback-info`.
   - Subtitles (built-in): WebVTT, SRT, TTML, CEA-608/708.
 - **Known limits**:
   - Built-in subtitle rendering does not support full ASS/SSA styling, positioning, or animations; `ass-media` is required for ASS/SSA.
@@ -33,7 +33,7 @@ Verification of mandated media and reading libraries against project `minSdk 24`
 - **How it combines with Media3**:
   - `ass-media` integrates with Media3's `ExoPlayer` / `RenderersFactory` (`TextRenderer` / `AssHandler`).
   - Per `AGENTS.md`, keep `ass-media` behind a small interface in `core-player` so it can be swapped or disabled cleanly.
-  - For embedded ASS tracks + MKV font attachments, feed Hearth's `/api/v1/media/{file_id}/subtitles/{stream_index}.ass` and `/api/v1/media/{file_id}/attachments/{attachment_index}` (see `docs/api-notes.md`).
+  - For embedded ASS tracks + MKV font attachments, feed Senjya's `/api/v1/media/{file_id}/subtitles/{stream_index}.ass` and `/api/v1/media/{file_id}/attachments/{attachment_index}` (see `docs/api-notes.md`).
 - **Known limits & Phase 3.4 verification**:
   - **Media3 `1.11.2` compatibility**: Verified that `ass-media:0.5.1` compiles and integrates cleanly with `media3:1.11.2` via `AssSubtitleController` / `AssMediaSubtitleController` (`AssHandler(AssRenderType.OVERLAY_CANVAS)`, `withAssSupport`, `withAssMkvSupport`).
   - Bundles native `.so` libraries (`libass`, `freetype`, `harfbuzz`, `fribidi`), increasing APK size — use ABI splits in Phase 7.2 and include third-party native license notices in Phase 7.6.
@@ -50,9 +50,9 @@ Verification of mandated media and reading libraries against project `minSdk 24`
   - **EPUB**: Full support via Readium `EpubNavigatorFragment` (reflowable and fixed-layout, themes, font sizes, TOC, `Locator` navigation).
   - **PDF**: Supported via `readium-adapter-pdfium` (`3.4.0`, BSD 3-Clause adapter over PDFium) + `PdfNavigatorFragment`.
   - **CBZ**: Supported via Readium `ImageNavigatorFragment`.
-  - **CBR (RAR)**: **Not supported** by Readium Kotlin Toolkit. Covered without any proprietary unrar native library by streaming extracted pages from Hearth's `GET /api/v1/books/{id}/pages/{n}` endpoint (`ComicPageReader` in `feature-reader`).
+  - **CBR (RAR)**: **Not supported** by Readium Kotlin Toolkit. Covered without any proprietary unrar native library by streaming extracted pages from Senjya's `GET /api/v1/books/{id}/pages/{n}` endpoint (`ComicPageReader` in `feature-reader`).
   - **Unsupported formats**: `MOBI`, `AZW3`, `FB2`, `DJVU` (and `CBR` if the server does not report `page_count`). These display an explicit unsupported-format message in the reader.
 - **Known limits**:
   - `minSdk` is **24**, which matches our project `minSdk 24` with zero margin.
   - Do **not** include `readium-lcp` (requires proprietary `liblcp` binary from EDRLab).
-  - Readium uses JSON `Locator` objects, while Hearth's web UI stores EPUB CFI strings (`epubcfi(...)`) or `page:N` in `BookProgress.locator` — requires a documented mapping in `docs/reading-sync.md` during Phase 5.2.
+  - Readium uses JSON `Locator` objects, while Senjya's web UI stores EPUB CFI strings (`epubcfi(...)`) or `page:N` in `BookProgress.locator` — requires a documented mapping in `docs/reading-sync.md` during Phase 5.2.

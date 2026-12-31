@@ -6,7 +6,7 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <!--
-        Official Hearth flame (web/static/icons/icon.svg), centered at (54, 54)
+        Official Senjya flame (web/static/icons/icon.svg), centered at (54, 54)
         and scaled to 60dp tall (max radius 30dp) inside the 66dp adaptive-icon
         safe zone. Treated with Material 2 upper-left lighting, soft drop shadow,
         and matte surface finish gradients.

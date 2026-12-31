@@ -22,25 +22,25 @@ fun releaseSigningValue(
 ): String? = releaseKeystoreProps.getProperty(propKey)?.takeIf { it.isNotBlank() } ?: System.getenv(envKey)?.takeIf { it.isNotBlank() }
 
 android {
-    namespace = "com.hearth.android"
+    namespace = "com.senjya.android"
     compileSdk = 37
     compileSdkMinor = 1
 
     defaultConfig {
-        applicationId = "com.hearth.android"
+        applicationId = "com.senjya.android"
         minSdk = 24
         targetSdk = 36
-        versionCode = providers.gradleProperty("hearthVersionCode").orNull?.toIntOrNull() ?: 1
-        versionName = providers.gradleProperty("hearthVersionName").orNull?.takeIf { it.isNotBlank() } ?: "0.1.0"
+        versionCode = providers.gradleProperty("senjyaVersionCode").orNull?.toIntOrNull() ?: 1
+        versionName = providers.gradleProperty("senjyaVersionName").orNull?.takeIf { it.isNotBlank() } ?: "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
-        val storePath = releaseSigningValue("storeFile", "HEARTH_KEYSTORE_PATH")
-        val storePassword = releaseSigningValue("storePassword", "HEARTH_KEYSTORE_PASSWORD")
-        val keyAlias = releaseSigningValue("keyAlias", "HEARTH_KEY_ALIAS")
-        val keyPassword = releaseSigningValue("keyPassword", "HEARTH_KEY_PASSWORD")
+        val storePath = releaseSigningValue("storeFile", "SENJYA_KEYSTORE_PATH")
+        val storePassword = releaseSigningValue("storePassword", "SENJYA_KEYSTORE_PASSWORD")
+        val keyAlias = releaseSigningValue("keyAlias", "SENJYA_KEY_ALIAS")
+        val keyPassword = releaseSigningValue("keyPassword", "SENJYA_KEY_PASSWORD")
         if (storePath != null && storePassword != null && keyAlias != null && keyPassword != null) {
             create("release") {
                 storeFile = rootProject.file(storePath)

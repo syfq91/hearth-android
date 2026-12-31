@@ -25,7 +25,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "hearth-android"
+rootProject.name = "senjya-android"
 
 include(":app-mobile")
 include(":app-tv")

@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.hearth.android.core.player"
+    namespace = "com.senjya.android.core.player"
     compileSdk = 37
     compileSdkMinor = 1
 

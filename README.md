@@ -1,6 +1,6 @@
-# Hearth Android
+# Senjya Android
 
-Native Android client for the [Hearth](https://github.com/syfq91/hearth) self-hosted media server (requires server `1.1.0`+), targeting **phones**, **tablets**, **Android TV**, and **Android Auto**.
+Native Android client for the [Senjya](https://github.com/syfq91/senjya) self-hosted media server (requires server `1.0.0`+), targeting **phones**, **tablets**, **Android TV**, and **Android Auto**.
 
 ## Features
 
@@ -19,7 +19,7 @@ Native Android client for the [Hearth](https://github.com/syfq91/hearth) self-ho
 
 | Home | Movie Detail | Now Playing | Video Player |
 | --- | --- | --- | --- |
-| ![Phone Home](app-mobile/src/test/screenshots/com.hearth.android.MobileShellScreenshotTest.phoneBottomBarHome.png) | ![Phone Movie Detail](app-mobile/src/test/screenshots/com.hearth.android.ItemDetailScreenshotTest.phoneMovieDetail.png) | ![Phone Now Playing](app-mobile/src/test/screenshots/com.hearth.android.NowPlayingScreenshotTest.phoneNowPlaying.png) | ![Phone Video Player](app-mobile/src/test/screenshots/com.hearth.android.VideoPlayerScreenshotTest.phoneVideoPlayerControls.png) |
+| ![Phone Home](app-mobile/src/test/screenshots/com.senjya.android.MobileShellScreenshotTest.phoneBottomBarHome.png) | ![Phone Movie Detail](app-mobile/src/test/screenshots/com.senjya.android.ItemDetailScreenshotTest.phoneMovieDetail.png) | ![Phone Now Playing](app-mobile/src/test/screenshots/com.senjya.android.NowPlayingScreenshotTest.phoneNowPlaying.png) | ![Phone Video Player](app-mobile/src/test/screenshots/com.senjya.android.VideoPlayerScreenshotTest.phoneVideoPlayerControls.png) |
 
 ### Tablet
 
@@ -39,11 +39,11 @@ Native Android client for the [Hearth](https://github.com/syfq91/hearth) self-ho
 
 | Home | Movie Detail |
 | --- | --- |
-| ![TV Home](app-tv/src/test/screenshots/com.hearth.android.tv.TvHomeScreenshotTest.tvHomeShelves.png) | ![TV Movie Detail](app-tv/src/test/screenshots/com.hearth.android.tv.TvItemDetailScreenshotTest.tvMovieDetailWithStreams.png) |
+| ![TV Home](app-tv/src/test/screenshots/com.senjya.android.tv.TvHomeScreenshotTest.tvHomeShelves.png) | ![TV Movie Detail](app-tv/src/test/screenshots/com.senjya.android.tv.TvItemDetailScreenshotTest.tvMovieDetailWithStreams.png) |
 
 | Now Playing | Video Player |
 | --- | --- |
-| ![TV Now Playing](app-tv/src/test/screenshots/com.hearth.android.tv.TvNowPlayingScreenshotTest.tvNowPlaying.png) | ![TV Video Player](app-tv/src/test/screenshots/com.hearth.android.tv.TvVideoPlayerScreenshotTest.tvVideoPlayerControls.png) |
+| ![TV Now Playing](app-tv/src/test/screenshots/com.senjya.android.tv.TvNowPlayingScreenshotTest.tvNowPlaying.png) | ![TV Video Player](app-tv/src/test/screenshots/com.senjya.android.tv.TvVideoPlayerScreenshotTest.tvVideoPlayerControls.png) |
 
 ## Tech Stack
 
@@ -58,8 +58,8 @@ Native Android client for the [Hearth](https://github.com/syfq91/hearth) self-ho
 ## Module Structure
 
 ```text
-app-mobile/        Phone and tablet application entry point (com.hearth.android)
-app-tv/            Android TV application entry point (com.hearth.android.tv)
+app-mobile/        Phone and tablet application entry point (com.senjya.android)
+app-tv/            Android TV application entry point (com.senjya.android.tv)
 core-api/          Generated OpenAPI client, auth, repositories, downloads
 core-model/        Shared domain models
 core-player/       Media3 setup, libass integration, playback service, progress sync
@@ -94,7 +94,7 @@ After updating dependency versions, refresh the committed Gradle lockfiles:
 ./gradlew resolveAndLockAll --write-locks
 ```
 
-For release signing, configure `keystore.properties` at the repository root or set the `HEARTH_KEYSTORE_PATH` environment variable (see [docs/release-checklist.md](docs/release-checklist.md)).
+For release signing, configure `keystore.properties` at the repository root or set the `SENJYA_KEYSTORE_PATH` environment variable (see [docs/release-checklist.md](docs/release-checklist.md)).
 
 ## Documentation
 

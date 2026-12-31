@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.hearth.android.feature.library"
+    namespace = "com.senjya.android.feature.library"
     compileSdk = 37
     compileSdkMinor = 1
 

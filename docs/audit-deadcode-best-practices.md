@@ -48,15 +48,15 @@ The material problems are:
 
 | Declaration | Location | Evidence |
 |---|---|---|
-| `data class DirectPlayStream`, `PlaybackRepository.getDirectPlayStream`, `HearthPlaybackRepository.getDirectPlayStream` | `core-api/src/main/kotlin/com/hearth/android/core/api/PlaybackRepository.kt:40-49, 106-112` | Only test fakes override/call it (`VideoPlayerViewModelTest` ×11, `MusicProgressReporterTest` ×1). No production caller. |
-| `HearthPlayerHolder.playUrl()`, `play()`, `pause()` | `core-player/src/main/kotlin/com/hearth/android/core/player/HearthPlayerHolder.kt:241-266` | `playUrl` is called only from `HearthPlayerHolderTest.kt:82`. `play()`/`pause()` have no callers; the UI uses `togglePlayPause()`. |
-| `NowPlayingViewModel.addNext()`, `addToEnd()` | `feature-music/src/main/kotlin/com/hearth/android/feature/music/NowPlayingViewModel.kt:237-239` | No screen calls them; only test fakes use `MusicPlayerController.addNext/addToEnd`. |
-| `ItemDetailViewModel.deleteOrCancelDownload()`, `retryDownload()` | `feature-library/src/main/kotlin/com/hearth/android/feature/library/ItemDetailViewModel.kt:288-298` | No callers anywhere; the UI uses `DownloadsViewModel::delete` / `::retry`. |
-| `private fun FavoritesEmptyState()` | `feature-library/src/main/kotlin/com/hearth/android/feature/library/FavoritesScreen.kt:152-161` | No callers. |
-| `HearthSpacing.CardItemGap` | `core-ui/src/main/kotlin/com/hearth/android/core/ui/theme/HearthSpacing.kt:12` | No callers. |
+| `data class DirectPlayStream`, `PlaybackRepository.getDirectPlayStream`, `SenjyaPlaybackRepository.getDirectPlayStream` | `core-api/src/main/kotlin/com/senjya/android/core/api/PlaybackRepository.kt:40-49, 106-112` | Only test fakes override/call it (`VideoPlayerViewModelTest` ×11, `MusicProgressReporterTest` ×1). No production caller. |
+| `SenjyaPlayerHolder.playUrl()`, `play()`, `pause()` | `core-player/src/main/kotlin/com/senjya/android/core/player/SenjyaPlayerHolder.kt:241-266` | `playUrl` is called only from `SenjyaPlayerHolderTest.kt:82`. `play()`/`pause()` have no callers; the UI uses `togglePlayPause()`. |
+| `NowPlayingViewModel.addNext()`, `addToEnd()` | `feature-music/src/main/kotlin/com/senjya/android/feature/music/NowPlayingViewModel.kt:237-239` | No screen calls them; only test fakes use `MusicPlayerController.addNext/addToEnd`. |
+| `ItemDetailViewModel.deleteOrCancelDownload()`, `retryDownload()` | `feature-library/src/main/kotlin/com/senjya/android/feature/library/ItemDetailViewModel.kt:288-298` | No callers anywhere; the UI uses `DownloadsViewModel::delete` / `::retry`. |
+| `private fun FavoritesEmptyState()` | `feature-library/src/main/kotlin/com/senjya/android/feature/library/FavoritesScreen.kt:152-161` | No callers. |
+| `SenjyaSpacing.CardItemGap` | `core-ui/src/main/kotlin/com/senjya/android/core/ui/theme/SenjyaSpacing.kt:12` | No callers. |
 | `onAdjustFontSize` parameter chain and `ReaderViewModel.adjustFontSize()` | `feature-reader/.../BookReaderScreen.kt:146, 338, 1041`; `ReaderViewModel.kt:558-560` | The sheet only calls `onFontSizePercentSelected` (line 1114). `adjustFontSize` is called only from `ReaderViewModelTest.kt:85-89`. |
 | Dead Activity-level `BackHandler` | `app-tv/.../TvMainActivity.kt:186-197` | Composed before `TvVideoPlayerScreen`'s own `BackHandler` (`TvVideoPlayerScreen.kt:120-126`), which is added later and therefore always wins. |
-| `artworkBytesFor()` pass-through | `core-player/.../HearthLibrarySessionCallback.kt:1002` | One-line wrapper around `artworkCache.getOrFetch`. |
+| `artworkBytesFor()` pass-through | `core-player/.../SenjyaLibrarySessionCallback.kt:1002` | One-line wrapper around `artworkCache.getOrFetch`. |
 
 ### 2.2 Unused string resources
 
@@ -92,7 +92,7 @@ for navigation) or drop them from the models and mappers.
 |---|---|
 | `feature-library/.../ItemDetailScreen.kt:618, 628, 649, 663` | `&& onX != null` is always true: `showRestart`, `showWatched`, `showFavorite`, `showDownload` already fold in the null check. Compiler warning "Condition is always 'true'". |
 | `feature-video/.../VideoPlayerScreen.kt:534` | `nextEpisode != null` is always true (same reason). |
-| `core-player/.../HearthPlayerHolder.kt:405` | `player.trackSelectionParameters ?: return` — the property is non-nullable; the elvis always returns the left operand. |
+| `core-player/.../SenjyaPlayerHolder.kt:405` | `player.trackSelectionParameters ?: return` — the property is non-nullable; the elvis always returns the left operand. |
 | `app-tv/.../TvItemDetailScreen.kt:421-423` | Redundant `else` in an exhaustive `when`; unnecessary safe calls at 423 and 444. |
 | `core-api/.../ServerUrlValidator.kt:38` | Inside the branch where `indexOf("://") < 0`, `trimmed.contains("://")` is always false. |
 | `feature-settings/.../AppSessionViewModel.kt:50` | `else -> AppEntryState.NeedsAuth` is unreachable; `AuthState` has exactly `Loading`, `Unauthenticated`, `Authenticated`. |
@@ -125,11 +125,11 @@ Every alias in `gradle/libs.versions.toml` is referenced by at least one module.
 |---|---|
 | `ApkInstaller.kt` and `AppUpdateCheckWorker.kt` are byte-identical between apps (only package name, `AppUpdateVariant` and work name differ) | `app-mobile/.../updates/*.kt` vs `app-tv/.../tv/updates/*.kt` |
 | Release signing + `android {}` configuration (~80 identical lines) | `app-mobile/build.gradle.kts` vs `app-tv/build.gradle.kts` |
-| Authenticated/unauthenticated OkHttp stacks (with different timeouts 15 s vs 10 s) | `core-api/.../HearthServiceFactory.kt:98-113` vs `AuthRepository.kt:271-309` |
+| Authenticated/unauthenticated OkHttp stacks (with different timeouts 15 s vs 10 s) | `core-api/.../SenjyaServiceFactory.kt:98-113` vs `AuthRepository.kt:271-309` |
 | "Finished playback / exit player" block (compute `finishedId`, `removeFromContinueWatching`, `releasePlayer`, reset id, refresh) repeated 3× | `app-mobile/.../MainActivity.kt:275-313` (and `app-tv/.../TvMainActivity.kt:176-211`) |
 | Offline `DownloadedItem → MusicTrack` mapping (including the `file:/` → `file:///` fix-up) | `app-mobile/.../MainActivity.kt:554-588` duplicates `core-api/.../DownloadRepository.kt:480-507` (`getCompletedMusicTracks` exists for this purpose) |
 | Hand-built API paths that the generated client already provides (`StreamApi`, `BooksApi`) | `core-api/.../DownloadRepository.kt:224, 321, 348`; `MusicRepository.kt:576`; `BookRepository.kt:241, 260`; `ImageUrlResolver.kt:25` |
-| `isAudioDecoderError` / `isVideoDecoderError` (same cause-chain walk, different class-name substring) | `core-player/.../HearthMusicPlayer.kt:542-551` vs `HearthPlayerHolder.kt:475-484` |
+| `isAudioDecoderError` / `isVideoDecoderError` (same cause-chain walk, different class-name substring) | `core-player/.../SenjyaMusicPlayer.kt:542-551` vs `SenjyaPlayerHolder.kt:475-484` |
 | Shelf row composables (identical except 2 dp spacing and parameter name) | `app-tv/.../TvHomeScreen.kt:203-283` vs `TvFavoritesScreen.kt:128-211`; a third variant in `TvLibraryItemsScreen.kt:145-184` |
 | Dropdown row composables | `app-tv/.../TvSettingsScreen.kt:477-522` vs `TvItemDetailScreen.kt:670-717` |
 | `FilterChip(..., leadingIcon = Check)` block repeated 6× | `feature-reader/.../BookReaderScreen.kt:1076, 1138, 1166, 1183, 1216, 1257` |
@@ -141,7 +141,7 @@ Every alias in `gradle/libs.versions.toml` is referenced by at least one module.
 | `downloadStatus` → button mapping repeated 3× | `feature-library/.../ItemDetailScreen.kt:757-789, 862-894`, `DownloadsScreen.kt:323-374` |
 | Cleartext auto-selection helper duplicated | `feature-settings/.../ServerConnectionViewModel.kt:88-98` vs `SettingsViewModel.kt:301-311` |
 | `updatedAllowCleartext` logic | same two files |
-| `SettingsScreen` 19 nullable callbacks whose null branches are only reachable from the preview | `feature-settings/.../SettingsScreen.kt:49-74`; production caller passes all of them (`HearthMobileAppShell.kt:573-597`) |
+| `SettingsScreen` 19 nullable callbacks whose null branches are only reachable from the preview | `feature-settings/.../SettingsScreen.kt:49-74`; production caller passes all of them (`SenjyaMobileAppShell.kt:573-597`) |
 
 ---
 
@@ -197,7 +197,7 @@ scopes (see 5.1).
 - `feature-music/.../NowPlayingScreen.kt:279` — `itemsIndexed(queue.items, key = { _, track -> track.id })`.
   `MusicQueue.addNext`/`addToEnd` (`core-model/.../MusicModels.kt:66-78`) do not
   dedupe, and Android Auto can call `addToEnd`
-  (`core-player/.../HearthLibrarySessionCallback.kt:217`). Duplicate ids throw
+  (`core-player/.../SenjyaLibrarySessionCallback.kt:217`). Duplicate ids throw
   "Key was already used". Fix: key by `"$index:$id"` or dedupe in `MusicQueue`.
 - `app-tv/.../TvNowPlayingScreen.kt:361` — `itemsIndexed(playback.queue.items)`
   without `key`; callbacks pass the index, so after a move/remove the focused
@@ -214,7 +214,7 @@ of the Activity-scoped ViewModel. Fix: cache only successful lookups.
 - `feature-video/.../VideoPlayerScreen.kt:662-668` — same pattern for the video
   slider.
 - For HLS/transcode each seek is a server round trip
-  (`core-player/.../HearthPlayerHolder.kt:279-288`) and seeks are not
+  (`core-player/.../SenjyaPlayerHolder.kt:279-288`) and seeks are not
   serialised; last response wins, not last requested position.
 
 Fix: track drag state locally and call `onSeekTo` from `onValueChangeFinished`.
@@ -229,9 +229,9 @@ Fix: derive state from `playback.isPlaying` at track change and report `PAUSED`
 only when `playWhenReady` becomes false.
 
 **M5. Video playback ignores audio focus and app lifecycle.**
-- `core-player/.../HearthPlayerHolder.kt:73-76` builds the video `ExoPlayer`
+- `core-player/.../SenjyaPlayerHolder.kt:73-76` builds the video `ExoPlayer`
   without `setAudioAttributes(..., handleAudioFocus = true)` or
-  `setHandleAudioBecomingNoisy(true)`, unlike `HearthMusicPlayer.kt:230-241`.
+  `setHandleAudioBecomingNoisy(true)`, unlike `SenjyaMusicPlayer.kt:230-241`.
   Music and video can play at the same time.
 - No `ON_PAUSE`/`ON_STOP` lifecycle observer exists anywhere in the repo
   (grep across `app-*`, `feature-video`, `core-player`). Leaving the app while
@@ -243,7 +243,7 @@ the music controller when a video session starts, and pause the video on
 `ON_STOP` when not in PiP.
 
 **M6. Long-lived work is not cancelled.**
-- `core-player/.../HearthPlayerHolder.kt:205-210, 283-287` — font loading and
+- `core-player/.../SenjyaPlayerHolder.kt:205-210, 283-287` — font loading and
   the HLS seek are launched into the holder's scope without storing the jobs;
   neither `playSession()` nor `release()` cancels them. A font load completing
   after `release()` can call `addFont` on a released handler.
@@ -333,7 +333,7 @@ of items changes.
 | `selectAudioTrack` updates the selection even when the holder only cleared preferred languages (track has no language) | `feature-video/.../VideoPlayerViewModel.kt:378-394` |
 | `find` credits chapter duplicated (see 2.4) | `feature-video/.../VideoPlayerViewModel.kt` |
 | Brightness swipe starts from 0.5 instead of current system brightness | `feature-video/.../VideoPlayerScreen.kt:149-152, 334-350` |
-| `playerProvider()` (which may create an ExoPlayer) is called from `AndroidView.factory`/`update` in composition | `feature-video/.../VideoPlayerScreen.kt:402, 407`; `core-player/.../HearthPlayerHolder.kt:171-179` |
+| `playerProvider()` (which may create an ExoPlayer) is called from `AndroidView.factory`/`update` in composition | `feature-video/.../VideoPlayerScreen.kt:402, 407`; `core-player/.../SenjyaPlayerHolder.kt:171-179` |
 | `NowPlayingScreen` error state replaces the player UI (no transport controls) for a failed album load | `feature-music/.../NowPlayingScreen.kt:181-204` |
 | `is Streamed comic` TOC rebuilt in composition (one `stringResource` per page), synthetic `page:N` href parsed back in click handler | `feature-reader/.../BookReaderScreen.kt:294-308, 314-318` |
 | `cbzCacheKey` has no file-version component; stale page images after a CBZ is replaced on the server | `feature-reader/.../CbzArchiveReader.kt:92`; `core-api/.../BookRepository.kt:108-113` |
@@ -349,12 +349,12 @@ of items changes.
 | Notification id from `itemId.hashCode()` (collides across downloads) | `app-mobile/.../MediaDownloadWorker.kt:62` |
 | `installUpdateApk` returns silently when file missing; `startActivity` without `resolveActivity` | `app-mobile/.../updates/ApkInstaller.kt:16, 23, 31` |
 | `MediaDownloadWorker` blocking `execute()` in `downloadSubtitles`/`downloadArtwork` inside `suspend` function on `Dispatchers.Default` | `app-mobile/.../MediaDownloadWorker.kt:244, 264` |
-| `HearthMusicPlayer.release()` name contradicts behaviour (keeps player alive) and stale KDoc | `core-player/.../HearthMusicPlayer.kt:49-51, 356-368` |
+| `SenjyaMusicPlayer.release()` name contradicts behaviour (keeps player alive) and stale KDoc | `core-player/.../SenjyaMusicPlayer.kt:49-51, 356-368` |
 | `MusicProgressReporter` reports are sent through unordered `scope.launch` calls | `core-player/.../MusicProgressReporter.kt:93-95, 161-167` |
 | `AutoArtworkCache.getOrFetch` swallows `CancellationException` inside `withContext` | `core-player/.../AutoArtworkCache.kt:70` |
-| `HearthLibrarySessionCallback.childrenResult`/`itemResult` catch `Exception` including `CancellationException` | `core-player/.../HearthLibrarySessionCallback.kt:422, 567` |
+| `SenjyaLibrarySessionCallback.childrenResult`/`itemResult` catch `Exception` including `CancellationException` | `core-player/.../SenjyaLibrarySessionCallback.kt:422, 567` |
 | `AssSubtitleController.loadFonts` marks a font as loaded before downloading; no size cap | `core-player/.../AssSubtitleController.kt:176-187` |
-| Bare track ids collide with Android Auto node names (`downloads`, `favorites`, …) | `core-player/.../HearthLibrarySessionCallback.kt:260-272`; `HearthMusicPlayer.kt:511` |
+| Bare track ids collide with Android Auto node names (`downloads`, `favorites`, …) | `core-player/.../SenjyaLibrarySessionCallback.kt:260-272`; `SenjyaMusicPlayer.kt:511` |
 | `TvSettingsScreen` borrows `settings_updates_on/off` for the cleartext switch | `app-tv/.../TvSettingsScreen.kt:164-171` |
 | `TvServerConnectionScreen`/`TvLoginScreen`/`TvAppShell` use differing overscan insets (16/27/32/48 dp) | `app-tv/.../TvAppShell.kt:130`, `TvLoginScreen.kt:49`, `TvServerConnectionScreen.kt:61`, `TvVideoPlayerScreen.kt:500`, `TvNowPlayingScreen.kt:95` |
 | Small 10-foot labels/cards on TV (120–128 dp posters, `bodySmall`) | `app-tv/.../TvHomeScreen.kt:224, 265-272` and others |
@@ -373,10 +373,10 @@ of items changes.
   URL from the server through unchanged.
 - The authenticated client is used for API calls, Coil image loading
   (`core-api/.../ImageUrlResolver.kt:67`), Media3 data sources
-  (`core-player/.../HearthPlayerHolder.kt:60`,
-  `HearthPlaybackService.kt:59`), artwork, subtitles and fonts
+  (`core-player/.../SenjyaPlayerHolder.kt:60`,
+  `SenjyaPlaybackService.kt:59`), artwork, subtitles and fonts
   (`core-player/.../AutoArtworkCache.kt:64-67`,
-  `AssSubtitleController.kt:173-179`, `HearthMusicPlayer.kt:224-232`).
+  `AssSubtitleController.kt:173-179`, `SenjyaMusicPlayer.kt:224-232`).
 
 A hostile or compromised server (or an on-path attacker on an opted-in
 cleartext LAN server) can name `https://attacker.example/x` as artwork, font,
@@ -394,7 +394,7 @@ Locations:
   `:277` (`${track.id}.audio`), `:347` (`${book.id}.$normalizedFormat`)
 - `app-mobile/.../MediaDownloadWorker.kt:261` (`$itemId.jpg`),
   `:284` (same)
-- `core-player/.../HearthMusicPlayer.kt:465` (`$trackId.jpg`)
+- `core-player/.../SenjyaMusicPlayer.kt:465` (`$trackId.jpg`)
 - `feature-reader/.../ReadiumPublicationManager.kt:75` (`$bookId.$format`)
 
 An id containing `/` or `..` escapes the intended subdirectory within the app
@@ -408,12 +408,12 @@ path stays under the expected root.
 
 ### 4.3 Medium: exported media service accepts all controllers
 
-- `core-player/.../HearthLibrarySessionCallback.kt` never overrides
+- `core-player/.../SenjyaLibrarySessionCallback.kt` never overrides
   `onConnect`/`onConnectAsync`; Media3's default accepts every controller.
 - `core-player/src/main/AndroidManifest.xml:9-22` and
   `app-mobile/src/main/AndroidManifest.xml:26-35` declare the service
   `android:exported="true"` with `MediaLibraryService`/`MediaBrowserService`
-  intent filters. `HearthPlaybackService.onGetSession` (lines 67-68) returns the
+  intent filters. `SenjyaPlaybackService.onGetSession` (lines 67-68) returns the
   session unconditionally.
 
 Any installed app can browse the library, read metadata and control playback.
@@ -446,8 +446,8 @@ install.
 | Artwork body read whole with no size cap | `core-player/.../AutoArtworkCache.kt:65-66, 92` |
 | Font body read whole with no size cap | `core-player/.../AssSubtitleController.kt:179-181` |
 | CBZ entries: `readBytes()` with no decompressed-size guard | `feature-reader/.../CbzArchiveReader.kt:132-136, 160` |
-| `searchResults` map never evicted; shared across controllers | `core-player/.../HearthLibrarySessionCallback.kt:100, 132, 145` |
-| `cacheDir/embedded_artwork/` never pruned | `core-player/.../HearthMusicPlayer.kt:465-472` |
+| `searchResults` map never evicted; shared across controllers | `core-player/.../SenjyaLibrarySessionCallback.kt:100, 132, 145` |
+| `cacheDir/embedded_artwork/` never pruned | `core-player/.../SenjyaMusicPlayer.kt:465-472` |
 | `TotalBytesUsed` walks the whole downloads directory on every DB emission (also a perf issue, see M10) | `core-api/.../DownloadRepository.kt:417-421` |
 
 ### 4.6 Low: cleartext configuration
@@ -473,7 +473,7 @@ GitHub hosts). Keep this invariant when adding new clients.
   `app-tv/.../TvMainActivity.kt` repeats the pattern (11 `hiltViewModel()`).
   Consequences: no per-screen ViewModel cleanup, memory held for all screens,
   and process-death inconsistency (M7).
-- **`HearthMobileAppShell` takes ~68 parameters** (lines 78-147) and
+- **`SenjyaMobileAppShell` takes ~68 parameters** (lines 78-147) and
   `MobileDestinationContent` is invoked twice (rail and bottom-bar layouts) with
   the same argument list copied (lines 219-297 and 328+).
 - **Business logic in composables** (violates AGENTS.md):
@@ -500,7 +500,7 @@ GitHub hosts). Keep this invariant when adding new clients.
 AGENTS.md requires all user-facing strings to be in string resources. Current
 violations:
 
-- `core-api/.../HearthNetworkErrorMapper.kt:15-21, 43` — English `const val`
+- `core-api/.../SenjyaNetworkErrorMapper.kt:15-21, 43` — English `const val`
   messages returned as error text and interpolated into `*_error_format`
   resources.
 - `core-model/.../PlaybackModels.kt:55-66` — `displayLabel()` fallbacks
@@ -547,13 +547,13 @@ and map them with `stringResource` in composables.
 
 | Finding | Location |
 |---|---|
-| A new `OkHttpClient.newBuilder()`, `ApiClient` (Retrofit) and `TokenAuthenticator` are created on every repository call | `core-api/.../HearthServiceFactory.kt:89-96` |
-| The same client/interceptor stack is duplicated in the auth repository with different timeouts (10 s vs 15 s) | `core-api/.../AuthRepository.kt:271-309` vs `HearthServiceFactory.kt:67-113` |
+| A new `OkHttpClient.newBuilder()`, `ApiClient` (Retrofit) and `TokenAuthenticator` are created on every repository call | `core-api/.../SenjyaServiceFactory.kt:89-96` |
+| The same client/interceptor stack is duplicated in the auth repository with different timeouts (10 s vs 15 s) | `core-api/.../AuthRepository.kt:271-309` vs `SenjyaServiceFactory.kt:67-113` |
 | Persisted tokens are decrypted from the Keystore (3 AES-GCM decrypts + Keystore load) on every API request when `memoryTokens` is null (i.e. after every process start) | `core-api/.../TokenStore.kt:35-45` |
 | `deviceName = Build.MODEL` used instead of `DeviceIdentityStore.deviceName` (inconsistent device identity, untruncated) | `core-api/.../DownloadRepository.kt:547`; `feature-reader/.../ReaderViewModel.kt:483, 597` |
 | Room DAO providers not `@Singleton` (new DAO per injection) | `core-api/.../CoreApiModule.kt:148, 164` |
 | `EncryptedServerConfigStore` decrypts 5 values synchronously in `init` (on whichever thread first injects it, typically main at startup) | `core-api/.../ServerConfigStore.kt:38-40` |
-| `SessionExpiryBus` is a `SharedFlow` with no replay; an expiry emitted before the collector starts is dropped (recovery still occurs through `restoreSession()`) | `core-api/.../HearthServiceFactory.kt:16-26`; `AuthRepository.kt:89-95` |
+| `SessionExpiryBus` is a `SharedFlow` with no replay; an expiry emitted before the collector starts is dropped (recovery still occurs through `restoreSession()`) | `core-api/.../SenjyaServiceFactory.kt:16-26`; `AuthRepository.kt:89-95` |
 
 ### 5.4 Coroutines and concurrency
 
@@ -567,15 +567,15 @@ and map them with `stringResource` in composables.
   `DownloadNetworkPolicy.kt:42`) — fine for production, but makes dispatcher
   replacement in tests impossible without real threads.
 - `catch (e: Exception)` in suspend code without rethrowing
-  `CancellationException`: `HearthLibrarySessionCallback.kt:422, 567`,
-  `AutoArtworkCache.kt:70`, `HearthMusicPlayer.kt:417`,
+  `CancellationException`: `SenjyaLibrarySessionCallback.kt:422, 567`,
+  `AutoArtworkCache.kt:70`, `SenjyaMusicPlayer.kt:417`,
   `ReadiumPublicationManager.kt:108`, `MediaDownloadWorker.kt:110`,
   `MusicBrowseViewModel.kt:265, 404`, `NowPlayingViewModel.kt:224` (last three
   have explicit CancellationException handling in some paths — verify
   individually).
 - `runCatching` in suspend blocks catches `CancellationException`:
   `AutoArtworkCache.kt:70`, `VideoPlayerViewModel.kt:558`,
-  `HearthMusicPlayer.kt:464`, `ReadiumPublicationManager.kt:88, 135`,
+  `SenjyaMusicPlayer.kt:464`, `ReadiumPublicationManager.kt:88, 135`,
   `BookRepository.kt:138`, `ServerEndpointSelector.kt:48`,
   `MediaDownloadWorker.kt:242, 262, 290`, `CbzArchiveReader.kt:31`,
   `BookFormatSniffer.kt:30, 37`.
@@ -585,9 +585,9 @@ and map them with `stringResource` in composables.
 
 | Finding | Location |
 |---|---|
-| `SubcomposeAsyncImage` used for every artwork cell (Coil recommends `AsyncImage` in lists) | `core-ui/.../HearthArtworkImage.kt:37` (22 call sites) |
+| `SubcomposeAsyncImage` used for every artwork cell (Coil recommends `AsyncImage` in lists) | `core-ui/.../SenjyaArtworkImage.kt:37` (22 call sites) |
 | Missing `key` in lazy lists | `app-tv/.../TvNowPlayingScreen.kt:361`; `TvVideoPlayerScreen.kt:774, 811, 849`; `feature-music/.../LyricsView.kt:101`; `feature-reader/.../BookReaderScreen.kt:542, 1003` |
-| `collectAsState()` (not lifecycle-aware) — single instance | `app-mobile/.../HearthMobileAppShell.kt:653` (27 other places use `collectAsStateWithLifecycle`) |
+| `collectAsState()` (not lifecycle-aware) — single instance | `app-mobile/.../SenjyaMobileAppShell.kt:653` (27 other places use `collectAsStateWithLifecycle`) |
 | Recomputing derived values in composition without `remember` | `feature-music/.../LyricsView.kt:50` (`remember(lyrics, positionMs)`); `feature-library/.../FavoritesScreen.kt:109`; `feature-library/.../DownloadsScreen.kt:73-75`; `feature-reader/.../BookReaderScreen.kt:294-308`; `feature-library/.../ItemDetailScreen.kt:664-697` |
 | `animateScrollToItem(scrollOffset = -80)` raw pixels | `feature-music/.../LyricsView.kt:55` |
 | Auto-hide timer not restarted by control interactions | `feature-video/.../VideoPlayerScreen.kt:171-179` |
@@ -606,7 +606,7 @@ and map them with `stringResource` in composables.
   (`SettingsScreen.kt:275-298, 324-347, 435-458, 159-183`).
 - Tappable lyric lines have ~36 dp touch targets (`LyricsView.kt:63-72`).
 - Artwork `contentDescription` duplicates adjacent title text
-  (`HearthMediaItemCard.kt`, `NowPlayingScreen.kt:322, 375`,
+  (`SenjyaMediaItemCard.kt`, `NowPlayingScreen.kt:322, 375`,
   `MusicLibraryScreen.kt:323, 384, 444`); the queue overflow button announces
   the track title instead of "more options" (`NowPlayingScreen.kt:737`).
 - TV overscan insets inconsistent (16/27/32 dp vs 48 dp horizontal); small
@@ -631,12 +631,12 @@ and map them with `stringResource` in composables.
 | Issue | Count | Notes |
 |---|---|---|
 | `UseKtx` | 26 | `SharedPreferences.edit {}`, `String.toUri`, `createBitmap` |
-| `ModifierParameter` | 10 | Modifier should be first optional parameter / have default (`HearthMobileAppShell.kt:508`, `TvNowPlayingScreen.kt:78`, `TvVideoPlayerScreen.kt:113, 472`, `MiniPlayer.kt:51`, `NowPlayingScreen.kt:98, 528`, `BookReaderScreen.kt:164`, `VideoPlayerScreen.kt:1221`) |
+| `ModifierParameter` | 10 | Modifier should be first optional parameter / have default (`SenjyaMobileAppShell.kt:508`, `TvNowPlayingScreen.kt:78`, `TvVideoPlayerScreen.kt:113, 472`, `MiniPlayer.kt:51`, `NowPlayingScreen.kt:98, 528`, `BookReaderScreen.kt:164`, `VideoPlayerScreen.kt:1221`) |
 | `IconLauncherShape`, `IconDuplicates`, `MonochromeLauncherIcon` | 20, 10, 4 | Launcher icon hygiene |
 | `NewerVersionAvailable`, `GradleDependency`, `AndroidGradlePluginVersion` | 24, 19, 3 | Dependency update notices |
 | `OldTargetApi` | 2 | `targetSdk 36` vs latest 37 |
 | `UnusedResources` | 2 | `nav_favorites`, `nav_search` (app-mobile) |
-| `ExportedService` | 2 | `HearthPlaybackService` (see 4.3) |
+| `ExportedService` | 2 | `SenjyaPlaybackService` (see 4.3) |
 | `InsecureBaseConfiguration` | 2 | Cleartext base config (see 4.6) |
 | `DataExtractionRules` | 2 | `allowBackup="false"` without `dataExtractionRules` |
 | `PictureInPictureIssue` | 1 | No `setAutoEnterEnabled` / `setSourceRectHint`; fixed 16:9 aspect (`MainActivity.kt:96-105`) |
@@ -651,15 +651,15 @@ and map them with `stringResource` in composables.
   `feature-reader/.../BookReaderScreen.kt:382-700` — add a file-level
   `@file:OptIn(ExperimentalReadiumApi::class)` (only this file uses the
   navigator API) with a comment to re-audit on Readium upgrades.
-- `core-player/.../HearthLibrarySessionCallback.kt:148` — overriding deprecated
+- `core-player/.../SenjyaLibrarySessionCallback.kt:148` — overriding deprecated
   member without `@Deprecated`; the two-argument `onPlaybackResumption` is also
-  only called from tests (`HearthLibrarySessionCallbackTest.kt:457, 466`) and
+  only called from tests (`SenjyaLibrarySessionCallbackTest.kt:457, 466`) and
   can be removed.
-- `core-player/.../HearthMusicPlayer.kt:503` — deprecated
+- `core-player/.../SenjyaMusicPlayer.kt:503` — deprecated
   `isTypeSupportedOrEmpty`.
-- `core-player/.../HearthLibrarySessionCallback.kt:1013, 1015` — unchecked
+- `core-player/.../SenjyaLibrarySessionCallback.kt:1013, 1015` — unchecked
   casts.
-- `core-player/.../HearthPlayerHolder.kt:405` — elvis always returns left.
+- `core-player/.../SenjyaPlayerHolder.kt:405` — elvis always returns left.
 - Conditions always true / unnecessary safe calls: see 2.4.
 
 ### 6.4 Gradle and supply chain
@@ -767,10 +767,10 @@ Sections 3, 4, 5 and 6 were addressed in a series of focused commits; section
   - Consolidated cleartext auto-selection logic into
     `shouldAutoAllowCleartext` in `feature-settings`.
 - **5.1 architecture:** the Activity-level navigation state machine, the
-  ~68-parameter `HearthMobileShell`, `SettingsScreen`'s nullable callbacks and
+  ~68-parameter `SenjyaMobileShell`, `SettingsScreen`'s nullable callbacks and
   the largest composables were not restructured; only logic extraction and
   duplication removal inside them were done.
-- **5.2 strings:** existing user-facing literals in `HearthNetworkErrorMapper`,
+- **5.2 strings:** existing user-facing literals in `SenjyaNetworkErrorMapper`,
   ViewModel error fallbacks, `displayLabel()` fallbacks and several TV/player
   format strings are still English literals rather than string resources.
   Migrating them needs typed UI errors/state and is left as a follow-up.

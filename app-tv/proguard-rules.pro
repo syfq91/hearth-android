@@ -1,1 +1,1 @@
-# Hearth TV ProGuard rules
+# Senjya TV ProGuard rules

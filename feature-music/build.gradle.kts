@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.hearth.android.feature.music"
+    namespace = "com.senjya.android.feature.music"
     compileSdk = 37
     compileSdkMinor = 1
 

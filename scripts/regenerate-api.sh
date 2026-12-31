@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SPEC_PATH="$ROOT_DIR/core-api/openapi/hearth-openapi.json"
+SPEC_PATH="$ROOT_DIR/core-api/openapi/senjya-openapi.json"
 
 if [[ "${1:-}" == "--url" ]]; then
   if [[ -z "${2:-}" ]]; then

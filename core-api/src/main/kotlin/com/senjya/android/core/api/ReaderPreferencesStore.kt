@@ -1,0 +1,108 @@
+package com.senjya.android.core.api
+
+import android.content.Context
+import androidx.core.content.edit
+import com.senjya.android.core.model.ComicReadingDirection
+import com.senjya.android.core.model.ReaderFontFamily
+import com.senjya.android.core.model.ReaderOrientation
+import com.senjya.android.core.model.ReaderPageTurnMode
+import com.senjya.android.core.model.ReaderPreferences
+import com.senjya.android.core.model.ReaderTheme
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Remembers user reader theme, font size, and page turn mode across reading sessions.
+ */
+interface ReaderPreferencesStore {
+    fun get(): ReaderPreferences
+
+    fun saveTheme(theme: ReaderTheme)
+
+    fun saveFontFamily(fontFamily: ReaderFontFamily)
+
+    fun saveFontSizePercent(percent: Int)
+
+    fun savePageTurnMode(mode: ReaderPageTurnMode)
+
+    fun saveReaderOrientation(orientation: ReaderOrientation)
+
+    fun saveComicReadingDirection(direction: ComicReadingDirection)
+}
+
+@Singleton
+class SharedPrefsReaderPreferencesStore
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+    ) : ReaderPreferencesStore {
+        private val prefs by lazy {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        }
+
+        override fun get(): ReaderPreferences {
+            val themeName = prefs.getString(KEY_THEME, ReaderTheme.SYSTEM.name)
+            val theme =
+                ReaderTheme.entries.firstOrNull { it.name == themeName } ?: ReaderTheme.SYSTEM
+            val fontFamilyName = prefs.getString(KEY_FONT_FAMILY, ReaderFontFamily.DEFAULT.name)
+            val fontFamily =
+                ReaderFontFamily.entries.firstOrNull { it.name == fontFamilyName } ?: ReaderFontFamily.DEFAULT
+            val fontSize = prefs.getInt(KEY_FONT_SIZE, 100).coerceIn(60, 250)
+            val modeName = prefs.getString(KEY_PAGE_TURN_MODE, ReaderPageTurnMode.PAGINATED.name)
+            val mode =
+                ReaderPageTurnMode.entries.firstOrNull { it.name == modeName }
+                    ?: ReaderPageTurnMode.PAGINATED
+            val orientationName = prefs.getString(KEY_READER_ORIENTATION, ReaderOrientation.SENSOR.name)
+            val readerOrientation =
+                ReaderOrientation.entries.firstOrNull { it.name == orientationName }
+                    ?: ReaderOrientation.SENSOR
+            val directionName =
+                prefs.getString(KEY_COMIC_READING_DIRECTION, ComicReadingDirection.LEFT_TO_RIGHT.name)
+            val comicReadingDirection =
+                ComicReadingDirection.entries.firstOrNull { it.name == directionName }
+                    ?: ComicReadingDirection.LEFT_TO_RIGHT
+            return ReaderPreferences(
+                theme = theme,
+                fontFamily = fontFamily,
+                fontSizePercent = fontSize,
+                pageTurnMode = mode,
+                readerOrientation = readerOrientation,
+                comicReadingDirection = comicReadingDirection,
+            )
+        }
+
+        override fun saveTheme(theme: ReaderTheme) {
+            prefs.edit { putString(KEY_THEME, theme.name) }
+        }
+
+        override fun saveFontFamily(fontFamily: ReaderFontFamily) {
+            prefs.edit { putString(KEY_FONT_FAMILY, fontFamily.name) }
+        }
+
+        override fun saveFontSizePercent(percent: Int) {
+            prefs.edit { putInt(KEY_FONT_SIZE, percent.coerceIn(60, 250)) }
+        }
+
+        override fun saveReaderOrientation(orientation: ReaderOrientation) {
+            prefs.edit { putString(KEY_READER_ORIENTATION, orientation.name) }
+        }
+
+        override fun savePageTurnMode(mode: ReaderPageTurnMode) {
+            prefs.edit { putString(KEY_PAGE_TURN_MODE, mode.name) }
+        }
+
+        override fun saveComicReadingDirection(direction: ComicReadingDirection) {
+            prefs.edit { putString(KEY_COMIC_READING_DIRECTION, direction.name) }
+        }
+
+        private companion object {
+            const val PREFS_NAME = "senjya_reader_prefs"
+            const val KEY_THEME = "theme"
+            const val KEY_FONT_FAMILY = "font_family"
+            const val KEY_FONT_SIZE = "font_size_percent"
+            const val KEY_PAGE_TURN_MODE = "page_turn_mode"
+            const val KEY_READER_ORIENTATION = "reader_orientation"
+            const val KEY_COMIC_READING_DIRECTION = "comic_reading_direction"
+        }
+    }

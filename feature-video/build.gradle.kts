@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.hearth.android.feature.video"
+    namespace = "com.senjya.android.feature.video"
     compileSdk = 37
     compileSdkMinor = 1
 
