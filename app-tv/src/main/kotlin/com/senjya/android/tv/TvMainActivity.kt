@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -32,12 +33,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
 import androidx.tv.material3.darkColorScheme
 import com.senjya.android.core.api.AppUpdateVariant
 import com.senjya.android.core.model.MediaDetail
 import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.ServerConnectionResult
+import com.senjya.android.core.ui.components.SenjyaLogo
+import com.senjya.android.core.ui.components.SenjyaLogoLayout
 import com.senjya.android.core.ui.input.TriggerKeySynthesizer
 import com.senjya.android.core.ui.theme.SenjyaDarkColorScheme
 import com.senjya.android.core.ui.theme.SenjyaTheme
@@ -82,6 +84,8 @@ internal val SenjyaTvDarkColorScheme =
         onSurfaceVariant = SenjyaDarkColorScheme.onSurfaceVariant,
         inverseSurface = SenjyaDarkColorScheme.primary,
         inverseOnSurface = SenjyaDarkColorScheme.onPrimary,
+        error = SenjyaDarkColorScheme.error,
+        onError = SenjyaDarkColorScheme.onError,
         border = SenjyaDarkColorScheme.outline,
         borderVariant = SenjyaDarkColorScheme.outlineVariant,
     )
@@ -151,7 +155,7 @@ class TvMainActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(text = getString(R.string.app_name))
+                                SenjyaLogo(layout = SenjyaLogoLayout.STACKED, markSize = 96.dp)
                             }
                         }
 

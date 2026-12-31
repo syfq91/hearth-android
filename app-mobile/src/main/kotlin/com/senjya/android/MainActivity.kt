@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
@@ -37,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -60,6 +60,8 @@ import com.senjya.android.core.model.MusicArtist
 import com.senjya.android.core.model.ServerConnectionResult
 import com.senjya.android.core.model.formatMediaDisplayTitle
 import com.senjya.android.core.model.toOfflineMusicTrack
+import com.senjya.android.core.ui.components.SenjyaLogo
+import com.senjya.android.core.ui.components.SenjyaLogoLayout
 import com.senjya.android.core.ui.input.TriggerKeySynthesizer
 import com.senjya.android.core.ui.theme.SenjyaTheme
 import com.senjya.android.feature.library.DownloadsViewModel
@@ -236,7 +238,7 @@ class MainActivity : FragmentActivity() {
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                CircularProgressIndicator()
+                                SenjyaLogo(layout = SenjyaLogoLayout.STACKED, markSize = 80.dp)
                             }
                         }
 
@@ -473,33 +475,35 @@ class MainActivity : FragmentActivity() {
                                     }
                                 }
                                 BackHandler { finishVideo() }
-                                VideoPlayerScreen(
-                                    uiState = playerState,
-                                    playerProvider = playerVm::acquirePlayer,
-                                    onBackClick = { finishVideo() },
-                                    onTogglePlayPause = playerVm::togglePlayPause,
-                                    onSeekTo = playerVm::seekTo,
-                                    onRetryClick = playerVm::retry,
-                                    onSelectAudioTrack = playerVm::selectAudioTrack,
-                                    onSelectSubtitleTrack = playerVm::selectSubtitleTrack,
-                                    onSelectQuality = playerVm::changeQuality,
-                                    onAttachSubtitleView = playerVm::attachSubtitleView,
-                                    onPlayNextEpisode = playerVm::playNextEpisode,
-                                    onPlayPreviousEpisode = playerVm::playPreviousEpisode,
-                                    onDismissNextEpisode = playerVm::dismissNextEpisode,
-                                    onSkipPreviousChapter = playerVm::skipToPreviousChapter,
-                                    onSkipNextChapter = playerVm::skipToNextChapter,
-                                    onSkipCredits = playerVm::skipCredits,
-                                    onDismissCredits = playerVm::dismissCreditsSkip,
-                                    onSkipSegment = playerVm::skipActiveSegment,
-                                    isInPictureInPicture = inPipMode,
-                                    onEnterPictureInPicture =
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                            ::enterPip
-                                        } else {
-                                            null
-                                        },
-                                )
+                                SenjyaTheme(darkTheme = true) {
+                                    VideoPlayerScreen(
+                                        uiState = playerState,
+                                        playerProvider = playerVm::acquirePlayer,
+                                        onBackClick = { finishVideo() },
+                                        onTogglePlayPause = playerVm::togglePlayPause,
+                                        onSeekTo = playerVm::seekTo,
+                                        onRetryClick = playerVm::retry,
+                                        onSelectAudioTrack = playerVm::selectAudioTrack,
+                                        onSelectSubtitleTrack = playerVm::selectSubtitleTrack,
+                                        onSelectQuality = playerVm::changeQuality,
+                                        onAttachSubtitleView = playerVm::attachSubtitleView,
+                                        onPlayNextEpisode = playerVm::playNextEpisode,
+                                        onPlayPreviousEpisode = playerVm::playPreviousEpisode,
+                                        onDismissNextEpisode = playerVm::dismissNextEpisode,
+                                        onSkipPreviousChapter = playerVm::skipToPreviousChapter,
+                                        onSkipNextChapter = playerVm::skipToNextChapter,
+                                        onSkipCredits = playerVm::skipCredits,
+                                        onDismissCredits = playerVm::dismissCreditsSkip,
+                                        onSkipSegment = playerVm::skipActiveSegment,
+                                        isInPictureInPicture = inPipMode,
+                                        onEnterPictureInPicture =
+                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                                ::enterPip
+                                            } else {
+                                                null
+                                            },
+                                    )
+                                }
                             } else if (readingBookId != null) {
                                 BackHandler { closeReader() }
                                 Box(modifier = Modifier.fillMaxSize()) {

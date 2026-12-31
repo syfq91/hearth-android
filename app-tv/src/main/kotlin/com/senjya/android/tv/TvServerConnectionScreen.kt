@@ -39,6 +39,8 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
 import com.senjya.android.core.model.ServerConnectionResult
+import com.senjya.android.core.ui.components.SenjyaLogo
+import com.senjya.android.core.ui.components.SenjyaLogoLayout
 import com.senjya.android.feature.settings.ServerConnectionUiState
 import com.senjya.android.feature.settings.toDisplayMessage
 import com.senjya.android.feature.settings.R as SettingsR
@@ -73,6 +75,11 @@ fun TvServerConnectionScreen(
                     .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            SenjyaLogo(
+                layout = SenjyaLogoLayout.STACKED,
+                markSize = 72.dp,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
             Text(
                 text = stringResource(SettingsR.string.server_connection_title),
                 style = MaterialTheme.typography.headlineLarge,

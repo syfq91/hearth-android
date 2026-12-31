@@ -111,6 +111,10 @@ import com.senjya.android.core.model.ReaderOrientation
 import com.senjya.android.core.model.ReaderPageTurnMode
 import com.senjya.android.core.model.ReaderPreferences
 import com.senjya.android.core.model.ReaderTheme
+import com.senjya.android.core.ui.theme.SenjyaDarkBg
+import com.senjya.android.core.ui.theme.SenjyaDarkText
+import com.senjya.android.core.ui.theme.SenjyaLightBg
+import com.senjya.android.core.ui.theme.SenjyaLightText
 import com.senjya.android.core.ui.theme.SenjyaTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -905,12 +909,12 @@ private fun readerBackgroundColors(uiState: ReaderUiState): Pair<Color, Color> =
             when (uiState.preferences.theme) {
                 ReaderTheme.SYSTEM ->
                     if (isSystemInDarkTheme()) {
-                        Color(0xFF121212) to Color(0xFFE6E1E5)
+                        SenjyaDarkBg to SenjyaDarkText
                     } else {
-                        Color.White to Color(0xFF1E1B18)
+                        SenjyaLightBg to SenjyaLightText
                     }
-                ReaderTheme.LIGHT -> Color.White to Color(0xFF1E1B18)
-                ReaderTheme.DARK -> Color(0xFF121212) to Color(0xFFE6E1E5)
+                ReaderTheme.LIGHT -> SenjyaLightBg to SenjyaLightText
+                ReaderTheme.DARK -> SenjyaDarkBg to SenjyaDarkText
             }
         else -> MaterialTheme.colorScheme.background to MaterialTheme.colorScheme.onBackground
     }

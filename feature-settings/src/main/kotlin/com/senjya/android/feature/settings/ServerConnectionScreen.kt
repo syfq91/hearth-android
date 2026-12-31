@@ -35,6 +35,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.senjya.android.core.model.ServerConnectionResult
 import com.senjya.android.core.model.ServerInfo
+import com.senjya.android.core.ui.components.SenjyaLogo
+import com.senjya.android.core.ui.components.SenjyaLogoLayout
 import com.senjya.android.core.ui.theme.SenjyaTheme
 
 @Composable
@@ -58,6 +60,11 @@ fun ServerConnectionScreen(
             modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            SenjyaLogo(
+                layout = SenjyaLogoLayout.STACKED,
+                markSize = 64.dp,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
             Text(
                 text = stringResource(R.string.server_connection_title),
                 style = MaterialTheme.typography.headlineMedium,

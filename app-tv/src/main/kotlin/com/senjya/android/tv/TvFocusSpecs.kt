@@ -67,12 +67,14 @@ import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.formatCardDurationSeconds
 import com.senjya.android.core.ui.components.SenjyaArtworkImage
 import com.senjya.android.core.ui.components.artworkAspectRatio
+import com.senjya.android.core.ui.theme.SenjyaSpacing
+import com.senjya.android.core.ui.theme.SenjyaThemeTokens
 import com.senjya.android.feature.library.R as LibraryR
 
 @Composable
 internal fun senjyaCardBorder(): CardBorder =
     CardDefaults.border(
-        focusedBorder = Border(border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)),
+        focusedBorder = Border(border = BorderStroke(2.dp, SenjyaThemeTokens.colors.focus)),
     )
 
 @Composable
@@ -278,7 +280,7 @@ internal fun TvMediaShelfRow(
                                                     Modifier
                                                         .align(Alignment.BottomCenter)
                                                         .fillMaxWidth()
-                                                        .height(3.dp),
+                                                        .height(SenjyaSpacing.ProgressBarHeight),
                                             )
                                         }
                                     }

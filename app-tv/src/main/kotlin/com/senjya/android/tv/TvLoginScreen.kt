@@ -31,6 +31,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import com.senjya.android.core.ui.components.SenjyaLogo
+import com.senjya.android.core.ui.components.SenjyaLogoLayout
 import com.senjya.android.feature.settings.LoginUiState
 import com.senjya.android.feature.settings.toDisplayMessage
 import com.senjya.android.feature.settings.R as SettingsR
@@ -61,6 +63,11 @@ fun TvLoginScreen(
                     .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            SenjyaLogo(
+                layout = SenjyaLogoLayout.STACKED,
+                markSize = 72.dp,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
             Text(
                 text = stringResource(SettingsR.string.login_title),
                 style = MaterialTheme.typography.headlineLarge,
