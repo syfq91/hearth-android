@@ -6,17 +6,21 @@ Reusable mobile Compose primitives live in `core-ui` so feature modules stay vis
 
 Defined in `core-ui/src/main/kotlin/com/senjya/android/core/ui/theme/SenjyaSpacing.kt`:
 
-- `ScreenHorizontal` (`20.dp`): standard horizontal margin for lists, grids, and header text edges.
+- Scale tokens: `Xs` (`4.dp`), `Sm` (`8.dp`), `Md` (`12.dp`), `Lg` (`16.dp`), `Xl` (`24.dp`), `Xxl` (`32.dp`), `Xxxl` (`48.dp`).
+- `MinTouchTarget` (`44.dp`) and `ProgressBarHeight` (`4.dp`).
+- `ScreenHorizontal` (`16.dp`) & `ScreenHorizontalExpanded` (`24.dp`): standard horizontal margin for lists, grids, and header text edges.
 - `HeaderVertical` (`12.dp`) & `HeaderMinHeight` (`48.dp`): ensures every page header has a consistent `72.dp` minimum height.
 - `HeaderIconEdge` (`8.dp`): edge padding on header sides that contain an `IconButton` (accounts for the button's internal touch-target padding).
 - `StatePadding` (`24.dp`): padding around centered empty and error states.
-- `CardTextPadding` (`8.dp`) & `CardItemGap` (`12.dp`): default spacing for media poster cards.
+- `CardTextPadding` (`8.dp`): default padding for media card text.
 
 ## Components (`core-ui/components`)
 
-- **`SenjyaPageHeader`**: standard screen header with `headlineMedium` title, optional `subtitle`, optional back button, optional `trailingActions`, and optional `onProfileClick` (`AccountCircle`). Used by `HomeScreen`, `DownloadsScreen`, `LibraryListScreen`, `FavoritesScreen`, `LibraryItemsScreen`, `SearchScreen`, `MusicLibraryScreen`, and `SettingsScreen`.
-- **`SenjyaLoadingState`**, **`SenjyaEmptyState`**, **`SenjyaErrorState`**: centered full-area loading spinner, muted empty message, and error message with retry button (plus optional `secondaryAction`).
-- **`SenjyaMediaItemCard`**: `ElevatedCard` poster/artwork tile with optional progress bar, title (`titleMaxLines` configurable for shelves vs grids), and single-line subtitle.
+- **`SenjyaLogo`**: brand mark (`senjya_logo_mark.xml`) and lowercase Outfit SemiBold `senjya` wordmark in `HORIZONTAL` (TV shell header, mobile Home mark) and `STACKED` (splash, login, server connection) layouts.
+- **`SenjyaPageHeader`**: standard screen header with `headlineMedium` title, optional `subtitle`, optional back button or `leadingContent`, optional `trailingActions`, and optional `onProfileClick` (`AccountCircle`). Used by `HomeScreen`, `DownloadsScreen`, `LibraryListScreen`, `FavoritesScreen`, `LibraryItemsScreen`, `SearchScreen`, `MusicLibraryScreen`, and `SettingsScreen`.
+- **`SenjyaArtworkImage`**: artwork loader with brand vector placeholders (`placeholder_poster`, `placeholder_thumbnail`, `placeholder_avatar`, `placeholder_album`, `placeholder_book`). `artworkAspectRatio` uses `1:1` for music (`ALBUM`, `TRACK`), `16:9` for `EPISODE`, and `2:3` portrait otherwise.
+- **`SenjyaLoadingState`**, **`SenjyaEmptyState`**, **`SenjyaErrorState`**: centered full-area loading spinner, empty message with optional `illustrationRes` (default `state_empty_library`; search uses `state_no_results`), and error message with optional `illustrationRes` (default `state_offline`), retry button, and optional `secondaryAction`.
+- **`SenjyaMediaItemCard`**: `Card` (`12.dp` shape) with `Modifier.senjyaFocusRing`, `4.dp` progress bar (`SenjyaSpacing.ProgressBarHeight`), title (`titleMaxLines` configurable for shelves vs grids), and single-line subtitle.
 
 ## Track preselection on detail views
 
@@ -44,7 +48,10 @@ Defined in `core-ui/src/main/kotlin/com/senjya/android/core/ui/theme/SenjyaSpaci
 - On TV (`TvVideoPlayerScreen`), the left playback button row and right secondary button row sit directly in the bottom control bar without `TvPlayerPill` background wrappers; pills remain on text labels only.
 - Skip segment, Skip credits, and the Next episode prompt share `controlsBottomOffset` (`176.dp` / `24.dp` on mobile, `180.dp` / `48.dp` on TV). The Next episode prompt appears when `hasEnded || activeCredits != null` and there is no error; Skip credits stacks above it on both mobile (`+ 156.dp`) and TV (`+ 180.dp`) when both are visible.
 
-## Theme & launcher icon
+## Theme, Typography & Launcher Icons
 
-- Mobile supports **System**, **Light**, and **Dark** theme modes via `SettingsScreen` (`onThemeModeChanged`), persisted in `ThemePreferencesStore` (`SharedPreferences`) and applied to `SenjyaTheme` in `MainActivity`. System status/navigation bar icon appearance updates to match the active theme.
-- Mobile adaptive launcher icons (`ic_launcher.xml`, `ic_launcher_round.xml`) declare a `<monochrome>` layer (`ic_launcher_monochrome.xml`) using `evenOdd` fill type so the inner flame renders as negative space on Android 13+ themed launchers.
+- `SenjyaTheme` (`core-ui`) implements the `senjya-design` dusk palette: dark default (`#140F2A` background, `#1E1740` surface, `#2A2155` raised, `#FFF1E0` text, `#FF8A65` accent) and light (`#FFF4E6` background, `#FFFFFF` surface, `#FFE8CC` raised, `#2E1F66` text, `#B8353F` accent).
+- Semantic colours (`focus`, `success`, `warning`, `danger`, `border`, `borderStrong`, `surfaceRaised`) are exposed via `SenjyaThemeTokens.colors`. Focus rings use `2.dp` `#FFD166` (dark) / `#2E1F66` (light) with `2.dp` offset via `Modifier.senjyaFocusRing` (mobile cards) and `senjyaCardBorder()` (TV cards).
+- Typography uses self-hosted static **Outfit** `.ttf` weights (`400`, `500`, `600`) in `core-ui/src/main/res/font/` under SIL OFL 1.1 (`core-ui/FONT_LICENSE_OUTFIT.txt`). Shapes are `8.dp` controls, `12.dp` cards, and `20.dp` dialogs.
+- Mobile supports **System**, **Light**, and **Dark** theme modes via `SettingsScreen` (`onThemeModeChanged`), persisted in `ThemePreferencesStore` (`SharedPreferences`) and applied to `SenjyaTheme` in `MainActivity`. System status/navigation bar icon appearance updates to match the active theme. The video player is always wrapped in `SenjyaTheme(darkTheme = true)`, and `BookReaderScreen` light/dark EPUB themes align to dusk tokens.
+- Adaptive launcher icons (`ic_launcher.xml`, `ic_launcher_round.xml`, `ic_launcher_monochrome.xml`) and the vector TV banner (`app-tv/src/main/res/drawable/tv_banner.xml`) are copied directly from `senjya-design`.
