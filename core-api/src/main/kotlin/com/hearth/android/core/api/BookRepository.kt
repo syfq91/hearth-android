@@ -184,6 +184,9 @@ class HearthBookRepository
                             completed = body.completed,
                             updatedAt = body.updatedAt,
                             deviceName = body.deviceName,
+                            locatorType = body.locatorType,
+                            page = body.page,
+                            totalPages = body.totalPages,
                         ),
                     )
                 } catch (ce: CancellationException) {
@@ -232,6 +235,9 @@ class HearthBookRepository
                             completed = body.completed,
                             updatedAt = body.updatedAt,
                             deviceName = body.deviceName,
+                            locatorType = body.locatorType,
+                            page = body.page,
+                            totalPages = body.totalPages,
                         ),
                     )
                 } catch (ce: CancellationException) {

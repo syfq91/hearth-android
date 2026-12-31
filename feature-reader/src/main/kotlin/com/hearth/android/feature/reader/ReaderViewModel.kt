@@ -160,19 +160,7 @@ class ReaderViewModel
                                     .cacheFileFor(bookId, selectedFormat.apiName)
                                     .takeIf { it.exists() && it.length() > 0L }
                         if (localCbz != null) {
-                            val detectedFormat =
-                                withContext(Dispatchers.IO) { BookFormatSniffer.detect(localCbz) }
-                            when (detectedFormat) {
-                                ReaderFormat.EPUB, ReaderFormat.PDF -> {
-                                    openLocalOrDownloadPublication(bookId, detectedFormat, localCbz)
-                                }
-
-                                ReaderFormat.CBR -> {
-                                    openServerStreamedComic(bookId, ReaderFormat.CBR, backgroundDownload = false)
-                                }
-
-                                else -> openLocalCbz(bookId, localCbz)
-                            }
+                            openLocalCbz(bookId, localCbz)
                         } else {
                             openServerStreamedComic(bookId, selectedFormat, backgroundDownload = true)
                         }
@@ -266,22 +254,6 @@ class ReaderViewModel
                     }
                 }
 
-            val detectedFormat = withContext(Dispatchers.IO) { BookFormatSniffer.detect(file) }
-            if (detectedFormat == ReaderFormat.CBZ && selectedFormat != ReaderFormat.CBZ) {
-                openLocalCbz(bookId, file)
-                return
-            }
-            if (detectedFormat == ReaderFormat.CBR && selectedFormat != ReaderFormat.CBR) {
-                openServerStreamedComic(bookId, ReaderFormat.CBR, backgroundDownload = false)
-                return
-            }
-            val effectiveFormat =
-                detectedFormat?.takeIf { it == ReaderFormat.EPUB || it == ReaderFormat.PDF }
-                    ?: selectedFormat
-            if (effectiveFormat != selectedFormat) {
-                _uiState.update { it.copy(format = effectiveFormat) }
-            }
-
             val pubResult = publicationLoader.openPublication(file)
             val publication =
                 pubResult.getOrElse { error ->
@@ -302,13 +274,13 @@ class ReaderViewModel
             val initialLocator = ReadingLocatorMapper.resolveInitialLocator(savedProgress, positions)
             val toc = ReadiumPublicationManager.extractToc(publication)
             chapterPositions =
-                if (effectiveFormat == ReaderFormat.EPUB) {
+                if (selectedFormat == ReaderFormat.EPUB) {
                     ReadingLocatorMapper.buildChapterPositionRanges(positions)
                 } else {
                     emptyMap()
                 }
             val initialChapterPage =
-                if (effectiveFormat == ReaderFormat.EPUB) {
+                if (selectedFormat == ReaderFormat.EPUB) {
                     ReadingLocatorMapper.resolveChapterPage(
                         href = initialLocator?.href?.toString(),
                         position = initialLocator?.locations?.position,

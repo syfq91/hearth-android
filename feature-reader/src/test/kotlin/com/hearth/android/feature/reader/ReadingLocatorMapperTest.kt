@@ -60,7 +60,22 @@ class ReadingLocatorMapperTest {
     }
 
     @Test
-    fun `resolvePageNumber parses page prefix, json, and percentage fallback`() {
+    fun `resolvePageNumber prefers structured page over locator and percentage`() {
+        assertEquals(
+            18,
+            ReadingLocatorMapper.resolvePageNumber(
+                BookReadingProgress(
+                    bookId = "b",
+                    locator = "epubcfi(/6/2)",
+                    percentage = 10.0,
+                    completed = false,
+                    locatorType = "epubcfi",
+                    page = 18,
+                    totalPages = 100,
+                ),
+                totalPages = 100,
+            ),
+        )
         assertEquals(
             14,
             ReadingLocatorMapper.resolvePageNumber(

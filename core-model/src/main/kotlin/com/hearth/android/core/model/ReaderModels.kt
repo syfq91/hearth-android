@@ -67,6 +67,9 @@ data class BookReadingProgress(
     val completed: Boolean,
     val updatedAt: String? = null,
     val deviceName: String? = null,
+    val locatorType: String? = null,
+    val page: Int? = null,
+    val totalPages: Int? = null,
 )
 
 /**
