@@ -1,14 +1,12 @@
 package com.hearth.android.core.api
 
 /**
- * Warn-only server compatibility check (see `docs/decisions.md`: minimum
- * supported server is 1.0.0). The app still connects to older or unknown
- * servers; this only surfaces a warning so feature gaps are explainable.
- * Note the server reports `1.0.0` for unreleased builds too, so this cannot
- * distinguish pre-release servers from the 1.0.0 release.
+ * Warn-only server compatibility check (minimum supported server is 1.1.0).
+ * The app still connects to older or unknown servers; this only surfaces a
+ * warning so feature gaps are explainable.
  */
 object ServerVersionWarning {
-    private val MINIMUM = listOf(1, 0, 0)
+    private val MINIMUM = listOf(1, 1, 0)
 
     fun evaluate(
         version: String?,
@@ -51,5 +49,5 @@ object ServerVersionWarning {
     }
 
     private const val SUPPORTED_API_VERSION = "v1"
-    private const val MINIMUM_VERSION = "1.0.0"
+    private const val MINIMUM_VERSION = "1.1.0"
 }

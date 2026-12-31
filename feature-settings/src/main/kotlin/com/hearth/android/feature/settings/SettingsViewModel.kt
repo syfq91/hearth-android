@@ -58,6 +58,8 @@ data class SettingsUiState(
     val serverUrl: String = "",
     val localServerUrl: String = "",
     val serverVersion: String? = null,
+    val serverBuild: String? = null,
+    val serverCommit: String? = null,
     val serverVersionWarning: String? = null,
     val allowCleartext: Boolean = false,
     val serverEdit: ServerEditState = ServerEditState(),
@@ -163,6 +165,8 @@ class SettingsViewModel
                     serverUrl = serverConfig?.baseUrl.orEmpty(),
                     localServerUrl = serverConfig?.localBaseUrl.orEmpty(),
                     serverVersion = serverConfig?.serverVersion,
+                    serverBuild = serverConfig?.serverBuild,
+                    serverCommit = serverConfig?.serverCommit,
                     serverVersionWarning =
                         ServerVersionWarning.evaluate(serverConfig?.serverVersion, serverConfig?.apiVersion),
                     allowCleartext = serverConfig?.allowCleartext == true,
@@ -452,3 +456,16 @@ class SettingsViewModel
             const val UPDATE_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L
         }
     }
+
+fun formatServerVersionLabel(
+    version: String,
+    build: String? = null,
+    commit: String? = null,
+): String {
+    val details =
+        buildList {
+            build?.takeIf { it.isNotBlank() }?.let { add("build $it") }
+            commit?.takeIf { it.isNotBlank() }?.let { add(it.take(8)) }
+        }
+    return if (details.isEmpty()) version else "$version (${details.joinToString(", ")})"
+}

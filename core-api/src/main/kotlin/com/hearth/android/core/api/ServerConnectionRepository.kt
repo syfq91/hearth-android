@@ -117,6 +117,8 @@ class HearthServerConnectionRepository
                     localBaseUrl = local?.baseUrl,
                     serverVersion = chosen.serverVersion,
                     apiVersion = apiVersion.ifBlank { null },
+                    serverBuild = chosen.build,
+                    serverCommit = chosen.commit,
                 ),
             )
             endpointSelector.invalidate()
@@ -131,6 +133,8 @@ class HearthServerConnectionRepository
                     version = chosen.serverVersion,
                     apiVersion = apiVersion,
                     warning = ServerVersionWarning.evaluate(chosen.serverVersion, apiVersion),
+                    build = chosen.build,
+                    commit = chosen.commit,
                 ),
             )
         }
@@ -204,9 +208,13 @@ class HearthServerConnectionRepository
                     val versionBody = versionResponse.body()
                     val serverVersion = versionBody?.version ?: healthBody.version
                     val apiVersion = versionBody?.apiVersion.orEmpty()
+                    val serverBuild = (versionBody?.build ?: healthBody.build)?.takeIf { it.isNotBlank() }
+                    val serverCommit = versionBody?.commit?.takeIf { it.isNotBlank() }
                     EndpointProbe.Success(
                         serverVersion = serverVersion,
                         apiVersion = apiVersion,
+                        build = serverBuild,
+                        commit = serverCommit,
                     )
                 } catch (ce: CancellationException) {
                     throw ce
@@ -230,6 +238,8 @@ class HearthServerConnectionRepository
             data class Success(
                 val serverVersion: String,
                 val apiVersion: String,
+                val build: String? = null,
+                val commit: String? = null,
             ) : EndpointProbe
 
             data class Failure(

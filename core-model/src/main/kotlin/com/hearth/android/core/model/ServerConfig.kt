@@ -9,6 +9,8 @@ data class ServerConfig(
     val localBaseUrl: String? = null,
     val serverVersion: String? = null,
     val apiVersion: String? = null,
+    val serverBuild: String? = null,
+    val serverCommit: String? = null,
 )
 
 /**
@@ -20,6 +22,8 @@ data class ServerInfo(
     val apiVersion: String,
     /** Non-null when the server looks older/incompatible than tested; connection still succeeds. */
     val warning: String? = null,
+    val build: String? = null,
+    val commit: String? = null,
 )
 
 /**

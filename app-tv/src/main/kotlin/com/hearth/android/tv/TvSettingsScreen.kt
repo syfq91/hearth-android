@@ -42,6 +42,7 @@ import com.hearth.android.core.api.isNewerAppVersion
 import com.hearth.android.core.model.ServerConnectionResult
 import com.hearth.android.feature.settings.PLAYBACK_LANGUAGE_CODES
 import com.hearth.android.feature.settings.SettingsUiState
+import com.hearth.android.feature.settings.formatServerVersionLabel
 import com.hearth.android.feature.settings.toDisplayMessage
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -245,7 +246,12 @@ fun TvSettingsScreen(
                     uiState.serverVersion?.let { version ->
                         TvSettingsRow(
                             label = stringResource(SettingsR.string.settings_server_version_label),
-                            value = version,
+                            value =
+                                formatServerVersionLabel(
+                                    version = version,
+                                    build = uiState.serverBuild,
+                                    commit = uiState.serverCommit,
+                                ),
                         )
                     }
                     uiState.serverVersionWarning?.let { warning ->

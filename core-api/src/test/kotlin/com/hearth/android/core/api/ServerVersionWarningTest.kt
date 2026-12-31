@@ -9,7 +9,7 @@ import org.junit.Test
 class ServerVersionWarningTest {
     @Test
     fun `supported versions produce no warning`() {
-        assertNull(ServerVersionWarning.evaluate("1.0.0", "v1"))
+        assertNull(ServerVersionWarning.evaluate("1.1.0", "v1"))
         assertNull(ServerVersionWarning.evaluate("1.2.3", "v1"))
         assertNull(ServerVersionWarning.evaluate("2.0.0", "V1"))
         assertNull(ServerVersionWarning.evaluate(null, null))
@@ -19,15 +19,16 @@ class ServerVersionWarningTest {
 
     @Test
     fun `older server versions warn`() {
-        val warning = ServerVersionWarning.evaluate("0.9.5", "v1")
+        val warning = ServerVersionWarning.evaluate("1.0.0", "v1")
         assertNotNull(warning)
-        assertTrue(warning!!.contains("0.9.5"))
+        assertTrue(warning!!.contains("1.0.0"))
+        assertNotNull(ServerVersionWarning.evaluate("0.9.5", "v1"))
         assertNotNull(ServerVersionWarning.evaluate("0.1.0", "v1"))
     }
 
     @Test
     fun `unsupported api version warns`() {
-        val warning = ServerVersionWarning.evaluate("1.0.0", "v2")
+        val warning = ServerVersionWarning.evaluate("1.1.0", "v2")
         assertNotNull(warning)
         assertTrue(warning!!.contains("v2"))
     }

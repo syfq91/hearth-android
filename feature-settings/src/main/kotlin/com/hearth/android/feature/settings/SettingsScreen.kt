@@ -291,7 +291,12 @@ fun SettingsScreen(
                         uiState.serverVersion?.let { version ->
                             SettingsRow(
                                 label = stringResource(R.string.settings_server_version_label),
-                                value = version,
+                                value =
+                                    formatServerVersionLabel(
+                                        version = version,
+                                        build = uiState.serverBuild,
+                                        commit = uiState.serverCommit,
+                                    ),
                             )
                         }
                         uiState.serverVersionWarning?.let { warning ->
