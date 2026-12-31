@@ -58,10 +58,12 @@ class AppSessionViewModel
             ) { serverConfig, authState, isEditingServer ->
                 when {
                     serverConfig == null || isEditingServer -> AppEntryState.NeedsServer
-                    authState is AuthState.Loading -> AppEntryState.Loading
-                    authState is AuthState.Unauthenticated -> AppEntryState.NeedsAuth
-                    authState is AuthState.Authenticated -> AppEntryState.Ready(authState.user)
-                    else -> AppEntryState.NeedsAuth
+                    else ->
+                        when (authState) {
+                            AuthState.Loading -> AppEntryState.Loading
+                            AuthState.Unauthenticated -> AppEntryState.NeedsAuth
+                            is AuthState.Authenticated -> AppEntryState.Ready(authState.user)
+                        }
                 }
             }.stateIn(
                 scope = viewModelScope,
