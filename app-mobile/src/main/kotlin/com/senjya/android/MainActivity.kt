@@ -192,6 +192,9 @@ class MainActivity : FragmentActivity() {
             val themeMode by themePreferencesStore.themeMode.collectAsStateWithLifecycle(
                 initialValue = AppThemeMode.SYSTEM,
             )
+            val dynamicColorEnabled by themePreferencesStore.dynamicColor.collectAsStateWithLifecycle(
+                initialValue = false,
+            )
             val systemDark = isSystemInDarkTheme()
             val darkTheme =
                 when (themeMode) {
@@ -200,7 +203,7 @@ class MainActivity : FragmentActivity() {
                     AppThemeMode.DARK -> true
                 }
             val autoLandscapeVideo = playbackPrefs.autoLandscapeVideo
-            SenjyaTheme(darkTheme = darkTheme) {
+            SenjyaTheme(darkTheme = darkTheme, dynamicColor = dynamicColorEnabled) {
                 DisposableEffect(darkTheme) {
                     val controller = WindowCompat.getInsetsController(window, window.decorView)
                     controller.isAppearanceLightStatusBars = !darkTheme
@@ -842,6 +845,7 @@ class MainActivity : FragmentActivity() {
                                     onWifiOnlyDownloadsChanged = settingsVm::onWifiOnlyDownloadsChanged,
                                     onSmartDownloadsEnabledChanged = settingsVm::onSmartDownloadsEnabledChanged,
                                     onThemeModeChanged = settingsVm::onThemeModeChanged,
+                                    onDynamicColorEnabledChanged = settingsVm::onDynamicColorEnabledChanged,
                                     onAutoLandscapeVideoChanged = settingsVm::onAutoLandscapeVideoChanged,
                                     onPreferredAudioLanguageChanged = settingsVm::onPreferredAudioLanguageChanged,
                                     onPreferredSubtitleLanguageChanged = settingsVm::onPreferredSubtitleLanguageChanged,

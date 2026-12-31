@@ -78,6 +78,7 @@ fun SettingsScreen(
     onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)? = null,
     onSmartDownloadsEnabledChanged: ((Boolean) -> Unit)? = null,
     onThemeModeChanged: ((AppThemeMode) -> Unit)? = null,
+    onDynamicColorEnabledChanged: ((Boolean) -> Unit)? = null,
     onOpenDownloadsClicked: (() -> Unit)? = null,
     onAutoLandscapeVideoChanged: ((Boolean) -> Unit)? = null,
     onPreferredAudioLanguageChanged: ((String?) -> Unit)? = null,
@@ -337,7 +338,7 @@ fun SettingsScreen(
                 }
             }
 
-            if (onThemeModeChanged != null) {
+            if (onThemeModeChanged != null || onDynamicColorEnabledChanged != null) {
                 ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -347,27 +348,52 @@ fun SettingsScreen(
                             text = stringResource(R.string.settings_appearance_section),
                             style = MaterialTheme.typography.titleMedium,
                         )
-                        val themeLabels =
-                            AppThemeMode.entries.map { mode ->
-                                mode to
-                                    stringResource(
-                                        when (mode) {
-                                            AppThemeMode.SYSTEM -> R.string.settings_appearance_theme_system
-                                            AppThemeMode.LIGHT -> R.string.settings_appearance_theme_light
-                                            AppThemeMode.DARK -> R.string.settings_appearance_theme_dark
-                                        },
+                        if (onThemeModeChanged != null) {
+                            val themeLabels =
+                                AppThemeMode.entries.map { mode ->
+                                    mode to
+                                        stringResource(
+                                            when (mode) {
+                                                AppThemeMode.SYSTEM -> R.string.settings_appearance_theme_system
+                                                AppThemeMode.LIGHT -> R.string.settings_appearance_theme_light
+                                                AppThemeMode.DARK -> R.string.settings_appearance_theme_dark
+                                            },
+                                        )
+                                }
+                            SettingsDropdown(
+                                label = stringResource(R.string.settings_appearance_theme),
+                                selectedLabel =
+                                    themeLabels
+                                        .firstOrNull { it.first == uiState.themeMode }
+                                        ?.second
+                                        .orEmpty(),
+                                options = themeLabels,
+                                onOptionSelected = onThemeModeChanged,
+                            )
+                        }
+                        if (onDynamicColorEnabledChanged != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.settings_appearance_dynamic_color),
+                                        style = MaterialTheme.typography.bodyLarge,
                                     )
+                                    Text(
+                                        text = stringResource(R.string.settings_appearance_dynamic_color_description),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = uiState.dynamicColorEnabled,
+                                    onCheckedChange = onDynamicColorEnabledChanged,
+                                )
                             }
-                        SettingsDropdown(
-                            label = stringResource(R.string.settings_appearance_theme),
-                            selectedLabel =
-                                themeLabels
-                                    .firstOrNull { it.first == uiState.themeMode }
-                                    ?.second
-                                    .orEmpty(),
-                            options = themeLabels,
-                            onOptionSelected = onThemeModeChanged,
-                        )
+                        }
                     }
                 }
             }

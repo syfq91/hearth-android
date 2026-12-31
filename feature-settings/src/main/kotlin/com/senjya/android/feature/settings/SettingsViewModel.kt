@@ -66,6 +66,7 @@ data class SettingsUiState(
     val wifiOnlyDownloads: Boolean = true,
     val smartDownloadsEnabled: Boolean = false,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val dynamicColorEnabled: Boolean = false,
     val autoLandscapeVideo: Boolean = true,
     val preferredAudioLanguage: String? = null,
     val preferredSubtitleLanguage: String? = null,
@@ -142,13 +143,21 @@ class SettingsViewModel
                     Triple(authState to serverConfig, downloadPrefs, playbackPrefs)
                 },
                 updatePreferencesStore.preferences,
-                combine(signingOut, dismissedUpdateVersion, themePreferencesStore.themeMode) { isSigningOut, dismissedVersion, themeMode ->
-                    Triple(isSigningOut, dismissedVersion, themeMode)
+                combine(
+                    signingOut,
+                    dismissedUpdateVersion,
+                    themePreferencesStore.themeMode,
+                    themePreferencesStore.dynamicColor,
+                ) { isSigningOut, dismissedVersion, themeMode, dynamicColorEnabled ->
+                    listOf(isSigningOut, dismissedVersion, themeMode, dynamicColorEnabled)
                 },
                 updateStatus,
                 serverEdit,
             ) { base, updatePrefs: UpdatePreferences, signOutDismissedAndTheme, currentUpdateStatus, currentServerEdit ->
-                val (isSigningOut, dismissedVersion, themeMode) = signOutDismissedAndTheme
+                val isSigningOut = signOutDismissedAndTheme[0] as Boolean
+                val dismissedVersion = signOutDismissedAndTheme[1] as String?
+                val themeMode = signOutDismissedAndTheme[2] as AppThemeMode
+                val dynamicColorEnabled = signOutDismissedAndTheme[3] as Boolean
                 val (authAndServer, downloadPrefs, playbackPrefs) = base
                 val (authState, serverConfig) = authAndServer
                 val user = (authState as? AuthState.Authenticated)?.user
@@ -174,6 +183,7 @@ class SettingsViewModel
                     wifiOnlyDownloads = downloadPrefs.wifiOnly,
                     smartDownloadsEnabled = downloadPrefs.smartDownloadsEnabled,
                     themeMode = themeMode,
+                    dynamicColorEnabled = dynamicColorEnabled,
                     autoLandscapeVideo = playbackPrefs.autoLandscapeVideo,
                     preferredAudioLanguage = playbackPrefs.preferredAudioLanguage,
                     preferredSubtitleLanguage = playbackPrefs.preferredSubtitleLanguage,
@@ -194,6 +204,10 @@ class SettingsViewModel
 
         fun onThemeModeChanged(mode: AppThemeMode) {
             themePreferencesStore.setThemeMode(mode)
+        }
+
+        fun onDynamicColorEnabledChanged(enabled: Boolean) {
+            themePreferencesStore.setDynamicColorEnabled(enabled)
         }
 
         fun onWifiOnlyDownloadsChanged(wifiOnly: Boolean) {

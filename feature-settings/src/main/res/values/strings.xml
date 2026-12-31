@@ -8,6 +8,7 @@
     <string name="server_local_url_description">Used automatically when reachable, with fallback to the server address above.</string>
     <string name="server_allow_cleartext_label">Allow insecure HTTP connection</string>
     <string name="server_allow_cleartext_description">Only enable this for a trusted local network server.</string>
+    <string name="settings_toggle_label_format">%1$s: %2$s</string>
     <string name="server_connect_button">Connect</string>
     <string name="server_connecting">Connecting…</string>
     <string name="server_connected_format">Connected to %1$s (v%2$s)</string>
@@ -60,6 +61,8 @@
     <string name="settings_appearance_theme_system">System</string>
     <string name="settings_appearance_theme_light">Light</string>
     <string name="settings_appearance_theme_dark">Dark</string>
+    <string name="settings_appearance_dynamic_color">Use wallpaper colors</string>
+    <string name="settings_appearance_dynamic_color_description">Matches app colors to your device wallpaper on Android 12 and later.</string>
     <string name="settings_downloads_section">Downloads</string>
     <string name="settings_downloads_wifi_only">Wi-Fi only downloads</string>
     <string name="settings_downloads_wifi_only_subtitle">Only download media over unmetered Wi-Fi connections</string>

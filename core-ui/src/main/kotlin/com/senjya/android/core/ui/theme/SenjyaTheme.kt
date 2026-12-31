@@ -1,11 +1,14 @@
 package com.senjya.android.core.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -13,6 +16,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -165,102 +169,102 @@ val SenjyaTypography =
         displayLarge =
             TextStyle(
                 fontFamily = OutfitFontFamily,
-                fontSize = 32.sp,
-                lineHeight = 38.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-0.01).sp,
+                fontSize = 57.sp,
+                lineHeight = 64.sp,
+                fontWeight = FontWeight.Normal,
+                letterSpacing = (-0.25).sp,
             ),
         displayMedium =
             TextStyle(
                 fontFamily = OutfitFontFamily,
-                fontSize = 28.sp,
-                lineHeight = 34.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 45.sp,
+                lineHeight = 52.sp,
+                fontWeight = FontWeight.Normal,
                 letterSpacing = 0.sp,
             ),
         displaySmall =
             TextStyle(
                 fontFamily = OutfitFontFamily,
-                fontSize = 24.sp,
-                lineHeight = 29.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 36.sp,
+                lineHeight = 44.sp,
+                fontWeight = FontWeight.Normal,
                 letterSpacing = 0.sp,
             ),
         headlineLarge =
             TextStyle(
                 fontFamily = OutfitFontFamily,
                 fontSize = 32.sp,
-                lineHeight = 38.sp,
+                lineHeight = 40.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.sp,
             ),
         headlineMedium =
             TextStyle(
                 fontFamily = OutfitFontFamily,
-                fontSize = 24.sp,
-                lineHeight = 29.sp,
+                fontSize = 28.sp,
+                lineHeight = 36.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.sp,
             ),
         headlineSmall =
             TextStyle(
                 fontFamily = OutfitFontFamily,
-                fontSize = 20.sp,
-                lineHeight = 24.sp,
+                fontSize = 24.sp,
+                lineHeight = 32.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.sp,
             ),
         titleLarge =
             TextStyle(
-                fontFamily = OutfitFontFamily,
-                fontSize = 20.sp,
-                lineHeight = 24.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontFamily = FontFamily.Default,
+                fontSize = 22.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.Normal,
                 letterSpacing = 0.sp,
             ),
         titleMedium =
             TextStyle(
-                fontFamily = OutfitFontFamily,
+                fontFamily = FontFamily.Default,
                 fontSize = 16.sp,
-                lineHeight = 20.sp,
+                lineHeight = 24.sp,
                 fontWeight = FontWeight.Medium,
-                letterSpacing = 0.1.sp,
+                letterSpacing = 0.15.sp,
             ),
         titleSmall =
             TextStyle(
-                fontFamily = OutfitFontFamily,
+                fontFamily = FontFamily.Default,
                 fontSize = 14.sp,
-                lineHeight = 18.sp,
+                lineHeight = 20.sp,
                 fontWeight = FontWeight.Medium,
                 letterSpacing = 0.1.sp,
             ),
         bodyLarge =
             TextStyle(
-                fontFamily = OutfitFontFamily,
+                fontFamily = FontFamily.Default,
                 fontSize = 16.sp,
                 lineHeight = 24.sp,
                 fontWeight = FontWeight.Normal,
-                letterSpacing = 0.sp,
+                letterSpacing = 0.5.sp,
             ),
         bodyMedium =
             TextStyle(
-                fontFamily = OutfitFontFamily,
+                fontFamily = FontFamily.Default,
                 fontSize = 14.sp,
-                lineHeight = 21.sp,
+                lineHeight = 20.sp,
                 fontWeight = FontWeight.Normal,
-                letterSpacing = 0.sp,
+                letterSpacing = 0.25.sp,
             ),
         bodySmall =
             TextStyle(
-                fontFamily = OutfitFontFamily,
+                fontFamily = FontFamily.Default,
                 fontSize = 12.sp,
-                lineHeight = 18.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Normal,
-                letterSpacing = 0.1.sp,
+                letterSpacing = 0.4.sp,
             ),
         labelLarge =
             TextStyle(
-                fontFamily = OutfitFontFamily,
+                fontFamily = FontFamily.Default,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
                 fontWeight = FontWeight.Medium,
@@ -268,19 +272,19 @@ val SenjyaTypography =
             ),
         labelMedium =
             TextStyle(
-                fontFamily = OutfitFontFamily,
+                fontFamily = FontFamily.Default,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 fontWeight = FontWeight.Medium,
-                letterSpacing = 0.2.sp,
+                letterSpacing = 0.5.sp,
             ),
         labelSmall =
             TextStyle(
-                fontFamily = OutfitFontFamily,
+                fontFamily = FontFamily.Default,
                 fontSize = 11.sp,
-                lineHeight = 15.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Medium,
-                letterSpacing = 0.2.sp,
+                letterSpacing = 0.5.sp,
             ),
     )
 
@@ -289,19 +293,29 @@ val SenjyaShapes =
         extraSmall = RoundedCornerShape(4.dp),
         small = RoundedCornerShape(8.dp),
         medium = RoundedCornerShape(12.dp),
-        large = RoundedCornerShape(20.dp),
-        extraLarge = RoundedCornerShape(20.dp),
+        large = RoundedCornerShape(16.dp),
+        extraLarge = RoundedCornerShape(28.dp),
     )
 
 @Composable
 fun SenjyaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val colorScheme =
+        when {
+            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                val context = LocalContext.current
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
+            darkTheme -> SenjyaDarkColorScheme
+            else -> SenjyaLightColorScheme
+        }
     val semanticColors = if (darkTheme) SenjyaDarkSemanticColors else SenjyaLightSemanticColors
     CompositionLocalProvider(LocalSenjyaColors provides semanticColors) {
         MaterialTheme(
-            colorScheme = if (darkTheme) SenjyaDarkColorScheme else SenjyaLightColorScheme,
+            colorScheme = colorScheme,
             typography = SenjyaTypography,
             shapes = SenjyaShapes,
             content = content,
