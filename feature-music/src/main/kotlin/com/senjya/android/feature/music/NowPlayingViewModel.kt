@@ -220,10 +220,6 @@ class NowPlayingViewModel
             }
         }
 
-        fun dismissActionError() {
-            actionErrorMessage.value = null
-        }
-
         /**
          * Lyrics for [track]: the offline snapshot parsed locally when the
          * track carries one, otherwise the lyrics fetched from the server

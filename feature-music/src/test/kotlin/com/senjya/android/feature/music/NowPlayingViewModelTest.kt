@@ -258,9 +258,6 @@ class NowPlayingViewModelTest {
 
             assertFalse(vm.uiState.value.isFavorite)
             assertEquals("offline", vm.uiState.value.actionErrorMessage)
-            vm.dismissActionError()
-            runCurrent()
-            assertEquals(null, vm.uiState.value.actionErrorMessage)
         }
 
     @Test
