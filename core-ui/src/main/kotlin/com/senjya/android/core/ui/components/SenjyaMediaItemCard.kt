@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.senjya.android.core.model.MediaItemSummary
 import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.ui.R
+import com.senjya.android.core.ui.focus.senjyaFocusRing
 import com.senjya.android.core.ui.theme.SenjyaSpacing
 import com.senjya.android.core.ui.theme.SenjyaTheme
 import kotlin.math.roundToInt
@@ -43,7 +44,7 @@ fun SenjyaMediaItemCard(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = modifier,
+        modifier = modifier.senjyaFocusRing(cornerRadius = 12.dp),
     ) {
         Column {
             Box(modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio)) {
