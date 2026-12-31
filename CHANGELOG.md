@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-31
+
 ### Added
 - Support controller/D-pad left and right page turning in `BookReaderScreen` for EPUB/PDF (via Readium `OverflowableNavigator`) and comics (honoring RTL and vertical reading direction) while overlays are closed.
 

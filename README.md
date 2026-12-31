@@ -1,6 +1,6 @@
 # Hearth Android
 
-Native Android client for the [Hearth](https://github.com/syfq91/hearth) self-hosted media server, targeting **phones**, **tablets**, **Android TV**, and **Android Auto**.
+Native Android client for the [Hearth](https://github.com/syfq91/hearth) self-hosted media server (requires server `1.1.0`+), targeting **phones**, **tablets**, **Android TV**, and **Android Auto**.
 
 ## Features
 

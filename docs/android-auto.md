@@ -97,3 +97,5 @@ streaming whenever the track exists locally.
   the "Unknown sources" step above is required today).
 - Browse lists are intentionally short in the car (driver safety);
   use voice search for deep catalogue access.
+- Multi-item **Play all** / **Shuffle all** queue requests are capped
+  at 50 tracks (artists, genres, all albums, all playlists, and recent).
