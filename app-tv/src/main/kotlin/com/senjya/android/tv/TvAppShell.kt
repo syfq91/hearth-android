@@ -305,7 +305,14 @@ fun TvAppShell(
                 mainDestinations.forEachIndexed { index, destination ->
                     Tab(
                         selected = destination == selectedDestination,
-                        onFocus = { selectedDestination = destination },
+                        // Only switch on tab focus when already browsing a main tab; on Settings/Search,
+                        // focus fallback (e.g. swapping Edit addresses for text fields) must not kick the
+                        // user back to Home.
+                        onFocus = {
+                            if (isMainDestinationSelected) {
+                                selectedDestination = destination
+                            }
+                        },
                         onClick = { selectedDestination = destination },
                         colors = senjyaTabColors(),
                         modifier = Modifier.focusRequester(tabFocusRequesters[index]),

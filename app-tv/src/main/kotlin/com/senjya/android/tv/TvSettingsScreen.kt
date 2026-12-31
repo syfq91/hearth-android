@@ -1,6 +1,7 @@
 package com.senjya.android.tv
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,12 +16,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -73,9 +78,23 @@ fun TvSettingsScreen(
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
     val editState = uiState.serverEdit
+    val isEditingServer = editState.isEditing && onSaveServerClicked != null && onCancelEditServerClicked != null
+    val serverUrlFocusRequester = remember { FocusRequester() }
+    val localUrlFocusRequester = remember { FocusRequester() }
+    val allowCleartextFocusRequester = remember { FocusRequester() }
+    val editServerFocusRequester = remember { FocusRequester() }
+    var wasEditingServer by remember { mutableStateOf(isEditingServer) }
+    LaunchedEffect(isEditingServer) {
+        if (isEditingServer && !wasEditingServer) {
+            runCatching { serverUrlFocusRequester.requestFocus() }
+        } else if (!isEditingServer && wasEditingServer) {
+            runCatching { editServerFocusRequester.requestFocus() }
+        }
+        wasEditingServer = isEditingServer
+    }
     val firstFocusableId =
         when {
-            editState.isEditing && onSaveServerClicked != null && onCancelEditServerClicked != null -> "server_url"
+            isEditingServer -> "server_url"
             onEditServerClicked != null -> "edit_server"
             onPreferredAudioLanguageChanged != null -> "audio_lang"
             onPreferredSubtitleLanguageChanged != null -> "subtitle_lang"
@@ -151,7 +170,7 @@ fun TvSettingsScreen(
                     text = stringResource(SettingsR.string.settings_server_section),
                     style = MaterialTheme.typography.titleLarge,
                 )
-                if (editState.isEditing && onSaveServerClicked != null && onCancelEditServerClicked != null) {
+                if (isEditingServer) {
                     val fieldColors =
                         OutlinedTextFieldDefaults.colors(
                             focusedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -159,43 +178,86 @@ fun TvSettingsScreen(
                             focusedBorderColor = MaterialTheme.colorScheme.primary,
                             unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    OutlinedTextField(
-                        value = editState.serverUrlInput,
-                        onValueChange = { onEditServerUrlChanged?.invoke(it) },
-                        label = { Text(stringResource(SettingsR.string.server_url_label)) },
-                        placeholder = { Text(stringResource(SettingsR.string.server_url_placeholder)) },
-                        singleLine = true,
-                        enabled = !editState.isSaving,
-                        isError = editState.error is ServerConnectionResult.InvalidUrl,
-                        keyboardOptions =
-                            KeyboardOptions(
-                                keyboardType = KeyboardType.Uri,
-                                imeAction = ImeAction.Done,
-                            ),
-                        keyboardActions = KeyboardActions(onDone = { onSaveServerClicked() }),
-                        colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth().trackFocus("server_url"),
-                    )
-                    OutlinedTextField(
-                        value = editState.localUrlInput,
-                        onValueChange = { onEditLocalUrlChanged?.invoke(it) },
-                        label = { Text(stringResource(SettingsR.string.server_local_url_label)) },
-                        placeholder = { Text(stringResource(SettingsR.string.server_local_url_placeholder)) },
-                        singleLine = true,
-                        enabled = !editState.isSaving,
-                        isError = editState.error is ServerConnectionResult.InvalidLocalUrl,
-                        keyboardOptions =
-                            KeyboardOptions(
-                                keyboardType = KeyboardType.Uri,
-                                imeAction = ImeAction.Done,
-                            ),
-                        keyboardActions = KeyboardActions(onDone = { onSaveServerClicked() }),
-                        colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth().trackFocus("server_url"),
-                    )
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .onPreviewKeyEvent { event ->
+                                    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown) {
+                                        localUrlFocusRequester.requestFocus()
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                },
+                    ) {
+                        OutlinedTextField(
+                            value = editState.serverUrlInput,
+                            onValueChange = { onEditServerUrlChanged?.invoke(it) },
+                            label = { Text(stringResource(SettingsR.string.server_url_label)) },
+                            placeholder = { Text(stringResource(SettingsR.string.server_url_placeholder)) },
+                            singleLine = true,
+                            enabled = !editState.isSaving,
+                            isError = editState.error is ServerConnectionResult.InvalidUrl,
+                            keyboardOptions =
+                                KeyboardOptions(
+                                    keyboardType = KeyboardType.Uri,
+                                    imeAction = ImeAction.Done,
+                                ),
+                            keyboardActions = KeyboardActions(onDone = { onSaveServerClicked() }),
+                            colors = fieldColors,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(serverUrlFocusRequester)
+                                    .trackFocus("server_url"),
+                        )
+                    }
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .onPreviewKeyEvent { event ->
+                                    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown) {
+                                        allowCleartextFocusRequester.requestFocus()
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                },
+                    ) {
+                        OutlinedTextField(
+                            value = editState.localUrlInput,
+                            onValueChange = { onEditLocalUrlChanged?.invoke(it) },
+                            label = { Text(stringResource(SettingsR.string.server_local_url_label)) },
+                            placeholder = { Text(stringResource(SettingsR.string.server_local_url_placeholder)) },
+                            singleLine = true,
+                            enabled = !editState.isSaving,
+                            isError = editState.error is ServerConnectionResult.InvalidLocalUrl,
+                            keyboardOptions =
+                                KeyboardOptions(
+                                    keyboardType = KeyboardType.Uri,
+                                    imeAction = ImeAction.Done,
+                                ),
+                            keyboardActions = KeyboardActions(onDone = { onSaveServerClicked() }),
+                            colors = fieldColors,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(localUrlFocusRequester)
+                                    .focusProperties {
+                                        up = serverUrlFocusRequester
+                                        down = allowCleartextFocusRequester
+                                    }.trackFocus("local_url"),
+                        )
+                    }
                     OutlinedButton(
                         onClick = { onEditAllowCleartextChanged?.invoke(!editState.allowCleartext) },
                         enabled = !editState.isSaving,
+                        modifier =
+                            Modifier
+                                .focusRequester(allowCleartextFocusRequester)
+                                .focusProperties { up = localUrlFocusRequester },
                     ) {
                         val stateLabel =
                             stringResource(
@@ -276,7 +338,7 @@ fun TvSettingsScreen(
                         OutlinedButton(
                             onClick = onEditServerClicked,
                             enabled = !uiState.isSigningOut,
-                            modifier = Modifier.trackFocus("edit_server"),
+                            modifier = Modifier.focusRequester(editServerFocusRequester).trackFocus("edit_server"),
                         ) {
                             Text(stringResource(SettingsR.string.settings_edit_server))
                         }
