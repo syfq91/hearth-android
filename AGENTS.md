@@ -145,5 +145,5 @@ If a command does not exist yet, say so rather than inventing success.
 - Application IDs: `com.hearth.android` (mobile) and `com.hearth.android.tv` (TV), with `.debug` suffix on debug builds; app name "Hearth" ("Hearth Debug" / "Hearth TV Debug" on debug builds)
 - SDK: `minSdk 24`, `targetSdk 36`, `compileSdk 37`
 - DI: Hilt
-- Minimum supported Hearth server: `1.0.0` (see `ServerVersionWarning`)
+- Minimum supported Hearth server: `1.1.0` (see `ServerVersionWarning`)
 - Distribution: GitHub Releases APKs only (see `docs/release-checklist.md`)

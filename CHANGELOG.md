@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support controller/D-pad left and right page turning in `BookReaderScreen` for EPUB/PDF (via Readium `OverflowableNavigator`) and comics (honoring RTL and vertical reading direction) while overlays are closed.
 
 ### Changed
+- Bumped minimum supported Hearth server version to `1.1.0` (`ServerVersionWarning`), persisted/displayed `build` and `commit` metadata from `/api/v1/version` (and `/api/v1/health`) in Settings (mobile & TV), mapped structured `BookProgressResponse` fields (`locatorType`, `page`, `totalPages`) in `BookRepository` and `ReadingLocatorMapper`, and removed the legacy `BookFormatSniffer` fallback in `feature-reader` now that the server sniffs magic bytes on scan.
+- Adopted Hearth server `1.1.0` OpenAPI schema updates in `core-api`: removed the `prepareOpenApiSpec` regex patch (byte counts now emit `format: "int64"`), read `libraryName` directly from `/api/v1/home/favorites` (dropping the parallel `/api/v1/libraries` request), unified book library browsing onto `GET /api/v1/libraries/{id}/items` cursor pagination, checked `track.codec` proactively against device audio decoders before playback, and preferred normalized `language_code` when mapping audio/subtitle tracks.
 - Consistently cap Android Auto multi-item **Play all** / **Shuffle all** queue requests at 50 tracks (`MAX_LEVEL_ITEMS`) in `HearthLibrarySessionCallback`: artist and genre nodes now query `MusicRepository.getTracks(limit = 50, ...)` directly in one request, and all-albums, all-playlists, and recent nodes stop expanding containers once 50 tracks are collected.
 
 ### Fixed

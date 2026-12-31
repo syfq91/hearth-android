@@ -27,7 +27,7 @@ The native, multi-surface Android client for a self-hosted Hearth server: one ap
 - The user runs or uses a Hearth server, often on a home LAN over plain HTTP, or remotely over HTTPS/VPN. The server URL and credentials are user-provided; initial admin creation stays in the web UI.
 - The server address is entered on first run. Cleartext HTTP requires an explicit user choice and a scoped network security configuration.
 - Hearth's API is still changing. The server's OpenAPI schema is the source of truth; the generated client is regenerated when the schema changes rather than hand-patched.
-- Minimum supported Hearth server version is 1.0.0, enforced as a warning only: older or non-v1 servers still connect but show a warning at connect time and in Settings.
+- Minimum supported Hearth server version is 1.1.0, enforced as a warning only: older or non-v1 servers still connect but show a warning at connect time and in Settings.
 - Usage spans home phone/tablet browsing and reading, living-room TV with a remote or gamepad, car music via Android Auto phone projection, and offline playback from completed downloads. Remote streaming in the car needs VPN or HTTPS reachability; downloads are the offline path.
 - Development and verification use a local Hearth instance with sample media for integration checks, mocks only for unit tests, Gradle checks, and Roborazzi screenshot baselines. CI must not depend on real credentials.
 
@@ -52,7 +52,7 @@ The native, multi-surface Android client for a self-hosted Hearth server: one ap
 - Never hardcode server URLs, credentials, or tokens. Tokens must be stored encrypted, never logged, and never exposed in full authorization headers.
 - Permissions, application IDs, signing configuration, and the mandated technology choices listed in `AGENTS.md` are durable constraints; changing them requires user approval.
 - Hearth server responses, file names, subtitle content, and book content are untrusted input. Downloaded and cached content is app-private.
-- Hearth's API can change. Regenerate the client from the OpenAPI schema; do not hand-write request/response types the schema defines. Feature-detect newer endpoints when 1.0.0 compatibility matters.
+- Hearth's API can change. Regenerate the client from the OpenAPI schema; do not hand-write request/response types the schema defines.
 - `ass-media` and Readium are pinned third-party libraries with known limits documented in `docs/library-notes.md`; keep ASS handling behind the `core-player` interface and exclude `readium-lcp`.
 - Module boundaries are fixed: `feature-*` modules depend on `core-*`, not on each other; `core-*` never depends on `feature-*` or `app-*`; TV excludes the reader module.
 
@@ -77,7 +77,7 @@ Absences not to fabricate: no user testimonials, press, benchmark claims, public
 
 1. **First-class on every Android form factor.** Phone, tablet, Android TV, and Android Auto each get native interaction patterns and input models, not a stretched version of another surface. TV must be fully usable with a D-pad and remote; Auto must respect driver-safety limits.
 2. **Self-hosted privacy and control.** The app talks to the user's own Hearth server, makes no unapproved external requests, stores tokens securely, and keeps downloads and playback local-first where possible.
-3. **Hearth is the source of truth.** Match the Hearth web UI and API for the same account, regenerate from the OpenAPI schema, feature-detect newer behavior for 1.0.0 compatibility, and never silently guess around server differences.
+3. **Hearth is the source of truth.** Match the Hearth web UI and API for the same account, regenerate from the OpenAPI schema, and never silently guess around server differences.
 4. **Small, dependable, and testable.** Favor low overhead, reliable release/update behavior, and deterministic verification through unit tests, integration tests against a local Hearth instance, screenshot baselines, and the repository's required checks.
 5. **Accessible by default.** Preserve Android accessibility conventions across surfaces, including TalkBack labels, large font support, contrast, RTL, and visible TV focus.
 
@@ -90,5 +90,5 @@ Absences not to fabricate: no user testimonials, press, benchmark claims, public
 
 ## Open Decisions
 
-- Whether the minimum Hearth server version should remain warn-only or become a hard requirement later; current behavior is warn-only for versions below 1.0.0.
+- Whether the minimum Hearth server version should remain warn-only or become a hard requirement later; current behavior is warn-only for versions below 1.1.0.
 - AAOS support remains a possible later revisit on the existing `MediaLibraryService` foundation, not a current commitment.

@@ -1,10 +1,10 @@
 # Hearth API Notes
 
 Study of Hearth's REST API based on:
-- Live Hearth `1.0.0` OpenAPI schema (`GET /openapi.json` on the test server)
-- Hearth repository documentation: `docs/development/api.md` and `docs/development/reader-integration.md` in `/home/syafiq/code/hearth`
+- Hearth `1.1.0` OpenAPI schema (`docs/openapi.json` copied to `core-api/openapi/hearth-openapi.json`)
+- Hearth repository documentation: `docs/development/api.md` and `docs/development/reader-integration.md`
 
-> **Note on server version:** The live `1.0.0` test server already exposes `/api/v1/home`, `/api/v1/media/{file_id}/subtitles/{stream_index}.ass`, and `/api/v1/media/{file_id}/attachments/{attachment_index}`. Still, follow `docs/decisions.md` and handle missing endpoints gracefully or document exact server requirements if targeting older `1.0.0` builds.
+> **Note on server version:** Minimum supported Hearth server is `1.1.0` (`ServerVersionWarning`). Pre-`1.1.0` workarounds (OpenAPI `int64` regex patch, book-library listing branch, parallel `/libraries` favorites lookup, client magic-byte sniffing) have been removed.
 
 ---
 
@@ -32,7 +32,7 @@ Study of Hearth's REST API based on:
 
 | Feature | Method & Endpoint | Notes |
 |---|---|---|
-| Server reachability / version | `GET /api/v1/health`, `GET /api/v1/version` | Public. `/health` returns `status`, `version`, `database`, `ffmpeg`, `vaapi`. |
+| Server reachability / version | `GET /api/v1/health`, `GET /api/v1/version` | Public. `/health` returns `status`, `version`, `build`, `database`, `ffmpeg`, `vaapi`. `/version` adds `api_version`, `build`, and `commit` (persisted and shown in Settings). |
 | First-run setup check | `GET /api/v1/auth/setup` | Public. Returns `{"has_admin": bool, "setup_required": bool}`. |
 | Login | `POST /api/v1/auth/login` | Body: `{"username", "password"}`. Returns `access_token` (15 min default), `refresh_token`, `token_type: "bearer"`, `expires_in`, `refresh_expires_in`. |
 | Token refresh | `POST /api/v1/auth/refresh` | Body: `{"refresh_token"}`. **Single-use rotating**; reusing a rotated token revokes the entire token family (`401 refresh_token_reuse`). |
@@ -48,7 +48,7 @@ Study of Hearth's REST API based on:
 | Feature | Method & Endpoint | Notes |
 |---|---|---|
 | Library list | `GET /api/v1/libraries` | Respects per-library user access (inaccessible libraries/items return `404`). |
-| Library items (paged) | `GET /api/v1/libraries/{library_id}/items` | Supports keyset pagination (`cursor`, `limit`, returns `next_cursor`, `has_more`) or numbered pagination (`offset`, `limit`, returns `total`). Also `GET /api/v1/libraries/{library_id}/folders`. **Note:** Book libraries (`type: "book"`) return 0 items here; use `GET /api/v1/books?library_id={id}` instead. |
+| Library items (paged) | `GET /api/v1/libraries/{library_id}/items` | Supports keyset pagination (`cursor`, `limit`, returns `next_cursor`, `has_more`) or numbered pagination (`offset`, `limit`, returns `total`). Also `GET /api/v1/libraries/{library_id}/folders`. Since Hearth `1.1.0`, omitting `folder` on book libraries returns all books across subfolders with cursor pagination. |
 | Item detail | `GET /api/v1/items/{item_id}` | Returns metadata, `files` (with probed `streams` + `subtitles`), `people`, `images`, `watch_state`, `genres`, `provider_ids`. |
 | TV hierarchy | `GET /api/v1/series`, `GET /api/v1/series/{series_id}`, `GET /api/v1/series/{series_id}/seasons`, `GET /api/v1/seasons/{season_id}/episodes`, `GET /api/v1/episodes/{episode_id}` | Full show → season → episode navigation. |
 | Music browse | `GET /api/v1/artists`, `GET /api/v1/artists/{artist_id}`, `GET /api/v1/albums`, `GET /api/v1/albums/{album_id}`, `GET /api/v1/tracks`, `GET /api/v1/tracks/{track_id}`, `GET /api/v1/genres` | Album/artist/track browsing. |
@@ -130,6 +130,7 @@ Study of Hearth's REST API based on:
   - `percentage: number` (`0.0`–`100.0`, rounded to 2 decimal places)
   - `device_name: string?` (max 100 chars)
   - `completed: boolean?` (set `true` when `percentage >= 99.0` or at final page/chapter)
+  - `locator_type`, `page`, `total_pages` (read-only derived fields on `BookProgressResponse`; Android prefers `page` when present for page-based resume)
 - **Web client `locator` conventions** (from `reader-integration.md`):
   - **EPUB**: EPUB CFI string, e.g. `epubcfi(/6/4[chap01]!/4/2/10)`.
   - **PDF**: `page:42` or JSON `{"page": 42, "offset_y": 320, "zoom": 1.25}`.
