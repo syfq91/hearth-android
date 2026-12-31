@@ -27,9 +27,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -59,7 +64,7 @@ import com.senjya.android.feature.music.MusicBrowseTab
 import com.senjya.android.feature.music.MusicLibraryUiState
 import com.senjya.android.feature.music.R as MusicR
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun TvMusicLibraryScreen(
     uiState: MusicLibraryUiState,
@@ -122,6 +127,7 @@ fun TvMusicLibraryScreen(
                     )
                 }
             }
+            val tabFocusRequesters = remember(tabs.size) { List(tabs.size) { FocusRequester() } }
             TabRow(
                 selectedTabIndex = selectedIndex,
                 indicator = { tabPositions, doesTabRowHaveFocus ->
@@ -134,6 +140,12 @@ fun TvMusicLibraryScreen(
                         )
                     }
                 },
+                modifier =
+                    Modifier.focusProperties {
+                        onEnter = {
+                            tabFocusRequesters.getOrNull(selectedIndex)?.requestFocus()
+                        }
+                    },
             ) {
                 tabs.forEachIndexed { index, tab ->
                     val labelRes =
@@ -148,6 +160,7 @@ fun TvMusicLibraryScreen(
                         onFocus = { onTabSelected(tab) },
                         onClick = { onTabSelected(tab) },
                         colors = senjyaTabColors(),
+                        modifier = Modifier.focusRequester(tabFocusRequesters[index]),
                     ) {
                         Text(
                             text = stringResource(labelRes),
