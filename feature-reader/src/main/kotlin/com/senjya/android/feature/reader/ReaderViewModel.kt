@@ -236,7 +236,7 @@ class ReaderViewModel
             selectedFormat: ReaderFormat,
             localFileOverride: File? = null,
         ) {
-            val progressDeferred = coroutineScope { async { bookRepository.getReadingProgress(bookId).getOrNull() } }
+            val serverProgress = bookRepository.getReadingProgress(bookId).getOrNull()
             val file =
                 if (localFileOverride != null && localFileOverride.exists() && localFileOverride.length() > 0L) {
                     localFileOverride
@@ -266,7 +266,7 @@ class ReaderViewModel
                     return
                 }
 
-            val (savedProgress, syncedBaseline) = resolveSavedProgress(bookId, progressDeferred.await())
+            val (savedProgress, syncedBaseline) = resolveSavedProgress(bookId, serverProgress)
             // Positions power page counts and locator mapping. If the engine
             // cannot compute them the book still opens from its saved locator
             // or the start, rather than failing to open at all.
