@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
@@ -65,6 +66,7 @@ fun SenjyaMediaItemCard(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
+                                .height(SenjyaSpacing.ProgressBarHeight)
                                 .align(Alignment.BottomCenter)
                                 .semantics { contentDescription = progressLabel },
                     )
