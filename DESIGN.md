@@ -129,7 +129,7 @@ spacing:
   xxxl: "48dp"
   screen-horizontal: "16dp"
   screen-horizontal-expanded: "24dp"
-  min-touch-target: "44dp"
+  min-touch-target: "48dp"
   progress-bar-height: "4dp"
 components:
   button-primary:

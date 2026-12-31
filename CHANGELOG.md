@@ -9,7 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Opt-in **Use wallpaper colors** (`dynamicColor`) toggle in mobile Settings (Android 12+, off by default), persisted in `ThemePreferencesStore` and applied to `SenjyaTheme` on mobile while keeping Android TV on the static dusk dark scheme.
+
 ### Changed
+- Adopted the `material-you` refinement on top of the Dusk Horizon brand: Outfit (`400`/`500`/`600`) for `display`/`headline` and the `senjya` wordmark, Roboto (`FontFamily.Default`) for `title`/`body`/`label`, strict Material 3 type (`57/45/36`, `32/28/24`, `22/16/14`, `16/14/12`, `14/12/11`) and shape (`4`/`8`/`12`/`16`/`28dp`) scales, and `MinTouchTarget = 48.dp`.
+- Enabled predictive Back (`android:enableOnBackInvokedCallback="true"`) on `app-mobile`, deduplicated TalkBack labelling + added `maxLines = 1` on `SenjyaLogo`, added stable `LazyColumn` keys in `LyricsView.PlainLyrics` and `TvVideoPlayerScreen`'s quality picker, and replaced hardcoded `: ` toggle labels in `TvSettingsScreen` with `settings_toggle_label_format`.
 - Adopted the `senjya-design` brand and design system across mobile and TV: dusk indigo/warm-sun colour tokens (dark default + light theme), semantic colours (`focus`, `success`, `warning`, `danger`) via `SenjyaThemeTokens`, self-hosted Outfit font (`400`/`500`/`600`, SIL OFL 1.1 in `core-ui/FONT_LICENSE_OUTFIT.txt`), updated radii (`8`/`12`/`20dp`), `4dp` progress bar height, `#FFD166` TV focus ring and reusable `Modifier.senjyaFocusRing` for mobile cards, `16:9` episode artwork aspect ratio, new adaptive launcher icons and vector `tv_banner.xml`, dark-only mobile video player wrapper, dusk-aligned `BookReaderScreen` light/dark themes, and `SenjyaLogo` on splash/login/server-connection screens and mobile/TV headers. Artwork placeholders and empty/error states use Material vector icons (`Movie`, `Tv`, `Album`, `MenuBook`, `Person`, `VideoLibrary`, `SearchOff`, `CloudOff`).
 
 ## [0.1.18] - 2026-12-31

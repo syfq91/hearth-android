@@ -7,7 +7,7 @@ Reusable mobile Compose primitives live in `core-ui` so feature modules stay vis
 Defined in `core-ui/src/main/kotlin/com/senjya/android/core/ui/theme/SenjyaSpacing.kt`:
 
 - Scale tokens: `Xs` (`4.dp`), `Sm` (`8.dp`), `Md` (`12.dp`), `Lg` (`16.dp`), `Xl` (`24.dp`), `Xxl` (`32.dp`), `Xxxl` (`48.dp`).
-- `MinTouchTarget` (`44.dp`) and `ProgressBarHeight` (`4.dp`).
+- `MinTouchTarget` (`48.dp`) and `ProgressBarHeight` (`4.dp`).
 - `ScreenHorizontal` (`16.dp`) & `ScreenHorizontalExpanded` (`24.dp`): standard horizontal margin for lists, grids, and header text edges.
 - `HeaderVertical` (`12.dp`) & `HeaderMinHeight` (`48.dp`): ensures every page header has a consistent `72.dp` minimum height.
 - `HeaderIconEdge` (`8.dp`): edge padding on header sides that contain an `IconButton` (accounts for the button's internal touch-target padding).
@@ -52,6 +52,6 @@ Defined in `core-ui/src/main/kotlin/com/senjya/android/core/ui/theme/SenjyaSpaci
 
 - `SenjyaTheme` (`core-ui`) implements the `senjya-design` dusk palette: dark default (`#140F2A` background, `#1E1740` surface, `#2A2155` raised, `#FFF1E0` text, `#FF8A65` accent) and light (`#FFF4E6` background, `#FFFFFF` surface, `#FFE8CC` raised, `#2E1F66` text, `#B8353F` accent).
 - Semantic colours (`focus`, `success`, `warning`, `danger`, `border`, `borderStrong`, `surfaceRaised`) are exposed via `SenjyaThemeTokens.colors`. Focus rings use `2.dp` `#FFD166` (dark) / `#2E1F66` (light) with `2.dp` offset via `Modifier.senjyaFocusRing` (mobile cards) and `senjyaCardBorder()` (TV cards).
-- Typography uses self-hosted static **Outfit** `.ttf` weights (`400`, `500`, `600`) in `core-ui/src/main/res/font/` under SIL OFL 1.1 (`core-ui/FONT_LICENSE_OUTFIT.txt`). Shapes are `8.dp` controls, `12.dp` cards, and `20.dp` dialogs.
-- Mobile supports **System**, **Light**, and **Dark** theme modes via `SettingsScreen` (`onThemeModeChanged`), persisted in `ThemePreferencesStore` (`SharedPreferences`) and applied to `SenjyaTheme` in `MainActivity`. System status/navigation bar icon appearance updates to match the active theme. The video player is always wrapped in `SenjyaTheme(darkTheme = true)`, and `BookReaderScreen` light/dark EPUB themes align to dusk tokens.
+- Typography uses self-hosted static **Outfit** `.ttf` weights (`400`, `500`, `600`) in `core-ui/src/main/res/font/` under SIL OFL 1.1 (`core-ui/FONT_LICENSE_OUTFIT.txt`) for `display`/`headline` and the `senjya` wordmark, and **Roboto** (`FontFamily.Default`) for `title`, `body`, and `label` on the Material 3 type scale (`57/45/36`, `32/28/24`, `22/16/14`, `16/14/12`, `14/12/11`). Shapes follow the Material 3 scale (`4.dp`, `8.dp`, `12.dp`, `16.dp`, `28.dp`).
+- Mobile supports **System**, **Light**, and **Dark** theme modes plus an opt-in **Use wallpaper colors** toggle (Android 12+, off by default) via `SettingsScreen` (`onThemeModeChanged`, `onDynamicColorEnabledChanged`), persisted in `ThemePreferencesStore` (`SharedPreferences`) and applied to `SenjyaTheme` in `MainActivity`. TV stays on the static dusk dark scheme. System status/navigation bar icon appearance updates to match the active theme. The video player is always wrapped in `SenjyaTheme(darkTheme = true)`, and `BookReaderScreen` light/dark EPUB themes align to dusk tokens.
 - Adaptive launcher icons (`ic_launcher.xml`, `ic_launcher_round.xml`, `ic_launcher_monochrome.xml`) and the vector TV banner (`app-tv/src/main/res/drawable/tv_banner.xml`) are copied directly from `senjya-design`.

@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "targets": [
+    "core-ui/src/main/kotlin/com/senjya/android/core/ui/theme/SenjyaTheme.kt",
+    "core-api/src/main/kotlin/com/senjya/android/core/api/ThemePreferencesStore.kt",
+    "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsViewModel.kt",
+    "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt",
+    "app-mobile/src/main/kotlin/com/senjya/android/MainActivity.kt",
+    "app-mobile/src/main/kotlin/com/senjya/android/SenjyaMobileAppShell.kt"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "core-ui/src/main/kotlin/com/senjya/android/core/ui/theme/SenjyaTheme.kt",
+      "file": "core-ui/src/main/kotlin/com/senjya/android/core/ui/theme/SenjyaTheme.kt",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "core-api/src/main/kotlin/com/senjya/android/core/api/ThemePreferencesStore.kt",
+      "file": "core-api/src/main/kotlin/com/senjya/android/core/api/ThemePreferencesStore.kt",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsViewModel.kt",
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsViewModel.kt",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt",
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onDismissRequest showSignOutConfirm",
+      "line": 98,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick showSignOutConfirm",
+      "line": 103,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick showSignOutConfirm",
+      "line": 112,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onDismissRequest showChangeServerConfirm",
+      "line": 121,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick showChangeServerConfirm",
+      "line": 126,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick showChangeServerConfirm",
+      "line": 135,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick showSignOutConfirm",
+      "line": 178,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange onEditServerUrlChanged.invoke",
+      "line": 199,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange onEditLocalUrlChanged.invoke",
+      "line": 214,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange onEditAllowCleartextChanged.invoke",
+      "line": 250,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onSaveServerClicked",
+      "line": 264,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onCancelEditServerClicked",
+      "line": 274,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onEditServerClicked",
+      "line": 323,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick showChangeServerConfirm",
+      "line": 330,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange onWifiOnlyDownloadsChanged",
+      "line": 410,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange onSmartDownloadsEnabledChanged",
+      "line": 436,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onOpenDownloadsClicked",
+      "line": 441,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange onAutoLandscapeVideoChanged",
+      "line": 485,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onResetPlaybackLanguageOverridesClicked",
+      "line": 549,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange onAutoCheckUpdatesDailyChanged",
+      "line": 597,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onCheck",
+      "line": 614,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onCheck",
+      "line": 635,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onDownload",
+      "line": 661,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick uriHandler.openUri",
+      "line": 667,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onInstall",
+      "line": 703,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onCheck",
+      "line": 717,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick expanded",
+      "line": 774,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onDismissRequest expanded",
+      "line": 813,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onOptionSelected",
+      "line": 824,
+      "file": "feature-settings/src/main/kotlin/com/senjya/android/feature/settings/SettingsScreen.kt"
+    },
+    {
+      "kind": "file",
+      "value": "app-mobile/src/main/kotlin/com/senjya/android/MainActivity.kt",
+      "file": "app-mobile/src/main/kotlin/com/senjya/android/MainActivity.kt",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "app-mobile/src/main/kotlin/com/senjya/android/SenjyaMobileAppShell.kt",
+      "file": "app-mobile/src/main/kotlin/com/senjya/android/SenjyaMobileAppShell.kt",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onDestinationSelected",
+      "line": 339,
+      "file": "app-mobile/src/main/kotlin/com/senjya/android/SenjyaMobileAppShell.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onDestinationSelected",
+      "line": 447,
+      "file": "app-mobile/src/main/kotlin/com/senjya/android/SenjyaMobileAppShell.kt"
+    }
+  ]
+}
