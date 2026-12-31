@@ -1,5 +1,6 @@
 package com.senjya.android.core.api
 
+import androidx.annotation.VisibleForTesting
 import com.senjya.android.core.api.generated.apis.AuthApi
 import com.senjya.android.core.api.generated.infrastructure.ApiClient
 import com.senjya.android.core.api.generated.models.Credentials
@@ -286,6 +287,7 @@ class SenjyaAuthRepository
             }
         }
 
+        @VisibleForTesting
         internal suspend fun awaitPendingLogout() {
             pendingLogoutJob.get()?.join()
         }
