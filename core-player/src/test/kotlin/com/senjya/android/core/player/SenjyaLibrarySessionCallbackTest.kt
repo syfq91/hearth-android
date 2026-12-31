@@ -6,12 +6,12 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import com.senjya.android.core.api.DownloadRepository
-import com.senjya.android.core.api.SenjyaServiceFactory
 import com.senjya.android.core.api.HomeRepository
 import com.senjya.android.core.api.InMemoryServerConfigStore
 import com.senjya.android.core.api.InMemoryTokenStore
 import com.senjya.android.core.api.MusicRepository
 import com.senjya.android.core.api.PlaylistRepository
+import com.senjya.android.core.api.SenjyaServiceFactory
 import com.senjya.android.core.api.SessionExpiryBus
 import com.senjya.android.core.model.DownloadedItem
 import com.senjya.android.core.model.DownloadedSubtitle
