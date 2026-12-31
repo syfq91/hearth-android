@@ -56,6 +56,8 @@ import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.ui.components.SenjyaEmptyState
 import com.senjya.android.core.ui.components.SenjyaErrorState
 import com.senjya.android.core.ui.components.SenjyaLoadingState
+import com.senjya.android.core.ui.components.SenjyaLogo
+import com.senjya.android.core.ui.components.SenjyaLogoLayout
 import com.senjya.android.core.ui.components.SenjyaMediaItemCard
 import com.senjya.android.core.ui.components.SenjyaPageHeader
 import com.senjya.android.core.ui.focus.ProvideCenterRowBringIntoView
@@ -118,6 +120,14 @@ fun HomeScreen(
             SenjyaPageHeader(
                 title = stringResource(R.string.home_title),
                 onProfileClick = onProfileClick,
+                leadingContent = {
+                    SenjyaLogo(
+                        layout = SenjyaLogoLayout.HORIZONTAL,
+                        markSize = 26.dp,
+                        showWordmark = false,
+                        modifier = Modifier.padding(end = SenjyaSpacing.Sm),
+                    )
+                },
                 trailingActions =
                     if (onFavoritesClick != null || onSearchClick != null) {
                         {

@@ -35,6 +35,7 @@ fun SenjyaPageHeader(
     subtitle: String? = null,
     onBackClick: (() -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
     trailingActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val hasTrailing = trailingActions != null || onProfileClick != null
@@ -62,6 +63,8 @@ fun SenjyaPageHeader(
                         contentDescription = stringResource(R.string.core_ui_back),
                     )
                 }
+            } else if (leadingContent != null) {
+                leadingContent()
             }
             Column {
                 Text(

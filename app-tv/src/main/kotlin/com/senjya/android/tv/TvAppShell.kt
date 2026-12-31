@@ -58,6 +58,8 @@ import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.MusicPlaybackState
 import com.senjya.android.core.model.SubtitleTrackOption
 import com.senjya.android.core.ui.components.SenjyaArtworkImage
+import com.senjya.android.core.ui.components.SenjyaLogo
+import com.senjya.android.core.ui.components.SenjyaLogoLayout
 import com.senjya.android.feature.library.HomeUiState
 import com.senjya.android.feature.library.ItemDetailUiState
 import com.senjya.android.feature.library.LibraryItemsUiState
@@ -279,49 +281,55 @@ fun TvAppShell(
             val isMainDestinationSelected = selectedDestination in mainDestinations
             val mainTabIndex =
                 if (isMainDestinationSelected) mainDestinations.indexOf(selectedDestination) else 0
-            TabRow(
-                selectedTabIndex = mainTabIndex,
-                indicator = { tabPositions, doesTabRowHaveFocus ->
-                    if (isMainDestinationSelected) {
-                        tabPositions.getOrNull(mainTabIndex)?.let { position ->
-                            TabRowDefaults.PillIndicator(
-                                currentTabPosition = position,
-                                doesTabRowHaveFocus = doesTabRowHaveFocus,
-                                activeColor = MaterialTheme.colorScheme.primary,
-                                inactiveColor = MaterialTheme.colorScheme.primaryContainer,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                SenjyaLogo(layout = SenjyaLogoLayout.HORIZONTAL, markSize = 28.dp)
+                TabRow(
+                    selectedTabIndex = mainTabIndex,
+                    indicator = { tabPositions, doesTabRowHaveFocus ->
+                        if (isMainDestinationSelected) {
+                            tabPositions.getOrNull(mainTabIndex)?.let { position ->
+                                TabRowDefaults.PillIndicator(
+                                    currentTabPosition = position,
+                                    doesTabRowHaveFocus = doesTabRowHaveFocus,
+                                    activeColor = MaterialTheme.colorScheme.primary,
+                                    inactiveColor = MaterialTheme.colorScheme.primaryContainer,
+                                )
+                            }
+                        }
+                    },
+                    modifier =
+                        Modifier
+                            .focusRequester(tabRowFocusRequester)
+                            .focusProperties {
+                                onEnter = {
+                                    tabFocusRequesters[mainTabIndex].requestFocus()
+                                }
+                            },
+                ) {
+                    mainDestinations.forEachIndexed { index, destination ->
+                        Tab(
+                            selected = destination == selectedDestination,
+                            // Only switch on tab focus when already browsing a main tab; on Settings/Search,
+                            // focus fallback (e.g. swapping Edit addresses for text fields) must not kick the
+                            // user back to Home.
+                            onFocus = {
+                                if (isMainDestinationSelected) {
+                                    selectedDestination = destination
+                                }
+                            },
+                            onClick = { selectedDestination = destination },
+                            colors = senjyaTabColors(),
+                            modifier = Modifier.focusRequester(tabFocusRequesters[index]),
+                        ) {
+                            Text(
+                                text = stringResource(destination.labelRes),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             )
                         }
-                    }
-                },
-                modifier =
-                    Modifier
-                        .focusRequester(tabRowFocusRequester)
-                        .focusProperties {
-                            onEnter = {
-                                tabFocusRequesters[mainTabIndex].requestFocus()
-                            }
-                        },
-            ) {
-                mainDestinations.forEachIndexed { index, destination ->
-                    Tab(
-                        selected = destination == selectedDestination,
-                        // Only switch on tab focus when already browsing a main tab; on Settings/Search,
-                        // focus fallback (e.g. swapping Edit addresses for text fields) must not kick the
-                        // user back to Home.
-                        onFocus = {
-                            if (isMainDestinationSelected) {
-                                selectedDestination = destination
-                            }
-                        },
-                        onClick = { selectedDestination = destination },
-                        colors = senjyaTabColors(),
-                        modifier = Modifier.focusRequester(tabFocusRequesters[index]),
-                    ) {
-                        Text(
-                            text = stringResource(destination.labelRes),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        )
                     }
                 }
             }
