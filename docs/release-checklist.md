@@ -8,7 +8,7 @@ Distribution target: **GitHub Releases (direct sideload)** (per `docs/decisions.
 
 - Both `app-mobile` and `app-tv` currently default to (overridable via `-PsenjyaVersionCode` / `-PsenjyaVersionName` in CI):
   - `versionCode = 1`
-  - `versionName = "0.1.0"`
+  - `versionName = "1.0.0"`
 - Application IDs are `com.senjya.android` (mobile) and `com.senjya.android.tv` (TV).
 - The GitHub Actions release workflow (`.github/workflows/release.yml`) publishes signed ABI-split APKs (`senjya-mobile-<version>-<abi>.apk`, `senjya-tv-<version>-<abi>.apk`) and `SHA256SUMS.txt` to GitHub Releases on `v*` tags.
 
@@ -45,3 +45,4 @@ Ship or link these notices with distributed APKs:
 | **AndroidX Media3** (`media3-exoplayer`, `media3-exoplayer-hls`, `media3-session`, `media3-ui`, `media3-datasource-okhttp`) | `1.11.2` | Apache License 2.0 | Standard AndroidX dependency |
 | **libass-android (`ass-media`)** (`io.github.peerless2012:ass-media`) | `0.5.1` | MIT (wrapper); bundles native `libass` (ISC), `freetype` (FTL/GPLv2), `harfbuzz` (Old MIT), `fribidi` (LGPL-2.1) | Dynamically linked `.so` (`libass.so`, `libasskt.so`) |
 | **Readium Kotlin Toolkit** (`readium-shared`, `readium-streamer`, `readium-navigator`, `readium-adapter-pdfium`) | `3.4.0` | BSD 3-Clause | `app-mobile` only; `readium-adapter-pdfium` wraps PDFium (BSD 3-Clause) |
+| **Outfit Font** (`outfit_regular.ttf`, `outfit_medium.ttf`, `outfit_semibold.ttf`) | static TTF | SIL Open Font License 1.1 | Bundled in `core-ui/src/main/res/font/`; license in `core-ui/FONT_LICENSE_OUTFIT.txt` |
