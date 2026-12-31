@@ -35,7 +35,7 @@ object ServerUrlValidator {
                 }
                 scheme + trimmed.substring(schemeSeparator)
             } else {
-                if (trimmed.contains("://") || trimmed.startsWith(":")) {
+                if (trimmed.startsWith(":")) {
                     return ValidationResult.Invalid(UrlValidationError.INVALID_FORMAT)
                 }
                 "https://$trimmed"
