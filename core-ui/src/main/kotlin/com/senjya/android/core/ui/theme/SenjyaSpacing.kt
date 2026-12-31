@@ -10,7 +10,7 @@ object SenjyaSpacing {
     val Xl = 24.dp
     val Xxl = 32.dp
     val Xxxl = 48.dp
-    val MinTouchTarget = 44.dp
+    val MinTouchTarget = 48.dp
     val ProgressBarHeight = 4.dp
     val ScreenHorizontal = 16.dp
     val ScreenHorizontalExpanded = 24.dp

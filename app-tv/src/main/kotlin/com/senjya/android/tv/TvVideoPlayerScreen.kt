@@ -857,7 +857,7 @@ private fun TvPlayerMenuOverlay(
                         }
 
                         TvPlayerMenu.QUALITY -> {
-                            items(PlaybackQuality.entries) { quality ->
+                            items(PlaybackQuality.entries, key = { it.name }) { quality ->
                                 val selected = quality == uiState.quality
                                 val mod =
                                     Modifier.fillMaxWidth().then(

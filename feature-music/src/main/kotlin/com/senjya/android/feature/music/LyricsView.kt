@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -97,7 +96,7 @@ private fun PlainLyrics(
     modifier: Modifier,
 ) {
     LazyColumn(modifier = modifier.fillMaxWidth()) {
-        items(lyrics.lines) { line ->
+        itemsIndexed(lyrics.lines, key = { index, _ -> index }) { _, line ->
             Text(
                 text = line.ifEmpty { " " },
                 style = MaterialTheme.typography.bodyLarge,

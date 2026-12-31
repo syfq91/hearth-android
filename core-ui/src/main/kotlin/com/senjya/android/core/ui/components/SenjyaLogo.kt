@@ -35,6 +35,7 @@ fun SenjyaLogo(
     showWordmark: Boolean = true,
 ) {
     val wordmarkColor = MaterialTheme.colorScheme.onBackground
+    val markDescription = if (showWordmark) null else "senjya"
     when (layout) {
         SenjyaLogoLayout.HORIZONTAL ->
             Row(
@@ -44,7 +45,7 @@ fun SenjyaLogo(
             ) {
                 Image(
                     painter = painterResource(R.drawable.senjya_logo_mark),
-                    contentDescription = "senjya",
+                    contentDescription = markDescription,
                     modifier = Modifier.size(markSize),
                 )
                 if (showWordmark) {
@@ -54,6 +55,7 @@ fun SenjyaLogo(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = (markSize.value * 0.72f).sp,
                         letterSpacing = (-0.01).em,
+                        maxLines = 1,
                         color = wordmarkColor,
                     )
                 }
@@ -67,7 +69,7 @@ fun SenjyaLogo(
             ) {
                 Image(
                     painter = painterResource(R.drawable.senjya_logo_mark),
-                    contentDescription = "senjya",
+                    contentDescription = markDescription,
                     modifier = Modifier.size(markSize),
                 )
                 if (showWordmark) {
@@ -77,6 +79,7 @@ fun SenjyaLogo(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = (markSize.value * 0.36f).sp,
                         letterSpacing = (-0.01).em,
+                        maxLines = 1,
                         color = wordmarkColor,
                     )
                 }

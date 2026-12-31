@@ -267,7 +267,13 @@ fun TvSettingsScreen(
                                     SettingsR.string.settings_updates_off
                                 },
                             )
-                        Text("${stringResource(SettingsR.string.server_allow_cleartext_label)}: $stateLabel")
+                        Text(
+                            stringResource(
+                                SettingsR.string.settings_toggle_label_format,
+                                stringResource(SettingsR.string.server_allow_cleartext_label),
+                                stateLabel,
+                            ),
+                        )
                     }
                     editState.error?.let { error ->
                         Text(
@@ -523,7 +529,13 @@ fun TvSettingsScreen(
                                             SettingsR.string.settings_updates_off
                                         },
                                     )
-                                Text("${stringResource(SettingsR.string.settings_updates_auto_check)}: $stateLabel")
+                                Text(
+                                    stringResource(
+                                        SettingsR.string.settings_toggle_label_format,
+                                        stringResource(SettingsR.string.settings_updates_auto_check),
+                                        stateLabel,
+                                    ),
+                                )
                             }
                         }
                         when (val status = uiState.updateStatus) {
