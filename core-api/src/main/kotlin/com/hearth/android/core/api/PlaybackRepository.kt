@@ -176,7 +176,7 @@ class HearthPlaybackRepository
                                 id = "emb:${sub.index}",
                                 streamIndex = sub.index,
                                 label = sub.title ?: sub.language ?: "Subtitle ${sub.index}",
-                                language = sub.language,
+                                language = sub.languageCode ?: sub.language,
                                 format = format,
                                 isExternal = false,
                                 url = extUrl?.let { resolveStreamUrl(baseUrl, it) },
@@ -189,7 +189,7 @@ class HearthPlaybackRepository
                                 id = sub.id,
                                 streamIndex = null,
                                 label = sub.name.ifBlank { sub.language ?: sub.format.uppercase() },
-                                language = sub.language,
+                                language = sub.languageCode ?: sub.language,
                                 format = sub.format,
                                 isExternal = true,
                                 url = resolveStreamUrl(baseUrl, sub.url),
@@ -201,7 +201,7 @@ class HearthPlaybackRepository
                             AudioTrackOption(
                                 index = audio.index,
                                 codec = audio.codecName ?: "unknown",
-                                language = audio.language,
+                                language = audio.languageCode ?: audio.language,
                                 title = audio.title,
                                 channels = audio.channels,
                             )

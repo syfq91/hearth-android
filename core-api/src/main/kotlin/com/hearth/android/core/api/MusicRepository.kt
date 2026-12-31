@@ -269,8 +269,6 @@ class HearthMusicRepository
                     val api =
                         serviceFactory.createAuthenticatedService(MusicApi::class.java)
                             ?: return@withContext Result.failure(IllegalStateException("No server configured."))
-                    // sort/order stay null: the generated enums serialize as
-                    // uppercase names, which the server rejects.
                     val response =
                         api.listAlbumsApiV1AlbumsGet(
                             artistId = artistId,
@@ -489,6 +487,7 @@ class HearthMusicRepository
                 trackNumber = trackNumber,
                 durationSeconds = durationSeconds,
                 streamUrl = streamUrl,
+                codec = codec,
                 channels = channels,
                 sampleRate = sampleRate,
                 baseUrl = baseUrl,
@@ -516,6 +515,7 @@ class HearthMusicRepository
                 trackNumber = trackNumber,
                 durationSeconds = durationSeconds,
                 streamUrl = streamUrl,
+                codec = codec,
                 channels = channels,
                 sampleRate = sampleRate,
                 baseUrl = baseUrl,
@@ -535,6 +535,7 @@ class HearthMusicRepository
             trackNumber: Int?,
             durationSeconds: BigDecimal?,
             streamUrl: String,
+            codec: String?,
             channels: Int?,
             sampleRate: Int?,
             baseUrl: String,
@@ -544,12 +545,12 @@ class HearthMusicRepository
             val audio = capabilitiesProvider.capabilities.audio
             val transcodeUrl =
                 transcodeAudioUrl(baseUrl, id, preferredAudioTranscodeFormat(audio.audioCodecs))
-            // The server reports no codec for a track, so the proactive check
-            // available here is its channel count / sample rate against what
-            // this device's decoders accept. Codec mismatches are handled
-            // reactively by the player retrying with transcodeStreamUrl.
+            val normalizedCodec = normalizeTrackAudioCodec(codec)
+            val codecUnsupported =
+                normalizedCodec != null && normalizedCodec !in audio.audioCodecs
             val exceedsDeviceCaps =
-                (channels != null && channels > audio.maxChannels) ||
+                codecUnsupported ||
+                    (channels != null && channels > audio.maxChannels) ||
                     (sampleRate != null && sampleRate > audio.maxSampleRate)
             return MusicTrack(
                 id = id,
@@ -590,6 +591,24 @@ internal fun TrackLyricsResponse.toParsedLyrics(): ParsedLyrics? {
         if (plain.all { it.isBlank() }) null else ParsedLyrics.Plain(plain)
     }
 }
+
+/**
+ * Normalizes a server-reported track codec or container fallback to the
+ * capability names used by [DevicePlaybackCapabilities]. Returns `null` when
+ * the value is blank or does not map cleanly to a known audio codec.
+ */
+internal fun normalizeTrackAudioCodec(codec: String?): String? =
+    when (codec?.trim()?.lowercase()) {
+        null, "" -> null
+        "mp4a", "aac" -> "aac"
+        "opus" -> "opus"
+        "flac" -> "flac"
+        "mp3", "mp3float" -> "mp3"
+        "vorbis", "ogg" -> "vorbis"
+        "ac3" -> "ac3"
+        "eac3", "ec-3" -> "eac3"
+        else -> codec.trim().lowercase()
+    }
 
 /** Server-transcoded variant of a track, in a format the device can decode. */
 internal fun transcodeAudioUrl(

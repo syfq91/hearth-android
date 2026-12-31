@@ -105,11 +105,13 @@ class HearthHomeRepositoryTest {
                 watchState = WatchStateResponse(favorite = true),
                 type = "movie",
                 libraryId = "lib-movies",
+                libraryName = "Movies",
             )
 
         val summary = item.toMediaItemSummary("http://localhost:8000")
 
         assertEquals("lib-movies", summary.libraryId)
+        assertEquals("Movies", summary.libraryName)
         assertTrue(summary.isFavorite)
     }
 

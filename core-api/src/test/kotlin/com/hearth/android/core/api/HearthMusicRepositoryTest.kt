@@ -38,8 +38,6 @@ class HearthMusicRepositoryTest {
                 factory.createAuthenticatedService(
                     com.hearth.android.core.api.generated.apis.MusicApi::class.java,
                 )!!
-            // sort/order are omitted: the generated enum serializer sends uppercase values that the
-            // server rejects with 422. The server applies its own defaults when they are absent.
             val albums = musicApi.listAlbumsApiV1AlbumsGet(sort = null, order = null, limit = 1)
             assertTrue(albums.isSuccessful)
             val albumId =
