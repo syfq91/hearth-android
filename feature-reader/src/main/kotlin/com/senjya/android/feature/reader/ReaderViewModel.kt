@@ -1,12 +1,17 @@
 package com.senjya.android.feature.reader
 
-import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.senjya.android.core.api.AndroidDeviceInfoProvider
 import com.senjya.android.core.api.BookRepository
+import com.senjya.android.core.api.DeviceInfoProvider
 import com.senjya.android.core.api.DownloadRepository
+import com.senjya.android.core.api.IoDispatcher
 import com.senjya.android.core.api.LocalReadingProgressStore
 import com.senjya.android.core.api.ReaderPreferencesStore
+import com.senjya.android.core.api.UiStrings
+import com.senjya.android.core.api.resolve
+import com.senjya.android.core.api.toUiMessage
 import com.senjya.android.core.model.BookReadingProgress
 import com.senjya.android.core.model.BookTocEntry
 import com.senjya.android.core.model.ComicReadingDirection
@@ -19,8 +24,10 @@ import com.senjya.android.core.model.ReaderOrientation
 import com.senjya.android.core.model.ReaderPageTurnMode
 import com.senjya.android.core.model.ReaderPreferences
 import com.senjya.android.core.model.ReaderTheme
+import com.senjya.android.core.model.UiMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +47,7 @@ import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import java.io.File
 import javax.inject.Inject
+import com.senjya.android.core.api.R as ApiR
 
 data class ReaderUiState(
     val isLoading: Boolean = false,
@@ -82,6 +90,9 @@ class ReaderViewModel
         private val preferencesStore: ReaderPreferencesStore,
         private val downloadRepository: DownloadRepository? = null,
         private val localProgressStore: LocalReadingProgressStore? = null,
+        private val deviceInfoProvider: DeviceInfoProvider = AndroidDeviceInfoProvider,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        private val uiStrings: UiStrings,
     ) : ViewModel() {
         private val _uiState =
             MutableStateFlow(
@@ -94,7 +105,7 @@ class ReaderViewModel
         private var syncDebounceJob: Job? = null
         private val syncScope =
             CoroutineScope(
-                SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> },
+                SupervisorJob() + ioDispatcher + CoroutineExceptionHandler { _, _ -> },
             )
         private var lastFormats: List<String> = emptyList()
         private var latestLocator: String? = null
@@ -143,7 +154,10 @@ class ReaderViewModel
                     it.copy(
                         isLoading = false,
                         errorMessage =
-                            "Unsupported book format: ${formats.firstOrNull() ?: selectedFormat.apiName}",
+                            uiStrings.get(
+                                ApiR.string.reader_unsupported_format_simple_format,
+                                formats.firstOrNull() ?: selectedFormat.apiName,
+                            ),
                     )
                 }
                 return
@@ -188,7 +202,7 @@ class ReaderViewModel
             bookId: String,
             cbzFile: File,
         ) {
-            val entries = withContext(Dispatchers.IO) { CbzArchiveReader.listImageEntries(cbzFile) }
+            val entries = withContext(ioDispatcher) { CbzArchiveReader.listImageEntries(cbzFile) }
             if (entries.isEmpty()) {
                 openServerStreamedComic(bookId, ReaderFormat.CBZ, backgroundDownload = false)
                 return
@@ -236,7 +250,7 @@ class ReaderViewModel
             selectedFormat: ReaderFormat,
             localFileOverride: File? = null,
         ) {
-            val progressDeferred = coroutineScope { async { bookRepository.getReadingProgress(bookId).getOrNull() } }
+            val serverProgress = bookRepository.getReadingProgress(bookId).getOrNull()
             val file =
                 if (localFileOverride != null && localFileOverride.exists() && localFileOverride.length() > 0L) {
                     localFileOverride
@@ -247,7 +261,8 @@ class ReaderViewModel
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = error.message ?: "Failed to download book",
+                                errorMessage =
+                                    error.toUiMessage(ApiR.string.reader_failed_to_download_book).resolve(uiStrings),
                             )
                         }
                         return
@@ -260,13 +275,20 @@ class ReaderViewModel
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.message ?: "Failed to open ${selectedFormat.apiName.uppercase()}",
+                            errorMessage =
+                                error
+                                    .toUiMessage(
+                                        UiMessage.Resource(
+                                            ApiR.string.reader_failed_to_open_format,
+                                            listOf(selectedFormat.apiName.uppercase()),
+                                        ),
+                                    ).resolve(uiStrings),
                         )
                     }
                     return
                 }
 
-            val (savedProgress, syncedBaseline) = resolveSavedProgress(bookId, progressDeferred.await())
+            val (savedProgress, syncedBaseline) = resolveSavedProgress(bookId, serverProgress)
             // Positions power page counts and locator mapping. If the engine
             // cannot compute them the book still opens from its saved locator
             // or the start, rather than failing to open at all.
@@ -325,7 +347,10 @@ class ReaderViewModel
                                 _uiState.update {
                                     it.copy(
                                         isLoading = false,
-                                        errorMessage = error.message ?: "Failed to load comic details",
+                                        errorMessage =
+                                            error
+                                                .toUiMessage(ApiR.string.reader_failed_to_load_comic_details)
+                                                .resolve(uiStrings),
                                     )
                                 }
                             }
@@ -339,7 +364,11 @@ class ReaderViewModel
                             _uiState.update {
                                 it.copy(
                                     isLoading = false,
-                                    errorMessage = "Unsupported book format: ${format.apiName.uppercase()} (missing page count)",
+                                    errorMessage =
+                                        uiStrings.get(
+                                            ApiR.string.reader_unsupported_format_format,
+                                            format.apiName.uppercase(),
+                                        ),
                                 )
                             }
                         }
@@ -475,7 +504,7 @@ class ReaderViewModel
                     locator = locator,
                     percentage = percentage,
                     completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
-                    deviceName = Build.MODEL,
+                    deviceName = deviceInfoProvider.deviceName(),
                 )
             if (result.isSuccess) {
                 lastSyncedLocator = locator
@@ -591,7 +620,7 @@ class ReaderViewModel
                                 locator = locator,
                                 percentage = percentage,
                                 completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
-                                deviceName = Build.MODEL,
+                                deviceName = deviceInfoProvider.deviceName(),
                             )
                         if (result.isSuccess) {
                             localProgressStore?.markSynced(bookId, locator)

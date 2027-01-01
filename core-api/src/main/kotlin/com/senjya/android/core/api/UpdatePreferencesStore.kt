@@ -28,30 +28,6 @@ interface UpdatePreferencesStore {
     )
 }
 
-class InMemoryUpdatePreferencesStore(
-    initial: UpdatePreferences = UpdatePreferences(),
-) : UpdatePreferencesStore {
-    private val _preferences = MutableStateFlow(initial)
-    override val preferences: Flow<UpdatePreferences> = _preferences.asStateFlow()
-
-    override fun get(): UpdatePreferences = _preferences.value
-
-    override fun setAutoCheckDaily(enabled: Boolean) {
-        _preferences.value = _preferences.value.copy(autoCheckDaily = enabled)
-    }
-
-    override fun setLastCheckResult(
-        checkedAtMs: Long,
-        latestAvailableVersion: String?,
-    ) {
-        _preferences.value =
-            _preferences.value.copy(
-                lastCheckedAtMs = checkedAtMs,
-                latestAvailableVersion = latestAvailableVersion,
-            )
-    }
-}
-
 @Singleton
 class SharedPrefsUpdatePreferencesStore
     @Inject

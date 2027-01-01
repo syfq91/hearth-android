@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.senjya.android.core.api.SmartDownloadsReconciler
+import com.senjya.android.core.api.isRetryableNetworkError
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -26,6 +27,9 @@ class SmartDownloadsWorker(
                     applicationContext,
                     WorkerEntryPoint::class.java,
                 ).smartDownloadsReconciler()
-        return if (reconciler.reconcile().isSuccess) Result.success() else Result.retry()
+        return reconciler.reconcile().fold(
+            onSuccess = { Result.success() },
+            onFailure = { error -> if (error.isRetryableNetworkError()) Result.retry() else Result.failure() },
+        )
     }
 }

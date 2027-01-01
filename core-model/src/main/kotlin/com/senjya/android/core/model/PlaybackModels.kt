@@ -52,19 +52,6 @@ data class PlaybackTrackSelection(
     val subtitlesDisabled: Boolean = false,
 )
 
-fun AudioTrackOption.displayLabel(): String =
-    listOfNotNull(
-        title?.takeIf { it.isNotBlank() } ?: language?.takeIf { it.isNotBlank() }?.uppercase(),
-        codec.takeIf { it.isNotBlank() }?.uppercase(),
-        channels?.takeIf { it > 0 }?.let { "${it}ch" },
-    ).joinToString(" • ").ifBlank { "Track ${index + 1}" }
-
-fun SubtitleTrackOption.displayLabel(): String =
-    listOfNotNull(
-        label.takeIf { it.isNotBlank() },
-        format.takeIf { it.isNotBlank() }?.uppercase(),
-    ).joinToString(" • ").ifBlank { "Subtitle" }
-
 /** True for ASS/SSA tracks, which need a styled (libass) renderer. */
 fun SubtitleTrackOption.isAssFormat(): Boolean = format.equals("ass", ignoreCase = true) || format.equals("ssa", ignoreCase = true)
 
@@ -132,7 +119,7 @@ sealed interface PlaybackNegotiationResult {
     ) : PlaybackNegotiationResult
 
     data class Error(
-        val message: String,
+        val message: UiMessage,
     ) : PlaybackNegotiationResult
 }
 

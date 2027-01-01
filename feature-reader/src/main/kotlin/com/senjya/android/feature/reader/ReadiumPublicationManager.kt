@@ -1,6 +1,7 @@
 package com.senjya.android.feature.reader
 
 import android.content.Context
+import com.senjya.android.core.api.IoDispatcher
 import com.senjya.android.core.model.BookTocEntry
 import com.senjya.android.core.model.sanitizePathSegment
 import dagger.Binds
@@ -9,7 +10,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.readium.adapter.pdfium.document.PdfiumDocumentFactory
 import org.readium.r2.shared.publication.Link
@@ -56,6 +57,7 @@ class ReadiumPublicationManager
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : PublicationLoader {
         private val httpClient by lazy { DefaultHttpClient() }
         private val assetRetriever by lazy { AssetRetriever(context.contentResolver, httpClient) }
@@ -77,7 +79,7 @@ class ReadiumPublicationManager
         ): File = File(booksDir(), "${sanitizePathSegment(bookId)}.${sanitizePathSegment(format)}")
 
         override suspend fun prepareCache() =
-            withContext(Dispatchers.IO) {
+            withContext(ioDispatcher) {
                 val dir = booksDir().apply { mkdirs() }
                 pruneCacheDir(dir, System.currentTimeMillis())
             }
@@ -85,7 +87,7 @@ class ReadiumPublicationManager
         private fun booksDir(): File = File(context.filesDir, "books")
 
         override suspend fun getPositions(publication: Publication): Result<List<Locator>> =
-            withContext(Dispatchers.IO) {
+            withContext(ioDispatcher) {
                 try {
                     Result.success(publication.positions())
                 } catch (ce: CancellationException) {
@@ -96,19 +98,19 @@ class ReadiumPublicationManager
             }
 
         override suspend fun openPublication(file: File): Result<Publication> =
-            withContext(Dispatchers.IO) {
+            withContext(ioDispatcher) {
                 try {
                     val asset =
                         assetRetriever.retrieve(file).getOrElse { error ->
                             return@withContext Result.failure(
-                                IOException("Failed to retrieve publication asset: ${error.message}"),
+                                IOException(context.getString(R.string.reader_failed_retrieve_asset_format, error.message)),
                             )
                         }
                     val publication =
                         publicationOpener.open(asset, allowUserInteraction = false).getOrElse { error ->
                             asset.close()
                             return@withContext Result.failure(
-                                IOException("Failed to open publication: ${error.message}"),
+                                IOException(context.getString(R.string.reader_failed_open_publication_format, error.message)),
                             )
                         }
                     Result.success(publication)

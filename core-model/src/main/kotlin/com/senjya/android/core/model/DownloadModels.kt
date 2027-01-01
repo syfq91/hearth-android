@@ -127,5 +127,7 @@ interface DownloadScheduler {
 
     fun scheduleSmartDownloads() = Unit
 
+    fun ensureSmartDownloadsScheduled() = scheduleSmartDownloads()
+
     fun cancelSmartDownloads() = Unit
 }

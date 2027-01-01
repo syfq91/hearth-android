@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import com.senjya.android.feature.settings.ServerEditState
+import com.senjya.android.feature.settings.SettingsActions
 import com.senjya.android.feature.settings.SettingsUiState
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,25 +40,34 @@ class TvSettingsFocusTest {
         composeRule.setContent {
             SenjyaTvTheme {
                 TvAppShell(
-                    settingsUiState =
-                        SettingsUiState(
-                            username = "testuser",
-                            role = "admin",
-                            serverUrl = "http://192.168.0.100:8009",
-                            localServerUrl = "http://senjya.local:8009",
-                            serverVersion = "1.0.0",
-                            allowCleartext = true,
+                    state =
+                        TvShellState(
+                            settingsUiState =
+                                SettingsUiState(
+                                    username = "testuser",
+                                    role = "admin",
+                                    serverUrl = "http://192.168.0.100:8009",
+                                    localServerUrl = "http://senjya.local:8009",
+                                    serverVersion = "1.0.0",
+                                    allowCleartext = true,
+                                ),
+                            initialDestination = TvDestination.SETTINGS,
+                            appVersionName = "0.1.2",
                         ),
-                    onSignOutClicked = {},
-                    onChangeServerClicked = {},
-                    onEditServerClicked = {},
-                    onPreferredAudioLanguageChanged = {},
-                    onPreferredSubtitleLanguageChanged = {},
-                    onSubtitleModeChanged = {},
-                    onAutoCheckUpdatesDailyChanged = {},
-                    onCheckForUpdateClicked = {},
-                    appVersionName = "0.1.2",
-                    initialDestination = TvDestination.SETTINGS,
+                    actions =
+                        TvShellActions(
+                            settings =
+                                SettingsActions(
+                                    onSignOutClicked = {},
+                                    onChangeServerClicked = {},
+                                    onEditServerClicked = {},
+                                    onPreferredAudioLanguageChanged = {},
+                                    onPreferredSubtitleLanguageChanged = {},
+                                    onSubtitleModeChanged = {},
+                                    onAutoCheckUpdatesDailyChanged = {},
+                                    onCheckForUpdateClicked = {},
+                                ),
+                        ),
                 )
             }
         }
@@ -100,33 +110,42 @@ class TvSettingsFocusTest {
             var localUrlInput by remember { mutableStateOf("http://senjya.local:8009") }
             SenjyaTvTheme {
                 TvAppShell(
-                    settingsUiState =
-                        SettingsUiState(
-                            username = "testuser",
-                            role = "admin",
-                            serverUrl = "http://192.168.0.100:8009",
-                            localServerUrl = "http://senjya.local:8009",
-                            serverVersion = "1.0.0",
-                            allowCleartext = true,
-                            serverEdit =
-                                ServerEditState(
-                                    isEditing = isEditing,
-                                    serverUrlInput = serverUrlInput,
-                                    localUrlInput = localUrlInput,
+                    state =
+                        TvShellState(
+                            settingsUiState =
+                                SettingsUiState(
+                                    username = "testuser",
+                                    role = "admin",
+                                    serverUrl = "http://192.168.0.100:8009",
+                                    localServerUrl = "http://senjya.local:8009",
+                                    serverVersion = "1.0.0",
                                     allowCleartext = true,
+                                    serverEdit =
+                                        ServerEditState(
+                                            isEditing = isEditing,
+                                            serverUrlInput = serverUrlInput,
+                                            localUrlInput = localUrlInput,
+                                            allowCleartext = true,
+                                        ),
+                                ),
+                            initialDestination = TvDestination.SETTINGS,
+                        ),
+                    actions =
+                        TvShellActions(
+                            settings =
+                                SettingsActions(
+                                    onSignOutClicked = {},
+                                    onChangeServerClicked = {},
+                                    onEditServerClicked = {
+                                        editClicked = true
+                                        isEditing = true
+                                    },
+                                    onEditServerUrlChanged = { serverUrlInput = it },
+                                    onEditLocalUrlChanged = { localUrlInput = it },
+                                    onSaveServerClicked = { isEditing = false },
+                                    onCancelEditServerClicked = { isEditing = false },
                                 ),
                         ),
-                    onSignOutClicked = {},
-                    onChangeServerClicked = {},
-                    onEditServerClicked = {
-                        editClicked = true
-                        isEditing = true
-                    },
-                    onEditServerUrlChanged = { serverUrlInput = it },
-                    onEditLocalUrlChanged = { localUrlInput = it },
-                    onSaveServerClicked = { isEditing = false },
-                    onCancelEditServerClicked = { isEditing = false },
-                    initialDestination = TvDestination.SETTINGS,
                 )
             }
         }

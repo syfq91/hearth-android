@@ -7,10 +7,13 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.SubtitleView
 import com.senjya.android.core.api.DownloadRepository
+import com.senjya.android.core.api.IoDispatcher
 import com.senjya.android.core.api.PlaybackPreferences
 import com.senjya.android.core.api.PlaybackPreferencesStore
 import com.senjya.android.core.api.PlaybackRepository
 import com.senjya.android.core.api.SubtitleMode
+import com.senjya.android.core.api.UiStrings
+import com.senjya.android.core.api.resolve
 import com.senjya.android.core.model.AudioTrackOption
 import com.senjya.android.core.model.AutoPlayNextMode
 import com.senjya.android.core.model.ChapterInfo
@@ -33,9 +36,9 @@ import com.senjya.android.core.player.FinalPlaybackPositionWriter
 import com.senjya.android.core.player.SenjyaPlayerHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
@@ -49,6 +52,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
+import com.senjya.android.core.api.R as ApiR
 
 data class VideoPlayerUiState(
     val playback: PlaybackState = PlaybackState(),
@@ -93,6 +97,8 @@ class VideoPlayerViewModel
         private val playbackPreferencesStore: PlaybackPreferencesStore,
         private val downloadRepository: DownloadRepository? = null,
         private val finalPositionWriter: FinalPlaybackPositionWriter? = null,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        private val uiStrings: UiStrings,
     ) : ViewModel() {
         private val resolving = MutableStateFlow(false)
         private val resolveError = MutableStateFlow<String?>(null)
@@ -163,7 +169,7 @@ class VideoPlayerViewModel
         // best effort and must never crash the process on exit.
         private val finalSyncScope =
             CoroutineScope(
-                SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> },
+                SupervisorJob() + ioDispatcher + CoroutineExceptionHandler { _, _ -> },
             )
 
         init {
@@ -743,12 +749,12 @@ class VideoPlayerViewModel
                         is PlaybackNegotiationResult.CapacityExceeded -> {
                             resolving.value = false
                             resolveError.value =
-                                "Server transcoding is busy. Retry in ${result.retryAfterSeconds}s."
+                                uiStrings.get(ApiR.string.video_transcode_busy_retry_format, result.retryAfterSeconds)
                         }
 
                         is PlaybackNegotiationResult.Error -> {
                             resolving.value = false
-                            resolveError.value = result.message
+                            resolveError.value = result.message.resolve(uiStrings)
                         }
                     }
                 }

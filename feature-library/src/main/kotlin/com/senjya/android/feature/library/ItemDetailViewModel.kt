@@ -4,6 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.senjya.android.core.api.DetailRepository
 import com.senjya.android.core.api.DownloadRepository
+import com.senjya.android.core.api.UiStrings
+import com.senjya.android.core.api.UserFacingException
+import com.senjya.android.core.api.resolve
+import com.senjya.android.core.api.toUiMessage
 import com.senjya.android.core.model.AudioTrackOption
 import com.senjya.android.core.model.DownloadMediaType
 import com.senjya.android.core.model.DownloadStatus
@@ -27,6 +31,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
+import com.senjya.android.core.api.R as ApiR
 
 data class ItemDetailUiState(
     val isLoading: Boolean = false,
@@ -105,6 +110,7 @@ class ItemDetailViewModel
     constructor(
         private val detailRepository: DetailRepository,
         private val downloadRepository: DownloadRepository,
+        private val uiStrings: UiStrings,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(ItemDetailUiState())
         val uiState: StateFlow<ItemDetailUiState> = _uiState.asStateFlow()
@@ -187,7 +193,7 @@ class ItemDetailViewModel
                                     isLoading = false,
                                     errorMessage =
                                         if (state.detail == null) {
-                                            error.localizedMessage ?: "Unknown error"
+                                            error.toUiMessage().resolve(uiStrings)
                                         } else {
                                             null
                                         },
@@ -375,7 +381,7 @@ class ItemDetailViewModel
                             if (format != null) {
                                 downloadRepository.enqueueBookDownload(detail, format)
                             } else {
-                                Result.failure(IllegalStateException("Unsupported book format"))
+                                Result.failure(UserFacingException(ApiR.string.error_unsupported_book_format))
                             }
                         }
 
@@ -385,7 +391,9 @@ class ItemDetailViewModel
                     state.copy(
                         isEnqueuingDownload = false,
                         downloadErrorMessage =
-                            result.exceptionOrNull()?.let { it.localizedMessage ?: "Could not start download" },
+                            result.exceptionOrNull()?.let {
+                                it.toUiMessage(ApiR.string.error_could_not_start_download).resolve(uiStrings)
+                            },
                     )
                 }
             }
@@ -415,7 +423,9 @@ class ItemDetailViewModel
                     state.copy(
                         isEnqueuingDownload = false,
                         downloadErrorMessage =
-                            result.exceptionOrNull()?.let { it.localizedMessage ?: "Could not start download" },
+                            result.exceptionOrNull()?.let {
+                                it.toUiMessage(ApiR.string.error_could_not_start_download).resolve(uiStrings)
+                            },
                     )
                 }
             }
@@ -469,7 +479,8 @@ class ItemDetailViewModel
                             _uiState.update {
                                 it.copy(
                                     isLoadingEpisodes = false,
-                                    episodesErrorMessage = error.localizedMessage ?: "Could not load episodes",
+                                    episodesErrorMessage =
+                                        error.toUiMessage(ApiR.string.error_could_not_load_episodes).resolve(uiStrings),
                                 )
                             }
                         }
@@ -497,7 +508,7 @@ class ItemDetailViewModel
                             SeasonInfo(
                                 id = offlineSeasonId(seasonNumber),
                                 seasonNumber = seasonNumber,
-                                title = "Season $seasonNumber",
+                                title = uiStrings.get(ApiR.string.season_title_format, seasonNumber),
                                 episodeCount = eps.size,
                             )
                         }

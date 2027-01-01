@@ -1,5 +1,7 @@
 package com.senjya.android.feature.settings
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.senjya.android.core.api.AppThemeMode
@@ -10,14 +12,6 @@ import com.senjya.android.core.api.AuthRepository
 import com.senjya.android.core.api.DownloadNetworkPolicy
 import com.senjya.android.core.api.DownloadPreferences
 import com.senjya.android.core.api.DownloadPreferencesStore
-import com.senjya.android.core.api.InMemoryDownloadPreferencesStore
-import com.senjya.android.core.api.InMemoryPlaybackPreferencesStore
-import com.senjya.android.core.api.InMemoryThemePreferencesStore
-import com.senjya.android.core.api.InMemoryUpdatePreferencesStore
-import com.senjya.android.core.api.NoOpAppUpdateRepository
-import com.senjya.android.core.api.NoOpServerConnectionRepository
-import com.senjya.android.core.api.NoOpSmartDownloadsPolicy
-import com.senjya.android.core.api.NoOpUserPreferencesRepository
 import com.senjya.android.core.api.PlaybackPreferences
 import com.senjya.android.core.api.PlaybackPreferencesStore
 import com.senjya.android.core.api.ServerConfigStore
@@ -26,10 +20,13 @@ import com.senjya.android.core.api.ServerVersionWarning
 import com.senjya.android.core.api.SmartDownloadsPolicy
 import com.senjya.android.core.api.SubtitleMode
 import com.senjya.android.core.api.ThemePreferencesStore
+import com.senjya.android.core.api.UiStrings
 import com.senjya.android.core.api.UpdatePreferences
 import com.senjya.android.core.api.UpdatePreferencesStore
 import com.senjya.android.core.api.UserPreferencesRepository
 import com.senjya.android.core.api.isNewerAppVersion
+import com.senjya.android.core.api.resolve
+import com.senjya.android.core.api.toUiMessage
 import com.senjya.android.core.model.AuthState
 import com.senjya.android.core.model.ServerConnectionResult
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -42,6 +39,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
+import com.senjya.android.core.api.R as ApiR
 
 data class ServerEditState(
     val isEditing: Boolean = false,
@@ -65,6 +63,9 @@ data class SettingsUiState(
     val serverEdit: ServerEditState = ServerEditState(),
     val wifiOnlyDownloads: Boolean = true,
     val smartDownloadsEnabled: Boolean = false,
+    val smartDownloadEpisodesPerShow: Int = DownloadPreferences.DEFAULT_SMART_EPISODES_PER_SHOW,
+    val smartDownloadMaxShows: Int = DownloadPreferences.DEFAULT_SMART_MAX_SHOWS,
+    val smartDownloadMaxMovies: Int = DownloadPreferences.DEFAULT_SMART_MAX_MOVIES,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val dynamicColorEnabled: Boolean = false,
     val autoLandscapeVideo: Boolean = true,
@@ -85,15 +86,16 @@ class SettingsViewModel
     constructor(
         private val authRepository: AuthRepository,
         private val serverConfigStore: ServerConfigStore,
-        private val downloadPreferencesStore: DownloadPreferencesStore = InMemoryDownloadPreferencesStore(),
-        private val playbackPreferencesStore: PlaybackPreferencesStore = InMemoryPlaybackPreferencesStore(),
+        private val downloadPreferencesStore: DownloadPreferencesStore,
+        private val playbackPreferencesStore: PlaybackPreferencesStore,
         private val downloadNetworkPolicy: DownloadNetworkPolicy,
-        private val smartDownloadsPolicy: SmartDownloadsPolicy = NoOpSmartDownloadsPolicy,
-        private val updatePreferencesStore: UpdatePreferencesStore = InMemoryUpdatePreferencesStore(),
-        private val appUpdateRepository: AppUpdateRepository = NoOpAppUpdateRepository(),
-        private val serverConnectionRepository: ServerConnectionRepository = NoOpServerConnectionRepository(),
-        private val userPreferencesRepository: UserPreferencesRepository = NoOpUserPreferencesRepository(),
-        private val themePreferencesStore: ThemePreferencesStore = InMemoryThemePreferencesStore(),
+        private val smartDownloadsPolicy: SmartDownloadsPolicy,
+        private val updatePreferencesStore: UpdatePreferencesStore,
+        private val appUpdateRepository: AppUpdateRepository,
+        private val serverConnectionRepository: ServerConnectionRepository,
+        private val userPreferencesRepository: UserPreferencesRepository,
+        private val themePreferencesStore: ThemePreferencesStore,
+        private val uiStrings: UiStrings,
     ) : ViewModel() {
         private val signingOut = MutableStateFlow(false)
         private val updateStatus = MutableStateFlow<AppUpdateStatus>(AppUpdateStatus.Idle)
@@ -182,6 +184,9 @@ class SettingsViewModel
                     serverEdit = currentServerEdit,
                     wifiOnlyDownloads = downloadPrefs.wifiOnly,
                     smartDownloadsEnabled = downloadPrefs.smartDownloadsEnabled,
+                    smartDownloadEpisodesPerShow = downloadPrefs.smartDownloadEpisodesPerShow,
+                    smartDownloadMaxShows = downloadPrefs.smartDownloadMaxShows,
+                    smartDownloadMaxMovies = downloadPrefs.smartDownloadMaxMovies,
                     themeMode = themeMode,
                     dynamicColorEnabled = dynamicColorEnabled,
                     autoLandscapeVideo = playbackPrefs.autoLandscapeVideo,
@@ -219,6 +224,58 @@ class SettingsViewModel
 
         fun onSmartDownloadsEnabledChanged(enabled: Boolean) {
             downloadPreferencesStore.setSmartDownloadsEnabled(enabled)
+            smartDownloadsPolicy.reapplySmartDownloadsPolicy()
+        }
+
+        fun onSmartDownloadEpisodesPerShowChanged(episodesPerShow: Int) {
+            val current = downloadPreferencesStore.get()
+            updateSmartDownloadLimits(
+                episodesPerShow = episodesPerShow,
+                maxShows = current.smartDownloadMaxShows,
+                maxMovies = current.smartDownloadMaxMovies,
+            )
+        }
+
+        fun onSmartDownloadMaxShowsChanged(maxShows: Int) {
+            val current = downloadPreferencesStore.get()
+            updateSmartDownloadLimits(
+                episodesPerShow = current.smartDownloadEpisodesPerShow,
+                maxShows = maxShows,
+                maxMovies = current.smartDownloadMaxMovies,
+            )
+        }
+
+        fun onSmartDownloadMaxMoviesChanged(maxMovies: Int) {
+            val current = downloadPreferencesStore.get()
+            updateSmartDownloadLimits(
+                episodesPerShow = current.smartDownloadEpisodesPerShow,
+                maxShows = current.smartDownloadMaxShows,
+                maxMovies = maxMovies,
+            )
+        }
+
+        private fun updateSmartDownloadLimits(
+            episodesPerShow: Int,
+            maxShows: Int,
+            maxMovies: Int,
+        ) {
+            downloadPreferencesStore.setSmartDownloadLimits(
+                episodesPerShow =
+                    episodesPerShow.coerceIn(
+                        DownloadPreferences.MIN_SMART_LIMIT,
+                        DownloadPreferences.MAX_SMART_LIMIT,
+                    ),
+                maxShows =
+                    maxShows.coerceIn(
+                        DownloadPreferences.MIN_SMART_LIMIT,
+                        DownloadPreferences.MAX_SMART_LIMIT,
+                    ),
+                maxMovies =
+                    maxMovies.coerceIn(
+                        DownloadPreferences.MIN_SMART_LIMIT,
+                        DownloadPreferences.MAX_SMART_LIMIT,
+                    ),
+            )
             smartDownloadsPolicy.reapplySmartDownloadsPolicy()
         }
 
@@ -334,7 +391,10 @@ class SettingsViewModel
                         )
                         updateStatus.value = if (info != null) AppUpdateStatus.Available(info) else AppUpdateStatus.UpToDate
                     }.onFailure { error ->
-                        updateStatus.value = AppUpdateStatus.Error(error.localizedMessage ?: "Failed to check updates")
+                        updateStatus.value =
+                            AppUpdateStatus.Error(
+                                error.toUiMessage(ApiR.string.settings_update_check_failed).resolve(uiStrings),
+                            )
                     }
             }
         }
@@ -357,7 +417,10 @@ class SettingsViewModel
                     ).onSuccess { file ->
                         updateStatus.value = AppUpdateStatus.ReadyToInstall(info, file.absolutePath)
                     }.onFailure { error ->
-                        updateStatus.value = AppUpdateStatus.Error(error.localizedMessage ?: "Failed to download update")
+                        updateStatus.value =
+                            AppUpdateStatus.Error(
+                                error.toUiMessage(ApiR.string.settings_update_download_failed).resolve(uiStrings),
+                            )
                     }
             }
         }
@@ -471,15 +534,21 @@ class SettingsViewModel
         }
     }
 
+@Composable
 fun formatServerVersionLabel(
     version: String,
     build: String? = null,
     commit: String? = null,
 ): String {
-    val details =
-        buildList {
-            build?.takeIf { it.isNotBlank() }?.let { add("build $it") }
-            commit?.takeIf { it.isNotBlank() }?.let { add(it.take(8)) }
+    val buildLabel =
+        build?.takeIf { it.isNotBlank() }?.let {
+            stringResource(R.string.settings_server_version_build_format, it)
         }
-    return if (details.isEmpty()) version else "$version (${details.joinToString(", ")})"
+    val commitLabel = commit?.takeIf { it.isNotBlank() }?.let { it.take(8) }
+    val details = listOfNotNull(buildLabel, commitLabel)
+    return if (details.isEmpty()) {
+        version
+    } else {
+        stringResource(R.string.settings_server_version_with_details_format, version, details.joinToString(", "))
+    }
 }

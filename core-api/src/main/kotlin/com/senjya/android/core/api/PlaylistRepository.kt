@@ -7,7 +7,6 @@ import com.senjya.android.core.model.MusicPlaylistDetail
 import com.senjya.android.core.model.MusicTrack
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import javax.inject.Inject
@@ -28,15 +27,14 @@ class SenjyaPlaylistRepository
     @Inject
     constructor(
         private val serviceFactory: SenjyaServiceFactory,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : PlaylistRepository {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
         override suspend fun getPlaylists(): Result<List<MusicPlaylist>> =
             withContext(ioDispatcher) {
                 try {
                     val api =
                         serviceFactory.createAuthenticatedService(PlaylistsApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response = api.listPlaylistsApiV1PlaylistsGet()
                     if (!response.isSuccessful) {
                         return@withContext SenjyaNetworkErrorMapper.httpResult(response.code())
@@ -65,10 +63,10 @@ class SenjyaPlaylistRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(PlaylistsApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response = api.getPlaylistApiV1PlaylistsPlaylistIdGet(playlistId)
                     if (!response.isSuccessful) {
                         return@withContext SenjyaNetworkErrorMapper.httpResult(response.code())

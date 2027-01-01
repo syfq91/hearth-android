@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.senjya.android.core.api.DetailRepository
 import com.senjya.android.core.api.MusicRepository
+import com.senjya.android.core.api.UiStrings
+import com.senjya.android.core.api.resolve
+import com.senjya.android.core.api.toUiMessage
 import com.senjya.android.core.model.LyricsParser
 import com.senjya.android.core.model.MusicAlbum
 import com.senjya.android.core.model.MusicPlaybackState
@@ -22,6 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.senjya.android.core.api.R as ApiR
 
 data class NowPlayingUiState(
     val album: MusicAlbum? = null,
@@ -55,6 +59,7 @@ class NowPlayingViewModel
         private val musicRepository: MusicRepository,
         private val playerController: MusicPlayerController,
         private val detailRepository: DetailRepository,
+        private val uiStrings: UiStrings,
     ) : ViewModel() {
         private val album = MutableStateFlow<MusicAlbum?>(null)
         private val isLoadingAlbum = MutableStateFlow(false)
@@ -144,7 +149,7 @@ class NowPlayingViewModel
                         .onSuccess { loaded ->
                             album.value = loaded
                             if (loaded.tracks.isEmpty()) {
-                                errorMessage.value = "This album has no playable tracks."
+                                errorMessage.value = uiStrings.get(ApiR.string.music_album_no_playable_tracks)
                             } else {
                                 playerController.playQueue(
                                     queue = MusicQueue.ofAlbum(loaded),
@@ -152,7 +157,7 @@ class NowPlayingViewModel
                                 )
                             }
                         }.onFailure { error ->
-                            errorMessage.value = error.localizedMessage ?: "Could not load album."
+                            errorMessage.value = error.toUiMessage(ApiR.string.music_could_not_load_album).resolve(uiStrings)
                         }
                     isLoadingAlbum.value = false
                 }
@@ -215,13 +220,10 @@ class NowPlayingViewModel
                         actionErrorMessage.value = null
                     }.onFailure { error ->
                         favoriteOverrides.update { it - track.id }
-                        actionErrorMessage.value = error.localizedMessage ?: "Could not update favorite."
+                        actionErrorMessage.value =
+                            error.toUiMessage(ApiR.string.music_could_not_update_favorite).resolve(uiStrings)
                     }
             }
-        }
-
-        fun dismissActionError() {
-            actionErrorMessage.value = null
         }
 
         /**

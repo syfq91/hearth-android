@@ -10,6 +10,8 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import okhttp3.OkHttpClient
 import javax.inject.Singleton
 
@@ -74,6 +76,10 @@ abstract class CoreApiModule {
 
     @Binds
     @Singleton
+    abstract fun bindUiStrings(impl: AndroidUiStrings): UiStrings
+
+    @Binds
+    @Singleton
     abstract fun bindPlaybackPreferencesStore(impl: SharedPrefsPlaybackPreferencesStore): PlaybackPreferencesStore
 
     @Binds
@@ -128,6 +134,15 @@ abstract class CoreApiModule {
     abstract fun bindOptionalDownloadScheduler(): DownloadScheduler
 
     companion object {
+        @Provides
+        @Singleton
+        @IoDispatcher
+        fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+        @Provides
+        @Singleton
+        fun provideDeviceInfoProvider(): DeviceInfoProvider = AndroidDeviceInfoProvider
+
         @Provides
         @Singleton
         fun provideBaseOkHttpClient(): OkHttpClient = OkHttpClient.Builder().build()

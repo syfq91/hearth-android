@@ -1,7 +1,6 @@
 package com.senjya.android.core.api
 
 import android.content.Context
-import android.os.Build
 import com.senjya.android.core.model.DownloadMediaType
 import com.senjya.android.core.model.DownloadScheduler
 import com.senjya.android.core.model.DownloadStatus
@@ -23,7 +22,6 @@ import com.senjya.android.core.model.toOfflineMusicTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.withLock
@@ -31,7 +29,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import java.io.File
-import java.io.IOException
 import java.util.Optional
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -159,8 +156,9 @@ class SenjyaDownloadRepository
         private val preferencesStore: DownloadPreferencesStore,
         private val schedulerOptional: Optional<DownloadScheduler>,
         private val stateLock: DownloadStateLock,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        private val deviceInfoProvider: DeviceInfoProvider,
     ) : DownloadRepository {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
         private val json = Json { ignoreUnknownKeys = true }
         private val downloadsRoot: File
             get() = File(context.filesDir, "downloads")
@@ -202,7 +200,7 @@ class SenjyaDownloadRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()?.trimEnd('/')
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val existing = getCompletedDownload(itemId)
                     if (existing != null) return@withContext Result.success(Unit)
 
@@ -215,9 +213,9 @@ class SenjyaDownloadRepository
                         when (resolution) {
                             is PlaybackNegotiationResult.Success -> resolution.session
                             is PlaybackNegotiationResult.CapacityExceeded ->
-                                return@withContext Result.failure(IOException("Server is busy; try again shortly"))
+                                return@withContext Result.failure(UserFacingException(R.string.error_server_busy_download))
                             is PlaybackNegotiationResult.Error ->
-                                return@withContext Result.failure(IOException(resolution.message))
+                                return@withContext Result.failure(resolution.message.toThrowable())
                         }
 
                     val remoteUrl =
@@ -316,7 +314,7 @@ class SenjyaDownloadRepository
             withContext(ioDispatcher) {
                 val baseUrl =
                     serviceFactory.activeBaseUrl()?.trimEnd('/')
-                        ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                        ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                 if (album.tracks.isEmpty()) {
                     return@withContext Result.failure(IllegalStateException("Album has no tracks"))
                 }
@@ -351,7 +349,7 @@ class SenjyaDownloadRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()?.trimEnd('/')
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val existing = getCompletedDownload(book.id)
                     if (existing != null) return@withContext Result.success(Unit)
 
@@ -543,7 +541,7 @@ class SenjyaDownloadRepository
                                             locator = entry.locator ?: "",
                                             percentage = entry.percentage,
                                             completed = entry.completed,
-                                            deviceName = Build.MODEL,
+                                            deviceName = deviceInfoProvider.deviceName(),
                                         ).map { }
 
                                 DownloadMediaType.MUSIC_TRACK -> Result.success(Unit)

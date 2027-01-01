@@ -9,13 +9,25 @@ import com.senjya.android.core.api.AppUpdateVariant
 import com.senjya.android.core.api.AuthRepository
 import com.senjya.android.core.api.DownloadNetworkPolicy
 import com.senjya.android.core.api.DownloadPreferences
+import com.senjya.android.core.api.DownloadPreferencesStore
 import com.senjya.android.core.api.InMemoryDownloadPreferencesStore
+import com.senjya.android.core.api.InMemoryPlaybackPreferencesStore
 import com.senjya.android.core.api.InMemoryServerConfigStore
 import com.senjya.android.core.api.InMemoryThemePreferencesStore
 import com.senjya.android.core.api.InMemoryUpdatePreferencesStore
+import com.senjya.android.core.api.NoOpAppUpdateRepository
+import com.senjya.android.core.api.NoOpServerConnectionRepository
+import com.senjya.android.core.api.NoOpSmartDownloadsPolicy
+import com.senjya.android.core.api.NoOpUserPreferencesRepository
+import com.senjya.android.core.api.PlaybackPreferencesStore
+import com.senjya.android.core.api.ServerConfigStore
 import com.senjya.android.core.api.ServerConnectionRepository
 import com.senjya.android.core.api.SmartDownloadsPolicy
+import com.senjya.android.core.api.TestUiStrings
+import com.senjya.android.core.api.ThemePreferencesStore
 import com.senjya.android.core.api.UpdatePreferences
+import com.senjya.android.core.api.UpdatePreferencesStore
+import com.senjya.android.core.api.UserPreferencesRepository
 import com.senjya.android.core.model.AuthState
 import com.senjya.android.core.model.LoginResult
 import com.senjya.android.core.model.ServerConfig
@@ -68,7 +80,7 @@ class SettingsViewModelTest {
                 )
             val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user")))
             val vm =
-                SettingsViewModel(
+                settingsViewModel(
                     authRepo,
                     serverStore,
                     downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
@@ -95,7 +107,7 @@ class SettingsViewModelTest {
                 )
             val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user")))
             val vm =
-                SettingsViewModel(
+                settingsViewModel(
                     authRepo,
                     serverStore,
                     downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
@@ -114,7 +126,7 @@ class SettingsViewModelTest {
             val serverStore = InMemoryServerConfigStore()
             val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user")))
             val vm =
-                SettingsViewModel(
+                settingsViewModel(
                     authRepo,
                     serverStore,
                     downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
@@ -138,7 +150,7 @@ class SettingsViewModelTest {
             val downloadPrefs = InMemoryDownloadPreferencesStore(DownloadPreferences(wifiOnly = true))
             val policy = FakeDownloadNetworkPolicy()
             val vm =
-                SettingsViewModel(
+                settingsViewModel(
                     authRepo,
                     serverStore,
                     downloadPreferencesStore = downloadPrefs,
@@ -160,7 +172,7 @@ class SettingsViewModelTest {
             val downloadPrefs = InMemoryDownloadPreferencesStore(DownloadPreferences(smartDownloadsEnabled = false))
             val smartPolicy = FakeSmartDownloadsPolicy()
             val vm =
-                SettingsViewModel(
+                settingsViewModel(
                     authRepo,
                     serverStore,
                     downloadPreferencesStore = downloadPrefs,
@@ -173,6 +185,33 @@ class SettingsViewModelTest {
 
             assertTrue(downloadPrefs.get().smartDownloadsEnabled)
             assertEquals(1, smartPolicy.reapplyCount)
+        }
+
+    @Test
+    fun `smart download limits update via store and reapply policy`() =
+        runTest {
+            val serverStore = InMemoryServerConfigStore()
+            val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user")))
+            val downloadPrefs = InMemoryDownloadPreferencesStore(DownloadPreferences(smartDownloadsEnabled = true))
+            val smartPolicy = FakeSmartDownloadsPolicy()
+            val vm =
+                settingsViewModel(
+                    authRepo,
+                    serverStore,
+                    downloadPreferencesStore = downloadPrefs,
+                    smartDownloadsPolicy = smartPolicy,
+                )
+
+            vm.onSmartDownloadEpisodesPerShowChanged(4)
+            vm.onSmartDownloadMaxShowsChanged(6)
+            vm.onSmartDownloadMaxMoviesChanged(3)
+            advanceUntilIdle()
+
+            val saved = downloadPrefs.get()
+            assertEquals(4, saved.smartDownloadEpisodesPerShow)
+            assertEquals(6, saved.smartDownloadMaxShows)
+            assertEquals(3, saved.smartDownloadMaxMovies)
+            assertEquals(3, smartPolicy.reapplyCount)
         }
 
     @Test
@@ -207,7 +246,7 @@ class SettingsViewModelTest {
                     }
                 }
             val vm =
-                SettingsViewModel(
+                settingsViewModel(
                     FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user"))),
                     InMemoryServerConfigStore(),
                     downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
@@ -265,7 +304,7 @@ class SettingsViewModelTest {
                     ): Result<File> = Result.success(File(targetDir, info.assetName))
                 }
             val vm =
-                SettingsViewModel(
+                settingsViewModel(
                     FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user"))),
                     InMemoryServerConfigStore(),
                     downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
@@ -322,7 +361,7 @@ class SettingsViewModelTest {
                     ): Result<File> = Result.success(File(targetDir, info.assetName))
                 }
             val vm =
-                SettingsViewModel(
+                settingsViewModel(
                     FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user"))),
                     InMemoryServerConfigStore(),
                     downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
@@ -375,7 +414,7 @@ class SettingsViewModelTest {
                     ): Result<File> = Result.success(File(targetDir, info.assetName))
                 }
             val vm =
-                SettingsViewModel(
+                settingsViewModel(
                     FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user"))),
                     InMemoryServerConfigStore(),
                     downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
@@ -427,7 +466,7 @@ class SettingsViewModelTest {
                     }
                 }
             val vm =
-                SettingsViewModel(
+                settingsViewModel(
                     authRepo,
                     serverStore,
                     downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
@@ -468,7 +507,7 @@ class SettingsViewModelTest {
         runTest {
             val themeStore = InMemoryThemePreferencesStore()
             val vm =
-                SettingsViewModel(
+                settingsViewModel(
                     FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user"))),
                     InMemoryServerConfigStore(ServerConfig("https://senjya.example.com", allowCleartext = false)),
                     downloadNetworkPolicy = FakeDownloadNetworkPolicy(),
@@ -490,6 +529,34 @@ class SettingsViewModelTest {
                 assertEquals(AppThemeMode.LIGHT, themeStore.get())
             }
         }
+
+    private fun settingsViewModel(
+        authRepository: AuthRepository,
+        serverConfigStore: ServerConfigStore,
+        downloadPreferencesStore: DownloadPreferencesStore = InMemoryDownloadPreferencesStore(),
+        playbackPreferencesStore: PlaybackPreferencesStore = InMemoryPlaybackPreferencesStore(),
+        downloadNetworkPolicy: DownloadNetworkPolicy = FakeDownloadNetworkPolicy(),
+        smartDownloadsPolicy: SmartDownloadsPolicy = NoOpSmartDownloadsPolicy,
+        updatePreferencesStore: UpdatePreferencesStore = InMemoryUpdatePreferencesStore(),
+        appUpdateRepository: AppUpdateRepository = NoOpAppUpdateRepository(),
+        serverConnectionRepository: ServerConnectionRepository = NoOpServerConnectionRepository(),
+        userPreferencesRepository: UserPreferencesRepository = NoOpUserPreferencesRepository(),
+        themePreferencesStore: ThemePreferencesStore = InMemoryThemePreferencesStore(),
+    ): SettingsViewModel =
+        SettingsViewModel(
+            authRepository = authRepository,
+            serverConfigStore = serverConfigStore,
+            downloadPreferencesStore = downloadPreferencesStore,
+            playbackPreferencesStore = playbackPreferencesStore,
+            downloadNetworkPolicy = downloadNetworkPolicy,
+            smartDownloadsPolicy = smartDownloadsPolicy,
+            updatePreferencesStore = updatePreferencesStore,
+            appUpdateRepository = appUpdateRepository,
+            serverConnectionRepository = serverConnectionRepository,
+            userPreferencesRepository = userPreferencesRepository,
+            themePreferencesStore = themePreferencesStore,
+            uiStrings = TestUiStrings,
+        )
 
     private class FakeDownloadNetworkPolicy : DownloadNetworkPolicy {
         var reapplyCount = 0

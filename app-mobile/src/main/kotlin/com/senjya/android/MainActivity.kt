@@ -26,6 +26,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,14 +53,18 @@ import com.senjya.android.core.api.BookRepository
 import com.senjya.android.core.api.PlaybackPreferences
 import com.senjya.android.core.api.PlaybackPreferencesStore
 import com.senjya.android.core.api.ThemePreferencesStore
+import com.senjya.android.core.api.installUpdateApk
 import com.senjya.android.core.model.DownloadMediaType
 import com.senjya.android.core.model.LibraryType
 import com.senjya.android.core.model.MediaDetail
 import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.MusicArtist
+import com.senjya.android.core.model.MusicPlaybackState
+import com.senjya.android.core.model.ParsedLyrics
 import com.senjya.android.core.model.ServerConnectionResult
 import com.senjya.android.core.model.formatMediaDisplayTitle
 import com.senjya.android.core.model.toOfflineMusicTrack
+import com.senjya.android.core.player.finishVideoPlayback
 import com.senjya.android.core.ui.components.SenjyaLogo
 import com.senjya.android.core.ui.components.SenjyaLogoLayout
 import com.senjya.android.core.ui.input.TriggerKeySynthesizer
@@ -76,6 +81,7 @@ import com.senjya.android.feature.music.LyricsScreen
 import com.senjya.android.feature.music.MiniPlayer
 import com.senjya.android.feature.music.MusicBrowseViewModel
 import com.senjya.android.feature.music.NowPlayingScreen
+import com.senjya.android.feature.music.NowPlayingUiState
 import com.senjya.android.feature.music.NowPlayingViewModel
 import com.senjya.android.feature.reader.BookReaderScreen
 import com.senjya.android.feature.reader.ReaderViewModel
@@ -86,11 +92,11 @@ import com.senjya.android.feature.settings.LoginScreen
 import com.senjya.android.feature.settings.LoginViewModel
 import com.senjya.android.feature.settings.ServerConnectionScreen
 import com.senjya.android.feature.settings.ServerConnectionViewModel
+import com.senjya.android.feature.settings.SettingsActions
 import com.senjya.android.feature.settings.SettingsViewModel
 import com.senjya.android.feature.video.VideoPlayerScreen
 import com.senjya.android.feature.video.VideoPlayerViewModel
 import com.senjya.android.updates.AppUpdateCheckWorker
-import com.senjya.android.updates.installUpdateApk
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import javax.inject.Inject
@@ -312,13 +318,15 @@ class MainActivity : FragmentActivity() {
                             val readerState by readerVm.uiState.collectAsStateWithLifecycle()
                             val downloadsVm: DownloadsViewModel = hiltViewModel()
                             val downloadsState by downloadsVm.uiState.collectAsStateWithLifecycle()
-                            var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
-                            var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
-                            var selectedItemType by rememberSaveable { mutableStateOf<String?>(null) }
-                            var showDownloads by rememberSaveable { mutableStateOf(false) }
-                            var playingItemId by rememberSaveable { mutableStateOf<String?>(null) }
-                            var showNowPlaying by rememberSaveable { mutableStateOf(false) }
-                            var readingBookId by rememberSaveable { mutableStateOf<String?>(null) }
+                            val navigation =
+                                rememberSaveable(saver = MobileNavigationState.Saver) { MobileNavigationState() }
+                            var selectedLibraryId by navigation.selectedLibraryIdState
+                            var selectedItemId by navigation.selectedItemIdState
+                            var selectedItemType by navigation.selectedItemTypeState
+                            var showDownloads by navigation.showDownloadsState
+                            var playingItemId by navigation.playingItemIdState
+                            var showNowPlaying by navigation.showNowPlayingState
+                            var readingBookId by navigation.readingBookIdState
                             val isMediaActive = playingItemId != null || readingBookId != null
                             if (settingsState.showUpdateDialog && !isMediaActive) {
                                 AppUpdateDialog(
@@ -396,6 +404,28 @@ class MainActivity : FragmentActivity() {
                                 }
                             }
 
+                            val openMusicArtist: (String, String?) -> Unit = { artistId, artistName ->
+                                val musicLibrary =
+                                    (libraryState as? LibraryListUiState.Loaded)
+                                        ?.libraries
+                                        ?.firstOrNull { it.type == LibraryType.MUSIC }
+                                if (musicLibrary != null) {
+                                    showNowPlaying = false
+                                    selectedItemId = null
+                                    selectedLibraryId = musicLibrary.id
+                                    musicVm.openArtist(
+                                        library = musicLibrary,
+                                        artist =
+                                            MusicArtist(
+                                                id = artistId,
+                                                name = artistName.orEmpty(),
+                                                albumCount = 0,
+                                                trackCount = 0,
+                                            ),
+                                    )
+                                }
+                            }
+
                             DisposableEffect(playingItemId) {
                                 isPlayerActive = playingItemId != null
                                 onDispose {
@@ -448,16 +478,16 @@ class MainActivity : FragmentActivity() {
                             }
 
                             fun finishVideo() {
-                                if (playerState.playback.hasEnded || playerState.playbackCompleted) {
-                                    val finishedId =
-                                        playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
-                                    if (finishedId != null) {
-                                        homeVm.removeFromContinueWatching(finishedId)
-                                    }
-                                }
-                                playerVm.releasePlayer()
+                                finishVideoPlayback(
+                                    hasEnded = playerState.playback.hasEnded,
+                                    playbackCompleted = playerState.playbackCompleted,
+                                    playbackItemId = playerState.playback.itemId,
+                                    fallbackItemId = playingItemId,
+                                    onFinished = homeVm::removeFromContinueWatching,
+                                    releasePlayer = playerVm::releasePlayer,
+                                    onRefreshHome = homeVm::refresh,
+                                )
                                 playingItemId = null
-                                homeVm.refresh()
                             }
 
                             fun closeReader() {
@@ -551,49 +581,21 @@ class MainActivity : FragmentActivity() {
                                     if (showNowPlaying) {
                                         BackHandler { showNowPlaying = false }
                                         Surface(modifier = Modifier.fillMaxSize()) {
-                                            NowPlayingScreen(
+                                            MobileNowPlayingOverlay(
                                                 uiState = nowPlayingState,
+                                                nowPlayingVm = nowPlayingVm,
                                                 onCollapseClick = { showNowPlaying = false },
                                                 onCloseClick = {
                                                     nowPlayingVm.releasePlayer()
                                                     showNowPlaying = false
                                                 },
-                                                onTogglePlayPause = nowPlayingVm::togglePlayPause,
-                                                onNext = nowPlayingVm::next,
-                                                onPrevious = nowPlayingVm::previous,
-                                                onSeekTo = nowPlayingVm::seekTo,
-                                                onToggleShuffle = nowPlayingVm::toggleShuffle,
-                                                onCycleRepeat = nowPlayingVm::cycleRepeatMode,
-                                                onMoveInQueue = { from, to -> nowPlayingVm.moveInQueue(from, to) },
-                                                onRemoveFromQueue = nowPlayingVm::removeFromQueue,
-                                                onTrackClick = nowPlayingVm::playTrackAt,
-                                                onRetryClick = nowPlayingVm::retryLastAlbum,
                                                 onToggleLyrics = {
                                                     nowPlayingVm.setLyricsVisible(true)
                                                     showNowPlaying = false
                                                 },
-                                                onToggleFavorite = nowPlayingVm::toggleFavorite,
                                                 onArtistClick = { artistId, artistName ->
-                                                    val musicLibrary =
-                                                        (libraryState as? LibraryListUiState.Loaded)
-                                                            ?.libraries
-                                                            ?.firstOrNull { it.type == LibraryType.MUSIC }
-                                                    if (musicLibrary != null) {
-                                                        showNowPlaying = false
-                                                        closeReader()
-                                                        selectedItemId = null
-                                                        selectedLibraryId = musicLibrary.id
-                                                        musicVm.openArtist(
-                                                            library = musicLibrary,
-                                                            artist =
-                                                                MusicArtist(
-                                                                    id = artistId,
-                                                                    name = artistName.orEmpty(),
-                                                                    albumCount = 0,
-                                                                    trackCount = 0,
-                                                                ),
-                                                        )
-                                                    }
+                                                    closeReader()
+                                                    openMusicArtist(artistId, artistName)
                                                 },
                                                 modifier = Modifier.safeDrawingPadding(),
                                             )
@@ -601,17 +603,15 @@ class MainActivity : FragmentActivity() {
                                     } else if (showingLyricsOverlay) {
                                         BackHandler { nowPlayingVm.setLyricsVisible(false) }
                                         Surface(modifier = Modifier.fillMaxSize()) {
-                                            LyricsScreen(
+                                            MobileLyricsOverlay(
                                                 lyrics = lyrics,
                                                 playback = nowPlayingState.playback,
+                                                nowPlayingVm = nowPlayingVm,
                                                 onClose = { nowPlayingVm.setLyricsVisible(false) },
                                                 onClosePlayerClick = {
                                                     nowPlayingVm.releasePlayer()
                                                     showNowPlaying = false
                                                 },
-                                                onSeekToLine = nowPlayingVm::seekTo,
-                                                onTogglePlayPause = nowPlayingVm::togglePlayPause,
-                                                onNext = nowPlayingVm::next,
                                                 onExpandPlayer = {
                                                     nowPlayingVm.setLyricsVisible(false)
                                                     showNowPlaying = true
@@ -623,64 +623,32 @@ class MainActivity : FragmentActivity() {
                                 }
                             } else if (showNowPlaying) {
                                 BackHandler { showNowPlaying = false }
-                                NowPlayingScreen(
+                                MobileNowPlayingOverlay(
                                     uiState = nowPlayingState,
+                                    nowPlayingVm = nowPlayingVm,
                                     onCollapseClick = { showNowPlaying = false },
                                     onCloseClick = {
                                         nowPlayingVm.releasePlayer()
                                         showNowPlaying = false
                                     },
-                                    onTogglePlayPause = nowPlayingVm::togglePlayPause,
-                                    onNext = nowPlayingVm::next,
-                                    onPrevious = nowPlayingVm::previous,
-                                    onSeekTo = nowPlayingVm::seekTo,
-                                    onToggleShuffle = nowPlayingVm::toggleShuffle,
-                                    onCycleRepeat = nowPlayingVm::cycleRepeatMode,
-                                    onMoveInQueue = { from, to -> nowPlayingVm.moveInQueue(from, to) },
-                                    onRemoveFromQueue = nowPlayingVm::removeFromQueue,
-                                    onTrackClick = nowPlayingVm::playTrackAt,
-                                    onRetryClick = nowPlayingVm::retryLastAlbum,
                                     onToggleLyrics = {
                                         nowPlayingVm.setLyricsVisible(true)
                                         showNowPlaying = false
                                     },
-                                    onToggleFavorite = nowPlayingVm::toggleFavorite,
-                                    onArtistClick = { artistId, artistName ->
-                                        val musicLibrary =
-                                            (libraryState as? LibraryListUiState.Loaded)
-                                                ?.libraries
-                                                ?.firstOrNull { it.type == LibraryType.MUSIC }
-                                        if (musicLibrary != null) {
-                                            showNowPlaying = false
-                                            selectedItemId = null
-                                            selectedLibraryId = musicLibrary.id
-                                            musicVm.openArtist(
-                                                library = musicLibrary,
-                                                artist =
-                                                    MusicArtist(
-                                                        id = artistId,
-                                                        name = artistName.orEmpty(),
-                                                        albumCount = 0,
-                                                        trackCount = 0,
-                                                    ),
-                                            )
-                                        }
-                                    },
+                                    onArtistClick = openMusicArtist,
                                     modifier = Modifier.safeDrawingPadding(),
                                 )
                             } else if (showingLyricsOverlay) {
                                 BackHandler { nowPlayingVm.setLyricsVisible(false) }
-                                LyricsScreen(
+                                MobileLyricsOverlay(
                                     lyrics = lyrics,
                                     playback = nowPlayingState.playback,
+                                    nowPlayingVm = nowPlayingVm,
                                     onClose = { nowPlayingVm.setLyricsVisible(false) },
                                     onClosePlayerClick = {
                                         nowPlayingVm.releasePlayer()
                                         showNowPlaying = false
                                     },
-                                    onSeekToLine = nowPlayingVm::seekTo,
-                                    onTogglePlayPause = nowPlayingVm::togglePlayPause,
-                                    onNext = nowPlayingVm::next,
                                     onExpandPlayer = {
                                         nowPlayingVm.setLyricsVisible(false)
                                         showNowPlaying = true
@@ -690,192 +658,206 @@ class MainActivity : FragmentActivity() {
                             } else {
                                 SenjyaMobileShell(
                                     widthSizeClass = windowSizeClass.widthSizeClass,
-                                    settingsUiState = settingsState,
-                                    onSignOutClicked = settingsVm::onSignOutClicked,
-                                    onChangeServerClicked = settingsVm::onChangeServerClicked,
-                                    onEditServerClicked = settingsVm::onEditServerClicked,
-                                    onEditServerUrlChanged = settingsVm::onEditServerUrlChanged,
-                                    onEditLocalUrlChanged = settingsVm::onEditLocalUrlChanged,
-                                    onEditAllowCleartextChanged = settingsVm::onEditAllowCleartextChanged,
-                                    onSaveServerClicked = settingsVm::onSaveServerClicked,
-                                    onCancelEditServerClicked = settingsVm::onCancelEditServerClicked,
-                                    homeUiState = homeState,
-                                    libraryListUiState = libraryState,
-                                    libraryItemsUiState = itemsState,
-                                    itemDetailUiState = detailState,
-                                    searchUiState = searchState,
-                                    selectedLibraryId = selectedLibraryId,
-                                    selectedItemId = selectedItemId,
-                                    onLibraryClick = { library ->
-                                        selectedLibraryId = library.id
-                                        itemsVm.openLibrary(library = library)
-                                    },
-                                    onBackFromLibraryItems = {
-                                        if (!itemsVm.navigateUp()) {
-                                            selectedLibraryId = null
-                                        }
-                                    },
-                                    onLoadMoreLibraryItems = itemsVm::loadNextPage,
-                                    onRetryLibraryItemsClick = itemsVm::refresh,
-                                    onLibraryFolderClick = itemsVm::openFolder,
-                                    onItemClick = { item ->
-                                        val trackAlbumId = item.albumId
-                                        if (item.type == MediaItemType.TRACK && trackAlbumId != null) {
-                                            nowPlayingVm.playAlbum(trackAlbumId, item.id)
-                                            showNowPlaying = true
-                                        } else {
-                                            selectedItemId = item.id
-                                            selectedItemType = item.type.name
-                                            detailVm.load(item.id, item.type)
-                                        }
-                                    },
-                                    onBackFromDetail = { selectedItemId = null },
-                                    onSeasonSelected = detailVm::selectSeason,
-                                    onSelectAudioTrack = detailVm::selectAudioTrack,
-                                    onSelectSubtitleTrack = detailVm::selectSubtitleTrack,
-                                    onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
-                                    onToggleWatched = {
-                                        detailVm.toggleWatchedFromDetail(
-                                            onMarkedWatched = { detail ->
-                                                if (detail is MediaDetail.Book) {
-                                                    homeVm.removeFromContinueReading(detail.id)
-                                                } else {
-                                                    homeVm.removeFromContinueWatching(detail.id)
+                                    state =
+                                        MobileShellState(
+                                            settingsUiState = settingsState,
+                                            homeUiState = homeState,
+                                            libraryListUiState = libraryState,
+                                            libraryItemsUiState = itemsState,
+                                            itemDetailUiState = detailState,
+                                            searchUiState = searchState,
+                                            selectedLibraryId = selectedLibraryId,
+                                            selectedItemId = selectedItemId,
+                                            nowPlaying = nowPlayingState.playback,
+                                            hasLyrics = lyrics != null,
+                                            downloadsUiState = downloadsState,
+                                            showDownloads = showDownloads,
+                                            appVersionName =
+                                                runCatching {
+                                                    packageManager.getPackageInfo(packageName, 0).versionName
+                                                }.getOrNull(),
+                                        ),
+                                    actions =
+                                        MobileShellActions(
+                                            settings =
+                                                SettingsActions(
+                                                    onSignOutClicked = settingsVm::onSignOutClicked,
+                                                    onChangeServerClicked = settingsVm::onChangeServerClicked,
+                                                    onEditServerClicked = settingsVm::onEditServerClicked,
+                                                    onEditServerUrlChanged = settingsVm::onEditServerUrlChanged,
+                                                    onEditLocalUrlChanged = settingsVm::onEditLocalUrlChanged,
+                                                    onEditAllowCleartextChanged = settingsVm::onEditAllowCleartextChanged,
+                                                    onSaveServerClicked = settingsVm::onSaveServerClicked,
+                                                    onCancelEditServerClicked = settingsVm::onCancelEditServerClicked,
+                                                    onOpenDownloadsClicked = { showDownloads = true },
+                                                    onWifiOnlyDownloadsChanged = settingsVm::onWifiOnlyDownloadsChanged,
+                                                    onSmartDownloadsEnabledChanged = settingsVm::onSmartDownloadsEnabledChanged,
+                                                    onSmartDownloadEpisodesPerShowChanged =
+                                                        settingsVm::onSmartDownloadEpisodesPerShowChanged,
+                                                    onSmartDownloadMaxShowsChanged = settingsVm::onSmartDownloadMaxShowsChanged,
+                                                    onSmartDownloadMaxMoviesChanged = settingsVm::onSmartDownloadMaxMoviesChanged,
+                                                    onThemeModeChanged = settingsVm::onThemeModeChanged,
+                                                    onDynamicColorEnabledChanged = settingsVm::onDynamicColorEnabledChanged,
+                                                    onAutoLandscapeVideoChanged = settingsVm::onAutoLandscapeVideoChanged,
+                                                    onPreferredAudioLanguageChanged = settingsVm::onPreferredAudioLanguageChanged,
+                                                    onPreferredSubtitleLanguageChanged = settingsVm::onPreferredSubtitleLanguageChanged,
+                                                    onSubtitleModeChanged = settingsVm::onSubtitleModeChanged,
+                                                    onResetPlaybackLanguageOverridesClicked =
+                                                        settingsVm::onResetPlaybackLanguageOverridesClicked,
+                                                    onAutoCheckUpdatesDailyChanged = { enabled ->
+                                                        settingsVm.onAutoCheckUpdatesDailyChanged(enabled)
+                                                        AppUpdateCheckWorker.setEnabled(applicationContext, enabled)
+                                                    },
+                                                    onCheckForUpdateClicked = {
+                                                        val currentVersion =
+                                                            runCatching {
+                                                                packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+                                                            }.getOrDefault("")
+                                                        settingsVm.onCheckForUpdateClicked(
+                                                            currentVersion = currentVersion,
+                                                            variant = AppUpdateVariant.MOBILE,
+                                                            supportedAbis = Build.SUPPORTED_ABIS.toList(),
+                                                        )
+                                                    },
+                                                    onDownloadUpdateClicked = {
+                                                        settingsVm.onDownloadUpdateClicked(File(cacheDir, "updates"))
+                                                    },
+                                                    onInstallUpdateClicked = { apkPath ->
+                                                        installUpdateApk(this@MainActivity, apkPath)
+                                                    },
+                                                ),
+                                            onLibraryClick = { library ->
+                                                selectedLibraryId = library.id
+                                                itemsVm.openLibrary(library = library)
+                                            },
+                                            onBackFromLibraryItems = {
+                                                if (!itemsVm.navigateUp()) {
+                                                    selectedLibraryId = null
                                                 }
                                             },
-                                            onUpdated = { homeVm.refresh() },
-                                        )
-                                    },
-                                    onPlayAlbum = { albumId, trackId ->
-                                        nowPlayingVm.playAlbum(albumId, trackId)
-                                        showNowPlaying = true
-                                    },
-                                    onPlayClick = { itemId, title ->
-                                        playingItemId = itemId
-                                        val selection =
-                                            detailState.activeTrackSelection?.takeIf { detailState.detail?.id == itemId }
-                                        playerVm.openItem(
-                                            itemId = itemId,
-                                            title = title,
-                                            initialTrackSelection = selection,
-                                        )
-                                    },
-                                    onPlayFromStartClick = { itemId, title ->
-                                        playingItemId = itemId
-                                        val selection =
-                                            detailState.activeTrackSelection?.takeIf { detailState.detail?.id == itemId }
-                                        playerVm.openItem(
-                                            itemId = itemId,
-                                            title = title,
-                                            startFromBeginning = true,
-                                            initialTrackSelection = selection,
-                                        )
-                                    },
-                                    onReadBook = { bookId, title, formats ->
-                                        readingBookId = bookId
-                                        readerVm.openBook(bookId, title, formats)
-                                    },
-                                    onRetryDetailClick = detailVm::retry,
-                                    onRetryEpisodesClick = detailVm::retryEpisodes,
-                                    onRetryLibrariesClick = libraryVm::refresh,
-                                    onRetryHomeClick = homeVm::refresh,
-                                    onSearchQueryChanged = searchVm::onQueryChanged,
-                                    onSearchSubmitted = searchVm::onSearchSubmitted,
-                                    nowPlaying = nowPlayingState.playback,
-                                    onExpandNowPlaying = { showNowPlaying = true },
-                                    onMusicPlaybackStarted = { showNowPlaying = true },
-                                    onPlayNextTrack = nowPlayingVm::addNext,
-                                    onAddTrackToQueue = { track -> nowPlayingVm.addToEnd(listOf(track)) },
-                                    onMiniPlayerToggle = nowPlayingVm::togglePlayPause,
-                                    onMiniPlayerNext = nowPlayingVm::next,
-                                    hasLyrics = lyrics != null,
-                                    onShowLyrics = { nowPlayingVm.setLyricsVisible(true) },
-                                    downloadsUiState = downloadsState,
-                                    showDownloads = showDownloads,
-                                    onOpenDownloads = { showDownloads = true },
-                                    onBackFromDownloads = {
-                                        downloadsVm.clearSelectedLibrary()
-                                        showDownloads = false
-                                    },
-                                    onSelectDownloadLibrary = downloadsVm::selectLibrary,
-                                    onBackFromDownloadLibrary = downloadsVm::clearSelectedLibrary,
-                                    onDownloadItemClick = { downloaded ->
-                                        when (downloaded.mediaType) {
-                                            DownloadMediaType.VIDEO -> {
-                                                playingItemId = downloaded.itemId
-                                                playerVm.openItem(
-                                                    downloaded.itemId,
-                                                    formatMediaDisplayTitle(
-                                                        downloaded.title,
-                                                        downloaded.seriesTitle,
-                                                        downloaded.seasonNumber,
-                                                        downloaded.episodeNumber,
-                                                    ),
+                                            onLoadMoreLibraryItems = itemsVm::loadNextPage,
+                                            onRetryLibraryItemsClick = itemsVm::refresh,
+                                            onLibraryFolderClick = itemsVm::openFolder,
+                                            onItemClick = { item ->
+                                                val trackAlbumId = item.albumId
+                                                if (item.type == MediaItemType.TRACK && trackAlbumId != null) {
+                                                    nowPlayingVm.playAlbum(trackAlbumId, item.id)
+                                                    showNowPlaying = true
+                                                } else {
+                                                    selectedItemId = item.id
+                                                    selectedItemType = item.type.name
+                                                    detailVm.load(item.id, item.type)
+                                                }
+                                            },
+                                            onBackFromDetail = { selectedItemId = null },
+                                            onSeasonSelected = detailVm::selectSeason,
+                                            onSelectAudioTrack = detailVm::selectAudioTrack,
+                                            onSelectSubtitleTrack = detailVm::selectSubtitleTrack,
+                                            onToggleFavorite = { detailVm.toggleFavorite { homeVm.refresh() } },
+                                            onToggleWatched = {
+                                                detailVm.toggleWatchedFromDetail(
+                                                    onMarkedWatched = { detail ->
+                                                        if (detail is MediaDetail.Book) {
+                                                            homeVm.removeFromContinueReading(detail.id)
+                                                        } else {
+                                                            homeVm.removeFromContinueWatching(detail.id)
+                                                        }
+                                                    },
+                                                    onUpdated = { homeVm.refresh() },
                                                 )
-                                            }
-                                            DownloadMediaType.MUSIC_TRACK -> {
-                                                val tracks =
-                                                    downloadsState.musicTracks
-                                                        .filter { it.isCompleted }
-                                                        .map { it.toOfflineMusicTrack() }
-                                                nowPlayingVm.playOfflineTracks(tracks, downloaded.itemId)
+                                            },
+                                            onPlayAlbum = { albumId, trackId ->
+                                                nowPlayingVm.playAlbum(albumId, trackId)
                                                 showNowPlaying = true
-                                            }
-                                            DownloadMediaType.BOOK -> {
-                                                readingBookId = downloaded.itemId
-                                                readerVm.openBook(
-                                                    downloaded.itemId,
-                                                    downloaded.title,
-                                                    listOfNotNull(downloaded.format),
+                                            },
+                                            onPlayClick = { itemId, title ->
+                                                playingItemId = itemId
+                                                val selection =
+                                                    detailState.activeTrackSelection?.takeIf { detailState.detail?.id == itemId }
+                                                playerVm.openItem(
+                                                    itemId = itemId,
+                                                    title = title,
+                                                    initialTrackSelection = selection,
                                                 )
-                                            }
-                                        }
-                                    },
-                                    onRetryDownload = downloadsVm::retry,
-                                    onDeleteDownload = downloadsVm::delete,
-                                    onClearAllDownloads = downloadsVm::clearAll,
-                                    onDownloadDetail = {
-                                        requestNotificationPermissionIfNeeded()
-                                        detailVm.downloadDetail()
-                                    },
-                                    onDownloadEpisode = { episode ->
-                                        requestNotificationPermissionIfNeeded()
-                                        detailVm.downloadEpisode(episode)
-                                    },
-                                    onWifiOnlyDownloadsChanged = settingsVm::onWifiOnlyDownloadsChanged,
-                                    onSmartDownloadsEnabledChanged = settingsVm::onSmartDownloadsEnabledChanged,
-                                    onThemeModeChanged = settingsVm::onThemeModeChanged,
-                                    onDynamicColorEnabledChanged = settingsVm::onDynamicColorEnabledChanged,
-                                    onAutoLandscapeVideoChanged = settingsVm::onAutoLandscapeVideoChanged,
-                                    onPreferredAudioLanguageChanged = settingsVm::onPreferredAudioLanguageChanged,
-                                    onPreferredSubtitleLanguageChanged = settingsVm::onPreferredSubtitleLanguageChanged,
-                                    onSubtitleModeChanged = settingsVm::onSubtitleModeChanged,
-                                    onResetPlaybackLanguageOverridesClicked = settingsVm::onResetPlaybackLanguageOverridesClicked,
-                                    appVersionName =
-                                        runCatching {
-                                            packageManager.getPackageInfo(packageName, 0).versionName
-                                        }.getOrNull(),
-                                    onAutoCheckUpdatesDailyChanged = { enabled ->
-                                        settingsVm.onAutoCheckUpdatesDailyChanged(enabled)
-                                        AppUpdateCheckWorker.setEnabled(applicationContext, enabled)
-                                    },
-                                    onCheckForUpdateClicked = {
-                                        val currentVersion =
-                                            runCatching {
-                                                packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
-                                            }.getOrDefault("")
-                                        settingsVm.onCheckForUpdateClicked(
-                                            currentVersion = currentVersion,
-                                            variant = AppUpdateVariant.MOBILE,
-                                            supportedAbis = Build.SUPPORTED_ABIS.toList(),
-                                        )
-                                    },
-                                    onDownloadUpdateClicked = {
-                                        settingsVm.onDownloadUpdateClicked(File(cacheDir, "updates"))
-                                    },
-                                    onInstallUpdateClicked = { apkPath ->
-                                        installUpdateApk(this@MainActivity, apkPath)
-                                    },
+                                            },
+                                            onPlayFromStartClick = { itemId, title ->
+                                                playingItemId = itemId
+                                                val selection =
+                                                    detailState.activeTrackSelection?.takeIf { detailState.detail?.id == itemId }
+                                                playerVm.openItem(
+                                                    itemId = itemId,
+                                                    title = title,
+                                                    startFromBeginning = true,
+                                                    initialTrackSelection = selection,
+                                                )
+                                            },
+                                            onReadBook = { bookId, title, formats ->
+                                                readingBookId = bookId
+                                                readerVm.openBook(bookId, title, formats)
+                                            },
+                                            onRetryDetailClick = detailVm::retry,
+                                            onRetryEpisodesClick = detailVm::retryEpisodes,
+                                            onRetryLibrariesClick = libraryVm::refresh,
+                                            onRetryHomeClick = homeVm::refresh,
+                                            onSearchQueryChanged = searchVm::onQueryChanged,
+                                            onSearchSubmitted = searchVm::onSearchSubmitted,
+                                            onExpandNowPlaying = { showNowPlaying = true },
+                                            onMusicPlaybackStarted = { showNowPlaying = true },
+                                            onPlayNextTrack = nowPlayingVm::addNext,
+                                            onAddTrackToQueue = { track -> nowPlayingVm.addToEnd(listOf(track)) },
+                                            onMiniPlayerToggle = nowPlayingVm::togglePlayPause,
+                                            onMiniPlayerNext = nowPlayingVm::next,
+                                            onShowLyrics = { nowPlayingVm.setLyricsVisible(true) },
+                                            onBackFromDownloads = {
+                                                downloadsVm.clearSelectedLibrary()
+                                                showDownloads = false
+                                            },
+                                            onSelectDownloadLibrary = downloadsVm::selectLibrary,
+                                            onBackFromDownloadLibrary = downloadsVm::clearSelectedLibrary,
+                                            onDownloadItemClick = { downloaded ->
+                                                when (downloaded.mediaType) {
+                                                    DownloadMediaType.VIDEO -> {
+                                                        playingItemId = downloaded.itemId
+                                                        playerVm.openItem(
+                                                            downloaded.itemId,
+                                                            formatMediaDisplayTitle(
+                                                                downloaded.title,
+                                                                downloaded.seriesTitle,
+                                                                downloaded.seasonNumber,
+                                                                downloaded.episodeNumber,
+                                                            ),
+                                                        )
+                                                    }
+                                                    DownloadMediaType.MUSIC_TRACK -> {
+                                                        val tracks =
+                                                            downloadsState.musicTracks
+                                                                .filter { it.isCompleted }
+                                                                .map { it.toOfflineMusicTrack() }
+                                                        nowPlayingVm.playOfflineTracks(tracks, downloaded.itemId)
+                                                        showNowPlaying = true
+                                                    }
+                                                    DownloadMediaType.BOOK -> {
+                                                        readingBookId = downloaded.itemId
+                                                        readerVm.openBook(
+                                                            downloaded.itemId,
+                                                            downloaded.title,
+                                                            listOfNotNull(downloaded.format),
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                            onRetryDownload = downloadsVm::retry,
+                                            onDeleteDownload = downloadsVm::delete,
+                                            onClearAllDownloads = downloadsVm::clearAll,
+                                            onDownloadDetail = {
+                                                requestNotificationPermissionIfNeeded()
+                                                detailVm.downloadDetail()
+                                            },
+                                            onDownloadEpisode = { episode ->
+                                                requestNotificationPermissionIfNeeded()
+                                                detailVm.downloadEpisode(episode)
+                                            },
+                                        ),
                                 )
                             }
                             val isHomeRefreshing = (homeState as? HomeUiState.Loaded)?.isRefreshing == true
@@ -900,4 +882,58 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
+}
+
+@Composable
+private fun MobileNowPlayingOverlay(
+    uiState: NowPlayingUiState,
+    nowPlayingVm: NowPlayingViewModel,
+    onCollapseClick: () -> Unit,
+    onCloseClick: () -> Unit,
+    onToggleLyrics: () -> Unit,
+    onArtistClick: (String, String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NowPlayingScreen(
+        uiState = uiState,
+        onCollapseClick = onCollapseClick,
+        onCloseClick = onCloseClick,
+        onTogglePlayPause = nowPlayingVm::togglePlayPause,
+        onNext = nowPlayingVm::next,
+        onPrevious = nowPlayingVm::previous,
+        onSeekTo = nowPlayingVm::seekTo,
+        onToggleShuffle = nowPlayingVm::toggleShuffle,
+        onCycleRepeat = nowPlayingVm::cycleRepeatMode,
+        onMoveInQueue = { from, to -> nowPlayingVm.moveInQueue(from, to) },
+        onRemoveFromQueue = nowPlayingVm::removeFromQueue,
+        onTrackClick = nowPlayingVm::playTrackAt,
+        onRetryClick = nowPlayingVm::retryLastAlbum,
+        onToggleLyrics = onToggleLyrics,
+        onToggleFavorite = nowPlayingVm::toggleFavorite,
+        onArtistClick = onArtistClick,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun MobileLyricsOverlay(
+    lyrics: ParsedLyrics?,
+    playback: MusicPlaybackState,
+    nowPlayingVm: NowPlayingViewModel,
+    onClose: () -> Unit,
+    onClosePlayerClick: () -> Unit,
+    onExpandPlayer: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LyricsScreen(
+        lyrics = lyrics,
+        playback = playback,
+        onClose = onClose,
+        onClosePlayerClick = onClosePlayerClick,
+        onSeekToLine = nowPlayingVm::seekTo,
+        onTogglePlayPause = nowPlayingVm::togglePlayPause,
+        onNext = nowPlayingVm::next,
+        onExpandPlayer = onExpandPlayer,
+        modifier = modifier,
+    )
 }

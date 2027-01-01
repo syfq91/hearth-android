@@ -11,6 +11,7 @@ import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.mkv.MatroskaExtractor
 import androidx.media3.extractor.text.SubtitleParser
 import androidx.media3.ui.SubtitleView
+import com.senjya.android.core.api.IoDispatcher
 import com.senjya.android.core.api.SenjyaServiceFactory
 import com.senjya.android.core.model.FontAttachment
 import com.senjya.android.core.model.readBytesBounded
@@ -21,7 +22,6 @@ import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory
 import io.github.peerless2012.ass.media.type.AssRenderType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import java.lang.ref.WeakReference
@@ -92,168 +92,162 @@ class NoOpAssSubtitleController : AssSubtitleController {
 
 @Singleton
 @OptIn(UnstableApi::class)
-class AssMediaSubtitleController(
-    private val serviceFactory: SenjyaServiceFactory,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : AssSubtitleController {
+class AssMediaSubtitleController
     @Inject
     constructor(
-        serviceFactory: SenjyaServiceFactory,
-    ) : this(
-        serviceFactory = serviceFactory,
-        ioDispatcher = Dispatchers.IO,
-    )
+        private val serviceFactory: SenjyaServiceFactory,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    ) : AssSubtitleController {
+        private var handler: AssHandler? = null
+        private var fontSession: AssFontSession? = null
 
-    private var handler: AssHandler? = null
-    private var fontSession: AssFontSession? = null
+        private var attachedSubtitleView: WeakReference<SubtitleView>? = null
+        private var bypassed: Boolean = false
+        private var subtitlesEnabled: Boolean = true
+        private val loadedFontUrls = mutableSetOf<String>()
 
-    private var attachedSubtitleView: WeakReference<SubtitleView>? = null
-    private var bypassed: Boolean = false
-    private var subtitlesEnabled: Boolean = true
-    private val loadedFontUrls = mutableSetOf<String>()
+        private fun getOrCreateHandler(): AssHandler =
+            handler ?: AssHandler(renderType = AssRenderType.OVERLAY_CANVAS).also { assHandler ->
+                handler = assHandler
+                fontSession =
+                    AssFontSession(
+                        object : AssFontSession.NativeSink {
+                            override fun addFont(
+                                name: String,
+                                data: ByteArray,
+                            ) {
+                                assHandler.addFont(name, data)
+                            }
 
-    private fun getOrCreateHandler(): AssHandler =
-        handler ?: AssHandler(renderType = AssRenderType.OVERLAY_CANVAS).also { assHandler ->
-            handler = assHandler
-            fontSession =
-                AssFontSession(
-                    object : AssFontSession.NativeSink {
-                        override fun addFont(
-                            name: String,
-                            data: ByteArray,
-                        ) {
-                            assHandler.addFont(name, data)
-                        }
+                            override fun release() {
+                                assHandler.release()
+                            }
+                        },
+                    )
+            }
 
-                        override fun release() {
-                            assHandler.release()
-                        }
-                    },
-                )
+        private fun getOrCreateFontSession(): AssFontSession {
+            getOrCreateHandler()
+            return checkNotNull(fontSession)
         }
 
-    private fun getOrCreateFontSession(): AssFontSession {
-        getOrCreateHandler()
-        return checkNotNull(fontSession)
-    }
+        @OptIn(UnstableApi::class)
+        override fun wrapRenderersFactory(base: RenderersFactory): RenderersFactory = base.withAssSupport(getOrCreateHandler())
 
-    @OptIn(UnstableApi::class)
-    override fun wrapRenderersFactory(base: RenderersFactory): RenderersFactory = base.withAssSupport(getOrCreateHandler())
+        @OptIn(UnstableApi::class)
+        override fun wrapExtractorsFactory(base: ExtractorsFactory): ExtractorsFactory {
+            val assHandler = getOrCreateHandler()
+            val session = getOrCreateFontSession()
+            val parserFactory = AssSubtitleParserFactory(assHandler)
+            val generation = session.currentMediaGeneration()
+            return ExtractorsFactory {
+                val extractors = base.createExtractors()
+                if (!session.isRetired()) {
+                    for (index in extractors.indices) {
+                        val extractor = extractors[index]
+                        if (extractor is MatroskaExtractor && extractor !is AssMatroskaExtractor) {
+                            extractors[index] = SafeAssMatroskaExtractor(parserFactory, assHandler, session, generation, 0)
+                        }
+                    }
+                }
+                extractors
+            }
+        }
 
-    @OptIn(UnstableApi::class)
-    override fun wrapExtractorsFactory(base: ExtractorsFactory): ExtractorsFactory {
-        val assHandler = getOrCreateHandler()
-        val session = getOrCreateFontSession()
-        val parserFactory = AssSubtitleParserFactory(assHandler)
-        val generation = session.currentMediaGeneration()
-        return ExtractorsFactory {
-            val extractors = base.createExtractors()
-            if (!session.isRetired()) {
-                for (index in extractors.indices) {
-                    val extractor = extractors[index]
-                    if (extractor is MatroskaExtractor && extractor !is AssMatroskaExtractor) {
-                        extractors[index] = SafeAssMatroskaExtractor(parserFactory, assHandler, session, generation, 0)
+        @OptIn(UnstableApi::class)
+        override fun subtitleParserFactory(): SubtitleParser.Factory = AssSubtitleParserFactory(getOrCreateHandler())
+
+        override fun attachToPlayer(player: Player) {
+            if (player is ExoPlayer) {
+                getOrCreateHandler().init(player)
+            }
+        }
+
+        @OptIn(UnstableApi::class)
+        override fun attachToSubtitleView(subtitleView: SubtitleView) {
+            attachedSubtitleView = WeakReference(subtitleView)
+            subtitleView.visibility = if (subtitlesEnabled && !bypassed) View.VISIBLE else View.INVISIBLE
+            if (bypassed) return
+            subtitleView.withAssSupport(getOrCreateHandler())
+        }
+
+        override fun setBypassed(bypassed: Boolean) {
+            this.bypassed = bypassed
+            attachedSubtitleView?.get()?.let { view ->
+                if (bypassed) {
+                    view.setCues(emptyList())
+                    view.visibility = View.INVISIBLE
+                } else {
+                    view.visibility = if (subtitlesEnabled) View.VISIBLE else View.INVISIBLE
+                }
+            }
+        }
+
+        override fun setSubtitlesEnabled(enabled: Boolean) {
+            subtitlesEnabled = enabled
+            val view = attachedSubtitleView?.get()
+            if (!enabled) {
+                view?.setCues(emptyList())
+                view?.visibility = View.INVISIBLE
+            } else if (!bypassed) {
+                view?.visibility = View.VISIBLE
+                requestRedraw()
+            }
+        }
+
+        override fun requestRedraw() {
+            if (!subtitlesEnabled || bypassed) return
+            val assHandler = handler ?: return
+            assHandler.videoTimeCallback?.invoke(assHandler.videoTime)
+            attachedSubtitleView?.get()?.postInvalidate()
+        }
+
+        override suspend fun loadFonts(attachments: List<FontAttachment>) {
+            if (bypassed || attachments.isEmpty()) return
+            val session = getOrCreateFontSession()
+            val generation = session.currentMediaGeneration()
+            val client = serviceFactory.createAuthenticatedOkHttpClient()
+            withContext(ioDispatcher) {
+                attachments.forEach { attachment ->
+                    if (attachment.url in loadedFontUrls) return@forEach
+                    try {
+                        val request = Request.Builder().url(attachment.url).build()
+                        client.newCall(request).execute().use { response ->
+                            if (!response.isSuccessful) return@forEach
+                            val bytes = response.body?.byteStream()?.use { it.readBytesBounded(MAX_FONT_BYTES) }
+                            if (bytes != null && bytes.isNotEmpty()) {
+                                session.addFontIfCurrent(generation, attachment.filename, bytes)
+                                loadedFontUrls.add(attachment.url)
+                            }
+                        }
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (_: Exception) {
+                        // Font loading is best effort; failed or oversized fonts are skipped.
                     }
                 }
             }
-            extractors
         }
-    }
 
-    @OptIn(UnstableApi::class)
-    override fun subtitleParserFactory(): SubtitleParser.Factory = AssSubtitleParserFactory(getOrCreateHandler())
-
-    override fun attachToPlayer(player: Player) {
-        if (player is ExoPlayer) {
-            getOrCreateHandler().init(player)
+        private companion object {
+            const val MAX_FONT_BYTES = 16L * 1024L * 1024L
         }
-    }
 
-    @OptIn(UnstableApi::class)
-    override fun attachToSubtitleView(subtitleView: SubtitleView) {
-        attachedSubtitleView = WeakReference(subtitleView)
-        subtitleView.visibility = if (subtitlesEnabled && !bypassed) View.VISIBLE else View.INVISIBLE
-        if (bypassed) return
-        subtitleView.withAssSupport(getOrCreateHandler())
-    }
-
-    override fun setBypassed(bypassed: Boolean) {
-        this.bypassed = bypassed
-        attachedSubtitleView?.get()?.let { view ->
-            if (bypassed) {
-                view.setCues(emptyList())
-                view.visibility = View.INVISIBLE
+        override fun release() {
+            val session = fontSession
+            if (session != null) {
+                session.retire()
             } else {
-                view.visibility = if (subtitlesEnabled) View.VISIBLE else View.INVISIBLE
+                handler?.release()
             }
+            fontSession = null
+            handler = null
+            attachedSubtitleView = null
+            loadedFontUrls.clear()
+            bypassed = false
+            subtitlesEnabled = true
         }
     }
-
-    override fun setSubtitlesEnabled(enabled: Boolean) {
-        subtitlesEnabled = enabled
-        val view = attachedSubtitleView?.get()
-        if (!enabled) {
-            view?.setCues(emptyList())
-            view?.visibility = View.INVISIBLE
-        } else if (!bypassed) {
-            view?.visibility = View.VISIBLE
-            requestRedraw()
-        }
-    }
-
-    override fun requestRedraw() {
-        if (!subtitlesEnabled || bypassed) return
-        val assHandler = handler ?: return
-        assHandler.videoTimeCallback?.invoke(assHandler.videoTime)
-        attachedSubtitleView?.get()?.postInvalidate()
-    }
-
-    override suspend fun loadFonts(attachments: List<FontAttachment>) {
-        if (bypassed || attachments.isEmpty()) return
-        val session = getOrCreateFontSession()
-        val generation = session.currentMediaGeneration()
-        val client = serviceFactory.createAuthenticatedOkHttpClient()
-        withContext(ioDispatcher) {
-            attachments.forEach { attachment ->
-                if (attachment.url in loadedFontUrls) return@forEach
-                try {
-                    val request = Request.Builder().url(attachment.url).build()
-                    client.newCall(request).execute().use { response ->
-                        if (!response.isSuccessful) return@forEach
-                        val bytes = response.body?.byteStream()?.use { it.readBytesBounded(MAX_FONT_BYTES) }
-                        if (bytes != null && bytes.isNotEmpty()) {
-                            session.addFontIfCurrent(generation, attachment.filename, bytes)
-                            loadedFontUrls.add(attachment.url)
-                        }
-                    }
-                } catch (ce: CancellationException) {
-                    throw ce
-                } catch (_: Exception) {
-                    // Font loading is best effort; failed or oversized fonts are skipped.
-                }
-            }
-        }
-    }
-
-    private companion object {
-        const val MAX_FONT_BYTES = 16L * 1024L * 1024L
-    }
-
-    override fun release() {
-        val session = fontSession
-        if (session != null) {
-            session.retire()
-        } else {
-            handler?.release()
-        }
-        fontSession = null
-        handler = null
-        attachedSubtitleView = null
-        loadedFontUrls.clear()
-        bypassed = false
-        subtitlesEnabled = true
-    }
-}
 
 @OptIn(UnstableApi::class)
 internal fun buildMediaSourceFactoryWithAss(

@@ -7,6 +7,7 @@ import androidx.media3.common.TrackSelectionParameters
 import com.senjya.android.core.api.InMemoryPlaybackPreferencesStore
 import com.senjya.android.core.api.PlaybackPreferences
 import com.senjya.android.core.api.PlaybackRepository
+import com.senjya.android.core.api.TestUiStrings
 import com.senjya.android.core.model.AudioTrackOption
 import com.senjya.android.core.model.AutoPlayNextMode
 import com.senjya.android.core.model.ChapterInfo
@@ -98,7 +99,14 @@ class VideoPlayerViewModelTest {
 
                     override suspend fun stopHlsSession(sessionId: String) = Unit
                 }
-            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val vm =
+                VideoPlayerViewModel(
+                    holder,
+                    repo,
+                    InMemoryPlaybackPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
+                    uiStrings = TestUiStrings,
+                )
             vm.openItem("item-1", "Spirited Away")
             advanceUntilIdle()
 
@@ -179,7 +187,7 @@ class VideoPlayerViewModelTest {
                     override suspend fun stopHlsSession(sessionId: String) = Unit
                 }
 
-            val vm = VideoPlayerViewModel(holder, repo, prefsStore)
+            val vm = VideoPlayerViewModel(holder, repo, prefsStore, ioDispatcher = Dispatchers.Unconfined, uiStrings = TestUiStrings)
             val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
 
             vm.openItem("item-1", "Spirited Away")
@@ -267,7 +275,7 @@ class VideoPlayerViewModelTest {
                     override suspend fun stopHlsSession(sessionId: String) = Unit
                 }
 
-            val vm = VideoPlayerViewModel(holder, repo, prefsStore)
+            val vm = VideoPlayerViewModel(holder, repo, prefsStore, ioDispatcher = Dispatchers.Unconfined, uiStrings = TestUiStrings)
             val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
 
             vm.openItem(
@@ -364,7 +372,14 @@ class VideoPlayerViewModelTest {
                     }
                 }
 
-            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val vm =
+                VideoPlayerViewModel(
+                    holder,
+                    repo,
+                    InMemoryPlaybackPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
+                    uiStrings = TestUiStrings,
+                )
             vm.openItem("item-1", "Spirited Away")
             advanceUntilIdle()
 
@@ -467,7 +482,14 @@ class VideoPlayerViewModelTest {
                     }
                 }
 
-            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val vm =
+                VideoPlayerViewModel(
+                    holder,
+                    repo,
+                    InMemoryPlaybackPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
+                    uiStrings = TestUiStrings,
+                )
             val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
 
             vm.openItem("ep-1", "Episode One")
@@ -571,7 +593,14 @@ class VideoPlayerViewModelTest {
                     override suspend fun getAutoPlayNextMode(): AutoPlayNextMode = AutoPlayNextMode.YES
                 }
 
-            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val vm =
+                VideoPlayerViewModel(
+                    holder,
+                    repo,
+                    InMemoryPlaybackPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
+                    uiStrings = TestUiStrings,
+                )
             val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
 
             vm.openItem("ep-1", "Episode One")
@@ -654,7 +683,14 @@ class VideoPlayerViewModelTest {
                     override suspend fun stopHlsSession(sessionId: String) = Unit
                 }
 
-            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val vm =
+                VideoPlayerViewModel(
+                    holder,
+                    repo,
+                    InMemoryPlaybackPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
+                    uiStrings = TestUiStrings,
+                )
             val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
 
             vm.openItem("movie-1", "Movie")
@@ -752,7 +788,14 @@ class VideoPlayerViewModelTest {
                     override suspend fun getAutoPlayNextMode(): AutoPlayNextMode = AutoPlayNextMode.NO
                 }
 
-            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val vm =
+                VideoPlayerViewModel(
+                    holder,
+                    repo,
+                    InMemoryPlaybackPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
+                    uiStrings = TestUiStrings,
+                )
             val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
 
             vm.openItem("ep-1", "Episode One")
@@ -846,7 +889,14 @@ class VideoPlayerViewModelTest {
                     override suspend fun stopHlsSession(sessionId: String) = Unit
                 }
 
-            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val vm =
+                VideoPlayerViewModel(
+                    holder,
+                    repo,
+                    InMemoryPlaybackPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
+                    uiStrings = TestUiStrings,
+                )
             val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
 
             vm.openItem("item-ch", "Movie")
@@ -967,7 +1017,14 @@ class VideoPlayerViewModelTest {
                         }
                 }
 
-            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val vm =
+                VideoPlayerViewModel(
+                    holder,
+                    repo,
+                    InMemoryPlaybackPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
+                    uiStrings = TestUiStrings,
+                )
             val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
 
             vm.openItem("ep-2", "Ep 2")
@@ -1073,7 +1130,14 @@ class VideoPlayerViewModelTest {
                     override suspend fun stopHlsSession(sessionId: String) = Unit
                 }
 
-            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val vm =
+                VideoPlayerViewModel(
+                    holder,
+                    repo,
+                    InMemoryPlaybackPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
+                    uiStrings = TestUiStrings,
+                )
             val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
 
             vm.openItem("item-1", "Episode 22")
@@ -1278,7 +1342,7 @@ class VideoPlayerViewModelTest {
 
                     override suspend fun stopHlsSession(sessionId: String) = Unit
                 }
-            val vm = VideoPlayerViewModel(holder, repo, prefsStore)
+            val vm = VideoPlayerViewModel(holder, repo, prefsStore, ioDispatcher = Dispatchers.Unconfined, uiStrings = TestUiStrings)
             val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
 
             vm.openItem("item-1", "Episode 22")
@@ -1346,7 +1410,14 @@ class VideoPlayerViewModelTest {
                         streamUrl = "http://192.168.0.100:8009/api/v1/stream/file-$itemId",
                     ),
                 )
-            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val vm =
+                VideoPlayerViewModel(
+                    holder,
+                    repo,
+                    InMemoryPlaybackPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
+                    uiStrings = TestUiStrings,
+                )
             val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
 
             vm.openItem("item-a", "Movie A")
@@ -1418,7 +1489,14 @@ class VideoPlayerViewModelTest {
 
                     override suspend fun getSavedPositionMs(itemId: String): Long = if (itemId == "ep-1") 25_000L else 0L
                 }
-            val vm = VideoPlayerViewModel(holder, repo, InMemoryPlaybackPreferencesStore())
+            val vm =
+                VideoPlayerViewModel(
+                    holder,
+                    repo,
+                    InMemoryPlaybackPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
+                    uiStrings = TestUiStrings,
+                )
             vm.openItem("ep-2", "Episode 2")
             advanceUntilIdle()
 

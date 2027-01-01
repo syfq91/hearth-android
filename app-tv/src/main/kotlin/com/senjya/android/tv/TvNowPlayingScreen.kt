@@ -73,12 +73,12 @@ fun TvNowPlayingScreen(
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     onRemoveFromQueue: (Int) -> Unit,
+    modifier: Modifier = Modifier,
     onMoveInQueue: (Int, Int) -> Unit = { _, _ -> },
     onTrackClick: (Int) -> Unit = {},
     onToggleLyrics: () -> Unit = {},
     onToggleFavorite: () -> Unit = {},
     onSeekTo: (Long) -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onBackClick)
     val playPauseRequester = remember { FocusRequester() }

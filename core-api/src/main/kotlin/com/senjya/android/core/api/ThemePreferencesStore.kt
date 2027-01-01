@@ -28,28 +28,6 @@ interface ThemePreferencesStore {
     fun setDynamicColorEnabled(enabled: Boolean)
 }
 
-class InMemoryThemePreferencesStore(
-    initial: AppThemeMode = AppThemeMode.SYSTEM,
-    initialDynamicColor: Boolean = false,
-) : ThemePreferencesStore {
-    private val _themeMode = MutableStateFlow(initial)
-    private val _dynamicColor = MutableStateFlow(initialDynamicColor)
-    override val themeMode: Flow<AppThemeMode> = _themeMode.asStateFlow()
-    override val dynamicColor: Flow<Boolean> = _dynamicColor.asStateFlow()
-
-    override fun get(): AppThemeMode = _themeMode.value
-
-    override fun setThemeMode(mode: AppThemeMode) {
-        _themeMode.value = mode
-    }
-
-    override fun isDynamicColorEnabled(): Boolean = _dynamicColor.value
-
-    override fun setDynamicColorEnabled(enabled: Boolean) {
-        _dynamicColor.value = enabled
-    }
-}
-
 @Singleton
 class SharedPrefsThemePreferencesStore
     @Inject

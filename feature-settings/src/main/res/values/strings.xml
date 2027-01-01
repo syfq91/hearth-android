@@ -47,6 +47,8 @@
     <string name="settings_server_url_label">Address</string>
     <string name="settings_server_local_url_label">Local network address</string>
     <string name="settings_server_version_label">Version</string>
+    <string name="settings_server_version_build_format">build %1$s</string>
+    <string name="settings_server_version_with_details_format">%1$s (%2$s)</string>
     <string name="settings_server_security_label">Connection</string>
     <string name="settings_security_https">HTTPS (encrypted)</string>
     <string name="settings_security_http">HTTP (unencrypted, allowed)</string>
@@ -67,7 +69,12 @@
     <string name="settings_downloads_wifi_only">Wi-Fi only downloads</string>
     <string name="settings_downloads_wifi_only_subtitle">Only download media over unmetered Wi-Fi connections</string>
     <string name="settings_downloads_smart">Smart downloads</string>
-    <string name="settings_downloads_smart_subtitle">Keep next unwatched episodes and up to 2 movies downloaded on Wi-Fi, then remove after watching</string>
+    <string name="settings_downloads_smart_subtitle">Keep next unwatched episodes and movies downloaded on Wi-Fi, then remove after watching</string>
+    <string name="settings_downloads_episodes_per_show">Next episodes per show</string>
+    <string name="settings_downloads_max_shows">Shows to keep</string>
+    <string name="settings_downloads_max_movies">Movies to keep</string>
+    <string name="settings_downloads_limit_decrease">Decrease</string>
+    <string name="settings_downloads_limit_increase">Increase</string>
     <string name="settings_downloads_manage">View downloads</string>
     <string name="settings_playback_section">Playback</string>
     <string name="settings_playback_auto_landscape">Auto landscape for video</string>

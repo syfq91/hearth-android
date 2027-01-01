@@ -45,26 +45,6 @@ object CatalogCacheKeys {
     ): String = "detail:${type.name}:$itemId"
 }
 
-/**
- * No-op cache used as default in unit tests that do not exercise caching.
- */
-object NoOpCatalogCache : CatalogCache {
-    override suspend fun <T> get(
-        key: String,
-        serverUrl: String,
-        serializer: KSerializer<T>,
-    ): T? = null
-
-    override suspend fun <T> put(
-        key: String,
-        serverUrl: String,
-        serializer: KSerializer<T>,
-        value: T,
-    ) = Unit
-
-    override suspend fun clearAll() = Unit
-}
-
 @Singleton
 class RoomCatalogCache
     @Inject

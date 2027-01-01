@@ -3,6 +3,7 @@ package com.senjya.android.feature.settings
 import app.cash.turbine.test
 import com.senjya.android.core.api.AuthRepository
 import com.senjya.android.core.api.InMemoryServerConfigStore
+import com.senjya.android.core.api.NoOpServerReconnectCoordinator
 import com.senjya.android.core.model.AuthState
 import com.senjya.android.core.model.LoginResult
 import com.senjya.android.core.model.ServerConfig
@@ -42,6 +43,7 @@ class AppSessionViewModelTest {
                 AppSessionViewModel(
                     serverConfigStore = InMemoryServerConfigStore(null),
                     authRepository = FakeAuthRepo(AuthState.Unauthenticated),
+                    reconnectCoordinator = NoOpServerReconnectCoordinator,
                 )
             vm.entryState.test {
                 advanceUntilIdle()
@@ -57,6 +59,7 @@ class AppSessionViewModelTest {
                 AppSessionViewModel(
                     serverConfigStore = InMemoryServerConfigStore(ServerConfig("http://192.168.0.100:8009", true)),
                     authRepository = FakeAuthRepo(AuthState.Authenticated(user)),
+                    reconnectCoordinator = NoOpServerReconnectCoordinator,
                 )
             vm.entryState.test {
                 advanceUntilIdle()
@@ -73,6 +76,7 @@ class AppSessionViewModelTest {
                 AppSessionViewModel(
                     serverConfigStore = InMemoryServerConfigStore(ServerConfig("http://192.168.0.100:8009", true)),
                     authRepository = authRepository,
+                    reconnectCoordinator = NoOpServerReconnectCoordinator,
                 )
             vm.entryState.test {
                 advanceUntilIdle()

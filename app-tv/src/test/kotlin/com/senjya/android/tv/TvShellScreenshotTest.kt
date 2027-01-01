@@ -15,6 +15,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.tv.material3.Surface
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.senjya.android.feature.settings.SettingsActions
 import com.senjya.android.feature.settings.SettingsUiState
 import org.junit.Rule
 import org.junit.Test
@@ -46,9 +47,18 @@ class TvShellScreenshotTest {
             SenjyaTvTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     TvAppShell(
-                        settingsUiState = sampleSettings,
-                        onSignOutClicked = {},
-                        onChangeServerClicked = {},
+                        state =
+                            TvShellState(
+                                settingsUiState = sampleSettings,
+                            ),
+                        actions =
+                            TvShellActions(
+                                settings =
+                                    SettingsActions(
+                                        onSignOutClicked = {},
+                                        onChangeServerClicked = {},
+                                    ),
+                            ),
                     )
                 }
             }

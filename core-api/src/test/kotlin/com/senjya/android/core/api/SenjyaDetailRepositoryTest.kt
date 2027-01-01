@@ -5,6 +5,7 @@ import com.senjya.android.core.model.LoginResult
 import com.senjya.android.core.model.MediaDetail
 import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.ServerConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertTrue
@@ -33,13 +34,14 @@ class SenjyaDetailRepositoryTest {
                 )
             val tokenStore = InMemoryTokenStore()
             val client = OkHttpClient()
-            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client)
+            val authRepo =
+                SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
             assertTrue(authRepo.login(user, password) is LoginResult.Success)
 
             val factory = SenjyaServiceFactory(serverStore, tokenStore, client, SessionExpiryBus())
-            val libraries = SenjyaLibraryRepository(factory).getLibraries().getOrThrow()
-            val itemsRepo = SenjyaLibraryItemsRepository(factory)
-            val detailRepo = SenjyaDetailRepository(factory)
+            val libraries = SenjyaLibraryRepository(factory, NoOpCatalogCache, ioDispatcher = Dispatchers.IO).getLibraries().getOrThrow()
+            val itemsRepo = SenjyaLibraryItemsRepository(factory, NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
+            val detailRepo = SenjyaDetailRepository(factory, NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
 
             libraries.firstOrNull { it.type == LibraryType.MOVIE }?.let { lib ->
                 val item =

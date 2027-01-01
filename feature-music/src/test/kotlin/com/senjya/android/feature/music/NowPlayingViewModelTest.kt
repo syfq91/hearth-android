@@ -2,6 +2,7 @@ package com.senjya.android.feature.music
 
 import com.senjya.android.core.api.DetailRepository
 import com.senjya.android.core.api.MusicRepository
+import com.senjya.android.core.api.TestUiStrings
 import com.senjya.android.core.model.EpisodeInfo
 import com.senjya.android.core.model.LyricLine
 import com.senjya.android.core.model.MediaDetail
@@ -58,7 +59,7 @@ class NowPlayingViewModelTest {
                 )
             val repo = FakeMusicRepository(Result.success(album))
             val controller = FakeMusicPlayerController()
-            val vm = NowPlayingViewModel(repo, controller, FakeDetailRepository())
+            val vm = NowPlayingViewModel(repo, controller, FakeDetailRepository(), uiStrings = TestUiStrings)
 
             vm.playAlbum("album", startTrackId = "b")
             advanceUntilIdle()
@@ -78,6 +79,7 @@ class NowPlayingViewModelTest {
                     FakeMusicRepository(Result.success(album)),
                     controller,
                     FakeDetailRepository(),
+                    uiStrings = TestUiStrings,
                 )
             backgroundScope.launch { vm.uiState.collect {} }
             vm.playAlbum("album")
@@ -96,6 +98,7 @@ class NowPlayingViewModelTest {
                     FakeMusicRepository(Result.failure(IllegalStateException("boom"))),
                     controller,
                     FakeDetailRepository(),
+                    uiStrings = TestUiStrings,
                 )
             backgroundScope.launch { vm.uiState.collect {} }
             vm.playAlbum("album")
@@ -114,6 +117,7 @@ class NowPlayingViewModelTest {
                     FakeMusicRepository(Result.failure(Exception())),
                     controller,
                     FakeDetailRepository(),
+                    uiStrings = TestUiStrings,
                 )
 
             vm.togglePlayPause()
@@ -146,6 +150,7 @@ class NowPlayingViewModelTest {
                     FakeMusicRepository(Result.failure(Exception())),
                     controller,
                     FakeDetailRepository(),
+                    uiStrings = TestUiStrings,
                 )
             backgroundScope.launch { vm.uiState.collect {} }
             runCurrent()
@@ -181,7 +186,7 @@ class NowPlayingViewModelTest {
                     Result.failure(Exception()),
                     lyricsByTrackId = mapOf("a" to fetched),
                 ).apply { this.lyricsGate = lyricsGate }
-            val vm = NowPlayingViewModel(repo, controller, FakeDetailRepository())
+            val vm = NowPlayingViewModel(repo, controller, FakeDetailRepository(), uiStrings = TestUiStrings)
             backgroundScope.launch { vm.uiState.collect {} }
 
             controller.mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 0)
@@ -218,7 +223,7 @@ class NowPlayingViewModelTest {
                     Result.failure(Exception()),
                     lyricsByTrackId = mapOf("a" to fetched),
                 ).apply { failLyrics = true }
-            val vm = NowPlayingViewModel(repo, controller, FakeDetailRepository())
+            val vm = NowPlayingViewModel(repo, controller, FakeDetailRepository(), uiStrings = TestUiStrings)
             backgroundScope.launch { vm.uiState.collect {} }
 
             controller.mutableState.value = MusicPlaybackState(queue = queue, currentIndex = 0)
@@ -249,6 +254,7 @@ class NowPlayingViewModelTest {
                     FakeMusicRepository(Result.failure(Exception())),
                     controller,
                     FakeDetailRepository(failFavorite = true),
+                    uiStrings = TestUiStrings,
                 )
             backgroundScope.launch { vm.uiState.collect {} }
             runCurrent()
@@ -258,9 +264,6 @@ class NowPlayingViewModelTest {
 
             assertFalse(vm.uiState.value.isFavorite)
             assertEquals("offline", vm.uiState.value.actionErrorMessage)
-            vm.dismissActionError()
-            runCurrent()
-            assertEquals(null, vm.uiState.value.actionErrorMessage)
         }
 
     @Test
@@ -273,6 +276,7 @@ class NowPlayingViewModelTest {
                     FakeMusicRepository(Result.failure(Exception())),
                     controller,
                     FakeDetailRepository(),
+                    uiStrings = TestUiStrings,
                 )
 
             vm.playTrackAt(2)
@@ -292,6 +296,7 @@ class NowPlayingViewModelTest {
                     FakeMusicRepository(Result.failure(Exception())),
                     controller,
                     details,
+                    uiStrings = TestUiStrings,
                 )
             backgroundScope.launch { vm.uiState.collect {} }
             runCurrent()

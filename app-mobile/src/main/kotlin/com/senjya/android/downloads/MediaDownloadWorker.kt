@@ -104,7 +104,7 @@ class MediaDownloadWorker(
             val downloaded = if (existingTmp.exists()) existingTmp.length() else 0L
             downloadRepository.markFailed(
                 itemId = itemId,
-                errorMessage = e.message ?: "Download failed",
+                errorMessage = e.message ?: applicationContext.getString(R.string.download_failed),
                 bytesDownloaded = downloaded,
                 totalBytes = item.totalBytes,
             )
@@ -113,7 +113,7 @@ class MediaDownloadWorker(
             currentCoroutineContext().ensureActive()
             downloadRepository.markFailed(
                 itemId = itemId,
-                errorMessage = e.message ?: "Download failed",
+                errorMessage = e.message ?: applicationContext.getString(R.string.download_failed),
                 bytesDownloaded = item.bytesDownloaded,
                 totalBytes = item.totalBytes,
             )

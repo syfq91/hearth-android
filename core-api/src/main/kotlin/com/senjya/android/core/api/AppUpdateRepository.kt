@@ -2,7 +2,6 @@ package com.senjya.android.core.api
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -33,27 +32,13 @@ interface AppUpdateRepository {
     ): Result<File>
 }
 
-class NoOpAppUpdateRepository : AppUpdateRepository {
-    override suspend fun checkForUpdate(
-        currentVersion: String,
-        variant: AppUpdateVariant,
-        supportedAbis: List<String>,
-    ): Result<AppUpdateInfo?> = Result.success(null)
-
-    override suspend fun downloadUpdate(
-        info: AppUpdateInfo,
-        targetDir: File,
-        onProgress: (Float?) -> Unit,
-    ): Result<File> = Result.failure(IllegalStateException("Update downloads are not configured."))
-}
-
 @Singleton
 class GitHubAppUpdateRepository
     @Inject
     constructor(
         private val okHttpClient: OkHttpClient,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : AppUpdateRepository {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
         private val json = Json { ignoreUnknownKeys = true }
 
         override suspend fun checkForUpdate(
@@ -105,7 +90,7 @@ class GitHubAppUpdateRepository
                     requireAllowedUpdateUrl(info.downloadUrl)
                     val safeName = sanitizeApkFileName(info.assetName)
                     if (!targetDir.exists() && !targetDir.mkdirs()) {
-                        return@withContext Result.failure(IOException("Could not create update directory"))
+                        return@withContext Result.failure(UserFacingException(R.string.error_update_directory))
                     }
                     // Fail closed: an update is only downloaded when its
                     // SHA-256 checksum can be fetched and validated.

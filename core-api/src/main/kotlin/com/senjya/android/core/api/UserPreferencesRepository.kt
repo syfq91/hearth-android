@@ -3,7 +3,6 @@ package com.senjya.android.core.api
 import com.senjya.android.core.api.generated.apis.UsersApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import javax.inject.Inject
@@ -16,19 +15,14 @@ interface UserPreferencesRepository {
     suspend fun syncServerDefaults(): Result<Unit>
 }
 
-class NoOpUserPreferencesRepository : UserPreferencesRepository {
-    override suspend fun syncServerDefaults(): Result<Unit> = Result.success(Unit)
-}
-
 @Singleton
 class SenjyaUserPreferencesRepository
     @Inject
     constructor(
         private val serviceFactory: SenjyaServiceFactory,
         private val playbackPreferencesStore: PlaybackPreferencesStore,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : UserPreferencesRepository {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
         override suspend fun syncServerDefaults(): Result<Unit> =
             withContext(ioDispatcher) {
                 try {

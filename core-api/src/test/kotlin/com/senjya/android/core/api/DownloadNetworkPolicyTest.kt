@@ -2,6 +2,7 @@ package com.senjya.android.core.api
 
 import com.senjya.android.core.model.DownloadScheduler
 import com.senjya.android.core.model.DownloadStatus
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -30,6 +31,7 @@ class DownloadNetworkPolicyTest {
                     preferencesStore = InMemoryDownloadPreferencesStore(DownloadPreferences(wifiOnly = true)),
                     schedulerOptional = Optional.of(scheduler),
                     stateLock = DownloadStateLock(),
+                    ioDispatcher = Dispatchers.IO,
                 )
 
             policy.reapplyWifiOnlyPolicy()
@@ -61,6 +63,7 @@ class DownloadNetworkPolicyTest {
                     preferencesStore = InMemoryDownloadPreferencesStore(DownloadPreferences(wifiOnly = false)),
                     schedulerOptional = Optional.of(scheduler),
                     stateLock = DownloadStateLock(),
+                    ioDispatcher = Dispatchers.IO,
                 )
 
             policy.reapplyWifiOnlyPolicy()
@@ -79,6 +82,7 @@ class DownloadNetworkPolicyTest {
                     preferencesStore = InMemoryDownloadPreferencesStore(DownloadPreferences(wifiOnly = true)),
                     schedulerOptional = Optional.empty(),
                     stateLock = DownloadStateLock(),
+                    ioDispatcher = Dispatchers.IO,
                 )
 
             policy.reapplyWifiOnlyPolicy()

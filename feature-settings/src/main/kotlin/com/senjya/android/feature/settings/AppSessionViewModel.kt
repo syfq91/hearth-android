@@ -3,7 +3,6 @@ package com.senjya.android.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.senjya.android.core.api.AuthRepository
-import com.senjya.android.core.api.NoOpServerReconnectCoordinator
 import com.senjya.android.core.api.ServerConfigStore
 import com.senjya.android.core.api.ServerReconnectCoordinator
 import com.senjya.android.core.model.AuthState
@@ -37,15 +36,6 @@ class AppSessionViewModel
         private val authRepository: AuthRepository,
         private val reconnectCoordinator: ServerReconnectCoordinator,
     ) : ViewModel() {
-        constructor(
-            serverConfigStore: ServerConfigStore,
-            authRepository: AuthRepository,
-        ) : this(
-            serverConfigStore = serverConfigStore,
-            authRepository = authRepository,
-            reconnectCoordinator = NoOpServerReconnectCoordinator,
-        )
-
         private val editingServer = MutableStateFlow(false)
 
         val isReconnecting: StateFlow<Boolean> = reconnectCoordinator.isReconnecting
@@ -58,10 +48,12 @@ class AppSessionViewModel
             ) { serverConfig, authState, isEditingServer ->
                 when {
                     serverConfig == null || isEditingServer -> AppEntryState.NeedsServer
-                    authState is AuthState.Loading -> AppEntryState.Loading
-                    authState is AuthState.Unauthenticated -> AppEntryState.NeedsAuth
-                    authState is AuthState.Authenticated -> AppEntryState.Ready(authState.user)
-                    else -> AppEntryState.NeedsAuth
+                    else ->
+                        when (authState) {
+                            AuthState.Loading -> AppEntryState.Loading
+                            AuthState.Unauthenticated -> AppEntryState.NeedsAuth
+                            is AuthState.Authenticated -> AppEntryState.Ready(authState.user)
+                        }
                 }
             }.stateIn(
                 scope = viewModelScope,

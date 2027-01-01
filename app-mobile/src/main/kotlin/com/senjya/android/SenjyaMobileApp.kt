@@ -26,7 +26,7 @@ class SenjyaMobileApp :
     override fun onCreate() {
         super.onCreate()
         if (downloadPreferencesStore.get().get().smartDownloadsEnabled) {
-            smartDownloadsPolicy.get().reapplySmartDownloadsPolicy()
+            smartDownloadsPolicy.get().ensureSmartDownloadsScheduled()
         }
     }
 

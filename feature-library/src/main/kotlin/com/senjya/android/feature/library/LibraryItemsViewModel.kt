@@ -3,6 +3,9 @@ package com.senjya.android.feature.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.senjya.android.core.api.LibraryItemsRepository
+import com.senjya.android.core.api.UiStrings
+import com.senjya.android.core.api.resolve
+import com.senjya.android.core.api.toUiMessage
 import com.senjya.android.core.model.Library
 import com.senjya.android.core.model.LibraryFolderItem
 import com.senjya.android.core.model.LibraryType
@@ -17,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.senjya.android.core.api.R as ApiR
 
 data class LibraryItemsUiState(
     val library: Library? = null,
@@ -39,6 +43,7 @@ class LibraryItemsViewModel
     @Inject
     constructor(
         private val repository: LibraryItemsRepository,
+        private val uiStrings: UiStrings,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(LibraryItemsUiState())
         val uiState: StateFlow<LibraryItemsUiState> = _uiState.asStateFlow()
@@ -155,7 +160,7 @@ class LibraryItemsViewModel
                         _uiState.update {
                             it.copy(
                                 isLoadingMore = false,
-                                errorMessage = error.localizedMessage ?: "Failed to load more items",
+                                errorMessage = error.toUiMessage(ApiR.string.error_could_not_load_more_items).resolve(uiStrings),
                             )
                         }
                     }
@@ -201,7 +206,7 @@ class LibraryItemsViewModel
                             isLoading = false,
                             hasMore = page?.hasMore == true,
                             nextCursor = page?.nextCursor,
-                            errorMessage = error?.let { it.localizedMessage ?: "Unknown error" },
+                            errorMessage = error?.toUiMessage()?.resolve(uiStrings),
                         )
                     }
                 }
@@ -243,7 +248,7 @@ class LibraryItemsViewModel
                             _uiState.update {
                                 it.copy(
                                     isLoading = false,
-                                    errorMessage = error.localizedMessage ?: "Unknown error",
+                                    errorMessage = error.toUiMessage().resolve(uiStrings),
                                 )
                             }
                         }

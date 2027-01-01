@@ -48,12 +48,14 @@ class MobileGamepadTest {
             SenjyaTheme {
                 SenjyaMobileShell(
                     widthSizeClass = WindowWidthSizeClass.Medium,
-                    settingsUiState = SettingsUiState(username = "u", role = "user", serverUrl = "http://localhost"),
-                    homeUiState = HomeUiState.Empty,
-                    nowPlaying = MusicPlaybackState(queue = MusicQueue(items = listOf(track))),
-                    onExpandNowPlaying = { nowPlayingOpened = true },
-                    onSignOutClicked = {},
-                    onChangeServerClicked = {},
+                    state =
+                        MobileShellState(
+                            settingsUiState =
+                                SettingsUiState(username = "u", role = "user", serverUrl = "http://localhost"),
+                            homeUiState = HomeUiState.Empty,
+                            nowPlaying = MusicPlaybackState(queue = MusicQueue(items = listOf(track))),
+                        ),
+                    actions = MobileShellActions(onExpandNowPlaying = { nowPlayingOpened = true }),
                 )
             }
         }

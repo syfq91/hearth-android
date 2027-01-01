@@ -105,6 +105,16 @@ class WorkManagerDownloadScheduler
                 ExistingWorkPolicy.REPLACE,
                 immediateRequest,
             )
+            ensureSmartDownloadsScheduled()
+        }
+
+        override fun ensureSmartDownloadsScheduled() {
+            val constraints =
+                Constraints
+                    .Builder()
+                    .setRequiredNetworkType(NetworkType.UNMETERED)
+                    .setRequiresStorageNotLow(true)
+                    .build()
             val periodicRequest =
                 PeriodicWorkRequestBuilder<SmartDownloadsWorker>(6, TimeUnit.HOURS)
                     .setConstraints(constraints)

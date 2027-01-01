@@ -791,3 +791,207 @@ Sections 3, 4, 5 and 6 were addressed in a series of focused commits; section
 - **Not verified on device:** TV focus and lifecycle behaviour, process-death
   restore and race fixes were reasoned from code and covered by unit tests
   where practical; they were not exercised on a device/emulator.
+
+---
+
+## 10. Re-audit (2027-01-01)
+
+Scope: `HEAD 286404e` on `main`, clean working tree. This was a read-only
+audit; no source files were changed. Prior findings were re-checked against
+current code instead of being copied forward.
+
+Checks run (with `ANDROID_HOME=/home/syafiq/Android/Sdk`):
+
+- `./gradlew lint --console=plain -q` — 0 errors, 34 warnings:
+  14 `ModifierParameter`, 8 `NewerVersionAvailable`, 2 each `OldTargetApi`,
+  `UnusedAttribute`, `InsecureBaseConfiguration`, `ExportedService`, and 1 each
+  `VectorPath`, `VectorRaster`, `PluralsCandidate`
+  (`feature-library/.../strings.xml:89`) and
+  `ConfigurationScreenWidthHeight` (`BookReaderScreen.kt:427`).
+  The older "102 warnings" count in section 9 is stale.
+- `./gradlew test ktlintCheck --console=plain -q` — passed (exit 0).
+- Static reference scans across `src/main` and `src/test` (excluding
+  `build/` and generated code), plus targeted file/diff review.
+
+Not run: `assembleDebug`, `verifyRoborazziDebug`,
+`connectedDebugAndroidTest`, or any device/emulator checks.
+
+### 10.1 Current dead code, unused resources and dependency hygiene
+
+| Item | Location | Evidence / action |
+|---|---|---|
+| Unused spacing constants `Xs`, `Xl`, `Xxl`, `Xxxl`, `MinTouchTarget`, `ScreenHorizontalExpanded` | `core-ui/.../theme/SenjyaSpacing.kt:6,10-13,16` | Zero references across main and test sources. Other constants are used. Delete or consume them. |
+| Unused string resources `downloads_section_videos`, `downloads_section_music`, `downloads_section_books` | `feature-library/src/main/res/values/strings.xml:78-80` | No `R.string.*` or `@string/*` references anywhere. |
+| `NowPlayingViewModel.dismissActionError()` | `feature-music/.../NowPlayingViewModel.kt:223` | Only called by `NowPlayingViewModelTest.kt:261`; the UI clears errors through state updates instead. Mark `@VisibleForTesting`, test via controller, or remove. |
+| `AuthRepository.awaitPendingLogout()` | `core-api/.../AuthRepository.kt:289` | `internal`, only called by `SenjyaAuthRepositoryTest.kt:100,166`. Test seam rather than production API; mark or keep intentionally. |
+| Unused catalog aliases `androidx-navigation-compose` and `androidx-lifecycle-viewmodel-compose` | `gradle/libs.versions.toml:41,56` (version `navigationCompose` at `:11`) | No build script references either alias and no source imports `androidx.navigation.*` or `androidx.lifecycle.viewmodel.compose.*`. App modules only use `androidx.hilt.navigation.compose.hiltViewModel`. |
+| `okhttp-logging` is required (corrected during remediation) | `core-api/build.gradle.kts:109` (alias `gradle/libs.versions.toml:67`) | Hand-written sources do not reference it, but the generated `ApiClient` imports `okhttp3.logging.HttpLoggingInterceptor` (`core-api/build/generated/openapi/.../ApiClient.kt:9,54`). Keep the dependency. |
+| Coil artifact mismatch | `app-mobile/build.gradle.kts:122`, `app-tv/build.gradle.kts:122`, `feature-reader/build.gradle.kts:40` | App modules import only `coil3.ImageLoader` / `SingletonImageLoader` (`SenjyaMobileApp.kt:5-6`, `SenjyaTvApp.kt:5-6`), not `coil3.compose`. `feature-reader` imports `coil3.*` core/network classes and `me.saket.telephoto...ZoomableAsyncImage`, with no `coil3.compose` import. `coil-compose` is already exposed by `core-ui` (`core-ui/build.gradle.kts:34`, `api`). Use the core `libs.coil` artifact for these direct core-API uses, or drop the redundant declarations. |
+
+No unused private production functions were found (all one-reference private
+functions are `@Preview` wrappers). Prior section 2.3 write-only model fields
+are now resolved: `MusicTrack.artistId` is read in `NowPlayingScreen.kt:457`,
+`discNumber` is read in `NowPlayingScreen.kt:454` and
+`ItemDetailScreen.kt:468`, `AppUpdateInfo.releaseNotes`/`htmlUrl` are rendered
+in `SettingsScreen.kt:675,691` and `AppUpdateDialog.kt:78`, and
+`Book.seriesName` is rendered in `ItemDetailScreen.kt:798`.
+`MusicTrack.sampleRate`, `AppUpdateInfo.tagName` and `UserSession.userId` are
+gone.
+
+### 10.2 Remaining small dead/redundant code
+
+These old section 2.4 items are still present:
+
+- `core-api/.../ServerUrlValidator.kt:38`: `trimmed.contains("://")` is inside
+  the branch where `indexOf("://") < 0`, so that check is always false.
+- `feature-settings/.../AppSessionViewModel.kt:64`: the final `else` branch is
+  unreachable for the sealed `AuthState` hierarchy handled above.
+- `feature-reader/.../ReaderViewModel.kt:239`: `coroutineScope { async { ... } }`
+  wraps a single call that is immediately awaited; it adds no parallelism or
+  structured scope benefit.
+
+### 10.3 Remaining best-practice and architecture debt
+
+- **Activity/state-machine and large parameter surfaces:**
+  `MainActivity.kt` still owns the six `rememberSaveable` navigation flags
+  (`app-mobile/.../MainActivity.kt:315-321`), the `finishVideo()` block is
+  repeated in `MainActivity.kt:450` and `TvMainActivity.kt:312`, and the full
+  now-playing/lyrics overlay block is duplicated at
+  `MainActivity.kt:554-622` and `:626-680`. `SenjyaMobileShell` has 76
+  parameters, 32 of them nullable defaults (`SenjyaMobileAppShell.kt:85`);
+  `TvAppShell` has 49 parameters (`TvAppShell.kt:83`).
+- **`SettingsScreen` parameter surface:**
+  `feature-settings/.../SettingsScreen.kt:66-93` has 22 nullable callback/state
+  parameters out of 26; the null checks around lines 401-470 exist to support
+  previews/partial callers rather than a real screen mode.
+- **Component size:** the largest screens remain `BookReaderScreen.kt`
+  (1417 lines), `ItemDetailScreen.kt` (1360), `VideoPlayerScreen.kt` (1330),
+  `TvVideoPlayerScreen.kt` (1019), `SettingsScreen.kt` (916),
+  `NowPlayingScreen.kt` (914) and `SenjyaMobileAppShell.kt` (856).
+- **Duplicated app-module code/config:** `ApkInstaller.kt` is identical
+  between mobile and TV except the package declaration;
+  `AppUpdateCheckWorker.kt` differs only in package, `MOBILE`/`TV` variant and
+  work name. Both `app-mobile/build.gradle.kts` and `app-tv/build.gradle.kts`
+  are 134 lines with duplicated signing/SDK/version/build-type configuration;
+  only namespace, application ID, module dependencies and a few flags differ.
+- **Hard-coded dependencies instead of DI:** repositories still default to
+  `Dispatchers.IO` (22 occurrences, including 16 `core-api` repositories and
+  `SmartDownloadsReconciler.kt:75`), and device names still use
+  `Build.MODEL` (`DownloadRepository.kt:546`, `ReaderViewModel.kt:478,594`,
+  `DeviceIdentityStore.kt:70`) rather than a capability/device model provider.
+- **Strings:** user-facing English remains hard-coded in
+  `SenjyaNetworkErrorMapper.kt:15-61` (`MSG_*` constants and the HTTP fallback),
+  ViewModel error fallbacks (e.g. `SearchViewModel.kt:97`,
+  `ItemDetailViewModel.kt:190,388,418,472`, `MusicBrowseViewModel.kt:305,431,436,451,754`,
+  `NowPlayingViewModel.kt:155,218`, `SettingsViewModel.kt:337,360`),
+  `PlaybackModels.kt:55-66` (`displayLabel()` fallbacks),
+  `VideoPlayerViewModel` retry text and `ReaderViewModel.kt:146,250,263,328,342`.
+- **Build/supply chain:** `gradle/wrapper/gradle-wrapper.properties` still has
+  no `distributionSha256Sum`, and `gradle/verification-metadata.xml` does not
+  exist. `app-mobile`/`app-tv` manifests still trigger `ExportedService`
+  (`SenjyaPlaybackService`), and `network_security_config.xml` still has a
+  cleartext base config (intentional for local HTTP servers; see section 4.6).
+- **Lint/Compose hygiene:** 14 `ModifierParameter` warnings remain, including
+  `TvSettingsScreen.kt:600` (parameter not named `modifier`) and
+  `NowPlayingScreen.kt:626` (`Modifier.fillMaxWidth()` as an optional default
+  instead of `Modifier`). `BookReaderScreen.kt:427` still reads
+  `Configuration.screenWidthDp` instead of window/container size.
+- **Test doubles in main sources:** `InMemoryDownloadPreferencesStore`,
+  `InMemoryPlaybackPreferencesStore`, `InMemoryThemePreferencesStore` and
+  `NoOpSmartDownloadsPolicy` live under `core-api/src/main` and are used as
+  default parameters in `SettingsViewModel` (`SettingsViewModel.kt:88-96`).
+  This is runtime-visible API surface used to make ViewModels testable;
+  moving fakes to test fixtures would tighten the production module.
+
+### 10.4 Recent download/update feature notes
+
+- `SmartDownloadsWorker.doWork()` (`SmartDownloadsWorker.kt:22-29`) maps every
+  `reconcile()` failure to
+  `Result.retry()`. Permanent failures (local DB/filesystem errors or
+  non-retryable server errors) will keep retrying with WorkManager backoff;
+  distinguishing retryable network failures from permanent failures would
+  avoid futile retries.
+- `scheduleSmartDownloads()` (`WorkManagerDownloadScheduler.kt:91-118`) uses
+  `ExistingWorkPolicy.REPLACE` for the immediate reconcile and is called from
+  `SenjyaMobileApp.onCreate()` on every process start while smart downloads
+  are enabled (`SenjyaMobileApp.kt:26-30`), which re-runs reconciliation each
+  cold start; confirm this frequency is intended.
+- Smart-download limits are modeled in `DownloadPreferences`
+  (`DownloadPreferencesStore.kt:15-22`) and consumed by
+  `SmartDownloadsReconciler.kt:106,125,146,154`, but only `wifiOnly` and
+  `smartDownloadsEnabled` are persisted in `SharedPrefsDownloadPreferencesStore`
+  (`DownloadPreferencesStore.kt:79-93`). The limits are compile-time defaults
+  with no UI/setter path; expose them if user-configurable limits are intended.
+- `SmartDownloadsReconciler` deletes only `isSmartDownload` videos no longer
+  in targets (`SmartDownloadsReconciler.kt:176-185`) and skips existing IDs
+  when enqueueing targets (`:188-206`); manual downloads are preserved as
+  documented.
+
+### 10.5 Prior findings re-verified as resolved
+
+- Old section 2.1 dead declarations are removed (`DirectPlayStream`,
+  `FavoritesEmptyState`, `CardItemGap`, `adjustFontSize`/`onAdjustFontSize`,
+  `artworkBytesFor`, `deleteOrCancelDownload`, `retryDownload`,
+  `SenjyaPlayerHolder.playUrl/play`; `SenjyaPlayerHolder.pause()` now has a
+  live caller in `VideoPlayerViewModel.pause()` at `VideoPlayerViewModel.kt:474-476`).
+- Old section 2.2 strings are resolved: `settings_back`, `home_profile` and
+  `music_library_back` are gone; `nav_favorites`/`nav_search` remain only in
+  `app-tv` where `TvAppShell.kt:76-77` uses them.
+- Old section 2.5 unused module deps are resolved at module level (feature
+  modules no longer declare the unused lifecycle/hilt compose artifacts and
+  app modules no longer declare `navigation-compose`); only the catalog alias
+  and a few dependency-hygiene items in 10.1 remain.
+- Consolidated duplication: TV shelf/dropdown rows moved into
+  `TvFocusSpecs.kt` (`TvMediaShelfRow` at `:189`); duration formatters live in
+  `core-model/.../DurationFormatter.kt`; cleartext auto-selection is shared via
+  `shouldAutoAllowCleartext` (`ServerConnectionViewModel.kt:116`).
+- Documentation versions match the catalog: `docs/release-checklist.md:47`
+  and `docs/library-notes.md:13` list Readium `3.4.0` / Kotlin `2.4.21`;
+  `AGENTS.md` no longer carries the stale "Open items" section.
+
+### 10.6 Not verified
+
+- Runtime/UI behavior: TV focus traversal, process-death restore, offline
+  download transfers, smart-download worker timing, and background update
+  installation were not exercised on a device or emulator.
+- Screenshot tests (`verifyRoborazziDebug`) and instrumented tests
+  (`connectedDebugAndroidTest`) were not run.
+- Server-side API behavior and runtime effects of retry policies were not
+  tested against a live Senjya server.
+
+## 11. Remediation Status (2027-01-01)
+
+All actionable section 10 findings were addressed on `chore/audit-fixes`:
+
+- Dead code/resources/dependencies: removed unused spacing constants, strings,
+  catalog aliases, and test-only ViewModel/API hooks; kept `okhttp-logging`
+  because the generated client requires it; switched unused Compose-Coil
+  dependencies to the core Coil artifact.
+- Small redundancy: fixed URL scheme check, removed unreachable auth branch
+  and redundant reader coroutine scope.
+- Architecture/duplication: encapsulated mobile navigation state, extracted
+  shared video-finish handling, deduplicated now-playing/lyrics overlays,
+  grouped shell state/actions, replaced nullable `SettingsScreen` callbacks
+  with `SettingsActions`, and split oversized screen files into companion
+  component files.
+- Shared/DI: moved test doubles out of production sources, removed default
+  fake ViewModel dependencies, injected `@IoDispatcher` and
+  `DeviceInfoProvider`, and moved shared app update installer/worker logic and
+  duplicated Android application build configuration into shared locations.
+- Strings: moved network, ViewModel fallback, playback label, reader, and
+  video retry messages into Android string resources via `UiStrings` /
+  `UiMessage`.
+- Smart downloads: classified retryable network failures, avoided immediate
+  reconciliation on every cold start, and persisted/exposed smart-download
+  limits in mobile Settings.
+- Build/lint: added wrapper SHA-256 and dependency verification metadata,
+  fixed all actionable lint warnings, and suppressed only intentional
+  warnings with explanations (`OldTargetApi`, `ExportedService`,
+  `InsecureBaseConfiguration`, `UnusedAttribute`, `VectorRaster`,
+  `VectorPath`). OpenAPI Generator and Roborazzi versions were refreshed; Kotlin remains
+  pinned at `2.4.21` for Hilt `2.61` metadata compatibility, leaving only
+  informational Kotlin-plugin `NewerVersionAvailable` lint notices.
+
+Not verified in this environment: runtime TV focus traversal, process-death
+restore, offline transfers, smart-download worker timing, background update
+installation, `connectedDebugAndroidTest`, and live Senjya server behavior.

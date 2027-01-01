@@ -4,4 +4,5 @@
     <string name="nav_downloads">Downloads</string>
     <string name="nav_libraries">Libraries</string>
     <string name="downloads_notification_channel">Media Downloads</string>
+    <string name="download_failed">Download failed</string>
 </resources>

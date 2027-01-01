@@ -21,6 +21,7 @@ import com.senjya.android.core.model.PlaybackSession
 import com.senjya.android.core.model.PlaybackState
 import com.senjya.android.core.model.SubtitleTrackOption
 import com.senjya.android.feature.music.NowPlayingUiState
+import com.senjya.android.feature.settings.SettingsActions
 import com.senjya.android.feature.settings.SettingsUiState
 import com.senjya.android.feature.video.VideoPlayerUiState
 import org.junit.Assert.assertEquals
@@ -45,11 +46,20 @@ class TvGamepadTest {
         composeRule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 TvAppShell(
-                    settingsUiState = SettingsUiState(),
-                    onSignOutClicked = {},
-                    onChangeServerClicked = {},
-                    nowPlaying = MusicPlaybackState(queue = MusicQueue(listOf(track)), currentIndex = 0),
-                    onOpenNowPlaying = { nowPlayingOpened = true },
+                    state =
+                        TvShellState(
+                            settingsUiState = SettingsUiState(),
+                            nowPlaying = MusicPlaybackState(queue = MusicQueue(listOf(track)), currentIndex = 0),
+                        ),
+                    actions =
+                        TvShellActions(
+                            settings =
+                                SettingsActions(
+                                    onSignOutClicked = {},
+                                    onChangeServerClicked = {},
+                                ),
+                            onOpenNowPlaying = { nowPlayingOpened = true },
+                        ),
                 )
             }
         }

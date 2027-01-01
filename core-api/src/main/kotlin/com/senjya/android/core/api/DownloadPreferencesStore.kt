@@ -20,6 +20,8 @@ data class DownloadPreferences(
         const val DEFAULT_SMART_EPISODES_PER_SHOW = 3
         const val DEFAULT_SMART_MAX_SHOWS = 5
         const val DEFAULT_SMART_MAX_MOVIES = 2
+        const val MIN_SMART_LIMIT = 1
+        const val MAX_SMART_LIMIT = 10
     }
 }
 
@@ -34,23 +36,12 @@ interface DownloadPreferencesStore {
     fun setWifiOnly(wifiOnly: Boolean)
 
     fun setSmartDownloadsEnabled(enabled: Boolean) = Unit
-}
 
-class InMemoryDownloadPreferencesStore(
-    initial: DownloadPreferences = DownloadPreferences(),
-) : DownloadPreferencesStore {
-    private val _preferences = MutableStateFlow(initial)
-    override val preferences: Flow<DownloadPreferences> = _preferences.asStateFlow()
-
-    override fun get(): DownloadPreferences = _preferences.value
-
-    override fun setWifiOnly(wifiOnly: Boolean) {
-        _preferences.value = _preferences.value.copy(wifiOnly = wifiOnly)
-    }
-
-    override fun setSmartDownloadsEnabled(enabled: Boolean) {
-        _preferences.value = _preferences.value.copy(smartDownloadsEnabled = enabled)
-    }
+    fun setSmartDownloadLimits(
+        episodesPerShow: Int,
+        maxShows: Int,
+        maxMovies: Int,
+    ) = Unit
 }
 
 @Singleton
@@ -81,15 +72,57 @@ class SharedPrefsDownloadPreferencesStore
             _preferences.value = _preferences.value.copy(smartDownloadsEnabled = enabled)
         }
 
+        override fun setSmartDownloadLimits(
+            episodesPerShow: Int,
+            maxShows: Int,
+            maxMovies: Int,
+        ) {
+            val episodes = episodesPerShow.coerceIn(DownloadPreferences.MIN_SMART_LIMIT, DownloadPreferences.MAX_SMART_LIMIT)
+            val shows = maxShows.coerceIn(DownloadPreferences.MIN_SMART_LIMIT, DownloadPreferences.MAX_SMART_LIMIT)
+            val movies = maxMovies.coerceIn(DownloadPreferences.MIN_SMART_LIMIT, DownloadPreferences.MAX_SMART_LIMIT)
+            prefs.edit {
+                putInt(KEY_SMART_DOWNLOAD_EPISODES_PER_SHOW, episodes)
+                putInt(KEY_SMART_DOWNLOAD_MAX_SHOWS, shows)
+                putInt(KEY_SMART_DOWNLOAD_MAX_MOVIES, movies)
+            }
+            _preferences.value =
+                _preferences.value.copy(
+                    smartDownloadEpisodesPerShow = episodes,
+                    smartDownloadMaxShows = shows,
+                    smartDownloadMaxMovies = movies,
+                )
+        }
+
         private fun readPrefs(): DownloadPreferences =
             DownloadPreferences(
                 wifiOnly = prefs.getBoolean(KEY_WIFI_ONLY, true),
                 smartDownloadsEnabled = prefs.getBoolean(KEY_SMART_DOWNLOADS_ENABLED, false),
+                smartDownloadEpisodesPerShow =
+                    prefs
+                        .getInt(
+                            KEY_SMART_DOWNLOAD_EPISODES_PER_SHOW,
+                            DownloadPreferences.DEFAULT_SMART_EPISODES_PER_SHOW,
+                        ).coerceIn(DownloadPreferences.MIN_SMART_LIMIT, DownloadPreferences.MAX_SMART_LIMIT),
+                smartDownloadMaxShows =
+                    prefs
+                        .getInt(
+                            KEY_SMART_DOWNLOAD_MAX_SHOWS,
+                            DownloadPreferences.DEFAULT_SMART_MAX_SHOWS,
+                        ).coerceIn(DownloadPreferences.MIN_SMART_LIMIT, DownloadPreferences.MAX_SMART_LIMIT),
+                smartDownloadMaxMovies =
+                    prefs
+                        .getInt(
+                            KEY_SMART_DOWNLOAD_MAX_MOVIES,
+                            DownloadPreferences.DEFAULT_SMART_MAX_MOVIES,
+                        ).coerceIn(DownloadPreferences.MIN_SMART_LIMIT, DownloadPreferences.MAX_SMART_LIMIT),
             )
 
         private companion object {
             const val PREFS_NAME = "senjya_download_prefs"
             const val KEY_WIFI_ONLY = "wifi_only"
             const val KEY_SMART_DOWNLOADS_ENABLED = "smart_downloads_enabled"
+            const val KEY_SMART_DOWNLOAD_EPISODES_PER_SHOW = "smart_download_episodes_per_show"
+            const val KEY_SMART_DOWNLOAD_MAX_SHOWS = "smart_download_max_shows"
+            const val KEY_SMART_DOWNLOAD_MAX_MOVIES = "smart_download_max_movies"
         }
     }

@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.senjya.android.core.api.DownloadRepository
 import com.senjya.android.core.api.HomeRepository
+import com.senjya.android.core.api.UiStrings
+import com.senjya.android.core.api.resolve
+import com.senjya.android.core.api.toUiMessage
 import com.senjya.android.core.model.DownloadMediaType
 import com.senjya.android.core.model.DownloadedItem
 import com.senjya.android.core.model.HomeShelves
@@ -41,6 +44,7 @@ class HomeViewModel
     constructor(
         private val homeRepository: HomeRepository,
         private val downloadRepository: DownloadRepository? = null,
+        private val uiStrings: UiStrings,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
         val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -99,7 +103,7 @@ class HomeViewModel
                                 )
                             }
                     }.onFailure { error ->
-                        val message = error.localizedMessage ?: "Unknown error"
+                        val message = error.toUiMessage().resolve(uiStrings)
                         val loaded = _uiState.value as? HomeUiState.Loaded
                         if (loaded != null) {
                             _uiState.value =

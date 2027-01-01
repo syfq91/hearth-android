@@ -8,7 +8,6 @@ import com.senjya.android.core.model.ServerConnectionResult
 import com.senjya.android.core.model.ServerInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
@@ -30,14 +29,6 @@ interface ServerConnectionRepository {
     ): ServerConnectionResult
 }
 
-class NoOpServerConnectionRepository : ServerConnectionRepository {
-    override suspend fun connect(
-        rawUrl: String,
-        allowCleartext: Boolean,
-        localRawUrl: String?,
-    ): ServerConnectionResult = ServerConnectionResult.Unreachable("Server connection not configured")
-}
-
 @Singleton
 class SenjyaServerConnectionRepository
     @Inject
@@ -46,15 +37,18 @@ class SenjyaServerConnectionRepository
         private val baseOkHttpClient: OkHttpClient,
         private val catalogCache: CatalogCache,
         private val endpointSelector: ServerEndpointSelector,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ServerConnectionRepository {
         constructor(
             serverConfigStore: ServerConfigStore,
             baseOkHttpClient: OkHttpClient,
-            catalogCache: CatalogCache = NoOpCatalogCache,
+            catalogCache: CatalogCache,
+            ioDispatcher: CoroutineDispatcher,
         ) : this(
             serverConfigStore = serverConfigStore,
             baseOkHttpClient = baseOkHttpClient,
             catalogCache = catalogCache,
+            ioDispatcher = ioDispatcher,
             endpointSelector =
                 ServerEndpointSelector(
                     serverConfigStore = serverConfigStore,
@@ -62,7 +56,6 @@ class SenjyaServerConnectionRepository
                 ),
         )
 
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
         private val probeDispatcher = Dispatcher()
 
         override suspend fun connect(

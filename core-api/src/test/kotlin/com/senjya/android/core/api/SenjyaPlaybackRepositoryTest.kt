@@ -8,6 +8,7 @@ import com.senjya.android.core.model.PlaybackNegotiationResult
 import com.senjya.android.core.model.PlaybackProgressState
 import com.senjya.android.core.model.PlaybackQuality
 import com.senjya.android.core.model.ServerConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
@@ -40,21 +41,28 @@ class SenjyaPlaybackRepositoryTest {
                 )
             val tokenStore = InMemoryTokenStore()
             val client = OkHttpClient()
-            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client)
+            val authRepo =
+                SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
             assertTrue(authRepo.login(user, password) is LoginResult.Success)
 
             val factory = SenjyaServiceFactory(serverStore, tokenStore, client, SessionExpiryBus())
-            val libraries = SenjyaLibraryRepository(factory).getLibraries().getOrThrow()
+            val libraries = SenjyaLibraryRepository(factory, NoOpCatalogCache, ioDispatcher = Dispatchers.IO).getLibraries().getOrThrow()
             val movieLib = libraries.firstOrNull { it.type == LibraryType.MOVIE }
             if (movieLib != null) {
                 val item =
-                    SenjyaLibraryItemsRepository(factory)
+                    SenjyaLibraryItemsRepository(factory, NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
                         .getItemsPage(movieLib, limit = 1)
                         .getOrThrow()
                         .items
                         .firstOrNull()
                 if (item != null) {
-                    val playbackRepo = SenjyaPlaybackRepository(factory)
+                    val playbackRepo =
+                        SenjyaPlaybackRepository(
+                            factory,
+                            InMemoryDeviceIdentityStore(),
+                            DevicePlaybackCapabilitiesProvider.withoutContext(),
+                            ioDispatcher = Dispatchers.IO,
+                        )
 
                     // 1. Default negotiation (direct play for compatible file)
                     val defaultResult = playbackRepo.negotiatePlayback(item.id)

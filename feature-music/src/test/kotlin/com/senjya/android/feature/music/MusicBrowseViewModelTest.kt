@@ -2,6 +2,7 @@ package com.senjya.android.feature.music
 
 import com.senjya.android.core.api.DownloadRepository
 import com.senjya.android.core.api.MusicRepository
+import com.senjya.android.core.api.TestUiStrings
 import com.senjya.android.core.model.DownloadedItem
 import com.senjya.android.core.model.DownloadedSubtitle
 import com.senjya.android.core.model.Library
@@ -61,7 +62,7 @@ class MusicBrowseViewModelTest {
         repository = FakeMusicRepository()
         playerController = FakeMusicPlayerController()
         downloadRepository = FakeDownloadRepository()
-        viewModel = MusicBrowseViewModel(repository, playerController, downloadRepository)
+        viewModel = MusicBrowseViewModel(repository, playerController, downloadRepository, uiStrings = TestUiStrings)
     }
 
     @After

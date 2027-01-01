@@ -41,8 +41,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.senjya.android.core.api.AppThemeMode
-import com.senjya.android.core.api.SubtitleMode
 import com.senjya.android.core.model.AudioTrackOption
 import com.senjya.android.core.model.DownloadedItem
 import com.senjya.android.core.model.EpisodeInfo
@@ -52,6 +50,7 @@ import com.senjya.android.core.model.LibraryType
 import com.senjya.android.core.model.MediaItemSummary
 import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.MusicPlaybackState
+import com.senjya.android.core.model.MusicTrack
 import com.senjya.android.core.model.SubtitleTrackOption
 import com.senjya.android.feature.library.DownloadsScreen
 import com.senjya.android.feature.library.DownloadsUiState
@@ -69,6 +68,7 @@ import com.senjya.android.feature.library.SearchUiState
 import com.senjya.android.feature.music.MiniPlayer
 import com.senjya.android.feature.music.MusicBrowseViewModel
 import com.senjya.android.feature.music.MusicLibraryScreen
+import com.senjya.android.feature.settings.SettingsActions
 import com.senjya.android.feature.settings.SettingsScreen
 import com.senjya.android.feature.settings.SettingsUiState
 
@@ -81,85 +81,150 @@ enum class MobileDestination(
     LIBRARIES(R.string.nav_libraries, Icons.Filled.VideoLibrary),
 }
 
+data class MobileShellState(
+    val settingsUiState: SettingsUiState,
+    val homeUiState: HomeUiState = HomeUiState.Loading,
+    val libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
+    val libraryItemsUiState: LibraryItemsUiState = LibraryItemsUiState(),
+    val itemDetailUiState: ItemDetailUiState = ItemDetailUiState(),
+    val searchUiState: SearchUiState = SearchUiState(),
+    val selectedLibraryId: String? = null,
+    val selectedItemId: String? = null,
+    val nowPlaying: MusicPlaybackState? = null,
+    val hasLyrics: Boolean = false,
+    val downloadsUiState: DownloadsUiState = DownloadsUiState(),
+    val showDownloads: Boolean = false,
+    val initialDestination: MobileDestination = MobileDestination.HOME,
+    val appVersionName: String? = null,
+)
+
+data class MobileShellActions(
+    val settings: SettingsActions = SettingsActions(),
+    val onLibraryClick: (Library) -> Unit = {},
+    val onBackFromLibraryItems: () -> Unit = {},
+    val onLoadMoreLibraryItems: () -> Unit = {},
+    val onRetryLibraryItemsClick: () -> Unit = {},
+    val onLibraryFolderClick: (LibraryFolderItem) -> Unit = {},
+    val onItemClick: (MediaItemSummary) -> Unit = {},
+    val onBackFromDetail: () -> Unit = {},
+    val onSeasonSelected: (String) -> Unit = {},
+    val onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
+    val onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
+    val onToggleFavorite: () -> Unit = {},
+    val onToggleWatched: (() -> Unit)? = null,
+    val onPlayClick: (itemId: String, title: String) -> Unit = { _, _ -> },
+    val onPlayFromStartClick: ((itemId: String, title: String) -> Unit)? = null,
+    val onPlayAlbum: (albumId: String, startTrackId: String?) -> Unit = { _, _ -> },
+    val onReadBook: (bookId: String, title: String, formats: List<String>) -> Unit = { _, _, _ -> },
+    val onRetryDetailClick: () -> Unit = {},
+    val onRetryEpisodesClick: () -> Unit = {},
+    val onRetryLibrariesClick: () -> Unit = {},
+    val onRetryHomeClick: () -> Unit = {},
+    val onSearchQueryChanged: (String) -> Unit = {},
+    val onSearchSubmitted: () -> Unit = {},
+    val onExpandNowPlaying: () -> Unit = {},
+    val onMusicPlaybackStarted: () -> Unit = {},
+    val onPlayNextTrack: ((MusicTrack) -> Unit)? = null,
+    val onAddTrackToQueue: ((MusicTrack) -> Unit)? = null,
+    val onMiniPlayerToggle: () -> Unit = {},
+    val onMiniPlayerNext: () -> Unit = {},
+    val onShowLyrics: () -> Unit = {},
+    val onBackFromDownloads: () -> Unit = {},
+    val onDownloadItemClick: (DownloadedItem) -> Unit = {},
+    val onSelectDownloadLibrary: (String) -> Unit = {},
+    val onBackFromDownloadLibrary: () -> Unit = {},
+    val onRetryDownload: (String) -> Unit = {},
+    val onDeleteDownload: (String) -> Unit = {},
+    val onClearAllDownloads: () -> Unit = {},
+    val onDownloadDetail: (() -> Unit)? = null,
+    val onDownloadEpisode: ((EpisodeInfo) -> Unit)? = null,
+)
+
 @Composable
 fun SenjyaMobileShell(
     widthSizeClass: WindowWidthSizeClass,
-    settingsUiState: SettingsUiState,
-    onSignOutClicked: () -> Unit,
-    onChangeServerClicked: () -> Unit,
+    state: MobileShellState,
+    actions: MobileShellActions,
     modifier: Modifier = Modifier,
-    onEditServerClicked: (() -> Unit)? = null,
-    onEditServerUrlChanged: ((String) -> Unit)? = null,
-    onEditLocalUrlChanged: ((String) -> Unit)? = null,
-    onEditAllowCleartextChanged: ((Boolean) -> Unit)? = null,
-    onSaveServerClicked: (() -> Unit)? = null,
-    onCancelEditServerClicked: (() -> Unit)? = null,
-    homeUiState: HomeUiState = HomeUiState.Loading,
-    libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
-    libraryItemsUiState: LibraryItemsUiState = LibraryItemsUiState(),
-    itemDetailUiState: ItemDetailUiState = ItemDetailUiState(),
-    searchUiState: SearchUiState = SearchUiState(),
-    selectedLibraryId: String? = null,
-    selectedItemId: String? = null,
-    onLibraryClick: (Library) -> Unit = {},
-    onBackFromLibraryItems: () -> Unit = {},
-    onLoadMoreLibraryItems: () -> Unit = {},
-    onRetryLibraryItemsClick: () -> Unit = {},
-    onLibraryFolderClick: (LibraryFolderItem) -> Unit = {},
-    onItemClick: (MediaItemSummary) -> Unit = {},
-    onBackFromDetail: () -> Unit = {},
-    onSeasonSelected: (String) -> Unit = {},
-    onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
-    onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
-    onToggleFavorite: () -> Unit = {},
-    onToggleWatched: (() -> Unit)? = null,
-    onPlayClick: (itemId: String, title: String) -> Unit = { _, _ -> },
-    onPlayFromStartClick: ((itemId: String, title: String) -> Unit)? = null,
-    onPlayAlbum: (albumId: String, startTrackId: String?) -> Unit = { _, _ -> },
-    onReadBook: (bookId: String, title: String, formats: List<String>) -> Unit = { _, _, _ -> },
-    onRetryDetailClick: () -> Unit = {},
-    onRetryEpisodesClick: () -> Unit = {},
-    onRetryLibrariesClick: () -> Unit = {},
-    onRetryHomeClick: () -> Unit = {},
-    onSearchQueryChanged: (String) -> Unit = {},
-    onSearchSubmitted: () -> Unit = {},
-    nowPlaying: MusicPlaybackState? = null,
-    onExpandNowPlaying: () -> Unit = {},
-    onMusicPlaybackStarted: () -> Unit = {},
-    onPlayNextTrack: ((com.senjya.android.core.model.MusicTrack) -> Unit)? = null,
-    onAddTrackToQueue: ((com.senjya.android.core.model.MusicTrack) -> Unit)? = null,
-    onMiniPlayerToggle: () -> Unit = {},
-    onMiniPlayerNext: () -> Unit = {},
-    hasLyrics: Boolean = false,
-    onShowLyrics: () -> Unit = {},
-    initialDestination: MobileDestination = MobileDestination.HOME,
-    downloadsUiState: DownloadsUiState = DownloadsUiState(),
-    showDownloads: Boolean = false,
-    onOpenDownloads: (() -> Unit)? = null,
-    onBackFromDownloads: () -> Unit = {},
-    onDownloadItemClick: (DownloadedItem) -> Unit = {},
-    onSelectDownloadLibrary: (String) -> Unit = {},
-    onBackFromDownloadLibrary: () -> Unit = {},
-    onRetryDownload: (String) -> Unit = {},
-    onDeleteDownload: (String) -> Unit = {},
-    onClearAllDownloads: () -> Unit = {},
-    onDownloadDetail: (() -> Unit)? = null,
-    onDownloadEpisode: ((EpisodeInfo) -> Unit)? = null,
-    onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)? = null,
-    onSmartDownloadsEnabledChanged: ((Boolean) -> Unit)? = null,
-    onThemeModeChanged: ((AppThemeMode) -> Unit)? = null,
-    onDynamicColorEnabledChanged: ((Boolean) -> Unit)? = null,
-    onAutoLandscapeVideoChanged: ((Boolean) -> Unit)? = null,
-    onPreferredAudioLanguageChanged: ((String?) -> Unit)? = null,
-    onPreferredSubtitleLanguageChanged: ((String?) -> Unit)? = null,
-    onSubtitleModeChanged: ((SubtitleMode) -> Unit)? = null,
-    onResetPlaybackLanguageOverridesClicked: (() -> Unit)? = null,
-    appVersionName: String? = null,
-    onAutoCheckUpdatesDailyChanged: ((Boolean) -> Unit)? = null,
-    onCheckForUpdateClicked: (() -> Unit)? = null,
-    onDownloadUpdateClicked: (() -> Unit)? = null,
-    onInstallUpdateClicked: ((String) -> Unit)? = null,
 ) {
+    val settingsUiState = state.settingsUiState
+    val homeUiState = state.homeUiState
+    val libraryListUiState = state.libraryListUiState
+    val libraryItemsUiState = state.libraryItemsUiState
+    val itemDetailUiState = state.itemDetailUiState
+    val searchUiState = state.searchUiState
+    val selectedLibraryId = state.selectedLibraryId
+    val selectedItemId = state.selectedItemId
+    val nowPlaying = state.nowPlaying
+    val hasLyrics = state.hasLyrics
+    val downloadsUiState = state.downloadsUiState
+    val showDownloads = state.showDownloads
+    val initialDestination = state.initialDestination
+    val appVersionName = state.appVersionName
+    val onOpenDownloads: (() -> Unit)? = actions.settings.onOpenDownloadsClicked
+    val onLibraryClick = actions.onLibraryClick
+    val onBackFromLibraryItems = actions.onBackFromLibraryItems
+    val onLoadMoreLibraryItems = actions.onLoadMoreLibraryItems
+    val onRetryLibraryItemsClick = actions.onRetryLibraryItemsClick
+    val onLibraryFolderClick = actions.onLibraryFolderClick
+    val onItemClick = actions.onItemClick
+    val onBackFromDetail = actions.onBackFromDetail
+    val onSeasonSelected = actions.onSeasonSelected
+    val onSelectAudioTrack = actions.onSelectAudioTrack
+    val onSelectSubtitleTrack = actions.onSelectSubtitleTrack
+    val onToggleFavorite = actions.onToggleFavorite
+    val onToggleWatched = actions.onToggleWatched
+    val onPlayClick = actions.onPlayClick
+    val onPlayFromStartClick = actions.onPlayFromStartClick
+    val onPlayAlbum = actions.onPlayAlbum
+    val onReadBook = actions.onReadBook
+    val onRetryDetailClick = actions.onRetryDetailClick
+    val onRetryEpisodesClick = actions.onRetryEpisodesClick
+    val onRetryLibrariesClick = actions.onRetryLibrariesClick
+    val onRetryHomeClick = actions.onRetryHomeClick
+    val onSearchQueryChanged = actions.onSearchQueryChanged
+    val onSearchSubmitted = actions.onSearchSubmitted
+    val onExpandNowPlaying = actions.onExpandNowPlaying
+    val onMusicPlaybackStarted = actions.onMusicPlaybackStarted
+    val onPlayNextTrack = actions.onPlayNextTrack
+    val onAddTrackToQueue = actions.onAddTrackToQueue
+    val onMiniPlayerToggle = actions.onMiniPlayerToggle
+    val onMiniPlayerNext = actions.onMiniPlayerNext
+    val onShowLyrics = actions.onShowLyrics
+    val onBackFromDownloads = actions.onBackFromDownloads
+    val onDownloadItemClick = actions.onDownloadItemClick
+    val onSelectDownloadLibrary = actions.onSelectDownloadLibrary
+    val onBackFromDownloadLibrary = actions.onBackFromDownloadLibrary
+    val onRetryDownload = actions.onRetryDownload
+    val onDeleteDownload = actions.onDeleteDownload
+    val onClearAllDownloads = actions.onClearAllDownloads
+    val onDownloadDetail = actions.onDownloadDetail
+    val onDownloadEpisode = actions.onDownloadEpisode
+    val onSignOutClicked = actions.settings.onSignOutClicked
+    val onChangeServerClicked = actions.settings.onChangeServerClicked
+    val onEditServerClicked = actions.settings.onEditServerClicked
+    val onEditServerUrlChanged = actions.settings.onEditServerUrlChanged
+    val onEditLocalUrlChanged = actions.settings.onEditLocalUrlChanged
+    val onEditAllowCleartextChanged = actions.settings.onEditAllowCleartextChanged
+    val onSaveServerClicked = actions.settings.onSaveServerClicked
+    val onCancelEditServerClicked = actions.settings.onCancelEditServerClicked
+    val onWifiOnlyDownloadsChanged = actions.settings.onWifiOnlyDownloadsChanged
+    val onSmartDownloadsEnabledChanged = actions.settings.onSmartDownloadsEnabledChanged
+    val onSmartDownloadEpisodesPerShowChanged = actions.settings.onSmartDownloadEpisodesPerShowChanged
+    val onSmartDownloadMaxShowsChanged = actions.settings.onSmartDownloadMaxShowsChanged
+    val onSmartDownloadMaxMoviesChanged = actions.settings.onSmartDownloadMaxMoviesChanged
+    val onThemeModeChanged = actions.settings.onThemeModeChanged
+    val onDynamicColorEnabledChanged = actions.settings.onDynamicColorEnabledChanged
+    val onAutoLandscapeVideoChanged = actions.settings.onAutoLandscapeVideoChanged
+    val onPreferredAudioLanguageChanged = actions.settings.onPreferredAudioLanguageChanged
+    val onPreferredSubtitleLanguageChanged = actions.settings.onPreferredSubtitleLanguageChanged
+    val onSubtitleModeChanged = actions.settings.onSubtitleModeChanged
+    val onResetPlaybackLanguageOverridesClicked = actions.settings.onResetPlaybackLanguageOverridesClicked
+    val onAutoCheckUpdatesDailyChanged = actions.settings.onAutoCheckUpdatesDailyChanged
+    val onCheckForUpdateClicked = actions.settings.onCheckForUpdateClicked
+    val onDownloadUpdateClicked = actions.settings.onDownloadUpdateClicked
+    val onInstallUpdateClicked = actions.settings.onInstallUpdateClicked
+
     var currentDestination by rememberSaveable { mutableStateOf(initialDestination) }
     var showFavorites by rememberSaveable { mutableStateOf(false) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
@@ -345,84 +410,19 @@ fun SenjyaMobileShell(
                 }
                 MobileDestinationContent(
                     destination = currentDestination,
-                    homeUiState = homeUiState,
-                    libraryListUiState = libraryListUiState,
-                    libraryItemsUiState = libraryItemsUiState,
-                    itemDetailUiState = itemDetailUiState,
-                    searchUiState = searchUiState,
-                    selectedLibraryId = selectedLibraryId,
-                    selectedItemId = selectedItemId,
-                    onLibraryClick = onLibraryClick,
-                    onOpenLibrary = onOpenLibrary,
-                    onOpenMusicLibrary = onOpenMusicLibrary,
-                    onMusicPlaybackStarted = onMusicPlaybackStarted,
-                    onPlayNextTrack = onPlayNextTrack,
-                    onAddTrackToQueue = onAddTrackToQueue,
-                    onBackFromLibraryItems = onBackFromLibraryItems,
-                    onLoadMoreLibraryItems = onLoadMoreLibraryItems,
-                    onRetryLibraryItemsClick = onRetryLibraryItemsClick,
-                    onLibraryFolderClick = onLibraryFolderClick,
-                    onItemClick = onItemClick,
-                    onBackFromDetail = onBackFromDetail,
-                    onSeasonSelected = onSeasonSelected,
-                    onSelectAudioTrack = onSelectAudioTrack,
-                    onSelectSubtitleTrack = onSelectSubtitleTrack,
-                    onToggleFavorite = onToggleFavorite,
-                    onToggleWatched = onToggleWatched,
-                    onPlayClick = onPlayClick,
-                    onPlayFromStartClick = onPlayFromStartClick,
-                    onPlayAlbum = onPlayAlbum,
-                    onReadBook = onReadBook,
-                    onRetryDetailClick = onRetryDetailClick,
-                    onRetryEpisodesClick = onRetryEpisodesClick,
-                    onRetryLibrariesClick = onRetryLibrariesClick,
-                    onRetryHomeClick = onRetryHomeClick,
-                    onSearchQueryChanged = onSearchQueryChanged,
-                    onSearchSubmitted = onSearchSubmitted,
-                    settingsUiState = settingsUiState,
-                    onSignOutClicked = onSignOutClicked,
-                    onChangeServerClicked = onChangeServerClicked,
-                    onEditServerClicked = onEditServerClicked,
-                    onEditServerUrlChanged = onEditServerUrlChanged,
-                    onEditLocalUrlChanged = onEditLocalUrlChanged,
-                    onEditAllowCleartextChanged = onEditAllowCleartextChanged,
-                    onSaveServerClicked = onSaveServerClicked,
-                    onCancelEditServerClicked = onCancelEditServerClicked,
+                    state = state,
+                    actions = actions,
                     showProfile = showProfile,
                     onOpenProfile = { showProfile = true },
                     onBackFromProfile = { showProfile = false },
-                    downloadsUiState = downloadsUiState,
-                    showDownloads = showDownloads,
-                    onOpenDownloads = onOpenDownloads,
-                    onBackFromDownloads = onBackFromDownloads,
                     showFavorites = showFavorites,
                     onOpenFavorites = { showFavorites = true },
                     onBackFromFavorites = { showFavorites = false },
                     showSearch = showSearch,
                     onOpenSearch = { showSearch = true },
                     onBackFromSearch = { showSearch = false },
-                    onDownloadItemClick = onDownloadItemClick,
-                    onSelectDownloadLibrary = onSelectDownloadLibrary,
-                    onBackFromDownloadLibrary = onBackFromDownloadLibrary,
-                    onRetryDownload = onRetryDownload,
-                    onDeleteDownload = onDeleteDownload,
-                    onClearAllDownloads = onClearAllDownloads,
-                    onDownloadDetail = onDownloadDetail,
-                    onDownloadEpisode = onDownloadEpisode,
-                    onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
-                    onSmartDownloadsEnabledChanged = onSmartDownloadsEnabledChanged,
-                    onThemeModeChanged = onThemeModeChanged,
-                    onDynamicColorEnabledChanged = onDynamicColorEnabledChanged,
-                    onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
-                    onPreferredAudioLanguageChanged = onPreferredAudioLanguageChanged,
-                    onPreferredSubtitleLanguageChanged = onPreferredSubtitleLanguageChanged,
-                    onSubtitleModeChanged = onSubtitleModeChanged,
-                    onResetPlaybackLanguageOverridesClicked = onResetPlaybackLanguageOverridesClicked,
-                    appVersionName = appVersionName,
-                    onAutoCheckUpdatesDailyChanged = onAutoCheckUpdatesDailyChanged,
-                    onCheckForUpdateClicked = onCheckForUpdateClicked,
-                    onDownloadUpdateClicked = onDownloadUpdateClicked,
-                    onInstallUpdateClicked = onInstallUpdateClicked,
+                    onOpenLibrary = onOpenLibrary,
+                    onOpenMusicLibrary = onOpenMusicLibrary,
                     modifier = Modifier.weight(1f).fillMaxSize(),
                 )
             }
@@ -457,84 +457,19 @@ fun SenjyaMobileShell(
         ) { innerPadding ->
             MobileDestinationContent(
                 destination = currentDestination,
-                homeUiState = homeUiState,
-                libraryListUiState = libraryListUiState,
-                libraryItemsUiState = libraryItemsUiState,
-                itemDetailUiState = itemDetailUiState,
-                searchUiState = searchUiState,
-                selectedLibraryId = selectedLibraryId,
-                selectedItemId = selectedItemId,
-                onLibraryClick = onLibraryClick,
-                onOpenLibrary = onOpenLibrary,
-                onOpenMusicLibrary = onOpenMusicLibrary,
-                onMusicPlaybackStarted = onMusicPlaybackStarted,
-                onPlayNextTrack = onPlayNextTrack,
-                onAddTrackToQueue = onAddTrackToQueue,
-                onBackFromLibraryItems = onBackFromLibraryItems,
-                onLoadMoreLibraryItems = onLoadMoreLibraryItems,
-                onRetryLibraryItemsClick = onRetryLibraryItemsClick,
-                onLibraryFolderClick = onLibraryFolderClick,
-                onItemClick = onItemClick,
-                onBackFromDetail = onBackFromDetail,
-                onSeasonSelected = onSeasonSelected,
-                onSelectAudioTrack = onSelectAudioTrack,
-                onSelectSubtitleTrack = onSelectSubtitleTrack,
-                onToggleFavorite = onToggleFavorite,
-                onToggleWatched = onToggleWatched,
-                onPlayClick = onPlayClick,
-                onPlayFromStartClick = onPlayFromStartClick,
-                onPlayAlbum = onPlayAlbum,
-                onReadBook = onReadBook,
-                onRetryDetailClick = onRetryDetailClick,
-                onRetryEpisodesClick = onRetryEpisodesClick,
-                onRetryLibrariesClick = onRetryLibrariesClick,
-                onRetryHomeClick = onRetryHomeClick,
-                onSearchQueryChanged = onSearchQueryChanged,
-                onSearchSubmitted = onSearchSubmitted,
-                settingsUiState = settingsUiState,
-                onSignOutClicked = onSignOutClicked,
-                onChangeServerClicked = onChangeServerClicked,
-                onEditServerClicked = onEditServerClicked,
-                onEditServerUrlChanged = onEditServerUrlChanged,
-                onEditLocalUrlChanged = onEditLocalUrlChanged,
-                onEditAllowCleartextChanged = onEditAllowCleartextChanged,
-                onSaveServerClicked = onSaveServerClicked,
-                onCancelEditServerClicked = onCancelEditServerClicked,
+                state = state,
+                actions = actions,
                 showProfile = showProfile,
                 onOpenProfile = { showProfile = true },
                 onBackFromProfile = { showProfile = false },
-                downloadsUiState = downloadsUiState,
-                showDownloads = showDownloads,
-                onOpenDownloads = onOpenDownloads,
-                onBackFromDownloads = onBackFromDownloads,
                 showFavorites = showFavorites,
                 onOpenFavorites = { showFavorites = true },
                 onBackFromFavorites = { showFavorites = false },
                 showSearch = showSearch,
                 onOpenSearch = { showSearch = true },
                 onBackFromSearch = { showSearch = false },
-                onDownloadItemClick = onDownloadItemClick,
-                onSelectDownloadLibrary = onSelectDownloadLibrary,
-                onBackFromDownloadLibrary = onBackFromDownloadLibrary,
-                onRetryDownload = onRetryDownload,
-                onDeleteDownload = onDeleteDownload,
-                onClearAllDownloads = onClearAllDownloads,
-                onDownloadDetail = onDownloadDetail,
-                onDownloadEpisode = onDownloadEpisode,
-                onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
-                onSmartDownloadsEnabledChanged = onSmartDownloadsEnabledChanged,
-                onThemeModeChanged = onThemeModeChanged,
-                onDynamicColorEnabledChanged = onDynamicColorEnabledChanged,
-                onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
-                onPreferredAudioLanguageChanged = onPreferredAudioLanguageChanged,
-                onPreferredSubtitleLanguageChanged = onPreferredSubtitleLanguageChanged,
-                onSubtitleModeChanged = onSubtitleModeChanged,
-                onResetPlaybackLanguageOverridesClicked = onResetPlaybackLanguageOverridesClicked,
-                appVersionName = appVersionName,
-                onAutoCheckUpdatesDailyChanged = onAutoCheckUpdatesDailyChanged,
-                onCheckForUpdateClicked = onCheckForUpdateClicked,
-                onDownloadUpdateClicked = onDownloadUpdateClicked,
-                onInstallUpdateClicked = onInstallUpdateClicked,
+                onOpenLibrary = onOpenLibrary,
+                onOpenMusicLibrary = onOpenMusicLibrary,
                 modifier = Modifier.padding(innerPadding).fillMaxSize(),
             )
         }
@@ -566,86 +501,68 @@ private fun MiniPlayerFor(
 @Composable
 private fun MobileDestinationContent(
     destination: MobileDestination,
-    homeUiState: HomeUiState,
-    libraryListUiState: LibraryListUiState,
-    libraryItemsUiState: LibraryItemsUiState,
-    itemDetailUiState: ItemDetailUiState,
-    searchUiState: SearchUiState,
-    selectedLibraryId: String?,
-    selectedItemId: String?,
-    onLibraryClick: (Library) -> Unit,
-    onOpenLibrary: (Library) -> Unit,
-    onOpenMusicLibrary: (() -> Unit)?,
-    onMusicPlaybackStarted: () -> Unit,
-    onPlayNextTrack: ((com.senjya.android.core.model.MusicTrack) -> Unit)?,
-    onAddTrackToQueue: ((com.senjya.android.core.model.MusicTrack) -> Unit)?,
-    onBackFromLibraryItems: () -> Unit,
-    onLoadMoreLibraryItems: () -> Unit,
-    onRetryLibraryItemsClick: () -> Unit,
-    onLibraryFolderClick: (LibraryFolderItem) -> Unit,
-    onItemClick: (MediaItemSummary) -> Unit,
-    onBackFromDetail: () -> Unit,
-    onSeasonSelected: (String) -> Unit,
-    onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
-    onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
-    onToggleFavorite: () -> Unit,
-    onToggleWatched: (() -> Unit)?,
-    onPlayClick: (itemId: String, title: String) -> Unit,
-    onPlayFromStartClick: ((itemId: String, title: String) -> Unit)?,
-    onPlayAlbum: (albumId: String, startTrackId: String?) -> Unit,
-    onReadBook: (bookId: String, title: String, formats: List<String>) -> Unit,
-    onRetryDetailClick: () -> Unit,
-    onRetryEpisodesClick: () -> Unit,
-    onRetryLibrariesClick: () -> Unit,
-    onRetryHomeClick: () -> Unit,
-    onSearchQueryChanged: (String) -> Unit,
-    onSearchSubmitted: () -> Unit,
-    settingsUiState: SettingsUiState,
-    onSignOutClicked: () -> Unit,
-    onChangeServerClicked: () -> Unit,
-    onEditServerClicked: (() -> Unit)?,
-    onEditServerUrlChanged: ((String) -> Unit)?,
-    onEditLocalUrlChanged: ((String) -> Unit)?,
-    onEditAllowCleartextChanged: ((Boolean) -> Unit)?,
-    onSaveServerClicked: (() -> Unit)?,
-    onCancelEditServerClicked: (() -> Unit)?,
+    state: MobileShellState,
+    actions: MobileShellActions,
     showProfile: Boolean,
     onOpenProfile: () -> Unit,
     onBackFromProfile: () -> Unit,
-    downloadsUiState: DownloadsUiState,
-    showDownloads: Boolean,
-    onOpenDownloads: (() -> Unit)?,
-    onBackFromDownloads: () -> Unit,
     showFavorites: Boolean,
     onOpenFavorites: () -> Unit,
     onBackFromFavorites: () -> Unit,
     showSearch: Boolean,
     onOpenSearch: () -> Unit,
     onBackFromSearch: () -> Unit,
-    onDownloadItemClick: (DownloadedItem) -> Unit,
-    onSelectDownloadLibrary: (String) -> Unit,
-    onBackFromDownloadLibrary: () -> Unit,
-    onRetryDownload: (String) -> Unit,
-    onDeleteDownload: (String) -> Unit,
-    onClearAllDownloads: () -> Unit,
-    onDownloadDetail: (() -> Unit)?,
-    onDownloadEpisode: ((EpisodeInfo) -> Unit)?,
-    onWifiOnlyDownloadsChanged: ((Boolean) -> Unit)?,
-    onSmartDownloadsEnabledChanged: ((Boolean) -> Unit)?,
-    onThemeModeChanged: ((AppThemeMode) -> Unit)?,
-    onDynamicColorEnabledChanged: ((Boolean) -> Unit)?,
-    onAutoLandscapeVideoChanged: ((Boolean) -> Unit)?,
-    onPreferredAudioLanguageChanged: ((String?) -> Unit)?,
-    onPreferredSubtitleLanguageChanged: ((String?) -> Unit)?,
-    onSubtitleModeChanged: ((SubtitleMode) -> Unit)?,
-    onResetPlaybackLanguageOverridesClicked: (() -> Unit)?,
-    appVersionName: String?,
-    onAutoCheckUpdatesDailyChanged: ((Boolean) -> Unit)?,
-    onCheckForUpdateClicked: (() -> Unit)?,
-    onDownloadUpdateClicked: (() -> Unit)?,
-    onInstallUpdateClicked: ((String) -> Unit)?,
+    onOpenLibrary: (Library) -> Unit,
+    onOpenMusicLibrary: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val homeUiState = state.homeUiState
+    val libraryListUiState = state.libraryListUiState
+    val libraryItemsUiState = state.libraryItemsUiState
+    val itemDetailUiState = state.itemDetailUiState
+    val searchUiState = state.searchUiState
+    val selectedLibraryId = state.selectedLibraryId
+    val selectedItemId = state.selectedItemId
+    val settingsUiState = state.settingsUiState
+    val downloadsUiState = state.downloadsUiState
+    val showDownloads = state.showDownloads
+    val appVersionName = state.appVersionName
+    val onLibraryClick = actions.onLibraryClick
+    val onMusicPlaybackStarted = actions.onMusicPlaybackStarted
+    val onPlayNextTrack = actions.onPlayNextTrack
+    val onAddTrackToQueue = actions.onAddTrackToQueue
+    val onBackFromLibraryItems = actions.onBackFromLibraryItems
+    val onLoadMoreLibraryItems = actions.onLoadMoreLibraryItems
+    val onRetryLibraryItemsClick = actions.onRetryLibraryItemsClick
+    val onLibraryFolderClick = actions.onLibraryFolderClick
+    val onItemClick = actions.onItemClick
+    val onBackFromDetail = actions.onBackFromDetail
+    val onSeasonSelected = actions.onSeasonSelected
+    val onSelectAudioTrack = actions.onSelectAudioTrack
+    val onSelectSubtitleTrack = actions.onSelectSubtitleTrack
+    val onToggleFavorite = actions.onToggleFavorite
+    val onToggleWatched = actions.onToggleWatched
+    val onPlayClick = actions.onPlayClick
+    val onPlayFromStartClick = actions.onPlayFromStartClick
+    val onPlayAlbum = actions.onPlayAlbum
+    val onReadBook = actions.onReadBook
+    val onRetryDetailClick = actions.onRetryDetailClick
+    val onRetryEpisodesClick = actions.onRetryEpisodesClick
+    val onRetryLibrariesClick = actions.onRetryLibrariesClick
+    val onRetryHomeClick = actions.onRetryHomeClick
+    val onSearchQueryChanged = actions.onSearchQueryChanged
+    val onSearchSubmitted = actions.onSearchSubmitted
+    val onDownloadItemClick = actions.onDownloadItemClick
+    val onSelectDownloadLibrary = actions.onSelectDownloadLibrary
+    val onBackFromDownloadLibrary = actions.onBackFromDownloadLibrary
+    val onRetryDownload = actions.onRetryDownload
+    val onDeleteDownload = actions.onDeleteDownload
+    val onClearAllDownloads = actions.onClearAllDownloads
+    val onDownloadDetail = actions.onDownloadDetail
+    val onDownloadEpisode = actions.onDownloadEpisode
+    val onBackFromDownloads = actions.onBackFromDownloads
+    val onOpenDownloads: (() -> Unit)? = actions.settings.onOpenDownloadsClicked
+
     if (showDownloads) {
         BackHandler(onBack = onBackFromDownloads)
         DownloadsScreen(
@@ -702,30 +619,8 @@ private fun MobileDestinationContent(
         BackHandler(onBack = onBackFromProfile)
         SettingsScreen(
             uiState = settingsUiState,
-            onSignOutClicked = onSignOutClicked,
-            onChangeServerClicked = onChangeServerClicked,
-            onBackClick = onBackFromProfile,
-            onEditServerClicked = onEditServerClicked,
-            onEditServerUrlChanged = onEditServerUrlChanged,
-            onEditLocalUrlChanged = onEditLocalUrlChanged,
-            onEditAllowCleartextChanged = onEditAllowCleartextChanged,
-            onSaveServerClicked = onSaveServerClicked,
-            onCancelEditServerClicked = onCancelEditServerClicked,
-            onWifiOnlyDownloadsChanged = onWifiOnlyDownloadsChanged,
-            onSmartDownloadsEnabledChanged = onSmartDownloadsEnabledChanged,
-            onThemeModeChanged = onThemeModeChanged,
-            onDynamicColorEnabledChanged = onDynamicColorEnabledChanged,
-            onOpenDownloadsClicked = onOpenDownloads,
-            onAutoLandscapeVideoChanged = onAutoLandscapeVideoChanged,
-            onPreferredAudioLanguageChanged = onPreferredAudioLanguageChanged,
-            onPreferredSubtitleLanguageChanged = onPreferredSubtitleLanguageChanged,
-            onSubtitleModeChanged = onSubtitleModeChanged,
-            onResetPlaybackLanguageOverridesClicked = onResetPlaybackLanguageOverridesClicked,
+            actions = actions.settings.copy(onBackClick = onBackFromProfile),
             appVersionName = appVersionName,
-            onAutoCheckUpdatesDailyChanged = onAutoCheckUpdatesDailyChanged,
-            onCheckForUpdateClicked = onCheckForUpdateClicked,
-            onDownloadUpdateClicked = onDownloadUpdateClicked,
-            onInstallUpdateClicked = onInstallUpdateClicked,
             modifier = modifier,
         )
         return

@@ -1,5 +1,6 @@
 package com.senjya.android.core.api
 
+import androidx.annotation.VisibleForTesting
 import com.senjya.android.core.api.generated.apis.AuthApi
 import com.senjya.android.core.api.generated.infrastructure.ApiClient
 import com.senjya.android.core.api.generated.models.Credentials
@@ -11,7 +12,6 @@ import com.senjya.android.core.model.UserSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,19 +54,22 @@ class SenjyaAuthRepository
         private val sessionExpiryBus: SessionExpiryBus,
         private val catalogCache: CatalogCache,
         endpointSelector: ServerEndpointSelector,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : AuthRepository {
         constructor(
             serverConfigStore: ServerConfigStore,
             tokenStore: TokenStore,
             baseOkHttpClient: OkHttpClient,
             sessionExpiryBus: SessionExpiryBus = SessionExpiryBus(),
-            catalogCache: CatalogCache = NoOpCatalogCache,
+            catalogCache: CatalogCache,
+            ioDispatcher: CoroutineDispatcher,
         ) : this(
             serverConfigStore = serverConfigStore,
             tokenStore = tokenStore,
             baseOkHttpClient = baseOkHttpClient,
             sessionExpiryBus = sessionExpiryBus,
             catalogCache = catalogCache,
+            ioDispatcher = ioDispatcher,
             endpointSelector =
                 ServerEndpointSelector(
                     serverConfigStore = serverConfigStore,
@@ -74,7 +77,6 @@ class SenjyaAuthRepository
                 ),
         )
 
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
         private val appScope = CoroutineScope(SupervisorJob() + ioDispatcher)
         private val pendingLogoutJob = AtomicReference<Job?>(null)
 
@@ -286,6 +288,7 @@ class SenjyaAuthRepository
             }
         }
 
+        @VisibleForTesting
         internal suspend fun awaitPendingLogout() {
             pendingLogoutJob.get()?.join()
         }

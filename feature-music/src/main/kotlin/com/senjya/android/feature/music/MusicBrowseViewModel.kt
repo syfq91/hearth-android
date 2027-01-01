@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.senjya.android.core.api.DownloadRepository
 import com.senjya.android.core.api.MusicRepository
+import com.senjya.android.core.api.UiStrings
+import com.senjya.android.core.api.resolve
+import com.senjya.android.core.api.toUiMessage
 import com.senjya.android.core.model.Library
 import com.senjya.android.core.model.MusicAlbum
 import com.senjya.android.core.model.MusicArtist
@@ -21,6 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.senjya.android.core.api.R as ApiR
 
 enum class MusicBrowseTab {
     ALBUMS,
@@ -101,6 +105,7 @@ class MusicBrowseViewModel
         private val repository: MusicRepository,
         private val playerController: MusicPlayerController,
         private val downloadRepository: DownloadRepository,
+        private val uiStrings: UiStrings,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(MusicLibraryUiState())
         val uiState: StateFlow<MusicLibraryUiState> = _uiState.asStateFlow()
@@ -287,7 +292,7 @@ class MusicBrowseViewModel
                         _uiState.update {
                             it.copy(
                                 isResolvingPlayback = false,
-                                playbackErrorMessage = "No playable tracks found.",
+                                playbackErrorMessage = uiStrings.get(ApiR.string.music_no_playable_tracks),
                             )
                         }
                     } else {
@@ -302,7 +307,8 @@ class MusicBrowseViewModel
                     _uiState.update {
                         it.copy(
                             isResolvingPlayback = false,
-                            playbackErrorMessage = e.localizedMessage ?: "Could not start playback.",
+                            playbackErrorMessage =
+                                e.toUiMessage(ApiR.string.music_could_not_start_playback).resolve(uiStrings),
                         )
                     }
                 }
@@ -426,19 +432,27 @@ class MusicBrowseViewModel
                             queuedCount > 0 ->
                                 it.copy(
                                     isQueueingDownloads = false,
-                                    downloadStatusMessage = "Queued $queuedCount tracks for download.",
+                                    downloadStatusMessage =
+                                        uiStrings.getQuantity(
+                                            ApiR.plurals.music_queued_tracks,
+                                            queuedCount,
+                                            queuedCount,
+                                        ),
                                     downloadErrorMessage =
-                                        firstError?.let { it.localizedMessage ?: "Could not queue some downloads." },
+                                        firstError?.let {
+                                            it.toUiMessage(ApiR.string.music_could_not_queue_some_downloads).resolve(uiStrings)
+                                        },
                                 )
                             firstError != null ->
                                 it.copy(
                                     isQueueingDownloads = false,
-                                    downloadErrorMessage = firstError.localizedMessage ?: "Could not queue downloads.",
+                                    downloadErrorMessage =
+                                        firstError.toUiMessage(ApiR.string.music_could_not_queue_downloads).resolve(uiStrings),
                                 )
                             else ->
                                 it.copy(
                                     isQueueingDownloads = false,
-                                    downloadErrorMessage = "No downloadable tracks found.",
+                                    downloadErrorMessage = uiStrings.get(ApiR.string.music_no_downloadable_tracks),
                                 )
                         }
                     }
@@ -448,7 +462,8 @@ class MusicBrowseViewModel
                     _uiState.update {
                         it.copy(
                             isQueueingDownloads = false,
-                            downloadErrorMessage = e.localizedMessage ?: "Could not queue downloads.",
+                            downloadErrorMessage =
+                                e.toUiMessage(ApiR.string.music_could_not_queue_downloads).resolve(uiStrings),
                         )
                     }
                 }
@@ -751,7 +766,7 @@ class MusicBrowseViewModel
                     state.copy(
                         isLoading = false,
                         isLoadingMore = false,
-                        errorMessage = error.localizedMessage ?: "Unknown error",
+                        errorMessage = error.toUiMessage().resolve(uiStrings),
                     )
                 }
             }

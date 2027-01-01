@@ -9,7 +9,6 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import okhttp3.OkHttpClient
 import java.util.concurrent.atomic.AtomicBoolean
@@ -41,16 +40,6 @@ interface ServerReconnectCoordinator {
      * app returns after sitting in the background past the idle threshold.
      */
     fun onForegroundResume(): Boolean
-}
-
-object NoOpServerReconnectCoordinator : ServerReconnectCoordinator {
-    override val isReconnecting: StateFlow<Boolean> = MutableStateFlow(false)
-
-    override fun startMonitoring() = Unit
-
-    override fun onBackgrounded() = Unit
-
-    override fun onForegroundResume(): Boolean = false
 }
 
 /**

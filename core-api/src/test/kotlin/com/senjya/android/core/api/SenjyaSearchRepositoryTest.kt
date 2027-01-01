@@ -2,6 +2,7 @@ package com.senjya.android.core.api
 
 import com.senjya.android.core.model.LoginResult
 import com.senjya.android.core.model.ServerConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertTrue
@@ -30,11 +31,12 @@ class SenjyaSearchRepositoryTest {
                 )
             val tokenStore = InMemoryTokenStore()
             val client = OkHttpClient()
-            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client)
+            val authRepo =
+                SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
             assertTrue(authRepo.login(user, password) is LoginResult.Success)
 
             val factory = SenjyaServiceFactory(serverStore, tokenStore, client, SessionExpiryBus())
-            val repo = SenjyaSearchRepository(factory)
+            val repo = SenjyaSearchRepository(factory, ioDispatcher = Dispatchers.IO)
 
             val hit = repo.search("a", limitPerType = 5).getOrThrow()
             assertTrue("Expected at least one result for 'a'", !hit.isEmpty)

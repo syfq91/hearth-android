@@ -3,6 +3,7 @@ package com.senjya.android.core.api
 import com.senjya.android.core.api.generated.apis.BooksApi
 import com.senjya.android.core.model.LoginResult
 import com.senjya.android.core.model.ServerConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -23,7 +24,7 @@ class SenjyaBookRepositoryTest {
                 ServerConfig(baseUrl = "http://192.168.0.100:8009/", allowCleartext = true),
             )
         val factory = SenjyaServiceFactory(serverStore, InMemoryTokenStore(), OkHttpClient(), SessionExpiryBus())
-        val repo = SenjyaBookRepository(factory)
+        val repo = SenjyaBookRepository(factory, ioDispatcher = Dispatchers.IO)
 
         assertEquals(
             "http://192.168.0.100:8009/api/v1/books/book-1/pages/3",
@@ -64,7 +65,7 @@ class SenjyaBookRepositoryTest {
                         ),
                     )
                 val factory = SenjyaServiceFactory(serverStore, InMemoryTokenStore(), OkHttpClient(), SessionExpiryBus())
-                val repo = SenjyaBookRepository(factory)
+                val repo = SenjyaBookRepository(factory, ioDispatcher = Dispatchers.IO)
                 val dest = File(tempDir, "book-1.cbz")
 
                 val result = repo.downloadBookFile("book-1", "cbz", dest).getOrThrow()
@@ -102,7 +103,8 @@ class SenjyaBookRepositoryTest {
                 )
             val tokenStore = InMemoryTokenStore()
             val client = OkHttpClient()
-            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client)
+            val authRepo =
+                SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
             assertTrue(authRepo.login(user, password) is LoginResult.Success)
 
             val factory = SenjyaServiceFactory(serverStore, tokenStore, client, SessionExpiryBus())
@@ -113,7 +115,7 @@ class SenjyaBookRepositoryTest {
             assertNotNull("Expected an EPUB book on test server", epubBook)
             val bookId = epubBook!!.id
 
-            val repo = SenjyaBookRepository(factory)
+            val repo = SenjyaBookRepository(factory, ioDispatcher = Dispatchers.IO)
             val detail = repo.getBookDetail(bookId).getOrThrow()
             assertEquals(bookId, detail.id)
             assertTrue(detail.formats.contains("epub"))

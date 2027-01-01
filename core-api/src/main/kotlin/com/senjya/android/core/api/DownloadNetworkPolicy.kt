@@ -3,7 +3,6 @@ package com.senjya.android.core.api
 import com.senjya.android.core.model.DownloadScheduler
 import com.senjya.android.core.model.DownloadStatus
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -38,9 +37,8 @@ class SenjyaDownloadNetworkPolicy
         private val preferencesStore: DownloadPreferencesStore,
         private val schedulerOptional: Optional<DownloadScheduler>,
         private val stateLock: DownloadStateLock,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : DownloadNetworkPolicy {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
         override suspend fun reapplyWifiOnlyPolicy() {
             val scheduler = schedulerOptional.orElse(null) ?: return
             withContext(ioDispatcher + NonCancellable) {

@@ -15,7 +15,6 @@ import com.senjya.android.core.model.PagedItems
 import com.senjya.android.core.model.formatEpisodeCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import javax.inject.Inject
@@ -55,10 +54,9 @@ class SenjyaLibraryItemsRepository
     @Inject
     constructor(
         private val serviceFactory: SenjyaServiceFactory,
-        private val catalogCache: CatalogCache = NoOpCatalogCache,
+        private val catalogCache: CatalogCache,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : LibraryItemsRepository {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
         override suspend fun getCachedFirstPage(
             library: Library,
             limit: Int,
@@ -82,11 +80,11 @@ class SenjyaLibraryItemsRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
 
                     val itemsApi =
                         serviceFactory.createAuthenticatedService(ItemsApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response =
                         itemsApi.listLibraryItemsApiV1LibrariesLibraryIdItemsGet(
                             libraryId = library.id,
@@ -97,7 +95,9 @@ class SenjyaLibraryItemsRepository
                     if (!response.isSuccessful) {
                         return@withContext SenjyaNetworkErrorMapper.httpResult(
                             response.code(),
-                            "HTTP ${response.code()}: ${response.message()}",
+                            R.string.error_http_detail_format,
+                            response.code(),
+                            response.message(),
                         )
                     }
                     val body = response.body()
@@ -133,10 +133,10 @@ class SenjyaLibraryItemsRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val itemsApi =
                         serviceFactory.createAuthenticatedService(ItemsApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response =
                         itemsApi.listLibraryFoldersApiV1LibrariesLibraryIdFoldersGet(
                             libraryId = library.id,
@@ -145,7 +145,9 @@ class SenjyaLibraryItemsRepository
                     if (!response.isSuccessful) {
                         return@withContext SenjyaNetworkErrorMapper.httpResult(
                             response.code(),
-                            "HTTP ${response.code()}: ${response.message()}",
+                            R.string.error_http_detail_format,
+                            response.code(),
+                            response.message(),
                         )
                     }
                     val body = response.body()
@@ -173,10 +175,10 @@ class SenjyaLibraryItemsRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val itemsApi =
                         serviceFactory.createAuthenticatedService(ItemsApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response =
                         itemsApi.listLibraryItemsApiV1LibrariesLibraryIdItemsGet(
                             libraryId = library.id,
@@ -188,7 +190,9 @@ class SenjyaLibraryItemsRepository
                     if (!response.isSuccessful) {
                         return@withContext SenjyaNetworkErrorMapper.httpResult(
                             response.code(),
-                            "HTTP ${response.code()}: ${response.message()}",
+                            R.string.error_http_detail_format,
+                            response.code(),
+                            response.message(),
                         )
                     }
                     val body = response.body()

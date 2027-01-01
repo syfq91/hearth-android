@@ -6,7 +6,6 @@ import com.senjya.android.core.model.LibraryRecentlyAddedShelf
 import com.senjya.android.core.model.LibraryType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
@@ -32,10 +31,9 @@ class SenjyaHomeRepository
     @Inject
     constructor(
         private val serviceFactory: SenjyaServiceFactory,
-        private val catalogCache: CatalogCache = NoOpCatalogCache,
+        private val catalogCache: CatalogCache,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : HomeRepository {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
         override suspend fun getCachedHomeShelves(limit: Int): HomeShelves? =
             withContext(ioDispatcher) {
                 val baseUrl = serviceFactory.activeBaseUrl() ?: return@withContext null
@@ -51,10 +49,10 @@ class SenjyaHomeRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(HomeApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
 
                     coroutineScope {
                         // Favorites are grouped per library on the Favorites screen, so fetch

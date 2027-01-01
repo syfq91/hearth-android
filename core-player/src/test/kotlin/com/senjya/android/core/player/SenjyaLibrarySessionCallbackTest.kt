@@ -95,7 +95,8 @@ class SenjyaLibrarySessionCallbackTest {
             homeRepository,
             playlistRepository,
             downloadRepository,
-            AutoArtworkCache(factory),
+            AutoArtworkCache(factory, Dispatchers.Unconfined),
+            Dispatchers.Unconfined,
         ).also { it.mainDispatcher = Dispatchers.Unconfined }
     }
 

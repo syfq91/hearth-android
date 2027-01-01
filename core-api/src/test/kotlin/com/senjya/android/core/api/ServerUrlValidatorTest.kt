@@ -32,6 +32,15 @@ class ServerUrlValidatorTest {
     }
 
     @Test
+    fun `colon-prefixed input returns INVALID_FORMAT`() {
+        val result = ServerUrlValidator.validate(":8009")
+        assertEquals(
+            ServerUrlValidator.ValidationResult.Invalid(UrlValidationError.INVALID_FORMAT),
+            result,
+        )
+    }
+
+    @Test
     fun `bare host defaults to https and strips trailing slash`() {
         val result = ServerUrlValidator.validate("senjya.example.com/")
         assertTrue(result is ServerUrlValidator.ValidationResult.Valid)

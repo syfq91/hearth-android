@@ -46,9 +46,9 @@ fun MiniPlayer(
     onExpand: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
+    modifier: Modifier = Modifier,
     hasLyrics: Boolean = false,
     onShowLyrics: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val track = playback.currentTrack ?: return
     Surface(

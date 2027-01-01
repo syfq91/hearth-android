@@ -43,6 +43,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,15 +57,16 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedIconButton
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import com.senjya.android.core.api.displayLabel
 import com.senjya.android.core.model.AudioTrackOption
 import com.senjya.android.core.model.MediaDetail
 import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.MediaStreamSummary
 import com.senjya.android.core.model.PlaybackTrackSelection
 import com.senjya.android.core.model.SubtitleTrackOption
-import com.senjya.android.core.model.displayLabel
 import com.senjya.android.core.model.formatMediaDisplayTitle
 import com.senjya.android.core.ui.components.SenjyaArtworkImage
+import com.senjya.android.core.ui.resolve
 import com.senjya.android.feature.library.ItemDetailUiState
 import com.senjya.android.feature.library.R as LibraryR
 
@@ -75,8 +77,8 @@ fun TvItemDetailScreen(
     onBackClick: () -> Unit,
     onSeasonSelected: (String) -> Unit,
     onRetryClick: () -> Unit,
-    onRetryEpisodesClick: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onRetryEpisodesClick: () -> Unit = {},
     onToggleFavorite: (() -> Unit)? = null,
     onToggleWatched: (() -> Unit)? = null,
     onPlayClick: ((itemId: String, title: String) -> Unit)? = null,
@@ -693,6 +695,7 @@ private fun TvMediaStreamsCard(
     onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
     onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
 ) {
+    val resources = LocalResources.current
     Surface(
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
@@ -714,8 +717,8 @@ private fun TvMediaStreamsCard(
                         ?: streams.audioTracks.first()
                 TvDropdownRow(
                     label = stringResource(R.string.tv_player_audio),
-                    selectedLabel = selectedAudio.displayLabel(),
-                    options = streams.audioTracks.map { it to it.displayLabel() },
+                    selectedLabel = selectedAudio.displayLabel().resolve(resources),
+                    options = streams.audioTracks.map { it to it.displayLabel().resolve(resources) },
                     onOptionSelected = { track -> onSelectAudioTrack(track) },
                     labelStyle = MaterialTheme.typography.titleSmall,
                     labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -737,15 +740,17 @@ private fun TvMediaStreamsCard(
                             streams.subtitleTracks
                                 .firstOrNull { it.id == trackSelection.subtitleTrackId }
                                 ?.displayLabel()
+                                ?.resolve(resources)
                                 ?: offLabel
                         else ->
                             streams.subtitleTracks
                                 .firstOrNull { it.isDefault }
                                 ?.displayLabel()
+                                ?.resolve(resources)
                                 ?: offLabel
                     }
                 val options: List<Pair<SubtitleTrackOption?, String>> =
-                    listOf(null to offLabel) + streams.subtitleTracks.map { it to it.displayLabel() }
+                    listOf(null to offLabel) + streams.subtitleTracks.map { it to it.displayLabel().resolve(resources) }
                 TvDropdownRow(
                     label = stringResource(R.string.tv_player_subtitles),
                     selectedLabel = selectedSubLabel,

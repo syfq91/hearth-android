@@ -3,6 +3,9 @@ package com.senjya.android.feature.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.senjya.android.core.api.SearchRepository
+import com.senjya.android.core.api.UiStrings
+import com.senjya.android.core.api.resolve
+import com.senjya.android.core.api.toUiMessage
 import com.senjya.android.core.model.SearchResults
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -42,6 +45,7 @@ class SearchViewModel
     @Inject
     constructor(
         private val searchRepository: SearchRepository,
+        private val uiStrings: UiStrings,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(SearchUiState())
         val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
@@ -94,7 +98,7 @@ class SearchViewModel
                 }.onFailure { error ->
                     _uiState.update {
                         it.copy(
-                            resultState = SearchResultState.Error(error.localizedMessage ?: "Unknown error"),
+                            resultState = SearchResultState.Error(error.toUiMessage().resolve(uiStrings)),
                         )
                     }
                 }

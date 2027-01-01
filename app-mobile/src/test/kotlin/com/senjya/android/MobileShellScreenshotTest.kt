@@ -65,9 +65,8 @@ class MobileShellScreenshotTest {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     SenjyaMobileShell(
                         widthSizeClass = WindowWidthSizeClass.Compact,
-                        settingsUiState = sampleSettings,
-                        onSignOutClicked = {},
-                        onChangeServerClicked = {},
+                        state = MobileShellState(settingsUiState = sampleSettings),
+                        actions = MobileShellActions(),
                     )
                 }
             }
@@ -83,9 +82,8 @@ class MobileShellScreenshotTest {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     SenjyaMobileShell(
                         widthSizeClass = WindowWidthSizeClass.Compact,
-                        settingsUiState = sampleSettings,
-                        onSignOutClicked = {},
-                        onChangeServerClicked = {},
+                        state = MobileShellState(settingsUiState = sampleSettings),
+                        actions = MobileShellActions(),
                     )
                 }
             }
@@ -103,9 +101,8 @@ class MobileShellScreenshotTest {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     SenjyaMobileShell(
                         widthSizeClass = WindowWidthSizeClass.Expanded,
-                        settingsUiState = sampleSettings,
-                        onSignOutClicked = {},
-                        onChangeServerClicked = {},
+                        state = MobileShellState(settingsUiState = sampleSettings),
+                        actions = MobileShellActions(),
                     )
                 }
             }
@@ -123,10 +120,8 @@ class MobileShellScreenshotTest {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     SenjyaMobileShell(
                         widthSizeClass = WindowWidthSizeClass.Expanded,
-                        settingsUiState = sampleSettings,
-                        onSignOutClicked = {},
-                        onChangeServerClicked = {},
-                        nowPlaying = samplePlayback,
+                        state = MobileShellState(settingsUiState = sampleSettings, nowPlaying = samplePlayback),
+                        actions = MobileShellActions(),
                     )
                 }
             }

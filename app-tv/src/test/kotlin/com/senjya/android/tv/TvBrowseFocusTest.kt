@@ -28,6 +28,7 @@ import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.feature.library.HomeUiState
 import com.senjya.android.feature.library.LibraryItemsUiState
 import com.senjya.android.feature.library.LibraryListUiState
+import com.senjya.android.feature.settings.SettingsActions
 import com.senjya.android.feature.settings.SettingsUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -140,15 +141,24 @@ class TvBrowseFocusTest {
             var selectedLibraryId by remember { mutableStateOf<String?>(null) }
             MaterialTheme(colorScheme = darkColorScheme()) {
                 TvAppShell(
-                    settingsUiState = SettingsUiState(),
-                    onSignOutClicked = {},
-                    onChangeServerClicked = {},
-                    initialDestination = TvDestination.LIBRARIES,
-                    libraryListUiState = LibraryListUiState.Loaded(listOf(movies)),
-                    libraryItemsUiState = LibraryItemsUiState(library = movies, items = listOf(firstMovie)),
-                    selectedLibraryId = selectedLibraryId,
-                    onLibraryClick = { selectedLibraryId = it.id },
-                    onBackFromLibraryItems = { selectedLibraryId = null },
+                    state =
+                        TvShellState(
+                            settingsUiState = SettingsUiState(),
+                            libraryListUiState = LibraryListUiState.Loaded(listOf(movies)),
+                            libraryItemsUiState = LibraryItemsUiState(library = movies, items = listOf(firstMovie)),
+                            selectedLibraryId = selectedLibraryId,
+                            initialDestination = TvDestination.LIBRARIES,
+                        ),
+                    actions =
+                        TvShellActions(
+                            settings =
+                                SettingsActions(
+                                    onSignOutClicked = {},
+                                    onChangeServerClicked = {},
+                                ),
+                            onLibraryClick = { selectedLibraryId = it.id },
+                            onBackFromLibraryItems = { selectedLibraryId = null },
+                        ),
                 )
             }
         }
@@ -184,16 +194,25 @@ class TvBrowseFocusTest {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 BackHandler(enabled = true) { exitCount++ }
                 TvAppShell(
-                    settingsUiState = SettingsUiState(),
-                    onSignOutClicked = {},
-                    onChangeServerClicked = {},
-                    initialDestination = TvDestination.LIBRARIES,
-                    homeUiState = HomeUiState.Loaded(homeShelves),
-                    libraryListUiState = LibraryListUiState.Loaded(listOf(movies)),
-                    libraryItemsUiState = LibraryItemsUiState(library = movies, items = listOf(firstMovie)),
-                    selectedLibraryId = selectedLibraryId,
-                    onLibraryClick = { selectedLibraryId = it.id },
-                    onBackFromLibraryItems = { selectedLibraryId = null },
+                    state =
+                        TvShellState(
+                            settingsUiState = SettingsUiState(),
+                            homeUiState = HomeUiState.Loaded(homeShelves),
+                            libraryListUiState = LibraryListUiState.Loaded(listOf(movies)),
+                            libraryItemsUiState = LibraryItemsUiState(library = movies, items = listOf(firstMovie)),
+                            selectedLibraryId = selectedLibraryId,
+                            initialDestination = TvDestination.LIBRARIES,
+                        ),
+                    actions =
+                        TvShellActions(
+                            settings =
+                                SettingsActions(
+                                    onSignOutClicked = {},
+                                    onChangeServerClicked = {},
+                                ),
+                            onLibraryClick = { selectedLibraryId = it.id },
+                            onBackFromLibraryItems = { selectedLibraryId = null },
+                        ),
                 )
             }
         }
@@ -246,11 +265,20 @@ class TvBrowseFocusTest {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 BackHandler(enabled = true) { exitCount++ }
                 TvAppShell(
-                    settingsUiState = SettingsUiState(),
-                    onSignOutClicked = {},
-                    onChangeServerClicked = {},
-                    initialDestination = TvDestination.HOME,
-                    homeUiState = HomeUiState.Loaded(homeShelves),
+                    state =
+                        TvShellState(
+                            settingsUiState = SettingsUiState(),
+                            homeUiState = HomeUiState.Loaded(homeShelves),
+                            initialDestination = TvDestination.HOME,
+                        ),
+                    actions =
+                        TvShellActions(
+                            settings =
+                                SettingsActions(
+                                    onSignOutClicked = {},
+                                    onChangeServerClicked = {},
+                                ),
+                        ),
                 )
             }
         }
@@ -285,12 +313,21 @@ class TvBrowseFocusTest {
         composeRule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 TvAppShell(
-                    settingsUiState = SettingsUiState(),
-                    onSignOutClicked = {},
-                    onChangeServerClicked = {},
-                    initialDestination = TvDestination.LIBRARIES,
-                    homeUiState = HomeUiState.Loaded(homeShelves),
-                    libraryListUiState = LibraryListUiState.Loaded(listOf(movies)),
+                    state =
+                        TvShellState(
+                            settingsUiState = SettingsUiState(),
+                            homeUiState = HomeUiState.Loaded(homeShelves),
+                            libraryListUiState = LibraryListUiState.Loaded(listOf(movies)),
+                            initialDestination = TvDestination.LIBRARIES,
+                        ),
+                    actions =
+                        TvShellActions(
+                            settings =
+                                SettingsActions(
+                                    onSignOutClicked = {},
+                                    onChangeServerClicked = {},
+                                ),
+                        ),
                 )
             }
         }
