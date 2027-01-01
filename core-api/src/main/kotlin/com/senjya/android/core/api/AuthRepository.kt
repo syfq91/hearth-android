@@ -12,7 +12,6 @@ import com.senjya.android.core.model.UserSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +54,7 @@ class SenjyaAuthRepository
         private val sessionExpiryBus: SessionExpiryBus,
         private val catalogCache: CatalogCache,
         endpointSelector: ServerEndpointSelector,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : AuthRepository {
         constructor(
             serverConfigStore: ServerConfigStore,
@@ -62,12 +62,14 @@ class SenjyaAuthRepository
             baseOkHttpClient: OkHttpClient,
             sessionExpiryBus: SessionExpiryBus = SessionExpiryBus(),
             catalogCache: CatalogCache,
+            ioDispatcher: CoroutineDispatcher,
         ) : this(
             serverConfigStore = serverConfigStore,
             tokenStore = tokenStore,
             baseOkHttpClient = baseOkHttpClient,
             sessionExpiryBus = sessionExpiryBus,
             catalogCache = catalogCache,
+            ioDispatcher = ioDispatcher,
             endpointSelector =
                 ServerEndpointSelector(
                     serverConfigStore = serverConfigStore,
@@ -75,7 +77,6 @@ class SenjyaAuthRepository
                 ),
         )
 
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
         private val appScope = CoroutineScope(SupervisorJob() + ioDispatcher)
         private val pendingLogoutJob = AtomicReference<Job?>(null)
 

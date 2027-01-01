@@ -5,7 +5,6 @@ import com.senjya.android.core.model.Library
 import com.senjya.android.core.model.LibraryType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import java.io.IOException
@@ -27,9 +26,8 @@ class SenjyaLibraryRepository
     constructor(
         private val serviceFactory: SenjyaServiceFactory,
         private val catalogCache: CatalogCache,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : LibraryRepository {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
         override suspend fun getCachedLibraries(): List<Library>? =
             withContext(ioDispatcher) {
                 val baseUrl = serviceFactory.activeBaseUrl() ?: return@withContext null

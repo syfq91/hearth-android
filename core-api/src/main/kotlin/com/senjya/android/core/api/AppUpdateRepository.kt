@@ -2,7 +2,6 @@ package com.senjya.android.core.api
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -38,8 +37,8 @@ class GitHubAppUpdateRepository
     @Inject
     constructor(
         private val okHttpClient: OkHttpClient,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : AppUpdateRepository {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
         private val json = Json { ignoreUnknownKeys = true }
 
         override suspend fun checkForUpdate(

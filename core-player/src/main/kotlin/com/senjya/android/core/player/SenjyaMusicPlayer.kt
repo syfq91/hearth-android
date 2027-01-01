@@ -21,6 +21,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
+import com.senjya.android.core.api.IoDispatcher
 import com.senjya.android.core.api.SenjyaServiceFactory
 import com.senjya.android.core.model.MusicPlaybackState
 import com.senjya.android.core.model.MusicQueue
@@ -29,6 +30,7 @@ import com.senjya.android.core.model.MusicTrack
 import com.senjya.android.core.model.sanitizePathSegment
 import com.senjya.android.core.model.toFileUriString
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -100,6 +102,7 @@ class SenjyaMusicPlayer
         @ApplicationContext private val context: Context,
         private val serviceFactory: SenjyaServiceFactory,
         private val artworkCache: AutoArtworkCache,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : MusicPlayerController {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -463,7 +466,7 @@ class SenjyaMusicPlayer
             trackId: String,
             bytes: ByteArray,
         ): String? =
-            withContext(Dispatchers.IO) {
+            withContext(ioDispatcher) {
                 runCatching {
                     val dir = File(context.cacheDir, "embedded_artwork").apply { mkdirs() }
                     if (artworkPruneDone.compareAndSet(false, true)) {

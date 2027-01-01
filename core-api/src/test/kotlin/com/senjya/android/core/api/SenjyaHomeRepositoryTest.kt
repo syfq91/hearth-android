@@ -8,6 +8,7 @@ import com.senjya.android.core.api.generated.models.WatchStateResponse
 import com.senjya.android.core.model.LoginResult
 import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.ServerConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
@@ -37,11 +38,12 @@ class SenjyaHomeRepositoryTest {
                 )
             val tokenStore = InMemoryTokenStore()
             val client = OkHttpClient()
-            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache)
+            val authRepo =
+                SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
             assertTrue(authRepo.login(user, password) is LoginResult.Success)
 
             val factory = SenjyaServiceFactory(serverStore, tokenStore, client, SessionExpiryBus())
-            val repo = SenjyaHomeRepository(factory, NoOpCatalogCache)
+            val repo = SenjyaHomeRepository(factory, NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
             val result = repo.getHomeShelves(limit = 10)
             assertTrue("Expected success, got $result", result.isSuccess)
 

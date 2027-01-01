@@ -1,5 +1,6 @@
 package com.senjya.android.core.api
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
@@ -95,7 +96,7 @@ class AppUpdateRepositoryTest {
     @Test
     fun `downloadUpdate fails closed when the checksum is missing or not allowed`() =
         runTest {
-            val repo = GitHubAppUpdateRepository(OkHttpClient())
+            val repo = GitHubAppUpdateRepository(OkHttpClient(), ioDispatcher = Dispatchers.IO)
             val dir = File(System.getProperty("java.io.tmpdir"), "senjya-update-test-${System.nanoTime()}")
             try {
                 val info =

@@ -3,11 +3,11 @@ package com.senjya.android.core.player
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import com.senjya.android.core.api.IoDispatcher
 import com.senjya.android.core.api.SenjyaServiceFactory
 import com.senjya.android.core.model.readBytesBounded
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import java.io.ByteArrayOutputStream
@@ -29,8 +29,8 @@ class AutoArtworkCache
     @Inject
     constructor(
         private val serviceFactory: SenjyaServiceFactory,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
         private val cache =
             object : LruCache<String, ByteArray>(ARTWORK_CACHE_KB) {
                 override fun sizeOf(

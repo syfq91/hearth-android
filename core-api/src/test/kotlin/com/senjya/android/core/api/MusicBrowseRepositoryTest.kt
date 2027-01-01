@@ -1,6 +1,7 @@
 package com.senjya.android.core.api
 
 import com.senjya.android.core.model.ServerConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -34,7 +35,7 @@ class MusicBrowseRepositoryTest {
             )
         val factory =
             SenjyaServiceFactory(store, InMemoryTokenStore(), OkHttpClient(), SessionExpiryBus())
-        return SenjyaMusicRepository(factory)
+        return SenjyaMusicRepository(factory, ioDispatcher = Dispatchers.IO)
     }
 
     private fun jsonResponse(body: String): MockResponse =

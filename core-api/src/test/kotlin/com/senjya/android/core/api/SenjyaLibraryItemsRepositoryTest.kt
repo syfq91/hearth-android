@@ -3,6 +3,7 @@ package com.senjya.android.core.api
 import com.senjya.android.core.model.LibraryType
 import com.senjya.android.core.model.LoginResult
 import com.senjya.android.core.model.ServerConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertTrue
@@ -31,13 +32,14 @@ class SenjyaLibraryItemsRepositoryTest {
                 )
             val tokenStore = InMemoryTokenStore()
             val client = OkHttpClient()
-            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache)
+            val authRepo =
+                SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
             val loginResult = authRepo.login(user, password)
             assertTrue("Login failed: $loginResult", loginResult is LoginResult.Success)
 
             val factory = SenjyaServiceFactory(serverStore, tokenStore, client, SessionExpiryBus())
-            val libraries = SenjyaLibraryRepository(factory, NoOpCatalogCache).getLibraries().getOrThrow()
-            val itemsRepo = SenjyaLibraryItemsRepository(factory, NoOpCatalogCache)
+            val libraries = SenjyaLibraryRepository(factory, NoOpCatalogCache, ioDispatcher = Dispatchers.IO).getLibraries().getOrThrow()
+            val itemsRepo = SenjyaLibraryItemsRepository(factory, NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
 
             val bookLibrary = libraries.firstOrNull { it.type == LibraryType.BOOK }
             if (bookLibrary != null) {

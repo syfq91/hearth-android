@@ -24,6 +24,7 @@ import com.google.common.util.concurrent.ListeningExecutorService
 import com.google.common.util.concurrent.MoreExecutors
 import com.senjya.android.core.api.DownloadRepository
 import com.senjya.android.core.api.HomeRepository
+import com.senjya.android.core.api.IoDispatcher
 import com.senjya.android.core.api.MusicRepository
 import com.senjya.android.core.api.PlaylistRepository
 import com.senjya.android.core.model.MediaItemType
@@ -94,8 +95,8 @@ class SenjyaLibrarySessionCallback
         private val playlistRepository: PlaylistRepository,
         private val downloadRepository: DownloadRepository,
         private val artworkCache: AutoArtworkCache,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : MediaLibrarySession.Callback {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
         internal var mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
         private val executor: ListeningExecutorService =
             MoreExecutors.listeningDecorator(Executors.newCachedThreadPool())

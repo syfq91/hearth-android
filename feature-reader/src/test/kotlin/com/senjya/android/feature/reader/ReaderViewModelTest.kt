@@ -72,6 +72,7 @@ class ReaderViewModelTest {
                 bookRepository = FakeBookRepository(),
                 publicationLoader = FakePublicationLoader(),
                 preferencesStore = store,
+                ioDispatcher = Dispatchers.Unconfined,
             )
 
         vm.setTheme(ReaderTheme.DARK)
@@ -118,6 +119,7 @@ class ReaderViewModelTest {
                 bookRepository = FakeBookRepository(),
                 publicationLoader = FakePublicationLoader(),
                 preferencesStore = InMemoryReaderPreferencesStore(),
+                ioDispatcher = Dispatchers.Unconfined,
             )
 
         vm.setShowToc(true)
@@ -138,6 +140,7 @@ class ReaderViewModelTest {
                     bookRepository = repo,
                     publicationLoader = FakePublicationLoader(),
                     preferencesStore = InMemoryReaderPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
                 )
             vm.openBook("book-42", "Sample", listOf("epub"))
             vm.onLocationChanged("""{"href":"ch2.xhtml"}""", 45.5, "Chapter 2")
@@ -165,6 +168,7 @@ class ReaderViewModelTest {
                     bookRepository = repo,
                     publicationLoader = FakePublicationLoader(),
                     preferencesStore = store,
+                    ioDispatcher = Dispatchers.Unconfined,
                 )
 
             vm.openBook("cbz-rtl", "Manga", listOf("cbz"))
@@ -187,6 +191,7 @@ class ReaderViewModelTest {
                     bookRepository = repo,
                     publicationLoader = FakePublicationLoader(),
                     preferencesStore = InMemoryReaderPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
                 )
             vm.openBook("cbr-1", "Sample Comic", listOf("cbr"))
             runCurrent()
@@ -219,6 +224,7 @@ class ReaderViewModelTest {
                     bookRepository = repo,
                     publicationLoader = loader,
                     preferencesStore = InMemoryReaderPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
                 )
 
             vm.openBook("cbz-1", "Sample CBZ", listOf("cbz"))
@@ -253,6 +259,7 @@ class ReaderViewModelTest {
                     bookRepository = repo,
                     publicationLoader = loader,
                     preferencesStore = InMemoryReaderPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
                 )
 
             vm.openBook("cbz-cached", "Cached CBZ", listOf("cbz"))
@@ -280,6 +287,7 @@ class ReaderViewModelTest {
                     bookRepository = repo,
                     publicationLoader = loader,
                     preferencesStore = InMemoryReaderPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
                 )
 
             vm.openBook("cbz-no-pages", "No Pages CBZ", listOf("cbz"))
@@ -298,6 +306,7 @@ class ReaderViewModelTest {
                 publicationLoader = FakePublicationLoader(),
                 preferencesStore = InMemoryReaderPreferencesStore(),
                 localProgressStore = store,
+                ioDispatcher = Dispatchers.Unconfined,
             )
 
         vm.openBook("book-42", "Sample", listOf("epub"))
@@ -321,6 +330,7 @@ class ReaderViewModelTest {
                     preferencesStore = InMemoryReaderPreferencesStore(),
                     downloadRepository = downloads,
                     localProgressStore = store,
+                    ioDispatcher = Dispatchers.Unconfined,
                 )
 
             vm.openBook("book-9", "Sample", listOf("epub"))
@@ -363,6 +373,7 @@ class ReaderViewModelTest {
                     publicationLoader = FakePublicationLoader(),
                     preferencesStore = InMemoryReaderPreferencesStore(),
                     localProgressStore = store,
+                    ioDispatcher = Dispatchers.Unconfined,
                 )
 
             vm.openBook("cbr-1", "Sample Comic", listOf("cbr"))
@@ -401,6 +412,7 @@ class ReaderViewModelTest {
                     publicationLoader = FakePublicationLoader(),
                     preferencesStore = InMemoryReaderPreferencesStore(),
                     localProgressStore = store,
+                    ioDispatcher = Dispatchers.Unconfined,
                 )
 
             vm.openBook("cbr-1", "Sample Comic", listOf("cbr"))
@@ -417,6 +429,7 @@ class ReaderViewModelTest {
                     bookRepository = FakeBookRepository(),
                     publicationLoader = FakePublicationLoader(),
                     preferencesStore = InMemoryReaderPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
                 )
             vm.openBook("cbr-1", "Sample Comic", listOf("cbr"))
             runCurrent()
@@ -445,6 +458,7 @@ class ReaderViewModelTest {
                     bookRepository = FakeBookRepository(),
                     publicationLoader = FakePublicationLoader(),
                     preferencesStore = InMemoryReaderPreferencesStore(),
+                    ioDispatcher = Dispatchers.Unconfined,
                 )
             vm.openBook("cbr-1", "Sample Comic", listOf("cbr"))
             runCurrent()

@@ -7,6 +7,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.SubtitleView
 import com.senjya.android.core.api.DownloadRepository
+import com.senjya.android.core.api.IoDispatcher
 import com.senjya.android.core.api.PlaybackPreferences
 import com.senjya.android.core.api.PlaybackPreferencesStore
 import com.senjya.android.core.api.PlaybackRepository
@@ -33,9 +34,9 @@ import com.senjya.android.core.player.FinalPlaybackPositionWriter
 import com.senjya.android.core.player.SenjyaPlayerHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
@@ -93,6 +94,7 @@ class VideoPlayerViewModel
         private val playbackPreferencesStore: PlaybackPreferencesStore,
         private val downloadRepository: DownloadRepository? = null,
         private val finalPositionWriter: FinalPlaybackPositionWriter? = null,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private val resolving = MutableStateFlow(false)
         private val resolveError = MutableStateFlow<String?>(null)
@@ -163,7 +165,7 @@ class VideoPlayerViewModel
         // best effort and must never crash the process on exit.
         private val finalSyncScope =
             CoroutineScope(
-                SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> },
+                SupervisorJob() + ioDispatcher + CoroutineExceptionHandler { _, _ -> },
             )
 
         init {

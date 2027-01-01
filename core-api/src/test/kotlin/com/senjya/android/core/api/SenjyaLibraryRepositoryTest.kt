@@ -1,6 +1,7 @@
 package com.senjya.android.core.api
 
 import com.senjya.android.core.model.ServerConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertTrue
@@ -18,7 +19,7 @@ class SenjyaLibraryRepositoryTest {
                     baseOkHttpClient = OkHttpClient(),
                     sessionExpiryBus = SessionExpiryBus(),
                 )
-            val repo = SenjyaLibraryRepository(factory, NoOpCatalogCache)
+            val repo = SenjyaLibraryRepository(factory, NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
             val result = repo.getLibraries()
             assertTrue(result.isFailure)
         }
@@ -44,12 +45,13 @@ class SenjyaLibraryRepositoryTest {
                 )
             val tokenStore = InMemoryTokenStore()
             val client = OkHttpClient()
-            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache)
+            val authRepo =
+                SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
             val loginResult = authRepo.login(user, password)
             assertTrue("Login failed: $loginResult", loginResult is com.senjya.android.core.model.LoginResult.Success)
 
             val factory = SenjyaServiceFactory(serverStore, tokenStore, client, SessionExpiryBus())
-            val repo = SenjyaLibraryRepository(factory, NoOpCatalogCache)
+            val repo = SenjyaLibraryRepository(factory, NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
             val librariesResult = repo.getLibraries()
             assertTrue("Expected success, got $librariesResult", librariesResult.isSuccess)
             val libraries = librariesResult.getOrThrow()

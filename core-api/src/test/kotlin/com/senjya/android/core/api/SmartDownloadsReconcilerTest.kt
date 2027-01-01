@@ -12,6 +12,7 @@ import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.MusicTrack
 import com.senjya.android.core.model.PendingProgressSync
 import com.senjya.android.core.model.SeasonInfo
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -34,6 +35,7 @@ class SmartDownloadsReconcilerTest {
                     homeRepository = FakeHomeRepository(Result.success(HomeShelves())),
                     detailRepository = FakeDetailRepository(),
                     downloadRepository = downloads,
+                    ioDispatcher = Dispatchers.IO,
                 )
 
             val report = reconciler.reconcile().getOrThrow()
@@ -59,6 +61,7 @@ class SmartDownloadsReconcilerTest {
                     homeRepository = FakeHomeRepository(Result.success(HomeShelves())),
                     detailRepository = FakeDetailRepository(),
                     downloadRepository = downloads,
+                    ioDispatcher = Dispatchers.IO,
                 )
 
             val result = reconciler.reconcile()
@@ -148,6 +151,7 @@ class SmartDownloadsReconcilerTest {
                     homeRepository = FakeHomeRepository(Result.success(shelves)),
                     detailRepository = details,
                     downloadRepository = downloads,
+                    ioDispatcher = Dispatchers.IO,
                 )
 
             val report = reconciler.reconcile().getOrThrow()

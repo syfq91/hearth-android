@@ -6,7 +6,6 @@ import com.senjya.android.core.model.BookReadingProgress
 import com.senjya.android.core.model.MediaDetail
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -57,9 +56,8 @@ class SenjyaBookRepository
     @Inject
     constructor(
         private val serviceFactory: SenjyaServiceFactory,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : BookRepository {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
         override suspend fun getBookDetail(bookId: String): Result<MediaDetail.Book> =
             withContext(ioDispatcher) {
                 try {

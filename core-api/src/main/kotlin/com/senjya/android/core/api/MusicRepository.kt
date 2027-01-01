@@ -18,7 +18,6 @@ import com.senjya.android.core.model.MusicTrack
 import com.senjya.android.core.model.ParsedLyrics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.math.BigDecimal
@@ -88,13 +87,16 @@ class SenjyaMusicRepository
     constructor(
         private val serviceFactory: SenjyaServiceFactory,
         private val capabilitiesProvider: DevicePlaybackCapabilitiesProvider,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : MusicRepository {
-        constructor(serviceFactory: SenjyaServiceFactory) : this(
+        constructor(
+            serviceFactory: SenjyaServiceFactory,
+            ioDispatcher: CoroutineDispatcher,
+        ) : this(
             serviceFactory,
             DevicePlaybackCapabilitiesProvider.withoutContext(),
+            ioDispatcher,
         )
-
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
         override suspend fun getAlbum(albumId: String): Result<MusicAlbum> =
             withContext(ioDispatcher) {

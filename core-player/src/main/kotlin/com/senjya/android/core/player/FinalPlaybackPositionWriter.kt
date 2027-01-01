@@ -1,10 +1,11 @@
 package com.senjya.android.core.player
 
+import com.senjya.android.core.api.IoDispatcher
 import com.senjya.android.core.api.PlaybackRepository
 import com.senjya.android.core.model.PlaybackProgressState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -36,8 +37,9 @@ class FinalPlaybackPositionWriter(
     @Inject
     constructor(
         playbackRepository: PlaybackRepository,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ) : this(
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        scope = CoroutineScope(SupervisorJob() + ioDispatcher),
         write = { snapshot ->
             playbackRepository
                 .reportProgress(

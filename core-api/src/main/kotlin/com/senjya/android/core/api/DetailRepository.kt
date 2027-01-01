@@ -21,7 +21,6 @@ import com.senjya.android.core.model.SubtitleTrackOption
 import com.senjya.android.core.model.TrackInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import retrofit2.Response
 import retrofit2.http.GET
@@ -69,9 +68,8 @@ class SenjyaDetailRepository
     constructor(
         private val serviceFactory: SenjyaServiceFactory,
         private val catalogCache: CatalogCache,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : DetailRepository {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
         override suspend fun getCachedDetail(
             itemId: String,
             type: MediaItemType,

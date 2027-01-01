@@ -7,7 +7,6 @@ import com.senjya.android.core.model.MusicPlaylistDetail
 import com.senjya.android.core.model.MusicTrack
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import javax.inject.Inject
@@ -28,9 +27,8 @@ class SenjyaPlaylistRepository
     @Inject
     constructor(
         private val serviceFactory: SenjyaServiceFactory,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : PlaylistRepository {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
         override suspend fun getPlaylists(): Result<List<MusicPlaylist>> =
             withContext(ioDispatcher) {
                 try {

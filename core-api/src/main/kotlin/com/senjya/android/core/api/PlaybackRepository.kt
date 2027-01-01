@@ -30,7 +30,6 @@ import com.senjya.android.core.model.PlaybackSession
 import com.senjya.android.core.model.SubtitleTrackOption
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.math.BigDecimal
@@ -87,9 +86,8 @@ class SenjyaPlaybackRepository
         private val serviceFactory: SenjyaServiceFactory,
         private val deviceIdentityStore: DeviceIdentityStore,
         private val capabilitiesProvider: DevicePlaybackCapabilitiesProvider,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : PlaybackRepository {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
         override suspend fun negotiatePlayback(
             itemId: String,
             quality: PlaybackQuality,

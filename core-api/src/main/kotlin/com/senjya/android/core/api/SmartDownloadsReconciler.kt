@@ -6,7 +6,6 @@ import com.senjya.android.core.model.MediaDetail
 import com.senjya.android.core.model.MediaItemType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.util.Optional
@@ -78,9 +77,8 @@ class SmartDownloadsReconciler
         private val homeRepository: HomeRepository,
         private val detailRepository: DetailRepository,
         private val downloadRepository: DownloadRepository,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
         suspend fun reconcile(): Result<SmartDownloadsReport> =
             withContext(ioDispatcher) {
                 try {

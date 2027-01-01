@@ -2,6 +2,7 @@ package com.senjya.android.core.api
 
 import com.senjya.android.core.model.ServerConnectionResult
 import com.senjya.android.core.model.UrlValidationError
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -17,7 +18,7 @@ import java.io.IOException
 
 class SenjyaServerConnectionRepositoryTest {
     private val store = InMemoryServerConfigStore()
-    private val repository = SenjyaServerConnectionRepository(store, OkHttpClient(), NoOpCatalogCache)
+    private val repository = SenjyaServerConnectionRepository(store, OkHttpClient(), NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
 
     @Test
     fun `invalid address returns InvalidUrl without saving`() =
@@ -54,7 +55,7 @@ class SenjyaServerConnectionRepositoryTest {
                     }
                     null
                 }
-            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache)
+            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
 
             val result = repo.connect("192.168.0.100:8009", allowCleartext = true)
 
@@ -83,7 +84,7 @@ class SenjyaServerConnectionRepositoryTest {
                     }
                     null
                 }
-            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache)
+            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
 
             val result = repo.connect("https://192.168.0.100:8009", allowCleartext = true)
 
@@ -97,7 +98,7 @@ class SenjyaServerConnectionRepositoryTest {
         runTest {
             val attemptedUrls = mutableListOf<String>()
             val client = fakeProbeClient(attemptedUrls) { null }
-            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache)
+            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
 
             val result = repo.connect("senjya.example.com", allowCleartext = true)
 
@@ -184,7 +185,7 @@ class SenjyaServerConnectionRepositoryTest {
         runTest {
             val attemptedUrls = java.util.Collections.synchronizedList(mutableListOf<String>())
             val client = fakeProbeClient(attemptedUrls) { null }
-            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache)
+            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
 
             val result =
                 repo.connect(
@@ -218,7 +219,7 @@ class SenjyaServerConnectionRepositoryTest {
                     }
                     null
                 }
-            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache)
+            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
 
             val result =
                 repo.connect(
@@ -243,7 +244,7 @@ class SenjyaServerConnectionRepositoryTest {
                     }
                     null
                 }
-            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache)
+            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache, ioDispatcher = Dispatchers.IO)
 
             val result =
                 repo.connect(
@@ -272,7 +273,7 @@ class SenjyaServerConnectionRepositoryTest {
                 )
             val attemptedUrls = java.util.Collections.synchronizedList(mutableListOf<String>())
             val client = fakeProbeClient(attemptedUrls) { null }
-            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache, selector)
+            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache, selector, ioDispatcher = Dispatchers.IO)
 
             store.save(
                 com.senjya.android.core.model.ServerConfig(

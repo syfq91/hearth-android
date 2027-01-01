@@ -1,10 +1,12 @@
 package com.senjya.android.feature.reader
 
-import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.senjya.android.core.api.AndroidDeviceInfoProvider
 import com.senjya.android.core.api.BookRepository
+import com.senjya.android.core.api.DeviceInfoProvider
 import com.senjya.android.core.api.DownloadRepository
+import com.senjya.android.core.api.IoDispatcher
 import com.senjya.android.core.api.LocalReadingProgressStore
 import com.senjya.android.core.api.ReaderPreferencesStore
 import com.senjya.android.core.model.BookReadingProgress
@@ -21,6 +23,7 @@ import com.senjya.android.core.model.ReaderPreferences
 import com.senjya.android.core.model.ReaderTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -82,6 +85,8 @@ class ReaderViewModel
         private val preferencesStore: ReaderPreferencesStore,
         private val downloadRepository: DownloadRepository? = null,
         private val localProgressStore: LocalReadingProgressStore? = null,
+        private val deviceInfoProvider: DeviceInfoProvider = AndroidDeviceInfoProvider,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private val _uiState =
             MutableStateFlow(
@@ -94,7 +99,7 @@ class ReaderViewModel
         private var syncDebounceJob: Job? = null
         private val syncScope =
             CoroutineScope(
-                SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> },
+                SupervisorJob() + ioDispatcher + CoroutineExceptionHandler { _, _ -> },
             )
         private var lastFormats: List<String> = emptyList()
         private var latestLocator: String? = null
@@ -188,7 +193,7 @@ class ReaderViewModel
             bookId: String,
             cbzFile: File,
         ) {
-            val entries = withContext(Dispatchers.IO) { CbzArchiveReader.listImageEntries(cbzFile) }
+            val entries = withContext(ioDispatcher) { CbzArchiveReader.listImageEntries(cbzFile) }
             if (entries.isEmpty()) {
                 openServerStreamedComic(bookId, ReaderFormat.CBZ, backgroundDownload = false)
                 return
@@ -475,7 +480,7 @@ class ReaderViewModel
                     locator = locator,
                     percentage = percentage,
                     completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
-                    deviceName = Build.MODEL,
+                    deviceName = deviceInfoProvider.deviceName(),
                 )
             if (result.isSuccess) {
                 lastSyncedLocator = locator
@@ -591,7 +596,7 @@ class ReaderViewModel
                                 locator = locator,
                                 percentage = percentage,
                                 completed = percentage >= BookRepository.COMPLETED_PERCENTAGE_THRESHOLD,
-                                deviceName = Build.MODEL,
+                                deviceName = deviceInfoProvider.deviceName(),
                             )
                         if (result.isSuccess) {
                             localProgressStore?.markSynced(bookId, locator)

@@ -3,7 +3,6 @@ package com.senjya.android.core.api
 import com.senjya.android.core.api.generated.apis.UsersApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import javax.inject.Inject
@@ -22,9 +21,8 @@ class SenjyaUserPreferencesRepository
     constructor(
         private val serviceFactory: SenjyaServiceFactory,
         private val playbackPreferencesStore: PlaybackPreferencesStore,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : UserPreferencesRepository {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
         override suspend fun syncServerDefaults(): Result<Unit> =
             withContext(ioDispatcher) {
                 try {

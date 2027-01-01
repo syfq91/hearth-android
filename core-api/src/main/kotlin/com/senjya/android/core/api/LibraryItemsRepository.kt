@@ -15,7 +15,6 @@ import com.senjya.android.core.model.PagedItems
 import com.senjya.android.core.model.formatEpisodeCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import javax.inject.Inject
@@ -56,9 +55,8 @@ class SenjyaLibraryItemsRepository
     constructor(
         private val serviceFactory: SenjyaServiceFactory,
         private val catalogCache: CatalogCache,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : LibraryItemsRepository {
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
         override suspend fun getCachedFirstPage(
             library: Library,
             limit: Int,
