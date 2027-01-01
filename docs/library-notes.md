@@ -10,7 +10,7 @@ Verification of mandated media and reading libraries against project `minSdk 24`
 |---|---|---|---|---|
 | **AndroidX Media3** | `androidx.media3:media3-*` | `1.11.2` | 24 (matches project floor) | Apache-2.0 |
 | **libass-android (`ass-media`)** | `io.github.peerless2012:ass-media` | `0.5.1` (stable; `0.6.0-beta01` available) | 21 | MIT (bundles native `libass` stack) |
-| **Readium Kotlin Toolkit** | `org.readium.kotlin-toolkit:readium-*` | `3.4.0` (project uses Kotlin `2.4.21`) | 24 | BSD 3-Clause |
+| **Readium Kotlin Toolkit** | `org.readium.kotlin-toolkit:readium-*` | `3.4.0` (project uses Kotlin `2.5.0`) | 24 | BSD 3-Clause |
 
 ---
 

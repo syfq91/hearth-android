@@ -1,6 +1,6 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 ksp = "2.3.16"
 hilt = "2.61"
 composeBom = "2026.12.00"
@@ -23,13 +23,13 @@ fragmentKtx = "1.9.2"
 workManager = "2.12.0"
 room = "2.8.5"
 ktlint = "15.0.1"
-roborazzi = "1.84.0"
+roborazzi = "1.85.0"
 robolectric = "4.18.1"
 mockito = "5.25.0"
 junit = "4.13.2"
 coroutinesTest = "1.11.0"
 turbine = "1.2.1"
-openapiGenerator = "7.28.0"
+openapiGenerator = "7.29.0"
 desugarJdkLibs = "2.1.5"
 
 [libraries]
