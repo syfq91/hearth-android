@@ -26,6 +26,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,14 +59,16 @@ import com.senjya.android.core.model.LibraryType
 import com.senjya.android.core.model.MediaDetail
 import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.MusicArtist
+import com.senjya.android.core.model.MusicPlaybackState
+import com.senjya.android.core.model.ParsedLyrics
 import com.senjya.android.core.model.ServerConnectionResult
 import com.senjya.android.core.model.formatMediaDisplayTitle
 import com.senjya.android.core.model.toOfflineMusicTrack
+import com.senjya.android.core.player.finishVideoPlayback
 import com.senjya.android.core.ui.components.SenjyaLogo
 import com.senjya.android.core.ui.components.SenjyaLogoLayout
 import com.senjya.android.core.ui.input.TriggerKeySynthesizer
 import com.senjya.android.core.ui.theme.SenjyaTheme
-import com.senjya.android.core.player.finishVideoPlayback
 import com.senjya.android.feature.library.DownloadsViewModel
 import com.senjya.android.feature.library.HomeUiState
 import com.senjya.android.feature.library.HomeViewModel
@@ -78,6 +81,7 @@ import com.senjya.android.feature.music.LyricsScreen
 import com.senjya.android.feature.music.MiniPlayer
 import com.senjya.android.feature.music.MusicBrowseViewModel
 import com.senjya.android.feature.music.NowPlayingScreen
+import com.senjya.android.feature.music.NowPlayingUiState
 import com.senjya.android.feature.music.NowPlayingViewModel
 import com.senjya.android.feature.reader.BookReaderScreen
 import com.senjya.android.feature.reader.ReaderViewModel
@@ -313,13 +317,15 @@ class MainActivity : FragmentActivity() {
                             val readerState by readerVm.uiState.collectAsStateWithLifecycle()
                             val downloadsVm: DownloadsViewModel = hiltViewModel()
                             val downloadsState by downloadsVm.uiState.collectAsStateWithLifecycle()
-                            var selectedLibraryId by rememberSaveable { mutableStateOf<String?>(null) }
-                            var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
-                            var selectedItemType by rememberSaveable { mutableStateOf<String?>(null) }
-                            var showDownloads by rememberSaveable { mutableStateOf(false) }
-                            var playingItemId by rememberSaveable { mutableStateOf<String?>(null) }
-                            var showNowPlaying by rememberSaveable { mutableStateOf(false) }
-                            var readingBookId by rememberSaveable { mutableStateOf<String?>(null) }
+                            val navigation =
+                                rememberSaveable(saver = MobileNavigationState.Saver) { MobileNavigationState() }
+                            var selectedLibraryId by navigation.selectedLibraryIdState
+                            var selectedItemId by navigation.selectedItemIdState
+                            var selectedItemType by navigation.selectedItemTypeState
+                            var showDownloads by navigation.showDownloadsState
+                            var playingItemId by navigation.playingItemIdState
+                            var showNowPlaying by navigation.showNowPlayingState
+                            var readingBookId by navigation.readingBookIdState
                             val isMediaActive = playingItemId != null || readingBookId != null
                             if (settingsState.showUpdateDialog && !isMediaActive) {
                                 AppUpdateDialog(
@@ -394,6 +400,28 @@ class MainActivity : FragmentActivity() {
                                     !nowPlayingState.isLoadingAlbum
                                 ) {
                                     showNowPlaying = false
+                                }
+                            }
+
+                            val openMusicArtist: (String, String?) -> Unit = { artistId, artistName ->
+                                val musicLibrary =
+                                    (libraryState as? LibraryListUiState.Loaded)
+                                        ?.libraries
+                                        ?.firstOrNull { it.type == LibraryType.MUSIC }
+                                if (musicLibrary != null) {
+                                    showNowPlaying = false
+                                    selectedItemId = null
+                                    selectedLibraryId = musicLibrary.id
+                                    musicVm.openArtist(
+                                        library = musicLibrary,
+                                        artist =
+                                            MusicArtist(
+                                                id = artistId,
+                                                name = artistName.orEmpty(),
+                                                albumCount = 0,
+                                                trackCount = 0,
+                                            ),
+                                    )
                                 }
                             }
 
@@ -552,49 +580,21 @@ class MainActivity : FragmentActivity() {
                                     if (showNowPlaying) {
                                         BackHandler { showNowPlaying = false }
                                         Surface(modifier = Modifier.fillMaxSize()) {
-                                            NowPlayingScreen(
+                                            MobileNowPlayingOverlay(
                                                 uiState = nowPlayingState,
+                                                nowPlayingVm = nowPlayingVm,
                                                 onCollapseClick = { showNowPlaying = false },
                                                 onCloseClick = {
                                                     nowPlayingVm.releasePlayer()
                                                     showNowPlaying = false
                                                 },
-                                                onTogglePlayPause = nowPlayingVm::togglePlayPause,
-                                                onNext = nowPlayingVm::next,
-                                                onPrevious = nowPlayingVm::previous,
-                                                onSeekTo = nowPlayingVm::seekTo,
-                                                onToggleShuffle = nowPlayingVm::toggleShuffle,
-                                                onCycleRepeat = nowPlayingVm::cycleRepeatMode,
-                                                onMoveInQueue = { from, to -> nowPlayingVm.moveInQueue(from, to) },
-                                                onRemoveFromQueue = nowPlayingVm::removeFromQueue,
-                                                onTrackClick = nowPlayingVm::playTrackAt,
-                                                onRetryClick = nowPlayingVm::retryLastAlbum,
                                                 onToggleLyrics = {
                                                     nowPlayingVm.setLyricsVisible(true)
                                                     showNowPlaying = false
                                                 },
-                                                onToggleFavorite = nowPlayingVm::toggleFavorite,
                                                 onArtistClick = { artistId, artistName ->
-                                                    val musicLibrary =
-                                                        (libraryState as? LibraryListUiState.Loaded)
-                                                            ?.libraries
-                                                            ?.firstOrNull { it.type == LibraryType.MUSIC }
-                                                    if (musicLibrary != null) {
-                                                        showNowPlaying = false
-                                                        closeReader()
-                                                        selectedItemId = null
-                                                        selectedLibraryId = musicLibrary.id
-                                                        musicVm.openArtist(
-                                                            library = musicLibrary,
-                                                            artist =
-                                                                MusicArtist(
-                                                                    id = artistId,
-                                                                    name = artistName.orEmpty(),
-                                                                    albumCount = 0,
-                                                                    trackCount = 0,
-                                                                ),
-                                                        )
-                                                    }
+                                                    closeReader()
+                                                    openMusicArtist(artistId, artistName)
                                                 },
                                                 modifier = Modifier.safeDrawingPadding(),
                                             )
@@ -602,17 +602,15 @@ class MainActivity : FragmentActivity() {
                                     } else if (showingLyricsOverlay) {
                                         BackHandler { nowPlayingVm.setLyricsVisible(false) }
                                         Surface(modifier = Modifier.fillMaxSize()) {
-                                            LyricsScreen(
+                                            MobileLyricsOverlay(
                                                 lyrics = lyrics,
                                                 playback = nowPlayingState.playback,
+                                                nowPlayingVm = nowPlayingVm,
                                                 onClose = { nowPlayingVm.setLyricsVisible(false) },
                                                 onClosePlayerClick = {
                                                     nowPlayingVm.releasePlayer()
                                                     showNowPlaying = false
                                                 },
-                                                onSeekToLine = nowPlayingVm::seekTo,
-                                                onTogglePlayPause = nowPlayingVm::togglePlayPause,
-                                                onNext = nowPlayingVm::next,
                                                 onExpandPlayer = {
                                                     nowPlayingVm.setLyricsVisible(false)
                                                     showNowPlaying = true
@@ -624,64 +622,32 @@ class MainActivity : FragmentActivity() {
                                 }
                             } else if (showNowPlaying) {
                                 BackHandler { showNowPlaying = false }
-                                NowPlayingScreen(
+                                MobileNowPlayingOverlay(
                                     uiState = nowPlayingState,
+                                    nowPlayingVm = nowPlayingVm,
                                     onCollapseClick = { showNowPlaying = false },
                                     onCloseClick = {
                                         nowPlayingVm.releasePlayer()
                                         showNowPlaying = false
                                     },
-                                    onTogglePlayPause = nowPlayingVm::togglePlayPause,
-                                    onNext = nowPlayingVm::next,
-                                    onPrevious = nowPlayingVm::previous,
-                                    onSeekTo = nowPlayingVm::seekTo,
-                                    onToggleShuffle = nowPlayingVm::toggleShuffle,
-                                    onCycleRepeat = nowPlayingVm::cycleRepeatMode,
-                                    onMoveInQueue = { from, to -> nowPlayingVm.moveInQueue(from, to) },
-                                    onRemoveFromQueue = nowPlayingVm::removeFromQueue,
-                                    onTrackClick = nowPlayingVm::playTrackAt,
-                                    onRetryClick = nowPlayingVm::retryLastAlbum,
                                     onToggleLyrics = {
                                         nowPlayingVm.setLyricsVisible(true)
                                         showNowPlaying = false
                                     },
-                                    onToggleFavorite = nowPlayingVm::toggleFavorite,
-                                    onArtistClick = { artistId, artistName ->
-                                        val musicLibrary =
-                                            (libraryState as? LibraryListUiState.Loaded)
-                                                ?.libraries
-                                                ?.firstOrNull { it.type == LibraryType.MUSIC }
-                                        if (musicLibrary != null) {
-                                            showNowPlaying = false
-                                            selectedItemId = null
-                                            selectedLibraryId = musicLibrary.id
-                                            musicVm.openArtist(
-                                                library = musicLibrary,
-                                                artist =
-                                                    MusicArtist(
-                                                        id = artistId,
-                                                        name = artistName.orEmpty(),
-                                                        albumCount = 0,
-                                                        trackCount = 0,
-                                                    ),
-                                            )
-                                        }
-                                    },
+                                    onArtistClick = openMusicArtist,
                                     modifier = Modifier.safeDrawingPadding(),
                                 )
                             } else if (showingLyricsOverlay) {
                                 BackHandler { nowPlayingVm.setLyricsVisible(false) }
-                                LyricsScreen(
+                                MobileLyricsOverlay(
                                     lyrics = lyrics,
                                     playback = nowPlayingState.playback,
+                                    nowPlayingVm = nowPlayingVm,
                                     onClose = { nowPlayingVm.setLyricsVisible(false) },
                                     onClosePlayerClick = {
                                         nowPlayingVm.releasePlayer()
                                         showNowPlaying = false
                                     },
-                                    onSeekToLine = nowPlayingVm::seekTo,
-                                    onTogglePlayPause = nowPlayingVm::togglePlayPause,
-                                    onNext = nowPlayingVm::next,
                                     onExpandPlayer = {
                                         nowPlayingVm.setLyricsVisible(false)
                                         showNowPlaying = true
@@ -904,4 +870,58 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
+}
+
+@Composable
+private fun MobileNowPlayingOverlay(
+    uiState: NowPlayingUiState,
+    nowPlayingVm: NowPlayingViewModel,
+    onCollapseClick: () -> Unit,
+    onCloseClick: () -> Unit,
+    onToggleLyrics: () -> Unit,
+    onArtistClick: (String, String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NowPlayingScreen(
+        uiState = uiState,
+        onCollapseClick = onCollapseClick,
+        onCloseClick = onCloseClick,
+        onTogglePlayPause = nowPlayingVm::togglePlayPause,
+        onNext = nowPlayingVm::next,
+        onPrevious = nowPlayingVm::previous,
+        onSeekTo = nowPlayingVm::seekTo,
+        onToggleShuffle = nowPlayingVm::toggleShuffle,
+        onCycleRepeat = nowPlayingVm::cycleRepeatMode,
+        onMoveInQueue = { from, to -> nowPlayingVm.moveInQueue(from, to) },
+        onRemoveFromQueue = nowPlayingVm::removeFromQueue,
+        onTrackClick = nowPlayingVm::playTrackAt,
+        onRetryClick = nowPlayingVm::retryLastAlbum,
+        onToggleLyrics = onToggleLyrics,
+        onToggleFavorite = nowPlayingVm::toggleFavorite,
+        onArtistClick = onArtistClick,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun MobileLyricsOverlay(
+    lyrics: ParsedLyrics?,
+    playback: MusicPlaybackState,
+    nowPlayingVm: NowPlayingViewModel,
+    onClose: () -> Unit,
+    onClosePlayerClick: () -> Unit,
+    onExpandPlayer: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LyricsScreen(
+        lyrics = lyrics,
+        playback = playback,
+        onClose = onClose,
+        onClosePlayerClick = onClosePlayerClick,
+        onSeekToLine = nowPlayingVm::seekTo,
+        onTogglePlayPause = nowPlayingVm::togglePlayPause,
+        onNext = nowPlayingVm::next,
+        onExpandPlayer = onExpandPlayer,
+        modifier = modifier,
+    )
 }
