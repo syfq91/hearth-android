@@ -22,7 +22,10 @@
     <string name="error_could_not_load_more_items">Failed to load more items</string>
     <string name="music_no_playable_tracks">No playable tracks found.</string>
     <string name="music_could_not_start_playback">Could not start playback.</string>
-    <string name="music_queued_tracks_format">Queued %1$d tracks for download.</string>
+    <plurals name="music_queued_tracks">
+        <item quantity="one">Queued %1$d track for download.</item>
+        <item quantity="other">Queued %1$d tracks for download.</item>
+    </plurals>
     <string name="music_could_not_queue_some_downloads">Could not queue some downloads.</string>
     <string name="music_could_not_queue_downloads">Could not queue downloads.</string>
     <string name="music_no_downloadable_tracks">No downloadable tracks found.</string>

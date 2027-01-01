@@ -96,12 +96,12 @@ fun NowPlayingScreen(
     onCycleRepeat: () -> Unit,
     onMoveInQueue: (Int, Int) -> Unit,
     onRemoveFromQueue: (Int) -> Unit,
+    modifier: Modifier = Modifier,
     onTrackClick: (Int) -> Unit = {},
     onRetryClick: () -> Unit = {},
     onToggleLyrics: () -> Unit = {},
     onToggleFavorite: () -> Unit = {},
     onArtistClick: ((artistId: String, artistName: String?) -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     val playback = uiState.playback
     val current = playback.currentTrack
@@ -440,8 +440,8 @@ private fun NowPlayingHeader(
 @Composable
 private fun TrackTitleBlock(
     track: MusicTrack,
-    onArtistClick: ((artistId: String, artistName: String?) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onArtistClick: ((artistId: String, artistName: String?) -> Unit)? = null,
 ) {
     Column(modifier = modifier) {
         Text(
@@ -621,12 +621,12 @@ private fun TransportControls(
     onPrevious: () -> Unit,
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
+    modifier: Modifier = Modifier,
     playButtonSize: Dp = 64.dp,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.SpaceEvenly,
-    modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
     Row(
-        modifier = modifier,
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = horizontalArrangement,
         verticalAlignment = Alignment.CenterVertically,
     ) {

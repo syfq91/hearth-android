@@ -347,13 +347,13 @@ fun TvSettingsScreen(
                     label = stringResource(SettingsR.string.settings_playback_audio_language),
                     selectedCode = uiState.preferredAudioLanguage,
                     onSelect = actions.onPreferredAudioLanguageChanged,
-                    buttonModifier = Modifier.trackFocus("audio_lang"),
+                    modifier = Modifier.trackFocus("audio_lang"),
                 )
                 TvLanguageChoiceRow(
                     label = stringResource(SettingsR.string.settings_playback_subtitle_language),
                     selectedCode = uiState.preferredSubtitleLanguage,
                     onSelect = actions.onPreferredSubtitleLanguageChanged,
-                    buttonModifier = Modifier.trackFocus("subtitle_lang"),
+                    modifier = Modifier.trackFocus("subtitle_lang"),
                 )
                 val subtitleModeOptions =
                     SubtitleMode.entries.map { mode ->
@@ -558,7 +558,7 @@ private fun TvLanguageChoiceRow(
     label: String,
     selectedCode: String?,
     onSelect: (String?) -> Unit,
-    buttonModifier: Modifier = Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val autoLabel = stringResource(SettingsR.string.settings_playback_language_auto)
     val options = PLAYBACK_LANGUAGE_CODES.map { (code, name) -> code to (name ?: autoLabel) }
@@ -576,7 +576,7 @@ private fun TvLanguageChoiceRow(
         selectedLabel = selectedLabel,
         options = options,
         onOptionSelected = onSelect,
-        buttonModifier = buttonModifier,
+        buttonModifier = modifier,
     )
 }
 

@@ -105,6 +105,7 @@ fun TvVideoPlayerScreen(
     onTogglePlayPause: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onRetryClick: () -> Unit,
+    modifier: Modifier = Modifier,
     onSelectAudioTrack: (AudioTrackOption) -> Unit = {},
     onSelectSubtitleTrack: (SubtitleTrackOption?) -> Unit = {},
     onSelectQuality: (PlaybackQuality) -> Unit = {},
@@ -117,7 +118,6 @@ fun TvVideoPlayerScreen(
     onSkipCredits: () -> Unit = {},
     onDismissCredits: () -> Unit = {},
     onSkipSegment: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
     var activeMenu by remember { mutableStateOf<TvPlayerMenu?>(null) }
@@ -491,13 +491,13 @@ fun TvPlayerControlsOverlay(
     onOpenAudioMenu: () -> Unit,
     onOpenSubtitleMenu: () -> Unit,
     onOpenQualityMenu: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenInfoMenu: () -> Unit = {},
     onSkipPreviousChapter: () -> Unit = {},
     onSkipNextChapter: () -> Unit = {},
     onPlayPreviousEpisode: () -> Unit = {},
     onPlayNextEpisode: () -> Unit = {},
     playPauseFocusRequester: FocusRequester = remember { FocusRequester() },
-    modifier: Modifier = Modifier,
     // Injectable for deterministic screenshot tests; production uses wall clock.
     nowMs: Long = System.currentTimeMillis(),
 ) {

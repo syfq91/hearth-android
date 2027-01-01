@@ -33,7 +33,6 @@ object TestUiStrings : UiStrings {
                 R.string.error_could_not_load_more_items -> "Failed to load more items"
                 R.string.music_no_playable_tracks -> "No playable tracks found."
                 R.string.music_could_not_start_playback -> "Could not start playback."
-                R.string.music_queued_tracks_format -> "Queued %1\$d tracks for download."
                 R.string.music_could_not_queue_some_downloads -> "Could not queue some downloads."
                 R.string.music_could_not_queue_downloads -> "Could not queue downloads."
                 R.string.music_no_downloadable_tracks -> "No downloadable tracks found."
@@ -56,5 +55,22 @@ object TestUiStrings : UiStrings {
                 else -> "resource:$resId"
             }
         return if (args.isEmpty()) template else String.format(Locale.US, template, *args)
+    }
+
+    override fun getQuantity(
+        resId: Int,
+        quantity: Int,
+        vararg args: Any,
+    ): String {
+        if (resId == R.plurals.music_queued_tracks) {
+            val template =
+                if (quantity == 1) {
+                    "Queued %1\$d track for download."
+                } else {
+                    "Queued %1\$d tracks for download."
+                }
+            return String.format(Locale.US, template, *args)
+        }
+        return get(resId, *args)
     }
 }

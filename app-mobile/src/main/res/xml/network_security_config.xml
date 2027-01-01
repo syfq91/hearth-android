@@ -5,8 +5,10 @@
   Application-level CleartextPolicyInterceptor blocks all http:// traffic unless the user
   explicitly opts in on the server connection screen for that specific server host.
 -->
-<network-security-config>
-    <base-config cleartextTrafficPermitted="true">
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

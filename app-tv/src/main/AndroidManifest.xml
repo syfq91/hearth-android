@@ -25,7 +25,7 @@
         android:name=".SenjyaTvApp"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
-        tools:ignore="DataExtractionRules"
+        tools:ignore="DataExtractionRules,UnusedAttribute"
         android:banner="@drawable/tv_banner"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"

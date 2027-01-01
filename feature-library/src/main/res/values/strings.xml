@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="libraries_title">Libraries</string>
     <string name="libraries_empty">No libraries available for this account.</string>
     <string name="libraries_error_format">Could not load libraries: %1$s</string>
@@ -83,6 +83,6 @@
     <string name="detail_stream_audio">Audio</string>
     <string name="detail_stream_subtitles">Subtitles</string>
     <string name="detail_subtitles_off">Off</string>
-    <string name="detail_season_episode_format">Season %1$d Episode %2$d</string>
+    <string name="detail_season_episode_format" tools:ignore="PluralsCandidate">Season %1$d Episode %2$d</string>
     <string name="detail_episode_number_format">Episode %1$d</string>
 </resources>

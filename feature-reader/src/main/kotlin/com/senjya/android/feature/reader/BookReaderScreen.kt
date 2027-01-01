@@ -87,8 +87,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -168,6 +169,8 @@ fun BookReaderScreen(
         href: String?,
         progression: Double?,
     ) -> Unit,
+    okHttpClientProvider: () -> OkHttpClient,
+    modifier: Modifier = Modifier,
     onComicReadingDirectionSelected: (ComicReadingDirection) -> Unit = {},
     onFontFamilySelected: (ReaderFontFamily) -> Unit = {},
     onComicPageChanged: (Int) -> Unit = {},
@@ -175,9 +178,7 @@ fun BookReaderScreen(
     onFontSizePercentSelected: (Int) -> Unit = {},
     onReaderOrientationSelected: (ReaderOrientation) -> Unit = {},
     comicPageUrlProvider: (bookId: String, pageNumber: Int) -> String? = { _, _ -> null },
-    okHttpClientProvider: () -> OkHttpClient,
     bottomControls: (@Composable () -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     val readerContext = LocalContext.current
     DisposableEffect(Unit) {
@@ -424,7 +425,12 @@ private fun ReadiumNavigatorHost(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val twoPageSpread = LocalConfiguration.current.screenWidthDp >= 600
+    val windowWidthDp =
+        with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.width
+                .toDp()
+        }
+    val twoPageSpread = windowWidthDp >= 600.dp
     val fragmentActivity = context as? FragmentActivity
     val containerId by remember { mutableIntStateOf(View.generateViewId()) }
     var navigatorFragment by remember { mutableStateOf<Fragment?>(null) }

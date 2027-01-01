@@ -22,6 +22,11 @@ fun releaseSigningValue(
 ): String? = releaseKeystoreProps.getProperty(propKey)?.takeIf { it.isNotBlank() } ?: System.getenv(envKey)?.takeIf { it.isNotBlank() }
 
 android {
+    lint {
+        // targetSdk is fixed by the project's AGENTS.md compatibility decision.
+        disable += "OldTargetApi"
+    }
+
     namespace = "com.senjya.android.tv"
     compileSdk = 37
     compileSdkMinor = 1

@@ -1237,9 +1237,9 @@ private fun ActionsControlsPill(
     onOpenAudio: () -> Unit,
     onOpenSubtitles: () -> Unit,
     onOpenQuality: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenInfo: () -> Unit = {},
     onEnterPictureInPicture: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     PlayerPill(modifier = modifier) {
         Row(

@@ -432,7 +432,12 @@ class MusicBrowseViewModel
                             queuedCount > 0 ->
                                 it.copy(
                                     isQueueingDownloads = false,
-                                    downloadStatusMessage = uiStrings.get(ApiR.string.music_queued_tracks_format, queuedCount),
+                                    downloadStatusMessage =
+                                        uiStrings.getQuantity(
+                                            ApiR.plurals.music_queued_tracks,
+                                            queuedCount,
+                                            queuedCount,
+                                        ),
                                     downloadErrorMessage =
                                         firstError?.let {
                                             it.toUiMessage(ApiR.string.music_could_not_queue_some_downloads).resolve(uiStrings)
