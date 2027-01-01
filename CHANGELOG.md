@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Documented intentional lint suppressions for project-fixed target SDK, cleartext LAN server support, exported media playback service, and large launcher/banner vectors.
 
 ### Fixed
+- Fixed TV server connection layout so the Connect button stays visible beside status messages, aligned focus borders/success text with theme tokens, added per-field error flags, `supportingText`, `ImeAction.Next`, and TalkBack semantics (`TvServerConnectionScreen`); wrapped TV Home refresh errors and added empty-state icons (`TvHomeScreen`).
+- Added `imePadding()` on mobile server-connection and login forms, switched cleartext/remember-me rows to `Modifier.toggleable`, applied semantic success colour on the mobile connected banner, reused `SenjyaEmptyState` for empty loaded Home shelves, and replaced the middle dot in `home_refresh_error_format`.
 - Smart-download worker now retries only network failures and fails permanently on local/parsing errors; app startup only ensures periodic work instead of reconciling immediately on every process start.
 - Removed redundant URL validation check, unreachable auth-state branch, and unnecessary reader coroutine scope wrapper.
 - Fixed remaining Compose `ModifierParameter`, plural-resource, and `Configuration.screenWidthDp` lint warnings.
