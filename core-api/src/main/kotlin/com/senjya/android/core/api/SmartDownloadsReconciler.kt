@@ -35,6 +35,8 @@ data class SmartDownloadTarget(
  */
 interface SmartDownloadsPolicy {
     fun reapplySmartDownloadsPolicy()
+
+    fun ensureSmartDownloadsScheduled() = Unit
 }
 
 @Singleton
@@ -48,6 +50,15 @@ class SenjyaSmartDownloadsPolicy
             val scheduler = schedulerOptional.orElse(null) ?: return
             if (preferencesStore.get().smartDownloadsEnabled) {
                 scheduler.scheduleSmartDownloads()
+            } else {
+                scheduler.cancelSmartDownloads()
+            }
+        }
+
+        override fun ensureSmartDownloadsScheduled() {
+            val scheduler = schedulerOptional.orElse(null) ?: return
+            if (preferencesStore.get().smartDownloadsEnabled) {
+                scheduler.ensureSmartDownloadsScheduled()
             } else {
                 scheduler.cancelSmartDownloads()
             }

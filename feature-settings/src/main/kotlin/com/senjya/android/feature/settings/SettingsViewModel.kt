@@ -57,6 +57,9 @@ data class SettingsUiState(
     val serverEdit: ServerEditState = ServerEditState(),
     val wifiOnlyDownloads: Boolean = true,
     val smartDownloadsEnabled: Boolean = false,
+    val smartDownloadEpisodesPerShow: Int = DownloadPreferences.DEFAULT_SMART_EPISODES_PER_SHOW,
+    val smartDownloadMaxShows: Int = DownloadPreferences.DEFAULT_SMART_MAX_SHOWS,
+    val smartDownloadMaxMovies: Int = DownloadPreferences.DEFAULT_SMART_MAX_MOVIES,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val dynamicColorEnabled: Boolean = false,
     val autoLandscapeVideo: Boolean = true,
@@ -174,6 +177,9 @@ class SettingsViewModel
                     serverEdit = currentServerEdit,
                     wifiOnlyDownloads = downloadPrefs.wifiOnly,
                     smartDownloadsEnabled = downloadPrefs.smartDownloadsEnabled,
+                    smartDownloadEpisodesPerShow = downloadPrefs.smartDownloadEpisodesPerShow,
+                    smartDownloadMaxShows = downloadPrefs.smartDownloadMaxShows,
+                    smartDownloadMaxMovies = downloadPrefs.smartDownloadMaxMovies,
                     themeMode = themeMode,
                     dynamicColorEnabled = dynamicColorEnabled,
                     autoLandscapeVideo = playbackPrefs.autoLandscapeVideo,
@@ -211,6 +217,58 @@ class SettingsViewModel
 
         fun onSmartDownloadsEnabledChanged(enabled: Boolean) {
             downloadPreferencesStore.setSmartDownloadsEnabled(enabled)
+            smartDownloadsPolicy.reapplySmartDownloadsPolicy()
+        }
+
+        fun onSmartDownloadEpisodesPerShowChanged(episodesPerShow: Int) {
+            val current = downloadPreferencesStore.get()
+            updateSmartDownloadLimits(
+                episodesPerShow = episodesPerShow,
+                maxShows = current.smartDownloadMaxShows,
+                maxMovies = current.smartDownloadMaxMovies,
+            )
+        }
+
+        fun onSmartDownloadMaxShowsChanged(maxShows: Int) {
+            val current = downloadPreferencesStore.get()
+            updateSmartDownloadLimits(
+                episodesPerShow = current.smartDownloadEpisodesPerShow,
+                maxShows = maxShows,
+                maxMovies = current.smartDownloadMaxMovies,
+            )
+        }
+
+        fun onSmartDownloadMaxMoviesChanged(maxMovies: Int) {
+            val current = downloadPreferencesStore.get()
+            updateSmartDownloadLimits(
+                episodesPerShow = current.smartDownloadEpisodesPerShow,
+                maxShows = current.smartDownloadMaxShows,
+                maxMovies = maxMovies,
+            )
+        }
+
+        private fun updateSmartDownloadLimits(
+            episodesPerShow: Int,
+            maxShows: Int,
+            maxMovies: Int,
+        ) {
+            downloadPreferencesStore.setSmartDownloadLimits(
+                episodesPerShow =
+                    episodesPerShow.coerceIn(
+                        DownloadPreferences.MIN_SMART_LIMIT,
+                        DownloadPreferences.MAX_SMART_LIMIT,
+                    ),
+                maxShows =
+                    maxShows.coerceIn(
+                        DownloadPreferences.MIN_SMART_LIMIT,
+                        DownloadPreferences.MAX_SMART_LIMIT,
+                    ),
+                maxMovies =
+                    maxMovies.coerceIn(
+                        DownloadPreferences.MIN_SMART_LIMIT,
+                        DownloadPreferences.MAX_SMART_LIMIT,
+                    ),
+            )
             smartDownloadsPolicy.reapplySmartDownloadsPolicy()
         }
 

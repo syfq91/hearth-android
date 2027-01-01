@@ -1,9 +1,9 @@
 package com.senjya.android.core.api
 
 import com.senjya.android.core.model.ServerConnectionResult
-import kotlinx.serialization.KSerializer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.KSerializer
 import java.io.File
 
 class InMemoryDeviceIdentityStore(

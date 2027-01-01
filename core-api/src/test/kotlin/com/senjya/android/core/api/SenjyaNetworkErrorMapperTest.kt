@@ -49,4 +49,13 @@ class SenjyaNetworkErrorMapperTest {
             SenjyaNetworkErrorMapper.toUserMessage(IOException("Cleartext HTTP traffic not permitted")),
         )
     }
+
+    @Test
+    fun `classifies network failures as retryable and local errors as permanent`() {
+        assertEquals(true, UnknownHostException("senjya.local").isRetryableNetworkError())
+        assertEquals(true, SocketTimeoutException("timeout").isRetryableNetworkError())
+        assertEquals(true, IOException("HTTP 503").isRetryableNetworkError())
+        assertEquals(false, FileNotFoundException("missing.epub").isRetryableNetworkError())
+        assertEquals(false, IllegalArgumentException("bad input").isRetryableNetworkError())
+    }
 }

@@ -19,6 +19,19 @@ class InMemoryDownloadPreferencesStore(
     override fun setSmartDownloadsEnabled(enabled: Boolean) {
         _preferences.value = _preferences.value.copy(smartDownloadsEnabled = enabled)
     }
+
+    override fun setSmartDownloadLimits(
+        episodesPerShow: Int,
+        maxShows: Int,
+        maxMovies: Int,
+    ) {
+        _preferences.value =
+            _preferences.value.copy(
+                smartDownloadEpisodesPerShow = episodesPerShow,
+                smartDownloadMaxShows = maxShows,
+                smartDownloadMaxMovies = maxMovies,
+            )
+    }
 }
 
 class InMemoryPlaybackPreferencesStore(

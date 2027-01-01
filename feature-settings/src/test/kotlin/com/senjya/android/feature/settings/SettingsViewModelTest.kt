@@ -187,6 +187,33 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `smart download limits update via store and reapply policy`() =
+        runTest {
+            val serverStore = InMemoryServerConfigStore()
+            val authRepo = FakeAuthRepo(AuthState.Authenticated(UserSession("testuser", "user")))
+            val downloadPrefs = InMemoryDownloadPreferencesStore(DownloadPreferences(smartDownloadsEnabled = true))
+            val smartPolicy = FakeSmartDownloadsPolicy()
+            val vm =
+                settingsViewModel(
+                    authRepo,
+                    serverStore,
+                    downloadPreferencesStore = downloadPrefs,
+                    smartDownloadsPolicy = smartPolicy,
+                )
+
+            vm.onSmartDownloadEpisodesPerShowChanged(4)
+            vm.onSmartDownloadMaxShowsChanged(6)
+            vm.onSmartDownloadMaxMoviesChanged(3)
+            advanceUntilIdle()
+
+            val saved = downloadPrefs.get()
+            assertEquals(4, saved.smartDownloadEpisodesPerShow)
+            assertEquals(6, saved.smartDownloadMaxShows)
+            assertEquals(3, saved.smartDownloadMaxMovies)
+            assertEquals(3, smartPolicy.reapplyCount)
+        }
+
+    @Test
     fun `daily update toggle and manual check download flow update state`() =
         runTest {
             val updatePrefs = InMemoryUpdatePreferencesStore()

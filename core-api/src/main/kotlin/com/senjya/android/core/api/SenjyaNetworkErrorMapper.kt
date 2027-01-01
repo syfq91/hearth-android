@@ -61,3 +61,21 @@ object SenjyaNetworkErrorMapper {
         }
     }
 }
+
+/**
+ * Returns true when a failed background operation is likely to succeed on retry
+ * because it failed at the network layer. Local file and parsing errors are
+ * treated as permanent.
+ */
+fun Throwable.isRetryableNetworkError(): Boolean =
+    when (this) {
+        is FileNotFoundException -> false
+        is UnknownHostException,
+        is ConnectException,
+        is SocketTimeoutException,
+        is NoRouteToHostException,
+        is SSLException,
+        is IOException,
+        -> true
+        else -> false
+    }
