@@ -55,7 +55,7 @@ fun MiniPlayer(
     Surface(
         onClick = onExpand,
         tonalElevation = 0.dp,
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column {

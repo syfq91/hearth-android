@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -377,6 +378,7 @@ fun SenjyaMobileShell(
         val railInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
         Row(modifier = shellModifier.fillMaxSize()) {
             NavigationRail(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 windowInsets = railInsets,
                 modifier = Modifier.fillMaxHeight(),
             ) {
@@ -446,6 +448,7 @@ fun SenjyaMobileShell(
                 Column {
                     MiniPlayerFor(nowPlaying, onExpandNowPlaying, onMiniPlayerToggle, onMiniPlayerNext, hasLyrics, onShowLyrics)
                     NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 // safeDrawing, unlike the system-bars default, also
                         // clears any display cutout at the bottom/side edges.
                         windowInsets =
