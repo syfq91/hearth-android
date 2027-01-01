@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Shared app-update APK installation and update-check worker logic in `core-api`, and moved duplicated Android application build configuration into the root build script.
 - Replaced hard-coded user-facing error/fallback strings with Android string resources resolved through `UiStrings` / `UiMessage`, including network errors, ViewModel error fallbacks, playback track labels, reader errors, and video retry text.
 - Shared video finish handling in `core-player`, encapsulated mobile navigation state, and deduplicated mobile now-playing/lyrics overlays.
-- Updated Kotlin to `2.5.0`, OpenAPI Generator to `7.29.0`, and Roborazzi to `1.85.0`; refreshed dependency lockfiles.
+- Updated OpenAPI Generator to `7.29.0` and Roborazzi to `1.85.0`; refreshed dependency lockfiles. Kotlin remains pinned at `2.4.21` for Hilt `2.61` metadata compatibility.
 - Documented intentional lint suppressions for project-fixed target SDK, cleartext LAN server support, exported media playback service, and large launcher/banner vectors.
 
 ### Fixed

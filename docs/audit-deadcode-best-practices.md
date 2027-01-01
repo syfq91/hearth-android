@@ -988,8 +988,9 @@ All actionable section 10 findings were addressed on `chore/audit-fixes`:
   fixed all actionable lint warnings, and suppressed only intentional
   warnings with explanations (`OldTargetApi`, `ExportedService`,
   `InsecureBaseConfiguration`, `UnusedAttribute`, `VectorRaster`,
-  `VectorPath`). Dependency versions were refreshed to clear
-  `NewerVersionAvailable`.
+  `VectorPath`). OpenAPI Generator and Roborazzi versions were refreshed; Kotlin remains
+  pinned at `2.4.21` for Hilt `2.61` metadata compatibility, leaving only
+  informational Kotlin-plugin `NewerVersionAvailable` lint notices.
 
 Not verified in this environment: runtime TV focus traversal, process-death
 restore, offline transfers, smart-download worker timing, background update
