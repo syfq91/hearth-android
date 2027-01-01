@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,9 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.senjya.android.core.model.LibraryType
@@ -55,9 +58,7 @@ fun TvHomeScreen(
         }
 
         HomeUiState.Empty -> {
-            Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = stringResource(LibraryR.string.home_empty), style = MaterialTheme.typography.bodyLarge)
-            }
+            TvEmptyHomeState(modifier = modifier)
         }
 
         is HomeUiState.Error -> {
@@ -90,9 +91,7 @@ fun TvHomeScreen(
                 recentlyAddedLibraries.isEmpty() &&
                 shelves.recentAlbums.isEmpty()
             ) {
-                Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = stringResource(LibraryR.string.home_empty), style = MaterialTheme.typography.bodyLarge)
-                }
+                TvEmptyHomeState(modifier = modifier)
             } else {
                 val horizontalMarginPx = with(LocalDensity.current) { 16.dp.toPx() }
                 val horizontalBringIntoViewSpec =
@@ -110,7 +109,7 @@ fun TvHomeScreen(
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     Text(
                                         text =
@@ -120,8 +119,7 @@ fun TvHomeScreen(
                                             ),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                        maxLines = 3,
                                         modifier = Modifier.weight(1f),
                                     )
                                     Button(onClick = onRetryClick) {
@@ -188,6 +186,28 @@ fun TvHomeScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TvEmptyHomeState(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.VideoLibrary,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(48.dp),
+            )
+            Text(
+                text = stringResource(LibraryR.string.home_empty),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
