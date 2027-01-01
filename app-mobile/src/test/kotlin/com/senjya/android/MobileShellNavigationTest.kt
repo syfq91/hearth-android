@@ -37,15 +37,16 @@ class MobileShellNavigationTest {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     SenjyaMobileShell(
                         widthSizeClass = WindowWidthSizeClass.Expanded,
-                        settingsUiState = SettingsUiState(username = "testuser"),
-                        itemDetailUiState =
-                            ItemDetailUiState(
-                                detail = MediaDetail.Series(id = "series-1", title = "Frieren"),
+                        state =
+                            MobileShellState(
+                                settingsUiState = SettingsUiState(username = "testuser"),
+                                itemDetailUiState =
+                                    ItemDetailUiState(
+                                        detail = MediaDetail.Series(id = "series-1", title = "Frieren"),
+                                    ),
+                                selectedItemId = selectedItemId,
                             ),
-                        selectedItemId = selectedItemId,
-                        onBackFromDetail = { selectedItemId = null },
-                        onSignOutClicked = {},
-                        onChangeServerClicked = {},
+                        actions = MobileShellActions(onBackFromDetail = { selectedItemId = null }),
                     )
                 }
             }

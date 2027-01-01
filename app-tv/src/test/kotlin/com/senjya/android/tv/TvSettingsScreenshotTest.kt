@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Surface
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.senjya.android.feature.settings.SettingsActions
 import com.senjya.android.feature.settings.SettingsUiState
 import org.junit.Rule
 import org.junit.Test
@@ -37,11 +38,14 @@ class TvSettingsScreenshotTest {
                                 serverVersion = "1.0.0",
                                 allowCleartext = true,
                             ),
-                        onSignOutClicked = {},
-                        onChangeServerClicked = {},
+                        actions =
+                            SettingsActions(
+                                onSignOutClicked = {},
+                                onChangeServerClicked = {},
+                                onAutoCheckUpdatesDailyChanged = {},
+                                onCheckForUpdateClicked = {},
+                            ),
                         appVersionName = "0.1.2",
-                        onAutoCheckUpdatesDailyChanged = {},
-                        onCheckForUpdateClicked = {},
                         modifier = Modifier.padding(horizontal = 48.dp, vertical = 27.dp),
                     )
                 }

@@ -49,7 +49,6 @@ import androidx.tv.material3.Tab
 import androidx.tv.material3.TabRow
 import androidx.tv.material3.TabRowDefaults
 import androidx.tv.material3.Text
-import com.senjya.android.core.api.SubtitleMode
 import com.senjya.android.core.model.AudioTrackOption
 import com.senjya.android.core.model.Library
 import com.senjya.android.core.model.LibraryType
@@ -66,6 +65,7 @@ import com.senjya.android.feature.library.LibraryItemsUiState
 import com.senjya.android.feature.library.LibraryListUiState
 import com.senjya.android.feature.library.SearchUiState
 import com.senjya.android.feature.music.MusicBrowseViewModel
+import com.senjya.android.feature.settings.SettingsActions
 import com.senjya.android.feature.settings.SettingsUiState
 
 enum class TvDestination(
@@ -78,59 +78,101 @@ enum class TvDestination(
     SETTINGS(R.string.nav_settings),
 }
 
+data class TvShellState(
+    val settingsUiState: SettingsUiState,
+    val homeUiState: HomeUiState = HomeUiState.Loading,
+    val libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
+    val libraryItemsUiState: LibraryItemsUiState = LibraryItemsUiState(),
+    val itemDetailUiState: ItemDetailUiState = ItemDetailUiState(),
+    val searchUiState: SearchUiState = SearchUiState(),
+    val selectedLibraryId: String? = null,
+    val selectedItemId: String? = null,
+    val nowPlaying: MusicPlaybackState? = null,
+    val initialDestination: TvDestination = TvDestination.HOME,
+    val appVersionName: String? = null,
+)
+
+data class TvShellActions(
+    val settings: SettingsActions = SettingsActions(),
+    val onLibraryClick: (Library) -> Unit = {},
+    val onBackFromLibraryItems: () -> Unit = {},
+    val onLoadMoreLibraryItems: () -> Unit = {},
+    val onRetryLibraryItemsClick: () -> Unit = {},
+    val onItemClick: (MediaItemSummary) -> Unit = {},
+    val onBackFromDetail: () -> Unit = {},
+    val onSeasonSelected: (String) -> Unit = {},
+    val onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
+    val onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
+    val onToggleFavorite: () -> Unit = {},
+    val onToggleWatched: () -> Unit = {},
+    val onPlayClick: (itemId: String, title: String) -> Unit = { _, _ -> },
+    val onPlayFromStartClick: (itemId: String, title: String) -> Unit = { _, _ -> },
+    val onPlayAlbum: (albumId: String, startTrackId: String?) -> Unit = { _, _ -> },
+    val onRetryDetailClick: () -> Unit = {},
+    val onRetryEpisodesClick: () -> Unit = {},
+    val onRetryLibrariesClick: () -> Unit = {},
+    val onRetryHomeClick: () -> Unit = {},
+    val onSearchQueryChanged: (String) -> Unit = {},
+    val onSearchSubmitted: () -> Unit = {},
+    val onOpenNowPlaying: () -> Unit = {},
+)
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TvAppShell(
-    settingsUiState: SettingsUiState,
-    onSignOutClicked: () -> Unit,
-    onChangeServerClicked: () -> Unit,
+    state: TvShellState,
+    actions: TvShellActions,
     modifier: Modifier = Modifier,
-    onEditServerClicked: (() -> Unit)? = null,
-    onEditServerUrlChanged: ((String) -> Unit)? = null,
-    onEditLocalUrlChanged: ((String) -> Unit)? = null,
-    onEditAllowCleartextChanged: ((Boolean) -> Unit)? = null,
-    onSaveServerClicked: (() -> Unit)? = null,
-    onCancelEditServerClicked: (() -> Unit)? = null,
-    onPreferredAudioLanguageChanged: ((String?) -> Unit)? = null,
-    onPreferredSubtitleLanguageChanged: ((String?) -> Unit)? = null,
-    onSubtitleModeChanged: ((SubtitleMode) -> Unit)? = null,
-    onResetPlaybackLanguageOverridesClicked: (() -> Unit)? = null,
-    homeUiState: HomeUiState = HomeUiState.Loading,
-    libraryListUiState: LibraryListUiState = LibraryListUiState.Loading,
-    libraryItemsUiState: LibraryItemsUiState = LibraryItemsUiState(),
-    itemDetailUiState: ItemDetailUiState = ItemDetailUiState(),
-    searchUiState: SearchUiState = SearchUiState(),
-    selectedLibraryId: String? = null,
-    selectedItemId: String? = null,
-    onLibraryClick: (Library) -> Unit = {},
-    onBackFromLibraryItems: () -> Unit = {},
-    onLoadMoreLibraryItems: () -> Unit = {},
-    onRetryLibraryItemsClick: () -> Unit = {},
-    onItemClick: (MediaItemSummary) -> Unit = {},
-    onBackFromDetail: () -> Unit = {},
-    onSeasonSelected: (String) -> Unit = {},
-    onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
-    onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
-    onToggleFavorite: () -> Unit = {},
-    onToggleWatched: () -> Unit = {},
-    onPlayClick: (itemId: String, title: String) -> Unit = { _, _ -> },
-    onPlayFromStartClick: (itemId: String, title: String) -> Unit = { _, _ -> },
-    onPlayAlbum: (albumId: String, startTrackId: String?) -> Unit = { _, _ -> },
-    onRetryDetailClick: () -> Unit = {},
-    onRetryEpisodesClick: () -> Unit = {},
-    onRetryLibrariesClick: () -> Unit = {},
-    onRetryHomeClick: () -> Unit = {},
-    onSearchQueryChanged: (String) -> Unit = {},
-    onSearchSubmitted: () -> Unit = {},
-    nowPlaying: MusicPlaybackState? = null,
-    onOpenNowPlaying: () -> Unit = {},
-    initialDestination: TvDestination = TvDestination.HOME,
-    appVersionName: String? = null,
-    onAutoCheckUpdatesDailyChanged: ((Boolean) -> Unit)? = null,
-    onCheckForUpdateClicked: (() -> Unit)? = null,
-    onDownloadUpdateClicked: (() -> Unit)? = null,
-    onInstallUpdateClicked: ((String) -> Unit)? = null,
 ) {
+    val settingsUiState = state.settingsUiState
+    val homeUiState = state.homeUiState
+    val libraryListUiState = state.libraryListUiState
+    val libraryItemsUiState = state.libraryItemsUiState
+    val itemDetailUiState = state.itemDetailUiState
+    val searchUiState = state.searchUiState
+    val selectedLibraryId = state.selectedLibraryId
+    val selectedItemId = state.selectedItemId
+    val nowPlaying = state.nowPlaying
+    val initialDestination = state.initialDestination
+    val appVersionName = state.appVersionName
+    val onLibraryClick = actions.onLibraryClick
+    val onBackFromLibraryItems = actions.onBackFromLibraryItems
+    val onLoadMoreLibraryItems = actions.onLoadMoreLibraryItems
+    val onRetryLibraryItemsClick = actions.onRetryLibraryItemsClick
+    val onItemClick = actions.onItemClick
+    val onBackFromDetail = actions.onBackFromDetail
+    val onSeasonSelected = actions.onSeasonSelected
+    val onSelectAudioTrack = actions.onSelectAudioTrack
+    val onSelectSubtitleTrack = actions.onSelectSubtitleTrack
+    val onToggleFavorite = actions.onToggleFavorite
+    val onToggleWatched = actions.onToggleWatched
+    val onPlayClick = actions.onPlayClick
+    val onPlayFromStartClick = actions.onPlayFromStartClick
+    val onPlayAlbum = actions.onPlayAlbum
+    val onRetryDetailClick = actions.onRetryDetailClick
+    val onRetryEpisodesClick = actions.onRetryEpisodesClick
+    val onRetryLibrariesClick = actions.onRetryLibrariesClick
+    val onRetryHomeClick = actions.onRetryHomeClick
+    val onSearchQueryChanged = actions.onSearchQueryChanged
+    val onSearchSubmitted = actions.onSearchSubmitted
+    val onOpenNowPlaying = actions.onOpenNowPlaying
+    val onSignOutClicked = actions.settings.onSignOutClicked
+    val onChangeServerClicked = actions.settings.onChangeServerClicked
+    val onEditServerClicked = actions.settings.onEditServerClicked
+    val onEditServerUrlChanged = actions.settings.onEditServerUrlChanged
+    val onEditLocalUrlChanged = actions.settings.onEditLocalUrlChanged
+    val onEditAllowCleartextChanged = actions.settings.onEditAllowCleartextChanged
+    val onSaveServerClicked = actions.settings.onSaveServerClicked
+    val onCancelEditServerClicked = actions.settings.onCancelEditServerClicked
+    val onPreferredAudioLanguageChanged = actions.settings.onPreferredAudioLanguageChanged
+    val onPreferredSubtitleLanguageChanged = actions.settings.onPreferredSubtitleLanguageChanged
+    val onSubtitleModeChanged = actions.settings.onSubtitleModeChanged
+    val onResetPlaybackLanguageOverridesClicked = actions.settings.onResetPlaybackLanguageOverridesClicked
+    val onAutoCheckUpdatesDailyChanged = actions.settings.onAutoCheckUpdatesDailyChanged
+    val onCheckForUpdateClicked = actions.settings.onCheckForUpdateClicked
+    val onDownloadUpdateClicked = actions.settings.onDownloadUpdateClicked
+    val onInstallUpdateClicked = actions.settings.onInstallUpdateClicked
+
     var selectedDestination by rememberSaveable { mutableStateOf(initialDestination) }
     var lastFocusedHomeItemId by rememberSaveable { mutableStateOf<String?>(null) }
     var lastFocusedFavoriteItemId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -541,23 +583,8 @@ fun TvAppShell(
             TvDestination.SETTINGS -> {
                 TvSettingsScreen(
                     uiState = settingsUiState,
-                    onSignOutClicked = onSignOutClicked,
-                    onChangeServerClicked = onChangeServerClicked,
-                    onEditServerClicked = onEditServerClicked,
-                    onEditServerUrlChanged = onEditServerUrlChanged,
-                    onEditLocalUrlChanged = onEditLocalUrlChanged,
-                    onEditAllowCleartextChanged = onEditAllowCleartextChanged,
-                    onSaveServerClicked = onSaveServerClicked,
-                    onCancelEditServerClicked = onCancelEditServerClicked,
-                    onPreferredAudioLanguageChanged = onPreferredAudioLanguageChanged,
-                    onPreferredSubtitleLanguageChanged = onPreferredSubtitleLanguageChanged,
-                    onSubtitleModeChanged = onSubtitleModeChanged,
-                    onResetPlaybackLanguageOverridesClicked = onResetPlaybackLanguageOverridesClicked,
+                    actions = actions.settings,
                     appVersionName = appVersionName,
-                    onAutoCheckUpdatesDailyChanged = onAutoCheckUpdatesDailyChanged,
-                    onCheckForUpdateClicked = onCheckForUpdateClicked,
-                    onDownloadUpdateClicked = onDownloadUpdateClicked,
-                    onInstallUpdateClicked = onInstallUpdateClicked,
                     modifier = Modifier.weight(1f).fillMaxSize(),
                 )
             }

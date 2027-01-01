@@ -46,6 +46,7 @@ import com.senjya.android.core.api.SubtitleMode
 import com.senjya.android.core.api.isNewerAppVersion
 import com.senjya.android.core.model.ServerConnectionResult
 import com.senjya.android.feature.settings.PLAYBACK_LANGUAGE_CODES
+import com.senjya.android.feature.settings.SettingsActions
 import com.senjya.android.feature.settings.SettingsUiState
 import com.senjya.android.feature.settings.formatServerVersionLabel
 import com.senjya.android.feature.settings.toDisplayMessage
@@ -56,29 +57,14 @@ import com.senjya.android.feature.settings.R as SettingsR
 @Composable
 fun TvSettingsScreen(
     uiState: SettingsUiState,
-    onSignOutClicked: () -> Unit,
-    onChangeServerClicked: () -> Unit,
+    actions: SettingsActions,
     modifier: Modifier = Modifier,
-    onEditServerClicked: (() -> Unit)? = null,
-    onEditServerUrlChanged: ((String) -> Unit)? = null,
-    onEditLocalUrlChanged: ((String) -> Unit)? = null,
-    onEditAllowCleartextChanged: ((Boolean) -> Unit)? = null,
-    onSaveServerClicked: (() -> Unit)? = null,
-    onCancelEditServerClicked: (() -> Unit)? = null,
-    onPreferredAudioLanguageChanged: ((String?) -> Unit)? = null,
-    onPreferredSubtitleLanguageChanged: ((String?) -> Unit)? = null,
-    onSubtitleModeChanged: ((SubtitleMode) -> Unit)? = null,
-    onResetPlaybackLanguageOverridesClicked: (() -> Unit)? = null,
     appVersionName: String? = null,
-    onAutoCheckUpdatesDailyChanged: ((Boolean) -> Unit)? = null,
-    onCheckForUpdateClicked: (() -> Unit)? = null,
-    onDownloadUpdateClicked: (() -> Unit)? = null,
-    onInstallUpdateClicked: ((String) -> Unit)? = null,
 ) {
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
     val editState = uiState.serverEdit
-    val isEditingServer = editState.isEditing && onSaveServerClicked != null && onCancelEditServerClicked != null
+    val isEditingServer = editState.isEditing
     val serverUrlFocusRequester = remember { FocusRequester() }
     val localUrlFocusRequester = remember { FocusRequester() }
     val allowCleartextFocusRequester = remember { FocusRequester() }
@@ -95,13 +81,7 @@ fun TvSettingsScreen(
     val firstFocusableId =
         when {
             isEditingServer -> "server_url"
-            onEditServerClicked != null -> "edit_server"
-            onPreferredAudioLanguageChanged != null -> "audio_lang"
-            onPreferredSubtitleLanguageChanged != null -> "subtitle_lang"
-            onSubtitleModeChanged != null -> "subtitle_mode"
-            onAutoCheckUpdatesDailyChanged != null -> "auto_check"
-            onCheckForUpdateClicked != null -> "check_update"
-            else -> "sign_out"
+            else -> "edit_server"
         }
     var focusedId by remember { mutableStateOf<String?>(null) }
 
@@ -193,7 +173,7 @@ fun TvSettingsScreen(
                     ) {
                         OutlinedTextField(
                             value = editState.serverUrlInput,
-                            onValueChange = { onEditServerUrlChanged?.invoke(it) },
+                            onValueChange = { actions.onEditServerUrlChanged(it) },
                             label = { Text(stringResource(SettingsR.string.server_url_label)) },
                             placeholder = { Text(stringResource(SettingsR.string.server_url_placeholder)) },
                             singleLine = true,
@@ -204,7 +184,7 @@ fun TvSettingsScreen(
                                     keyboardType = KeyboardType.Uri,
                                     imeAction = ImeAction.Done,
                                 ),
-                            keyboardActions = KeyboardActions(onDone = { onSaveServerClicked() }),
+                            keyboardActions = KeyboardActions(onDone = { actions.onSaveServerClicked() }),
                             colors = fieldColors,
                             modifier =
                                 Modifier
@@ -228,7 +208,7 @@ fun TvSettingsScreen(
                     ) {
                         OutlinedTextField(
                             value = editState.localUrlInput,
-                            onValueChange = { onEditLocalUrlChanged?.invoke(it) },
+                            onValueChange = { actions.onEditLocalUrlChanged(it) },
                             label = { Text(stringResource(SettingsR.string.server_local_url_label)) },
                             placeholder = { Text(stringResource(SettingsR.string.server_local_url_placeholder)) },
                             singleLine = true,
@@ -239,7 +219,7 @@ fun TvSettingsScreen(
                                     keyboardType = KeyboardType.Uri,
                                     imeAction = ImeAction.Done,
                                 ),
-                            keyboardActions = KeyboardActions(onDone = { onSaveServerClicked() }),
+                            keyboardActions = KeyboardActions(onDone = { actions.onSaveServerClicked() }),
                             colors = fieldColors,
                             modifier =
                                 Modifier
@@ -252,7 +232,7 @@ fun TvSettingsScreen(
                         )
                     }
                     OutlinedButton(
-                        onClick = { onEditAllowCleartextChanged?.invoke(!editState.allowCleartext) },
+                        onClick = { actions.onEditAllowCleartextChanged(!editState.allowCleartext) },
                         enabled = !editState.isSaving,
                         modifier =
                             Modifier
@@ -284,7 +264,7 @@ fun TvSettingsScreen(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(
-                            onClick = onSaveServerClicked,
+                            onClick = actions.onSaveServerClicked,
                             enabled = !editState.isSaving,
                         ) {
                             Text(
@@ -294,7 +274,7 @@ fun TvSettingsScreen(
                             )
                         }
                         OutlinedButton(
-                            onClick = onCancelEditServerClicked,
+                            onClick = actions.onCancelEditServerClicked,
                             enabled = !editState.isSaving,
                         ) {
                             Text(stringResource(SettingsR.string.settings_cancel_edit_server))
@@ -340,234 +320,215 @@ fun TvSettingsScreen(
                                 },
                             ),
                     )
-                    if (onEditServerClicked != null) {
-                        OutlinedButton(
-                            onClick = onEditServerClicked,
-                            enabled = !uiState.isSigningOut,
-                            modifier = Modifier.focusRequester(editServerFocusRequester).trackFocus("edit_server"),
-                        ) {
-                            Text(stringResource(SettingsR.string.settings_edit_server))
+                    OutlinedButton(
+                        onClick = actions.onEditServerClicked,
+                        enabled = !uiState.isSigningOut,
+                        modifier = Modifier.focusRequester(editServerFocusRequester).trackFocus("edit_server"),
+                    ) {
+                        Text(stringResource(SettingsR.string.settings_edit_server))
+                    }
+                }
+            }
+        }
+
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = stringResource(SettingsR.string.settings_playback_section),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                TvLanguageChoiceRow(
+                    label = stringResource(SettingsR.string.settings_playback_audio_language),
+                    selectedCode = uiState.preferredAudioLanguage,
+                    onSelect = actions.onPreferredAudioLanguageChanged,
+                    buttonModifier = Modifier.trackFocus("audio_lang"),
+                )
+                TvLanguageChoiceRow(
+                    label = stringResource(SettingsR.string.settings_playback_subtitle_language),
+                    selectedCode = uiState.preferredSubtitleLanguage,
+                    onSelect = actions.onPreferredSubtitleLanguageChanged,
+                    buttonModifier = Modifier.trackFocus("subtitle_lang"),
+                )
+                val subtitleModeOptions =
+                    SubtitleMode.entries.map { mode ->
+                        mode to
+                            stringResource(
+                                when (mode) {
+                                    SubtitleMode.SMART -> SettingsR.string.settings_playback_subtitle_mode_smart
+                                    SubtitleMode.ALWAYS -> SettingsR.string.settings_playback_subtitle_mode_always
+                                    SubtitleMode.NEVER -> SettingsR.string.settings_playback_subtitle_mode_never
+                                },
+                            )
+                    }
+                val selectedLabel =
+                    subtitleModeOptions.firstOrNull { it.first == uiState.subtitleMode }?.second
+                        ?: subtitleModeOptions.first().second
+                TvDropdownRow(
+                    label = stringResource(SettingsR.string.settings_playback_subtitle_mode),
+                    selectedLabel = selectedLabel,
+                    options = subtitleModeOptions,
+                    onOptionSelected = actions.onSubtitleModeChanged,
+                    buttonModifier = Modifier.trackFocus("subtitle_mode"),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text =
+                            stringResource(
+                                if (uiState.hasLocalPlaybackLanguageOverride) {
+                                    SettingsR.string.settings_playback_overridden_locally
+                                } else {
+                                    SettingsR.string.settings_playback_using_server_default
+                                },
+                            ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (uiState.hasLocalPlaybackLanguageOverride) {
+                        OutlinedButton(onClick = actions.onResetPlaybackLanguageOverridesClicked) {
+                            Text(stringResource(SettingsR.string.settings_playback_reset_to_server))
                         }
                     }
                 }
             }
         }
 
-        if (onPreferredAudioLanguageChanged != null ||
-            onPreferredSubtitleLanguageChanged != null ||
-            onSubtitleModeChanged != null
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth(),
+            Column(
+                modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        text = stringResource(SettingsR.string.settings_playback_section),
-                        style = MaterialTheme.typography.titleLarge,
+                Text(
+                    text = stringResource(SettingsR.string.settings_updates_section),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                appVersionName?.takeIf { it.isNotBlank() }?.let { version ->
+                    TvSettingsRow(
+                        label = stringResource(SettingsR.string.settings_updates_version_label),
+                        value = version,
                     )
-                    if (onPreferredAudioLanguageChanged != null) {
-                        TvLanguageChoiceRow(
-                            label = stringResource(SettingsR.string.settings_playback_audio_language),
-                            selectedCode = uiState.preferredAudioLanguage,
-                            onSelect = onPreferredAudioLanguageChanged,
-                            buttonModifier = Modifier.trackFocus("audio_lang"),
-                        )
-                    }
-                    if (onPreferredSubtitleLanguageChanged != null) {
-                        TvLanguageChoiceRow(
-                            label = stringResource(SettingsR.string.settings_playback_subtitle_language),
-                            selectedCode = uiState.preferredSubtitleLanguage,
-                            onSelect = onPreferredSubtitleLanguageChanged,
-                            buttonModifier = Modifier.trackFocus("subtitle_lang"),
-                        )
-                    }
-                    if (onSubtitleModeChanged != null) {
-                        val subtitleModeOptions =
-                            SubtitleMode.entries.map { mode ->
-                                mode to
-                                    stringResource(
-                                        when (mode) {
-                                            SubtitleMode.SMART -> SettingsR.string.settings_playback_subtitle_mode_smart
-                                            SubtitleMode.ALWAYS -> SettingsR.string.settings_playback_subtitle_mode_always
-                                            SubtitleMode.NEVER -> SettingsR.string.settings_playback_subtitle_mode_never
-                                        },
-                                    )
+                }
+                when (val status = uiState.updateStatus) {
+                    AppUpdateStatus.Idle -> {
+                        uiState.latestAvailableUpdateVersion
+                            ?.takeIf { version ->
+                                appVersionName?.let { current -> isNewerAppVersion(version, current) } == true
+                            }?.let { version ->
+                                Text(
+                                    text = stringResource(SettingsR.string.settings_updates_available_format, version),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
                             }
-                        val selectedLabel =
-                            subtitleModeOptions.firstOrNull { it.first == uiState.subtitleMode }?.second
-                                ?: subtitleModeOptions.first().second
-                        TvDropdownRow(
-                            label = stringResource(SettingsR.string.settings_playback_subtitle_mode),
-                            selectedLabel = selectedLabel,
-                            options = subtitleModeOptions,
-                            onOptionSelected = onSubtitleModeChanged,
-                            buttonModifier = Modifier.trackFocus("subtitle_mode"),
-                        )
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
+                    AppUpdateStatus.Checking ->
+                        Text(
+                            text = stringResource(SettingsR.string.settings_updates_checking),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    AppUpdateStatus.UpToDate ->
+                        Text(
+                            text = stringResource(SettingsR.string.settings_updates_up_to_date),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    is AppUpdateStatus.Available -> {
+                        Text(
+                            text = stringResource(SettingsR.string.settings_updates_available_format, status.info.versionName),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        val notes =
+                            status.info.releaseNotes
+                                ?.trim()
+                                ?.takeIf { it.isNotEmpty() }
+                        if (notes != null) {
+                            Text(
+                                text = notes,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    is AppUpdateStatus.Downloading -> {
+                        val pct = status.progress?.let { (it * 100f).roundToInt() }
                         Text(
                             text =
-                                stringResource(
-                                    if (uiState.hasLocalPlaybackLanguageOverride) {
-                                        SettingsR.string.settings_playback_overridden_locally
-                                    } else {
-                                        SettingsR.string.settings_playback_using_server_default
-                                    },
-                                ),
-                            style = MaterialTheme.typography.bodySmall,
+                                if (pct != null) {
+                                    stringResource(SettingsR.string.settings_updates_downloading_percent_format, pct)
+                                } else {
+                                    stringResource(SettingsR.string.settings_updates_downloading)
+                                },
+                            style = MaterialTheme.typography.bodyMedium,
                         )
-                        if (uiState.hasLocalPlaybackLanguageOverride && onResetPlaybackLanguageOverridesClicked != null) {
-                            OutlinedButton(onClick = onResetPlaybackLanguageOverridesClicked) {
-                                Text(stringResource(SettingsR.string.settings_playback_reset_to_server))
-                            }
-                        }
                     }
+                    is AppUpdateStatus.ReadyToInstall ->
+                        Text(
+                            text = stringResource(SettingsR.string.settings_updates_ready_format, status.info.versionName),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    is AppUpdateStatus.Error ->
+                        Text(
+                            text = stringResource(SettingsR.string.settings_updates_error_format, status.message),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
                 }
-            }
-        }
-
-        if (onAutoCheckUpdatesDailyChanged != null || onCheckForUpdateClicked != null) {
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        text = stringResource(SettingsR.string.settings_updates_section),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    appVersionName?.takeIf { it.isNotBlank() }?.let { version ->
-                        TvSettingsRow(
-                            label = stringResource(SettingsR.string.settings_updates_version_label),
-                            value = version,
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            actions.onAutoCheckUpdatesDailyChanged(
+                                !uiState.autoCheckUpdatesDaily,
+                            )
+                        },
+                        modifier = Modifier.trackFocus("auto_check"),
+                    ) {
+                        val stateLabel =
+                            stringResource(
+                                if (uiState.autoCheckUpdatesDaily) {
+                                    SettingsR.string.settings_updates_on
+                                } else {
+                                    SettingsR.string.settings_updates_off
+                                },
+                            )
+                        Text(
+                            stringResource(
+                                SettingsR.string.settings_toggle_label_format,
+                                stringResource(SettingsR.string.settings_updates_auto_check),
+                                stateLabel,
+                            ),
                         )
                     }
                     when (val status = uiState.updateStatus) {
-                        AppUpdateStatus.Idle -> {
-                            uiState.latestAvailableUpdateVersion
-                                ?.takeIf { version ->
-                                    appVersionName?.let { current -> isNewerAppVersion(version, current) } == true
-                                }?.let { version ->
-                                    Text(
-                                        text = stringResource(SettingsR.string.settings_updates_available_format, version),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
-                                }
-                        }
-                        AppUpdateStatus.Checking ->
-                            Text(
-                                text = stringResource(SettingsR.string.settings_updates_checking),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        AppUpdateStatus.UpToDate ->
-                            Text(
-                                text = stringResource(SettingsR.string.settings_updates_up_to_date),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        is AppUpdateStatus.Available -> {
-                            Text(
-                                text = stringResource(SettingsR.string.settings_updates_available_format, status.info.versionName),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            val notes =
-                                status.info.releaseNotes
-                                    ?.trim()
-                                    ?.takeIf { it.isNotEmpty() }
-                            if (notes != null) {
-                                Text(
-                                    text = notes,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        is AppUpdateStatus.Downloading -> {
-                            val pct = status.progress?.let { (it * 100f).roundToInt() }
-                            Text(
-                                text =
-                                    if (pct != null) {
-                                        stringResource(SettingsR.string.settings_updates_downloading_percent_format, pct)
-                                    } else {
-                                        stringResource(SettingsR.string.settings_updates_downloading)
-                                    },
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        is AppUpdateStatus.ReadyToInstall ->
-                            Text(
-                                text = stringResource(SettingsR.string.settings_updates_ready_format, status.info.versionName),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        is AppUpdateStatus.Error ->
-                            Text(
-                                text = stringResource(SettingsR.string.settings_updates_error_format, status.message),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (onAutoCheckUpdatesDailyChanged != null) {
-                            OutlinedButton(
-                                onClick = { onAutoCheckUpdatesDailyChanged(!uiState.autoCheckUpdatesDaily) },
-                                modifier = Modifier.trackFocus("auto_check"),
+                        is AppUpdateStatus.Available ->
+                            Button(
+                                onClick = actions.onDownloadUpdateClicked,
+                                modifier = Modifier.trackFocus("check_update"),
                             ) {
-                                val stateLabel =
-                                    stringResource(
-                                        if (uiState.autoCheckUpdatesDaily) {
-                                            SettingsR.string.settings_updates_on
-                                        } else {
-                                            SettingsR.string.settings_updates_off
-                                        },
-                                    )
-                                Text(
-                                    stringResource(
-                                        SettingsR.string.settings_toggle_label_format,
-                                        stringResource(SettingsR.string.settings_updates_auto_check),
-                                        stateLabel,
-                                    ),
-                                )
+                                Text(stringResource(SettingsR.string.settings_updates_download))
                             }
-                        }
-                        when (val status = uiState.updateStatus) {
-                            is AppUpdateStatus.Available ->
-                                onDownloadUpdateClicked?.let { onDownload ->
-                                    Button(
-                                        onClick = onDownload,
-                                        modifier = Modifier.trackFocus("check_update"),
-                                    ) {
-                                        Text(stringResource(SettingsR.string.settings_updates_download))
-                                    }
-                                }
-                            is AppUpdateStatus.ReadyToInstall ->
-                                onInstallUpdateClicked?.let { onInstall ->
-                                    Button(
-                                        onClick = { onInstall(status.apkPath) },
-                                        modifier = Modifier.trackFocus("check_update"),
-                                    ) {
-                                        Text(stringResource(SettingsR.string.settings_updates_install))
-                                    }
-                                }
-                            AppUpdateStatus.Checking, is AppUpdateStatus.Downloading -> Unit
-                            else ->
-                                onCheckForUpdateClicked?.let { onCheck ->
-                                    Button(
-                                        onClick = onCheck,
-                                        modifier = Modifier.trackFocus("check_update"),
-                                    ) {
-                                        Text(stringResource(SettingsR.string.settings_updates_check))
-                                    }
-                                }
-                        }
+                        is AppUpdateStatus.ReadyToInstall ->
+                            Button(
+                                onClick = { actions.onInstallUpdateClicked(status.apkPath) },
+                                modifier = Modifier.trackFocus("check_update"),
+                            ) {
+                                Text(stringResource(SettingsR.string.settings_updates_install))
+                            }
+                        AppUpdateStatus.Checking, is AppUpdateStatus.Downloading -> Unit
+                        else ->
+                            Button(
+                                onClick = actions.onCheckForUpdateClicked,
+                                modifier = Modifier.trackFocus("check_update"),
+                            ) {
+                                Text(stringResource(SettingsR.string.settings_updates_check))
+                            }
                     }
                 }
             }
@@ -575,7 +536,7 @@ fun TvSettingsScreen(
 
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Button(
-                onClick = onSignOutClicked,
+                onClick = actions.onSignOutClicked,
                 enabled = !uiState.isSigningOut,
                 modifier = Modifier.trackFocus("sign_out"),
             ) {
@@ -583,7 +544,7 @@ fun TvSettingsScreen(
             }
 
             OutlinedButton(
-                onClick = onChangeServerClicked,
+                onClick = actions.onChangeServerClicked,
                 enabled = !uiState.isSigningOut,
             ) {
                 Text(stringResource(SettingsR.string.settings_change_server))
