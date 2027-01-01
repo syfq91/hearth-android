@@ -1,6 +1,7 @@
 package com.senjya.android
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -16,6 +18,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -29,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -96,6 +100,7 @@ data class MobileShellState(
     val showDownloads: Boolean = false,
     val initialDestination: MobileDestination = MobileDestination.HOME,
     val appVersionName: String? = null,
+    val showTopLoadingBar: Boolean = false,
 )
 
 data class MobileShellActions(
@@ -407,23 +412,30 @@ fun SenjyaMobileShell(
                     )
                 },
             ) { innerPadding ->
-                MobileDestinationContent(
-                    destination = currentDestination,
-                    state = state,
-                    actions = actions,
-                    showProfile = showProfile,
-                    onOpenProfile = { showProfile = true },
-                    onBackFromProfile = { showProfile = false },
-                    showFavorites = showFavorites,
-                    onOpenFavorites = { showFavorites = true },
-                    onBackFromFavorites = { showFavorites = false },
-                    showSearch = showSearch,
-                    onOpenSearch = { showSearch = true },
-                    onBackFromSearch = { showSearch = false },
-                    onOpenLibrary = onOpenLibrary,
-                    onOpenMusicLibrary = onOpenMusicLibrary,
-                    modifier = Modifier.padding(innerPadding).fillMaxSize(),
-                )
+                Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+                    MobileDestinationContent(
+                        destination = currentDestination,
+                        state = state,
+                        actions = actions,
+                        showProfile = showProfile,
+                        onOpenProfile = { showProfile = true },
+                        onBackFromProfile = { showProfile = false },
+                        showFavorites = showFavorites,
+                        onOpenFavorites = { showFavorites = true },
+                        onBackFromFavorites = { showFavorites = false },
+                        showSearch = showSearch,
+                        onOpenSearch = { showSearch = true },
+                        onBackFromSearch = { showSearch = false },
+                        onOpenLibrary = onOpenLibrary,
+                        onOpenMusicLibrary = onOpenMusicLibrary,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    if (state.showTopLoadingBar) {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
+                        )
+                    }
+                }
             }
         }
     } else {
@@ -434,7 +446,7 @@ fun SenjyaMobileShell(
                 Column {
                     MiniPlayerFor(nowPlaying, onExpandNowPlaying, onMiniPlayerToggle, onMiniPlayerNext, hasLyrics, onShowLyrics)
                     NavigationBar(
-                        // safeDrawing, unlike the system-bars default, also
+                                // safeDrawing, unlike the system-bars default, also
                         // clears any display cutout at the bottom/side edges.
                         windowInsets =
                             WindowInsets.safeDrawing.only(
@@ -454,23 +466,30 @@ fun SenjyaMobileShell(
                 }
             },
         ) { innerPadding ->
-            MobileDestinationContent(
-                destination = currentDestination,
-                state = state,
-                actions = actions,
-                showProfile = showProfile,
-                onOpenProfile = { showProfile = true },
-                onBackFromProfile = { showProfile = false },
-                showFavorites = showFavorites,
-                onOpenFavorites = { showFavorites = true },
-                onBackFromFavorites = { showFavorites = false },
-                showSearch = showSearch,
-                onOpenSearch = { showSearch = true },
-                onBackFromSearch = { showSearch = false },
-                onOpenLibrary = onOpenLibrary,
-                onOpenMusicLibrary = onOpenMusicLibrary,
-                modifier = Modifier.padding(innerPadding).fillMaxSize(),
-            )
+            Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+                MobileDestinationContent(
+                    destination = currentDestination,
+                    state = state,
+                    actions = actions,
+                    showProfile = showProfile,
+                    onOpenProfile = { showProfile = true },
+                    onBackFromProfile = { showProfile = false },
+                    showFavorites = showFavorites,
+                    onOpenFavorites = { showFavorites = true },
+                    onBackFromFavorites = { showFavorites = false },
+                    showSearch = showSearch,
+                    onOpenSearch = { showSearch = true },
+                    onBackFromSearch = { showSearch = false },
+                    onOpenLibrary = onOpenLibrary,
+                    onOpenMusicLibrary = onOpenMusicLibrary,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (state.showTopLoadingBar) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
+                    )
+                }
+            }
         }
     }
 }

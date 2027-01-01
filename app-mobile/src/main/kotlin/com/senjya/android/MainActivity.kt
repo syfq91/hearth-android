@@ -16,13 +16,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
@@ -656,12 +653,18 @@ class MainActivity : FragmentActivity() {
                                     modifier = Modifier.safeDrawingPadding(),
                                 )
                             } else {
+                                val isHomeRefreshing = (homeState as? HomeUiState.Loaded)?.isRefreshing == true
+                                val showTopLoadingBar =
+                                    (isHomeRefreshing || isReconnecting) &&
+                                        playingItemId == null &&
+                                        readingBookId == null
                                 SenjyaMobileShell(
                                     widthSizeClass = windowSizeClass.widthSizeClass,
                                     state =
                                         MobileShellState(
                                             settingsUiState = settingsState,
                                             homeUiState = homeState,
+                                            showTopLoadingBar = showTopLoadingBar,
                                             libraryListUiState = libraryState,
                                             libraryItemsUiState = itemsState,
                                             itemDetailUiState = detailState,
@@ -859,22 +862,6 @@ class MainActivity : FragmentActivity() {
                                             },
                                         ),
                                 )
-                            }
-                            val isHomeRefreshing = (homeState as? HomeUiState.Loaded)?.isRefreshing == true
-                            val showTopLoadingBar =
-                                (isHomeRefreshing || isReconnecting) &&
-                                    playingItemId == null &&
-                                    readingBookId == null
-                            if (showTopLoadingBar) {
-                                Box(modifier = Modifier.fillMaxSize()) {
-                                    LinearProgressIndicator(
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .statusBarsPadding()
-                                                .align(Alignment.TopCenter),
-                                    )
-                                }
                             }
                         }
                     }
