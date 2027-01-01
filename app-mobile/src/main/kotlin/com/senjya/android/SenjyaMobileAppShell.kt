@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
@@ -369,45 +370,47 @@ fun SenjyaMobileShell(
             }
 
     if (useNavigationRail) {
-        Scaffold(
-            modifier = shellModifier,
-            contentWindowInsets = WindowInsets.safeDrawing,
-            bottomBar = {
-                MiniPlayerFor(
-                    nowPlaying,
-                    onExpandNowPlaying,
-                    onMiniPlayerToggle,
-                    onMiniPlayerNext,
-                    hasLyrics,
-                    onShowLyrics,
-                    // The scaffold insets only its content, so the player
-                    // clears the navigation/gesture bar itself. MiniPlayer
-                    // handles the horizontal insets.
-                    modifier =
-                        Modifier.windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
-                        ),
-                )
-            },
-        ) { innerPadding ->
-            Row(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-                NavigationRail(
-                    // The scaffold already pads its content for the system
-                    // bars and a display cutout, so the rail adds nothing on
-                    // top of that.
-                    windowInsets = WindowInsets(0),
-                    modifier = Modifier.fillMaxHeight(),
-                ) {
-                    MobileDestination.entries.forEach { destination ->
-                        val label = stringResource(destination.labelRes)
-                        NavigationRailItem(
-                            selected = currentDestination == destination,
-                            onClick = { onDestinationSelected(destination) },
-                            icon = { Icon(destination.icon, contentDescription = label) },
-                            label = { Text(label) },
-                        )
-                    }
+        val railInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
+        Row(modifier = shellModifier.fillMaxSize()) {
+            NavigationRail(
+                windowInsets = railInsets,
+                modifier = Modifier.fillMaxHeight(),
+            ) {
+                MobileDestination.entries.forEach { destination ->
+                    val label = stringResource(destination.labelRes)
+                    NavigationRailItem(
+                        selected = currentDestination == destination,
+                        onClick = { onDestinationSelected(destination) },
+                        icon = { Icon(destination.icon, contentDescription = label) },
+                        label = { Text(label) },
+                    )
                 }
+            }
+            Scaffold(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)),
+                contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End),
+                bottomBar = {
+                    MiniPlayerFor(
+                        nowPlaying,
+                        onExpandNowPlaying,
+                        onMiniPlayerToggle,
+                        onMiniPlayerNext,
+                        hasLyrics,
+                        onShowLyrics,
+                        // The scaffold insets only its content, so the player
+                        // clears the navigation/gesture bar itself. MiniPlayer
+                        // handles the horizontal insets.
+                        modifier =
+                            Modifier.windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                            ),
+                    )
+                },
+            ) { innerPadding ->
                 MobileDestinationContent(
                     destination = currentDestination,
                     state = state,
@@ -423,7 +426,7 @@ fun SenjyaMobileShell(
                     onBackFromSearch = { showSearch = false },
                     onOpenLibrary = onOpenLibrary,
                     onOpenMusicLibrary = onOpenMusicLibrary,
-                    modifier = Modifier.weight(1f).fillMaxSize(),
+                    modifier = Modifier.padding(innerPadding).fillMaxSize(),
                 )
             }
         }
