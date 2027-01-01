@@ -35,6 +35,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.darkColorScheme
 import com.senjya.android.core.api.AppUpdateVariant
+import com.senjya.android.core.api.installUpdateApk
 import com.senjya.android.core.model.MediaDetail
 import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.ServerConnectionResult
@@ -58,7 +59,6 @@ import com.senjya.android.feature.settings.ServerConnectionViewModel
 import com.senjya.android.feature.settings.SettingsViewModel
 import com.senjya.android.feature.video.VideoPlayerViewModel
 import com.senjya.android.tv.updates.AppUpdateCheckWorker
-import com.senjya.android.tv.updates.installUpdateApk
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 

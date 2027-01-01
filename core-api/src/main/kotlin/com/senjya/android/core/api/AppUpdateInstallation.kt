@@ -1,4 +1,4 @@
-package com.senjya.android.tv.updates
+package com.senjya.android.core.api
 
 import android.content.Context
 import android.content.Intent
@@ -14,7 +14,7 @@ import java.io.File
  * the APK belongs to this app (a different package would install as a new app).
  * Returns false without prompting when the file is missing or is not this app.
  */
-internal fun installUpdateApk(
+fun installUpdateApk(
     context: Context,
     apkPath: String,
 ): Boolean {

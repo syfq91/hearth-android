@@ -52,6 +52,7 @@ import com.senjya.android.core.api.BookRepository
 import com.senjya.android.core.api.PlaybackPreferences
 import com.senjya.android.core.api.PlaybackPreferencesStore
 import com.senjya.android.core.api.ThemePreferencesStore
+import com.senjya.android.core.api.installUpdateApk
 import com.senjya.android.core.model.DownloadMediaType
 import com.senjya.android.core.model.LibraryType
 import com.senjya.android.core.model.MediaDetail
@@ -90,7 +91,6 @@ import com.senjya.android.feature.settings.SettingsViewModel
 import com.senjya.android.feature.video.VideoPlayerScreen
 import com.senjya.android.feature.video.VideoPlayerViewModel
 import com.senjya.android.updates.AppUpdateCheckWorker
-import com.senjya.android.updates.installUpdateApk
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import javax.inject.Inject
