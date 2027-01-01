@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -27,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -38,6 +41,7 @@ import com.senjya.android.core.model.ServerInfo
 import com.senjya.android.core.ui.components.SenjyaLogo
 import com.senjya.android.core.ui.components.SenjyaLogoLayout
 import com.senjya.android.core.ui.theme.SenjyaTheme
+import com.senjya.android.core.ui.theme.SenjyaThemeTokens
 
 @Composable
 fun ServerConnectionScreen(
@@ -52,6 +56,7 @@ fun ServerConnectionScreen(
         modifier =
             modifier
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
         contentAlignment = Alignment.Center,
@@ -113,7 +118,12 @@ fun ServerConnectionScreen(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .semantics(mergeDescendants = true) {},
+                        .toggleable(
+                            value = uiState.allowCleartext,
+                            onValueChange = onAllowCleartextChanged,
+                            enabled = !uiState.isConnecting,
+                            role = Role.Switch,
+                        ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -130,7 +140,7 @@ fun ServerConnectionScreen(
                 }
                 Switch(
                     checked = uiState.allowCleartext,
-                    onCheckedChange = onAllowCleartextChanged,
+                    onCheckedChange = null,
                     enabled = !uiState.isConnecting,
                 )
             }
@@ -140,7 +150,7 @@ fun ServerConnectionScreen(
                 Surface(
                     color =
                         if (isSuccess) {
-                            MaterialTheme.colorScheme.primaryContainer
+                            SenjyaThemeTokens.colors.success.copy(alpha = 0.16f)
                         } else {
                             MaterialTheme.colorScheme.errorContainer
                         },
@@ -151,7 +161,7 @@ fun ServerConnectionScreen(
                         text = result.toDisplayMessage(),
                         color =
                             if (isSuccess) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
+                                MaterialTheme.colorScheme.onSurface
                             } else {
                                 MaterialTheme.colorScheme.onErrorContainer
                             },
