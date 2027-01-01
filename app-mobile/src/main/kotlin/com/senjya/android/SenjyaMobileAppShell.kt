@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
@@ -401,12 +400,9 @@ fun SenjyaMobileShell(
                         onMiniPlayerNext,
                         hasLyrics,
                         onShowLyrics,
-                        // The scaffold insets only its content, so the player
-                        // clears the navigation/gesture bar itself. MiniPlayer
-                        // handles the horizontal insets.
-                        modifier =
-                            Modifier.windowInsetsPadding(
-                                WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                        contentWindowInsets =
+                            WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
                             ),
                     )
                 },
@@ -488,6 +484,7 @@ private fun MiniPlayerFor(
     hasLyrics: Boolean,
     onShowLyrics: () -> Unit,
     modifier: Modifier = Modifier,
+    contentWindowInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
 ) {
     if (nowPlaying == null || nowPlaying.currentTrack == null) return
     MiniPlayer(
@@ -497,6 +494,7 @@ private fun MiniPlayerFor(
         onNext = onNext,
         hasLyrics = hasLyrics,
         onShowLyrics = onShowLyrics,
+        contentWindowInsets = contentWindowInsets,
         modifier = modifier,
     )
 }

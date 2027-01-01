@@ -49,12 +49,13 @@ fun MiniPlayer(
     modifier: Modifier = Modifier,
     hasLyrics: Boolean = false,
     onShowLyrics: () -> Unit = {},
+    contentWindowInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
 ) {
     val track = playback.currentTrack ?: return
     Surface(
         onClick = onExpand,
-        tonalElevation = 3.dp,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        tonalElevation = 0.dp,
+        color = MaterialTheme.colorScheme.surface,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column {
@@ -76,9 +77,8 @@ fun MiniPlayer(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
-                        ).padding(horizontal = 12.dp, vertical = 8.dp),
+                        .windowInsetsPadding(contentWindowInsets)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
