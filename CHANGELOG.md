@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2027-01-01
+
 ### Added
 - Added configurable smart-download limits in mobile Settings (next episodes per show, shows to keep, movies to keep), persisted in `SharedPrefsDownloadPreferencesStore`, with existing defaults (`3` / `5` / `2`).
 - Added dependency verification metadata (`gradle/verification-metadata.xml`) and pinned the Gradle wrapper distribution SHA-256 checksum.
