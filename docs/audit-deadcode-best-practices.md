@@ -958,3 +958,39 @@ These old section 2.4 items are still present:
   (`connectedDebugAndroidTest`) were not run.
 - Server-side API behavior and runtime effects of retry policies were not
   tested against a live Senjya server.
+
+## 11. Remediation Status (2027-01-01)
+
+All actionable section 10 findings were addressed on `chore/audit-fixes`:
+
+- Dead code/resources/dependencies: removed unused spacing constants, strings,
+  catalog aliases, and test-only ViewModel/API hooks; kept `okhttp-logging`
+  because the generated client requires it; switched unused Compose-Coil
+  dependencies to the core Coil artifact.
+- Small redundancy: fixed URL scheme check, removed unreachable auth branch
+  and redundant reader coroutine scope.
+- Architecture/duplication: encapsulated mobile navigation state, extracted
+  shared video-finish handling, deduplicated now-playing/lyrics overlays,
+  grouped shell state/actions, replaced nullable `SettingsScreen` callbacks
+  with `SettingsActions`, and split oversized screen files into companion
+  component files.
+- Shared/DI: moved test doubles out of production sources, removed default
+  fake ViewModel dependencies, injected `@IoDispatcher` and
+  `DeviceInfoProvider`, and moved shared app update installer/worker logic and
+  duplicated Android application build configuration into shared locations.
+- Strings: moved network, ViewModel fallback, playback label, reader, and
+  video retry messages into Android string resources via `UiStrings` /
+  `UiMessage`.
+- Smart downloads: classified retryable network failures, avoided immediate
+  reconciliation on every cold start, and persisted/exposed smart-download
+  limits in mobile Settings.
+- Build/lint: added wrapper SHA-256 and dependency verification metadata,
+  fixed all actionable lint warnings, and suppressed only intentional
+  warnings with explanations (`OldTargetApi`, `ExportedService`,
+  `InsecureBaseConfiguration`, `UnusedAttribute`, `VectorRaster`,
+  `VectorPath`). Dependency versions were refreshed to clear
+  `NewerVersionAvailable`.
+
+Not verified in this environment: runtime TV focus traversal, process-death
+restore, offline transfers, smart-download worker timing, background update
+installation, `connectedDebugAndroidTest`, and live Senjya server behavior.

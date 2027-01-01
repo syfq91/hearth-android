@@ -176,7 +176,7 @@ class SenjyaBookRepository
                     }
                     if (!response.isSuccessful) {
                         return@withContext Result.failure(
-                            IOException("Failed to fetch reading progress: HTTP ${response.code()}"),
+                            UserFacingException(R.string.error_fetch_reading_progress_format, listOf(response.code())),
                         )
                     }
                     val body = response.body() ?: return@withContext Result.success(null)
@@ -225,7 +225,7 @@ class SenjyaBookRepository
                     val response = api.recordReadingProgressApiV1BooksBookIdProgressPut(bookId, request)
                     if (!response.isSuccessful) {
                         return@withContext Result.failure(
-                            IOException("Failed to sync reading progress: HTTP ${response.code()}"),
+                            UserFacingException(R.string.error_sync_reading_progress_format, listOf(response.code())),
                         )
                     }
                     val body =

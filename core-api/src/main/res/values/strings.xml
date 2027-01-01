@@ -15,6 +15,9 @@
     <string name="error_book_download_failed_format">Failed to download book (%1$s): HTTP %2$d</string>
     <string name="error_empty_book_response">Empty book response</string>
     <string name="error_empty_file_body">Empty file body</string>
+    <string name="error_fetch_reading_progress_format">Failed to fetch reading progress: HTTP %1$d</string>
+    <string name="error_sync_reading_progress_format">Failed to sync reading progress: HTTP %1$d</string>
+    <string name="error_update_directory">Could not create update directory</string>
     <string name="error_unknown">Unknown error</string>
     <string name="error_unsupported_book_format">Unsupported book format</string>
     <string name="error_could_not_start_download">Could not start download</string>

@@ -90,7 +90,7 @@ class GitHubAppUpdateRepository
                     requireAllowedUpdateUrl(info.downloadUrl)
                     val safeName = sanitizeApkFileName(info.assetName)
                     if (!targetDir.exists() && !targetDir.mkdirs()) {
-                        return@withContext Result.failure(IOException("Could not create update directory"))
+                        return@withContext Result.failure(UserFacingException(R.string.error_update_directory))
                     }
                     // Fail closed: an update is only downloaded when its
                     // SHA-256 checksum can be fetched and validated.

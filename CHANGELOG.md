@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Added configurable smart-download limits in mobile Settings (next episodes per show, shows to keep, movies to keep), persisted in `SharedPrefsDownloadPreferencesStore`, with existing defaults (`3` / `5` / `2`).
+- Added dependency verification metadata (`gradle/verification-metadata.xml`) and pinned the Gradle wrapper distribution SHA-256 checksum.
+
+### Changed
+- Grouped mobile and TV shell state/actions into focused data classes, replaced nullable `SettingsScreen` callbacks with non-null `SettingsActions`, and split oversized screen files into companion component files.
+- Moved test doubles from `core-api` main sources into `testFixtures`, removed default fake dependencies from `SettingsViewModel`, and injected IO dispatchers and a `DeviceInfoProvider` through Hilt.
+- Shared app-update APK installation and update-check worker logic in `core-api`, and moved duplicated Android application build configuration into the root build script.
+- Replaced hard-coded user-facing error/fallback strings with Android string resources resolved through `UiStrings` / `UiMessage`, including network errors, ViewModel error fallbacks, playback track labels, reader errors, and video retry text.
+- Shared video finish handling in `core-player`, encapsulated mobile navigation state, and deduplicated mobile now-playing/lyrics overlays.
+- Updated Kotlin to `2.5.0`, OpenAPI Generator to `7.29.0`, and Roborazzi to `1.85.0`; refreshed dependency lockfiles.
+- Documented intentional lint suppressions for project-fixed target SDK, cleartext LAN server support, exported media playback service, and large launcher/banner vectors.
+
+### Fixed
+- Smart-download worker now retries only network failures and fails permanently on local/parsing errors; app startup only ensures periodic work instead of reconciling immediately on every process start.
+- Removed redundant URL validation check, unreachable auth-state branch, and unnecessary reader coroutine scope wrapper.
+- Fixed remaining Compose `ModifierParameter`, plural-resource, and `Configuration.screenWidthDp` lint warnings.
+
 ## [1.1.0] - 2027-01-01
 
 ### Added
