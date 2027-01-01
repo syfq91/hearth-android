@@ -38,7 +38,7 @@ fun SenjyaMediaItemCard(
     modifier: Modifier = Modifier,
     aspectRatio: Float = artworkAspectRatio(item.type),
     titleMaxLines: Int = 1,
-    titleMinLines: Int = 1,
+    titleMinLines: Int = titleMaxLines,
 ) {
     Card(
         onClick = onClick,
@@ -84,15 +84,14 @@ fun SenjyaMediaItemCard(
                     maxLines = titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
-                item.subtitle?.let { subtitle ->
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Text(
+                    text = item.subtitle.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    minLines = 1,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
