@@ -2,36 +2,35 @@
 name: Senjya Android
 description: A dusk-lit, content-first native Android client (phone, tablet, TV, Auto) for the user's own Senjya media server.
 colors:
-  dusk-bg: "#140F2A"
-  dusk-surface: "#1E1740"
-  dusk-surface-raised: "#2A2155"
-  dusk-border: "#3A2F6B"
-  dusk-border-strong: "#756AAE"
-  dusk-text: "#FFF1E0"
-  dusk-text-muted: "#BDB3D9"
-  coral-sun: "#FF8A65"
-  dusk-on-accent: "#140F2A"
-  dusk-focus: "#FFD166"
-  dusk-success: "#6FD6A8"
-  dusk-warning: "#FFD166"
-  dusk-danger: "#FF7A8A"
-  dawn-bg: "#FFF4E6"
+  dusk-bg: "#2A2430"
+  dusk-surface: "#342D3B"
+  dusk-surface-raised: "#403748"
+  dusk-border: "#4F4559"
+  dusk-border-strong: "#95889F"
+  dusk-text: "#FFF4EA"
+  dusk-text-muted: "#CDBFD3"
+  coral-sun: "#FFB3A7"
+  dusk-on-accent: "#2A2430"
+  dusk-focus: "#FFE0A3"
+  dusk-success: "#8FDDB8"
+  dusk-warning: "#FFE0A3"
+  dusk-danger: "#FF9CAA"
+  dawn-bg: "#FFF8F1"
   dawn-surface: "#FFFFFF"
-  dawn-surface-raised: "#FFE8CC"
-  dawn-border: "#E8D5BC"
-  dawn-border-strong: "#93806A"
-  dawn-text: "#2E1F66"
-  dawn-text-muted: "#655A86"
-  crimson-sun: "#B8353F"
+  dawn-surface-raised: "#F6EAF0"
+  dawn-border: "#EADDE2"
+  dawn-border-strong: "#8F7F8E"
+  dawn-text: "#5B4668"
+  dawn-text-muted: "#6E5C78"
+  crimson-sun: "#7A5E86"
   dawn-on-accent: "#FFFFFF"
-  dawn-focus: "#2E1F66"
-  dawn-success: "#17694A"
+  dawn-focus: "#5B4668"
+  dawn-success: "#1F6E50"
   dawn-warning: "#805300"
-  dawn-danger: "#A51D3A"
-  brand-sky-top: "#2E1F66"
-  brand-sky-bottom: "#8A2F6B"
-  brand-sun-top: "#FFD166"
-  brand-sun-bottom: "#FF5A5F"
+  dawn-danger: "#A52A45"
+  brand-tile: "#8E7299"
+  brand-sun: "#FFE0A3"
+  brand-horizon: "#FFB3A7"
   pure-black: "#000000"
   pure-white: "#FFFFFF"
 typography:
@@ -192,7 +191,7 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Senjya Android
-Colors: primary: coral-sun #FF8A65; tertiary: dusk-focus #FFD166; neutral: dusk-bg #140F2A; semantic: dusk-success #6FD6A8; primary: crimson-sun #B8353F; neutral: dusk-surface #1E1740 (+6 more in the sidecar)
+Colors: primary: coral-sun #FFB3A7; tertiary: dusk-focus #FFE0A3; neutral: dusk-bg #2A2430; semantic: dusk-success #8FDDB8; primary: crimson-sun #7A5E86; neutral: dusk-surface #342D3B (+6 more in the sidecar)
 Fonts: Outfit (display-large, headline-large, headline-medium, headline-small, title-large, title-medium, title-small, body-large, body-medium, body-small, label-large, label-medium, label-small)
 Type sizes: display-large 32sp, headline-large 32sp, headline-medium 24sp, headline-small 20sp, title-large 20sp, title-medium 16sp, title-small 14sp, body-large 16sp, body-medium 14sp (+4 more in the frontmatter)
 Spacing: xs 4dp, sm 8dp, md 12dp, lg 16dp, xl 24dp, xxl 32dp, xxxl 48dp, screen-horizontal 16dp, screen-horizontal-expanded 24dp, min-touch-target 44dp, progress-bar-height 4dp
@@ -201,7 +200,7 @@ North Star: "The Dusk Horizon"
 Rules:
 - The Artwork Is the Color Rule. Posters, album covers, and book jackets supply the chroma; chrome stays in dusk or dawn neutrals with one accent per theme.
 - The Always-Dark Player Rule. Video playback always wraps in `SenjyaTheme(darkTheme = true)` with black background and translucent dark control pills so playback never glares in Light mode.
-- The Focus Visibility Rule. Never remove focus indicators; TV and keyboard/gamepad focus always show a `2dp` `--focus` ring (`#FFD166` dark / `#2E1F66` light).
+- The Focus Visibility Rule. Never remove focus indicators; TV and keyboard/gamepad focus always show a `2dp` `--focus` ring (`#FFE0A3` dark / `#5B4668` light).
 Don't:
 - Don't reintroduce the retired ember/charcoal/Roboto palette or hardcode hex values in feature modules.
 - Don't switch TV tabs or destinations on passive focus loss from Settings/Search (keep `Tab.onFocus` guarded by `isMainDestinationSelected`).

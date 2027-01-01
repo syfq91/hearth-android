@@ -98,7 +98,7 @@ For release signing, configure `keystore.properties` at the repository root or s
 
 ## Design System
 
-The app uses the Senjya dusk palette (dark default, light theme, System/Dark/Light setting on mobile), semantic tokens via `SenjyaThemeTokens` (including the `#FFD166` dark / `#2E1F66` light focus ring), adaptive and monochrome launcher icons, a vector TV banner, and self-hosted **Outfit** fonts (`400`/`500`/`600`). Outfit is licensed under the SIL Open Font License 1.1; see [core-ui/FONT_LICENSE_OUTFIT.txt](core-ui/FONT_LICENSE_OUTFIT.txt).
+The app uses the flat Senjya dusty-mauve dusk palette (dark default, light theme, System/Dark/Light setting on mobile), semantic tokens via `SenjyaThemeTokens` (including the `#FFE0A3` dark / `#5B4668` light focus ring), adaptive and monochrome launcher icons, a vector TV banner, and self-hosted **Outfit** fonts (`400`/`500`/`600`). Outfit is licensed under the SIL Open Font License 1.1; see [core-ui/FONT_LICENSE_OUTFIT.txt](core-ui/FONT_LICENSE_OUTFIT.txt).
 
 ## Documentation
 
