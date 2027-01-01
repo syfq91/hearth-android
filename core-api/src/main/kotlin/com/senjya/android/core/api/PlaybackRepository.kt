@@ -88,12 +88,6 @@ class SenjyaPlaybackRepository
         private val deviceIdentityStore: DeviceIdentityStore,
         private val capabilitiesProvider: DevicePlaybackCapabilitiesProvider,
     ) : PlaybackRepository {
-        constructor(serviceFactory: SenjyaServiceFactory) : this(
-            serviceFactory,
-            InMemoryDeviceIdentityStore(),
-            DevicePlaybackCapabilitiesProvider.withoutContext(),
-        )
-
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
         override suspend fun negotiatePlayback(

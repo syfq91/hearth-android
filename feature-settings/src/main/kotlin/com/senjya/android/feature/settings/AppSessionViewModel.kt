@@ -3,7 +3,6 @@ package com.senjya.android.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.senjya.android.core.api.AuthRepository
-import com.senjya.android.core.api.NoOpServerReconnectCoordinator
 import com.senjya.android.core.api.ServerConfigStore
 import com.senjya.android.core.api.ServerReconnectCoordinator
 import com.senjya.android.core.model.AuthState
@@ -37,15 +36,6 @@ class AppSessionViewModel
         private val authRepository: AuthRepository,
         private val reconnectCoordinator: ServerReconnectCoordinator,
     ) : ViewModel() {
-        constructor(
-            serverConfigStore: ServerConfigStore,
-            authRepository: AuthRepository,
-        ) : this(
-            serverConfigStore = serverConfigStore,
-            authRepository = authRepository,
-            reconnectCoordinator = NoOpServerReconnectCoordinator,
-        )
-
         private val editingServer = MutableStateFlow(false)
 
         val isReconnecting: StateFlow<Boolean> = reconnectCoordinator.isReconnecting

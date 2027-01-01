@@ -30,7 +30,7 @@ class SenjyaSearchRepositoryTest {
                 )
             val tokenStore = InMemoryTokenStore()
             val client = OkHttpClient()
-            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client)
+            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache)
             assertTrue(authRepo.login(user, password) is LoginResult.Success)
 
             val factory = SenjyaServiceFactory(serverStore, tokenStore, client, SessionExpiryBus())

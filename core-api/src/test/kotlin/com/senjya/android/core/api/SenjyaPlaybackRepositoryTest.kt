@@ -40,21 +40,26 @@ class SenjyaPlaybackRepositoryTest {
                 )
             val tokenStore = InMemoryTokenStore()
             val client = OkHttpClient()
-            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client)
+            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache)
             assertTrue(authRepo.login(user, password) is LoginResult.Success)
 
             val factory = SenjyaServiceFactory(serverStore, tokenStore, client, SessionExpiryBus())
-            val libraries = SenjyaLibraryRepository(factory).getLibraries().getOrThrow()
+            val libraries = SenjyaLibraryRepository(factory, NoOpCatalogCache).getLibraries().getOrThrow()
             val movieLib = libraries.firstOrNull { it.type == LibraryType.MOVIE }
             if (movieLib != null) {
                 val item =
-                    SenjyaLibraryItemsRepository(factory)
+                    SenjyaLibraryItemsRepository(factory, NoOpCatalogCache)
                         .getItemsPage(movieLib, limit = 1)
                         .getOrThrow()
                         .items
                         .firstOrNull()
                 if (item != null) {
-                    val playbackRepo = SenjyaPlaybackRepository(factory)
+                    val playbackRepo =
+                        SenjyaPlaybackRepository(
+                            factory,
+                            InMemoryDeviceIdentityStore(),
+                            DevicePlaybackCapabilitiesProvider.withoutContext(),
+                        )
 
                     // 1. Default negotiation (direct play for compatible file)
                     val defaultResult = playbackRepo.negotiatePlayback(item.id)

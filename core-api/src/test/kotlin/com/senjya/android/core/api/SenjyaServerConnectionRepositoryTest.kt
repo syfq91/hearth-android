@@ -17,7 +17,7 @@ import java.io.IOException
 
 class SenjyaServerConnectionRepositoryTest {
     private val store = InMemoryServerConfigStore()
-    private val repository = SenjyaServerConnectionRepository(store, OkHttpClient())
+    private val repository = SenjyaServerConnectionRepository(store, OkHttpClient(), NoOpCatalogCache)
 
     @Test
     fun `invalid address returns InvalidUrl without saving`() =
@@ -54,7 +54,7 @@ class SenjyaServerConnectionRepositoryTest {
                     }
                     null
                 }
-            val repo = SenjyaServerConnectionRepository(store, client)
+            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache)
 
             val result = repo.connect("192.168.0.100:8009", allowCleartext = true)
 
@@ -83,7 +83,7 @@ class SenjyaServerConnectionRepositoryTest {
                     }
                     null
                 }
-            val repo = SenjyaServerConnectionRepository(store, client)
+            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache)
 
             val result = repo.connect("https://192.168.0.100:8009", allowCleartext = true)
 
@@ -97,7 +97,7 @@ class SenjyaServerConnectionRepositoryTest {
         runTest {
             val attemptedUrls = mutableListOf<String>()
             val client = fakeProbeClient(attemptedUrls) { null }
-            val repo = SenjyaServerConnectionRepository(store, client)
+            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache)
 
             val result = repo.connect("senjya.example.com", allowCleartext = true)
 
@@ -184,7 +184,7 @@ class SenjyaServerConnectionRepositoryTest {
         runTest {
             val attemptedUrls = java.util.Collections.synchronizedList(mutableListOf<String>())
             val client = fakeProbeClient(attemptedUrls) { null }
-            val repo = SenjyaServerConnectionRepository(store, client)
+            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache)
 
             val result =
                 repo.connect(
@@ -218,7 +218,7 @@ class SenjyaServerConnectionRepositoryTest {
                     }
                     null
                 }
-            val repo = SenjyaServerConnectionRepository(store, client)
+            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache)
 
             val result =
                 repo.connect(
@@ -243,7 +243,7 @@ class SenjyaServerConnectionRepositoryTest {
                     }
                     null
                 }
-            val repo = SenjyaServerConnectionRepository(store, client)
+            val repo = SenjyaServerConnectionRepository(store, client, NoOpCatalogCache)
 
             val result =
                 repo.connect(

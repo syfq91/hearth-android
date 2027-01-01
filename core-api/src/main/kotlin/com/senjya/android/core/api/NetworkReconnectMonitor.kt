@@ -43,16 +43,6 @@ interface ServerReconnectCoordinator {
     fun onForegroundResume(): Boolean
 }
 
-object NoOpServerReconnectCoordinator : ServerReconnectCoordinator {
-    override val isReconnecting: StateFlow<Boolean> = MutableStateFlow(false)
-
-    override fun startMonitoring() = Unit
-
-    override fun onBackgrounded() = Unit
-
-    override fun onForegroundResume(): Boolean = false
-}
-
 /**
  * Core reconnection logic separated from Android's [ConnectivityManager] so it
  * can be unit tested deterministically.

@@ -30,7 +30,7 @@ class SenjyaMusicRepositoryTest {
                 )
             val tokenStore = InMemoryTokenStore()
             val client = OkHttpClient()
-            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client)
+            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache)
             assertTrue(authRepo.login(user, password) is LoginResult.Success)
 
             val factory = SenjyaServiceFactory(serverStore, tokenStore, client, SessionExpiryBus())
@@ -62,7 +62,11 @@ class SenjyaMusicRepositoryTest {
                 // Tracks are addressable as items, so progress reporting works and drives the
                 // server-side ListenBrainz scrobble when the user has configured a token.
                 val progress =
-                    SenjyaPlaybackRepository(factory).reportProgress(
+                    SenjyaPlaybackRepository(
+                        factory,
+                        InMemoryDeviceIdentityStore(),
+                        DevicePlaybackCapabilitiesProvider.withoutContext(),
+                    ).reportProgress(
                         itemId = firstTrack.id,
                         positionMs = 1_000L,
                         durationMs = firstTrack.durationMs.takeIf { it > 0L },

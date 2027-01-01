@@ -23,15 +23,6 @@ interface DeviceIdentityStore {
     fun get(): DeviceIdentity
 }
 
-class InMemoryDeviceIdentityStore(
-    initial: DeviceIdentity = defaultDeviceIdentity(),
-) : DeviceIdentityStore {
-    @Volatile
-    private var identity: DeviceIdentity = initial
-
-    override fun get(): DeviceIdentity = identity
-}
-
 @Singleton
 class SharedPrefsDeviceIdentityStore
     @Inject

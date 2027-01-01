@@ -37,10 +37,6 @@ interface SmartDownloadsPolicy {
     fun reapplySmartDownloadsPolicy()
 }
 
-object NoOpSmartDownloadsPolicy : SmartDownloadsPolicy {
-    override fun reapplySmartDownloadsPolicy() = Unit
-}
-
 @Singleton
 class SenjyaSmartDownloadsPolicy
     @Inject

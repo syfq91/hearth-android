@@ -61,7 +61,7 @@ class SenjyaAuthRepository
             tokenStore: TokenStore,
             baseOkHttpClient: OkHttpClient,
             sessionExpiryBus: SessionExpiryBus = SessionExpiryBus(),
-            catalogCache: CatalogCache = NoOpCatalogCache,
+            catalogCache: CatalogCache,
         ) : this(
             serverConfigStore = serverConfigStore,
             tokenStore = tokenStore,

@@ -55,7 +55,7 @@ class SenjyaLibraryItemsRepository
     @Inject
     constructor(
         private val serviceFactory: SenjyaServiceFactory,
-        private val catalogCache: CatalogCache = NoOpCatalogCache,
+        private val catalogCache: CatalogCache,
     ) : LibraryItemsRepository {
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 

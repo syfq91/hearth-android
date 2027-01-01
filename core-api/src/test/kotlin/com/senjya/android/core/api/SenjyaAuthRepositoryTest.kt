@@ -36,6 +36,7 @@ class SenjyaAuthRepositoryTest {
                     tokenStore = tokenStore,
                     baseOkHttpClient = OkHttpClient(),
                     sessionExpiryBus = bus,
+                    catalogCache = NoOpCatalogCache,
                 )
 
             // Collector subscribes asynchronously on IO; re-notify until it lands.
@@ -56,6 +57,7 @@ class SenjyaAuthRepositoryTest {
                     serverConfigStore = InMemoryServerConfigStore(ServerConfig("https://example.com", false)),
                     tokenStore = InMemoryTokenStore(),
                     baseOkHttpClient = OkHttpClient(),
+                    catalogCache = NoOpCatalogCache,
                 )
             val result = repo.login("  ", "")
             assertTrue(result is LoginResult.ValidationError)
@@ -87,6 +89,7 @@ class SenjyaAuthRepositoryTest {
                         serverConfigStore = InMemoryServerConfigStore(ServerConfig(baseUrl, allowCleartext = true)),
                         tokenStore = tokenStore,
                         baseOkHttpClient = OkHttpClient(),
+                        catalogCache = NoOpCatalogCache,
                     )
 
                 val startMs = System.currentTimeMillis()
@@ -129,7 +132,7 @@ class SenjyaAuthRepositoryTest {
             val tokenStore = InMemoryTokenStore()
             val client = OkHttpClient()
 
-            val repo = SenjyaAuthRepository(serverConfigStore, tokenStore, client)
+            val repo = SenjyaAuthRepository(serverConfigStore, tokenStore, client, catalogCache = NoOpCatalogCache)
 
             // 1. Login with valid credentials
             val loginResult = repo.login(user, password)
@@ -139,7 +142,7 @@ class SenjyaAuthRepositoryTest {
             assertTrue(repo.authState.value is AuthState.Authenticated)
 
             // 2. Simulate app restart with a fresh repository sharing the persisted stores
-            val restartedRepo = SenjyaAuthRepository(serverConfigStore, tokenStore, client)
+            val restartedRepo = SenjyaAuthRepository(serverConfigStore, tokenStore, client, catalogCache = NoOpCatalogCache)
             restartedRepo.restoreSession()
             assertTrue(restartedRepo.authState.value is AuthState.Authenticated)
 
@@ -197,7 +200,7 @@ class SenjyaAuthRepositoryTest {
                     ),
                 )
             val tokenStore = InMemoryTokenStore()
-            val repo = SenjyaAuthRepository(serverConfigStore, tokenStore, OkHttpClient())
+            val repo = SenjyaAuthRepository(serverConfigStore, tokenStore, OkHttpClient(), catalogCache = NoOpCatalogCache)
 
             val result = repo.login("testuser", "wrong-password-123")
             assertEquals(LoginResult.InvalidCredentials, result)

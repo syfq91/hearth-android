@@ -16,10 +16,6 @@ interface UserPreferencesRepository {
     suspend fun syncServerDefaults(): Result<Unit>
 }
 
-class NoOpUserPreferencesRepository : UserPreferencesRepository {
-    override suspend fun syncServerDefaults(): Result<Unit> = Result.success(Unit)
-}
-
 @Singleton
 class SenjyaUserPreferencesRepository
     @Inject

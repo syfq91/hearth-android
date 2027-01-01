@@ -36,23 +36,6 @@ interface DownloadPreferencesStore {
     fun setSmartDownloadsEnabled(enabled: Boolean) = Unit
 }
 
-class InMemoryDownloadPreferencesStore(
-    initial: DownloadPreferences = DownloadPreferences(),
-) : DownloadPreferencesStore {
-    private val _preferences = MutableStateFlow(initial)
-    override val preferences: Flow<DownloadPreferences> = _preferences.asStateFlow()
-
-    override fun get(): DownloadPreferences = _preferences.value
-
-    override fun setWifiOnly(wifiOnly: Boolean) {
-        _preferences.value = _preferences.value.copy(wifiOnly = wifiOnly)
-    }
-
-    override fun setSmartDownloadsEnabled(enabled: Boolean) {
-        _preferences.value = _preferences.value.copy(smartDownloadsEnabled = enabled)
-    }
-}
-
 @Singleton
 class SharedPrefsDownloadPreferencesStore
     @Inject

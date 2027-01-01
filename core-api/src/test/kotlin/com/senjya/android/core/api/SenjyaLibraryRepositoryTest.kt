@@ -18,7 +18,7 @@ class SenjyaLibraryRepositoryTest {
                     baseOkHttpClient = OkHttpClient(),
                     sessionExpiryBus = SessionExpiryBus(),
                 )
-            val repo = SenjyaLibraryRepository(factory)
+            val repo = SenjyaLibraryRepository(factory, NoOpCatalogCache)
             val result = repo.getLibraries()
             assertTrue(result.isFailure)
         }
@@ -44,12 +44,12 @@ class SenjyaLibraryRepositoryTest {
                 )
             val tokenStore = InMemoryTokenStore()
             val client = OkHttpClient()
-            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client)
+            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache)
             val loginResult = authRepo.login(user, password)
             assertTrue("Login failed: $loginResult", loginResult is com.senjya.android.core.model.LoginResult.Success)
 
             val factory = SenjyaServiceFactory(serverStore, tokenStore, client, SessionExpiryBus())
-            val repo = SenjyaLibraryRepository(factory)
+            val repo = SenjyaLibraryRepository(factory, NoOpCatalogCache)
             val librariesResult = repo.getLibraries()
             assertTrue("Expected success, got $librariesResult", librariesResult.isSuccess)
             val libraries = librariesResult.getOrThrow()

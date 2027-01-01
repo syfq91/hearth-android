@@ -37,11 +37,11 @@ class SenjyaHomeRepositoryTest {
                 )
             val tokenStore = InMemoryTokenStore()
             val client = OkHttpClient()
-            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client)
+            val authRepo = SenjyaAuthRepository(serverStore, tokenStore, client, catalogCache = NoOpCatalogCache)
             assertTrue(authRepo.login(user, password) is LoginResult.Success)
 
             val factory = SenjyaServiceFactory(serverStore, tokenStore, client, SessionExpiryBus())
-            val repo = SenjyaHomeRepository(factory)
+            val repo = SenjyaHomeRepository(factory, NoOpCatalogCache)
             val result = repo.getHomeShelves(limit = 10)
             assertTrue("Expected success, got $result", result.isSuccess)
 

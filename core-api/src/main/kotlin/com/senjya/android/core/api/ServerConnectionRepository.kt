@@ -30,14 +30,6 @@ interface ServerConnectionRepository {
     ): ServerConnectionResult
 }
 
-class NoOpServerConnectionRepository : ServerConnectionRepository {
-    override suspend fun connect(
-        rawUrl: String,
-        allowCleartext: Boolean,
-        localRawUrl: String?,
-    ): ServerConnectionResult = ServerConnectionResult.Unreachable("Server connection not configured")
-}
-
 @Singleton
 class SenjyaServerConnectionRepository
     @Inject
@@ -50,7 +42,7 @@ class SenjyaServerConnectionRepository
         constructor(
             serverConfigStore: ServerConfigStore,
             baseOkHttpClient: OkHttpClient,
-            catalogCache: CatalogCache = NoOpCatalogCache,
+            catalogCache: CatalogCache,
         ) : this(
             serverConfigStore = serverConfigStore,
             baseOkHttpClient = baseOkHttpClient,

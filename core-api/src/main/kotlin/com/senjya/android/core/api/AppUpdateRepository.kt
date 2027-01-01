@@ -33,20 +33,6 @@ interface AppUpdateRepository {
     ): Result<File>
 }
 
-class NoOpAppUpdateRepository : AppUpdateRepository {
-    override suspend fun checkForUpdate(
-        currentVersion: String,
-        variant: AppUpdateVariant,
-        supportedAbis: List<String>,
-    ): Result<AppUpdateInfo?> = Result.success(null)
-
-    override suspend fun downloadUpdate(
-        info: AppUpdateInfo,
-        targetDir: File,
-        onProgress: (Float?) -> Unit,
-    ): Result<File> = Result.failure(IllegalStateException("Update downloads are not configured."))
-}
-
 @Singleton
 class GitHubAppUpdateRepository
     @Inject

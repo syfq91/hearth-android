@@ -10,14 +10,6 @@ import com.senjya.android.core.api.AuthRepository
 import com.senjya.android.core.api.DownloadNetworkPolicy
 import com.senjya.android.core.api.DownloadPreferences
 import com.senjya.android.core.api.DownloadPreferencesStore
-import com.senjya.android.core.api.InMemoryDownloadPreferencesStore
-import com.senjya.android.core.api.InMemoryPlaybackPreferencesStore
-import com.senjya.android.core.api.InMemoryThemePreferencesStore
-import com.senjya.android.core.api.InMemoryUpdatePreferencesStore
-import com.senjya.android.core.api.NoOpAppUpdateRepository
-import com.senjya.android.core.api.NoOpServerConnectionRepository
-import com.senjya.android.core.api.NoOpSmartDownloadsPolicy
-import com.senjya.android.core.api.NoOpUserPreferencesRepository
 import com.senjya.android.core.api.PlaybackPreferences
 import com.senjya.android.core.api.PlaybackPreferencesStore
 import com.senjya.android.core.api.ServerConfigStore
@@ -85,15 +77,15 @@ class SettingsViewModel
     constructor(
         private val authRepository: AuthRepository,
         private val serverConfigStore: ServerConfigStore,
-        private val downloadPreferencesStore: DownloadPreferencesStore = InMemoryDownloadPreferencesStore(),
-        private val playbackPreferencesStore: PlaybackPreferencesStore = InMemoryPlaybackPreferencesStore(),
+        private val downloadPreferencesStore: DownloadPreferencesStore,
+        private val playbackPreferencesStore: PlaybackPreferencesStore,
         private val downloadNetworkPolicy: DownloadNetworkPolicy,
-        private val smartDownloadsPolicy: SmartDownloadsPolicy = NoOpSmartDownloadsPolicy,
-        private val updatePreferencesStore: UpdatePreferencesStore = InMemoryUpdatePreferencesStore(),
-        private val appUpdateRepository: AppUpdateRepository = NoOpAppUpdateRepository(),
-        private val serverConnectionRepository: ServerConnectionRepository = NoOpServerConnectionRepository(),
-        private val userPreferencesRepository: UserPreferencesRepository = NoOpUserPreferencesRepository(),
-        private val themePreferencesStore: ThemePreferencesStore = InMemoryThemePreferencesStore(),
+        private val smartDownloadsPolicy: SmartDownloadsPolicy,
+        private val updatePreferencesStore: UpdatePreferencesStore,
+        private val appUpdateRepository: AppUpdateRepository,
+        private val serverConnectionRepository: ServerConnectionRepository,
+        private val userPreferencesRepository: UserPreferencesRepository,
+        private val themePreferencesStore: ThemePreferencesStore,
     ) : ViewModel() {
         private val signingOut = MutableStateFlow(false)
         private val updateStatus = MutableStateFlow<AppUpdateStatus>(AppUpdateStatus.Idle)
