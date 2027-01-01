@@ -7,13 +7,13 @@
       "dusk-bg": {
         "role": "neutral",
         "displayName": "Dusk Background",
-        "canonical": "#140F2A",
+        "canonical": "#2A2430",
         "tonalRamp": [
           "#0E0A1F",
-          "#140F2A",
-          "#1E1740",
-          "#2A2155",
-          "#3A2F6B",
+          "#2A2430",
+          "#342D3B",
+          "#403748",
+          "#4F4559",
           "#5C4F94",
           "#988AC8",
           "#E4DFF5"
@@ -22,14 +22,14 @@
       "dusk-surface": {
         "role": "neutral",
         "displayName": "Dusk Surface",
-        "canonical": "#1E1740",
+        "canonical": "#342D3B",
         "tonalRamp": [
           "#110C26",
-          "#1E1740",
-          "#2A2155",
-          "#3A2F6B",
+          "#342D3B",
+          "#403748",
+          "#4F4559",
           "#53468E",
-          "#756AAE",
+          "#95889F",
           "#AFA6D9",
           "#ECE9F8"
         ]
@@ -37,11 +37,11 @@
       "dusk-surface-raised": {
         "role": "neutral",
         "displayName": "Dusk Surface Raised",
-        "canonical": "#2A2155",
+        "canonical": "#403748",
         "tonalRamp": [
           "#161030",
-          "#2A2155",
-          "#3A2F6B",
+          "#403748",
+          "#4F4559",
           "#4F428A",
           "#6B5DB0",
           "#8E82C9",
@@ -52,7 +52,7 @@
       "dusk-text": {
         "role": "neutral",
         "displayName": "Dusk Text",
-        "canonical": "#FFF1E0",
+        "canonical": "#FFF4EA",
         "tonalRamp": [
           "#2D2114",
           "#4F3D29",
@@ -60,21 +60,21 @@
           "#A18464",
           "#C9AC8C",
           "#E6D0B8",
-          "#FFF1E0",
+          "#FFF4EA",
           "#FFF9F2"
         ]
       },
       "dusk-text-muted": {
         "role": "neutral",
         "displayName": "Dusk Text Muted",
-        "canonical": "#BDB3D9",
+        "canonical": "#CDBFD3",
         "tonalRamp": [
           "#201B2E",
           "#38304E",
           "#554975",
           "#76699C",
           "#9A8FC0",
-          "#BDB3D9",
+          "#CDBFD3",
           "#DDD7EE",
           "#F4F2FA"
         ]
@@ -82,14 +82,14 @@
       "coral-sun": {
         "role": "primary",
         "displayName": "Coral Sun",
-        "canonical": "#FF8A65",
+        "canonical": "#FFB3A7",
         "tonalRamp": [
           "#3D1206",
           "#6B220F",
           "#9E371B",
           "#CF5534",
           "#F2734E",
-          "#FF8A65",
+          "#FFB3A7",
           "#FFB8A0",
           "#FFE3DA"
         ]
@@ -97,14 +97,14 @@
       "dusk-focus": {
         "role": "tertiary",
         "displayName": "Dusk Focus Gold",
-        "canonical": "#FFD166",
+        "canonical": "#FFE0A3",
         "tonalRamp": [
           "#3D2B00",
           "#664900",
           "#996F00",
           "#CC9714",
           "#F5BA2E",
-          "#FFD166",
+          "#FFE0A3",
           "#FFE3A0",
           "#FFF4D9"
         ]
@@ -112,14 +112,14 @@
       "dusk-success": {
         "role": "semantic",
         "displayName": "Dusk Success Mint",
-        "canonical": "#6FD6A8",
+        "canonical": "#8FDDB8",
         "tonalRamp": [
           "#0D2E20",
           "#174F37",
           "#257855",
           "#3AA377",
           "#53C493",
-          "#6FD6A8",
+          "#8FDDB8",
           "#A6E8CA",
           "#DEF7EC"
         ]
@@ -127,14 +127,14 @@
       "dusk-danger": {
         "role": "semantic",
         "displayName": "Dusk Danger Rose",
-        "canonical": "#FF7A8A",
+        "canonical": "#FF9CAA",
         "tonalRamp": [
           "#3D0D14",
           "#6B1A26",
           "#9E2B3B",
           "#CF4256",
           "#F05B70",
-          "#FF7A8A",
+          "#FF9CAA",
           "#FFB0BA",
           "#FFE0E4"
         ]
@@ -142,25 +142,25 @@
       "dawn-bg": {
         "role": "neutral",
         "displayName": "Dawn Background",
-        "canonical": "#FFF4E6",
+        "canonical": "#FFF8F1",
         "tonalRamp": [
           "#2E2215",
           "#523F2B",
           "#7A6247",
           "#A3886B",
           "#CBB399",
-          "#E8D5BC",
-          "#FFF4E6",
+          "#EADDE2",
+          "#FFF8F1",
           "#FFFAF4"
         ]
       },
       "dawn-text": {
         "role": "neutral",
         "displayName": "Dawn Text Indigo",
-        "canonical": "#2E1F66",
+        "canonical": "#5B4668",
         "tonalRamp": [
           "#160E33",
-          "#2E1F66",
+          "#5B4668",
           "#44308A",
           "#5F49B0",
           "#826FD0",
@@ -172,12 +172,12 @@
       "crimson-sun": {
         "role": "primary",
         "displayName": "Crimson Sun",
-        "canonical": "#B8353F",
+        "canonical": "#7A5E86",
         "tonalRamp": [
           "#33090D",
           "#5C1319",
           "#8A2029",
-          "#B8353F",
+          "#7A5E86",
           "#D4555E",
           "#E68087",
           "#F2B6BA",
@@ -279,7 +279,7 @@
       "refersTo": "button-primary",
       "description": "Primary action button (one per view).",
       "html": "<button class=\"ds-btn-primary\">Play</button>",
-      "css": ".ds-btn-primary { background: #FF8A65; color: #140F2A; font-family: Outfit, sans-serif; font-weight: 500; font-size: 14px; border: none; border-radius: 999px; height: 40px; padding: 0 24px; cursor: pointer; } .ds-btn-primary:focus-visible { outline: 2px solid #FFD166; outline-offset: 2px; }"
+      "css": ".ds-btn-primary { background: #FFB3A7; color: #2A2430; font-family: Outfit, sans-serif; font-weight: 500; font-size: 14px; border: none; border-radius: 999px; height: 40px; padding: 0 24px; cursor: pointer; } .ds-btn-primary:focus-visible { outline: 2px solid #FFE0A3; outline-offset: 2px; }"
     },
     {
       "name": "Outlined Button",
@@ -287,7 +287,7 @@
       "refersTo": "button-outlined",
       "description": "Secondary action button with strong dusk outline.",
       "html": "<button class=\"ds-btn-outlined\">Edit addresses</button>",
-      "css": ".ds-btn-outlined { background: transparent; color: #FFF1E0; border: 1px solid #756AAE; font-family: Outfit, sans-serif; font-weight: 500; font-size: 14px; border-radius: 999px; height: 40px; padding: 0 24px; cursor: pointer; } .ds-btn-outlined:focus-visible { outline: 2px solid #FFD166; outline-offset: 2px; }"
+      "css": ".ds-btn-outlined { background: transparent; color: #FFF4EA; border: 1px solid #95889F; font-family: Outfit, sans-serif; font-weight: 500; font-size: 14px; border-radius: 999px; height: 40px; padding: 0 24px; cursor: pointer; } .ds-btn-outlined:focus-visible { outline: 2px solid #FFE0A3; outline-offset: 2px; }"
     },
     {
       "name": "Media Item Card",
@@ -295,7 +295,7 @@
       "refersTo": "card-media",
       "description": "Poster/episode/album card with 4dp accent progress bar and 2dp focus ring.",
       "html": "<div class=\"ds-card\" tabindex=\"0\"><div class=\"ds-card-art\"><div class=\"ds-card-progress\"></div></div><div class=\"ds-card-body\"><div class=\"ds-card-title\">Frieren</div><div class=\"ds-card-sub\">Ep 4</div></div></div>",
-      "css": ".ds-card { width: 144px; background: #1E1740; border-radius: 12px; overflow: hidden; font-family: Outfit, sans-serif; } .ds-card:focus-visible { outline: 2px solid #FFD166; outline-offset: 2px; } .ds-card-art { position: relative; height: 192px; background: #2A2155; } .ds-card-progress { position: absolute; bottom: 0; left: 0; width: 45%; height: 4px; background: #FF8A65; } .ds-card-body { padding: 8px; } .ds-card-title { color: #FFF1E0; font-size: 14px; font-weight: 500; } .ds-card-sub { color: #BDB3D9; font-size: 12px; }"
+      "css": ".ds-card { width: 144px; background: #342D3B; border-radius: 12px; overflow: hidden; font-family: Outfit, sans-serif; } .ds-card:focus-visible { outline: 2px solid #FFE0A3; outline-offset: 2px; } .ds-card-art { position: relative; height: 192px; background: #403748; } .ds-card-progress { position: absolute; bottom: 0; left: 0; width: 45%; height: 4px; background: #FFB3A7; } .ds-card-body { padding: 8px; } .ds-card-title { color: #FFF4EA; font-size: 14px; font-weight: 500; } .ds-card-sub { color: #CDBFD3; font-size: 12px; }"
     },
     {
       "name": "Outlined Input",
@@ -303,15 +303,15 @@
       "refersTo": "input-outlined",
       "description": "Server URL, search, and login text input.",
       "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"https://media.example.com\" />",
-      "css": ".ds-input { width: 100%; height: 56px; padding: 0 16px; background: #1E1740; color: #FFF1E0; border: 1px solid #756AAE; border-radius: 8px; font-family: Outfit, sans-serif; font-size: 16px; } .ds-input:focus-visible { outline: 2px solid #FFD166; outline-offset: 2px; border-color: #FF8A65; }"
+      "css": ".ds-input { width: 100%; height: 56px; padding: 0 16px; background: #342D3B; color: #FFF4EA; border: 1px solid #95889F; border-radius: 8px; font-family: Outfit, sans-serif; font-size: 16px; } .ds-input:focus-visible { outline: 2px solid #FFE0A3; outline-offset: 2px; border-color: #FFB3A7; }"
     },
     {
       "name": "Senjya Logo",
       "kind": "custom",
       "refersTo": "logo-mark",
       "description": "Dusk sunset mark and lowercase Outfit SemiBold wordmark.",
-      "html": "<div class=\"ds-logo\"><svg width=\"32\" height=\"32\" viewBox=\"0 0 240 240\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"ds-k\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#2E1F66\"/><stop offset=\"1\" stop-color=\"#8A2F6B\"/></linearGradient><linearGradient id=\"ds-s\" x1=\"0\" y1=\"48\" x2=\"0\" y2=\"206\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#FFD166\"/><stop offset=\"1\" stop-color=\"#FF5A5F\"/></linearGradient></defs><rect width=\"240\" height=\"240\" rx=\"56\" fill=\"url(#ds-k)\"/><path d=\"M50,146A72,72 0 1 1 190,146Z\" fill=\"url(#ds-s)\"/><path d=\"M104,90L150,116L104,142Z\" fill=\"#2E1F66\" stroke=\"#2E1F66\" stroke-width=\"10\" stroke-linejoin=\"round\"/><path d=\"M52,164H188M76,184H164M102,204H138\" stroke=\"url(#ds-s)\" stroke-width=\"10\" stroke-linecap=\"round\" fill=\"none\"/></svg><span>senjya</span></div>",
-      "css": ".ds-logo { display: inline-flex; align-items: center; gap: 8px; color: #FFF1E0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 23px; letter-spacing: -0.01em; }"
+      "html": "<div class=\"ds-logo\"><svg width=\"32\" height=\"32\" viewBox=\"0 0 240 240\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"240\" height=\"240\" rx=\"56\" fill=\"#8E7299\"/><g transform=\"translate(0 -13)\"><path d=\"M50,146A72,72 0 1 1 190,146Z\" fill=\"#FFE0A3\"/><path d=\"M104,90L150,116L104,142Z\" fill=\"#8E7299\" stroke=\"#8E7299\" stroke-width=\"10\" stroke-linejoin=\"round\"/><path d=\"M52,164H188M76,184H164M102,204H138\" stroke=\"#FFB3A7\" stroke-width=\"10\" stroke-linecap=\"round\" fill=\"none\"/></g></svg><span>senjya</span></div>",
+      "css": ".ds-logo { display: inline-flex; align-items: center; gap: 8px; color: #FFF4EA; font-family: Outfit, sans-serif; font-weight: 600; font-size: 23px; letter-spacing: -0.01em; }"
     },
     {
       "name": "Video Overlay Pill",
@@ -326,10 +326,10 @@
     "northStar": "The Dusk Horizon",
     "overview": "Senjya comes from senja, Malay for dusk: an indigo evening sky, a warm setting sun, and a calm horizon. Dark is the default theme because media is mostly watched in the dark, while Light brings a warm dawn-cream counterpart for daytime reading and browsing. Across phone, tablet, Android TV, and Android Auto, the UI recedes behind posters, album covers, and book jackets so the user's own library remains the visual focus.",
     "keyCharacteristics": [
-      "Dusk indigo dark theme (#140F2A / #1E1740 / #2A2155) with coral sun accent (#FF8A65); warm dawn light theme (#FFF4E6 / #FFFFFF / #FFE8CC) with crimson sun accent (#B8353F).",
+      "Flat dusty-mauve dusk dark theme (#2A2430 / #342D3B / #403748) with soft coral accent (#FFB3A7); warm cream light theme (#FFF8F1 / #FFFFFF / #F6EAF0) with dusty plum accent (#7A5E86).",
       "Self-hosted Outfit font family across all roles (400 body, 500 labels/titles, 600 headings/wordmark).",
       "Consistent 8dp controls, 12dp cards, and 20dp dialogs, with 4dp accent progress bars on media cards.",
-      "Unmistakable 2dp focus ring (#FFD166 dark / #2E1F66 light) with 2dp offset on both TV (senjyaCardBorder()) and mobile (Modifier.senjyaFocusRing).",
+      "Unmistakable 2dp focus ring (#FFE0A3 dark / #5B4668 light) with 2dp offset on both TV (senjyaCardBorder()) and mobile (Modifier.senjyaFocusRing).",
       "Material vector icons for artwork placeholders (Movie, Tv, Album, MenuBook, Person) and empty/error states (VideoLibrary, SearchOff, CloudOff).",
       "Video player always renders dark regardless of mobile theme mode; EPUB reader light/dark themes align to the dusk/dawn tokens."
     ],
@@ -346,7 +346,7 @@
       },
       {
         "name": "The Focus Visibility Rule",
-        "body": "Never remove focus indicators; TV and keyboard/gamepad focus always show a 2dp --focus ring (#FFD166 dark / #2E1F66 light).",
+        "body": "Never remove focus indicators; TV and keyboard/gamepad focus always show a 2dp --focus ring (#FFE0A3 dark / #5B4668 light).",
         "section": "colors"
       }
     ],
@@ -355,7 +355,7 @@
       "Do keep System as the mobile default theme mode (System / Dark / Light) and keep TV and mobile video player dark-only.",
       "Do keep core-ui/FONT_LICENSE_OUTFIT.txt alongside the bundled Outfit fonts.",
       "Do use 16:9 for episode cards, 1:1 for music covers, and 2:3 for movies, series, and books.",
-      "Do preserve the 2dp --focus outline (#FFD166 dark / #2E1F66 light) on every D-pad or keyboard-focusable card and control."
+      "Do preserve the 2dp --focus outline (#FFE0A3 dark / #5B4668 light) on every D-pad or keyboard-focusable card and control."
     ],
     "donts": [
       "Don't reintroduce the retired ember/charcoal/Roboto palette or hardcode hex values in feature modules.",
