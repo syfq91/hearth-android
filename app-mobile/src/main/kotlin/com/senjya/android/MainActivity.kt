@@ -65,6 +65,7 @@ import com.senjya.android.core.ui.components.SenjyaLogo
 import com.senjya.android.core.ui.components.SenjyaLogoLayout
 import com.senjya.android.core.ui.input.TriggerKeySynthesizer
 import com.senjya.android.core.ui.theme.SenjyaTheme
+import com.senjya.android.core.player.finishVideoPlayback
 import com.senjya.android.feature.library.DownloadsViewModel
 import com.senjya.android.feature.library.HomeUiState
 import com.senjya.android.feature.library.HomeViewModel
@@ -448,16 +449,16 @@ class MainActivity : FragmentActivity() {
                             }
 
                             fun finishVideo() {
-                                if (playerState.playback.hasEnded || playerState.playbackCompleted) {
-                                    val finishedId =
-                                        playerState.playback.itemId?.takeIf { it.isNotBlank() } ?: playingItemId
-                                    if (finishedId != null) {
-                                        homeVm.removeFromContinueWatching(finishedId)
-                                    }
-                                }
-                                playerVm.releasePlayer()
+                                finishVideoPlayback(
+                                    hasEnded = playerState.playback.hasEnded,
+                                    playbackCompleted = playerState.playbackCompleted,
+                                    playbackItemId = playerState.playback.itemId,
+                                    fallbackItemId = playingItemId,
+                                    onFinished = homeVm::removeFromContinueWatching,
+                                    releasePlayer = playerVm::releasePlayer,
+                                    onRefreshHome = homeVm::refresh,
+                                )
                                 playingItemId = null
-                                homeVm.refresh()
                             }
 
                             fun closeReader() {
