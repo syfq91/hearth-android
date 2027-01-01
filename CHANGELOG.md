@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added dependency verification metadata (`gradle/verification-metadata.xml`) and pinned the Gradle wrapper distribution SHA-256 checksum.
 
 ### Changed
+- Changed `artworkAspectRatio(MediaItemType.EPISODE)` from `16:9` to `2:3` portrait so Continue watching, Next up, and Search episode cards match their `seriesPoster` artwork (keeping `1:1` for music covers).
 - Updated `SenjyaTheme` colour tokens, derived M3 container tones, `senjya_logo_mark.xml`, mobile/TV adaptive launcher icons, TV banner, and design docs to the updated flat dusty-mauve `senjya-design` palette (keeping body typography and M3 shape scales unchanged).
 - Grouped mobile and TV shell state/actions into focused data classes, replaced nullable `SettingsScreen` callbacks with non-null `SettingsActions`, and split oversized screen files into companion component files.
 - Moved test doubles from `core-api` main sources into `testFixtures`, removed default fake dependencies from `SettingsViewModel`, and injected IO dispatchers and a `DeviceInfoProvider` through Hilt.

@@ -21,12 +21,11 @@ import coil3.compose.AsyncImage
 import com.senjya.android.core.model.MediaItemType
 
 /**
- * Artwork aspect ratio for [type]: music covers are square, episodes are 16:9, other artwork is 2:3 portrait.
+ * Artwork aspect ratio for [type]: music covers are square, all other artwork is 2:3 portrait.
  */
 fun artworkAspectRatio(type: MediaItemType): Float =
     when (type) {
         MediaItemType.ALBUM, MediaItemType.TRACK -> 1f
-        MediaItemType.EPISODE -> 16f / 9f
         else -> 2f / 3f
     }
 

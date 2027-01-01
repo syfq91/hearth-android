@@ -354,7 +354,7 @@
       "Do use MaterialTheme.colorScheme and SenjyaThemeTokens.colors exclusively — no raw Color(0x...) outside SenjyaTheme.kt.",
       "Do keep System as the mobile default theme mode (System / Dark / Light) and keep TV and mobile video player dark-only.",
       "Do keep core-ui/FONT_LICENSE_OUTFIT.txt alongside the bundled Outfit fonts.",
-      "Do use 16:9 for episode cards, 1:1 for music covers, and 2:3 for movies, series, and books.",
+      "Do use 1:1 for music covers and 2:3 portrait for movies, series, episodes, and books.",
       "Do preserve the 2dp --focus outline (#FFE0A3 dark / #5B4668 light) on every D-pad or keyboard-focusable card and control."
     ],
     "donts": [

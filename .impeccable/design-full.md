@@ -258,7 +258,7 @@ Defined in `SenjyaShapes`:
 - **`SenjyaLogo`** (`core-ui/src/main/kotlin/com/senjya/android/core/ui/components/SenjyaLogo.kt`): Brand mark (`senjya_logo_mark.xml`) plus lowercase `senjya` Outfit SemiBold wordmark in `HORIZONTAL` (TV shell header, mobile Home mark) and `STACKED` (splash, login, server connection) layouts.
 - **`SenjyaPageHeader`** (`core-ui/src/main/kotlin/com/senjya/android/core/ui/components/SenjyaPageHeader.kt`): `headlineMedium` title, optional `subtitle`, optional back button or `leadingContent`, `trailingActions`, and `onProfileClick`.
 - **`SenjyaMediaItemCard`** (`core-ui/src/main/kotlin/com/senjya/android/core/ui/components/SenjyaMediaItemCard.kt`): `Card` (`12dp` radius) with `Modifier.senjyaFocusRing`, `SenjyaArtworkImage`, `4dp` accent progress bar, title, and muted single-line subtitle.
-- **`SenjyaArtworkImage`** (`core-ui/src/main/kotlin/com/senjya/android/core/ui/components/SenjyaArtworkImage.kt`): Loads artwork via Coil with Material vector icon placeholders (`Movie`, `Tv`, `Album`, `MenuBook`, `Person` at `36dp` tinted `onSurfaceVariant` on `surfaceVariant`). `artworkAspectRatio`: `1:1` for `ALBUM`/`TRACK`, `16:9` for `EPISODE`, `2:3` otherwise.
+- **`SenjyaArtworkImage`** (`core-ui/src/main/kotlin/com/senjya/android/core/ui/components/SenjyaArtworkImage.kt`): Loads artwork via Coil with Material vector icon placeholders (`Movie`, `Tv`, `Album`, `MenuBook`, `Person` at `36dp` tinted `onSurfaceVariant` on `surfaceVariant`). `artworkAspectRatio`: `1:1` for `ALBUM`/`TRACK`, `2:3` portrait otherwise.
 - **`SenjyaStateViews`** (`core-ui/src/main/kotlin/com/senjya/android/core/ui/components/SenjyaStateViews.kt`): `SenjyaLoadingState` spinner, `SenjyaEmptyState` (`Icons.Outlined.VideoLibrary`; search uses `Icons.Filled.SearchOff`), and `SenjyaErrorState` (`Icons.Filled.CloudOff` + retry button).
 - **Buttons & Inputs**: Material 3 filled primary (`coral-sun` dark / `crimson-sun` light), outlined secondary (`border-strong`), and outlined text fields (`8dp` radius).
 - **Launcher Icons & Banner**: Adaptive icons (`ic_launcher`, `ic_launcher_round`, Android 13+ monochrome `ic_launcher_monochrome`) and vector `app-tv/src/main/res/drawable/tv_banner.xml` sourced from `../senjya-design/android/res/`.
@@ -268,7 +268,7 @@ Defined in `SenjyaShapes`:
 - **Do** use `MaterialTheme.colorScheme` and `SenjyaThemeTokens.colors` exclusively — no raw `Color(0x...)` outside `SenjyaTheme.kt`.
 - **Do** keep `System` as the mobile default theme mode (`System` / `Dark` / `Light`) and keep TV and mobile video player dark-only.
 - **Do** keep `core-ui/FONT_LICENSE_OUTFIT.txt` alongside the bundled Outfit fonts.
-- **Do** use `16:9` for episode cards, `1:1` for music covers, and `2:3` for movies, series, and books.
+- **Do** use `1:1` for music covers and `2:3` portrait for movies, series, episodes, and books.
 - **Do** preserve the `2dp` `--focus` outline (`#FFE0A3` dark / `#5B4668` light) on every D-pad or keyboard-focusable card and control.
 
 ### Don't:
