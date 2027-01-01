@@ -449,7 +449,7 @@ fun SenjyaMobileShell(
                     MiniPlayerFor(nowPlaying, onExpandNowPlaying, onMiniPlayerToggle, onMiniPlayerNext, hasLyrics, onShowLyrics)
                     NavigationBar(
                         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                // safeDrawing, unlike the system-bars default, also
+                        // safeDrawing, unlike the system-bars default, also
                         // clears any display cutout at the bottom/side edges.
                         windowInsets =
                             WindowInsets.safeDrawing.only(
