@@ -43,15 +43,17 @@ class SenjyaLibraryRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(LibrariesApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response = api.listLibrariesApiV1LibrariesGet()
                     if (!response.isSuccessful) {
                         return@withContext SenjyaNetworkErrorMapper.httpResult(
                             response.code(),
-                            "HTTP ${response.code()}: ${response.message()}",
+                            R.string.error_http_detail_format,
+                            response.code(),
+                            response.message(),
                         )
                     }
                     val libraries =

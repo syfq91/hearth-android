@@ -277,7 +277,11 @@ class MusicProgressReporterTest {
             startPositionMs: Long,
             forceBurnInSubtitles: Boolean,
             maxBitrateOverride: Int?,
-        ): PlaybackNegotiationResult = PlaybackNegotiationResult.Error("n/a")
+        ): PlaybackNegotiationResult =
+            PlaybackNegotiationResult.Error(
+                com.senjya.android.core.model.UiMessage
+                    .Raw("n/a"),
+            )
 
         override suspend fun seekHlsSession(
             sessionId: String,

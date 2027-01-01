@@ -1,6 +1,7 @@
 package com.senjya.android.feature.library
 
 import com.senjya.android.core.api.SearchRepository
+import com.senjya.android.core.api.TestUiStrings
 import com.senjya.android.core.model.MediaItemSummary
 import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.SearchResults
@@ -39,7 +40,7 @@ class SearchViewModelTest {
                 SearchResults(
                     series = listOf(MediaItemSummary("1", "Frieren", type = MediaItemType.SERIES)),
                 )
-            val vm = SearchViewModel(FakeSearchRepo { Result.success(expected) })
+            val vm = SearchViewModel(FakeSearchRepo { Result.success(expected) }, uiStrings = TestUiStrings)
             vm.onQueryChanged("Frieren")
             advanceTimeBy(400)
             advanceUntilIdle()
@@ -52,7 +53,7 @@ class SearchViewModelTest {
     @Test
     fun `error emits Error state`() =
         runTest {
-            val vm = SearchViewModel(FakeSearchRepo { Result.failure(IllegalStateException("Offline")) })
+            val vm = SearchViewModel(FakeSearchRepo { Result.failure(IllegalStateException("Offline")) }, uiStrings = TestUiStrings)
             vm.onQueryChanged("Frieren")
             vm.onSearchSubmitted()
             advanceUntilIdle()

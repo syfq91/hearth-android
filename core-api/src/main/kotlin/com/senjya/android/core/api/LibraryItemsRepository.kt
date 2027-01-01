@@ -80,11 +80,11 @@ class SenjyaLibraryItemsRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
 
                     val itemsApi =
                         serviceFactory.createAuthenticatedService(ItemsApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response =
                         itemsApi.listLibraryItemsApiV1LibrariesLibraryIdItemsGet(
                             libraryId = library.id,
@@ -95,7 +95,9 @@ class SenjyaLibraryItemsRepository
                     if (!response.isSuccessful) {
                         return@withContext SenjyaNetworkErrorMapper.httpResult(
                             response.code(),
-                            "HTTP ${response.code()}: ${response.message()}",
+                            R.string.error_http_detail_format,
+                            response.code(),
+                            response.message(),
                         )
                     }
                     val body = response.body()
@@ -131,10 +133,10 @@ class SenjyaLibraryItemsRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val itemsApi =
                         serviceFactory.createAuthenticatedService(ItemsApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response =
                         itemsApi.listLibraryFoldersApiV1LibrariesLibraryIdFoldersGet(
                             libraryId = library.id,
@@ -143,7 +145,9 @@ class SenjyaLibraryItemsRepository
                     if (!response.isSuccessful) {
                         return@withContext SenjyaNetworkErrorMapper.httpResult(
                             response.code(),
-                            "HTTP ${response.code()}: ${response.message()}",
+                            R.string.error_http_detail_format,
+                            response.code(),
+                            response.message(),
                         )
                     }
                     val body = response.body()
@@ -171,10 +175,10 @@ class SenjyaLibraryItemsRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val itemsApi =
                         serviceFactory.createAuthenticatedService(ItemsApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response =
                         itemsApi.listLibraryItemsApiV1LibrariesLibraryIdItemsGet(
                             libraryId = library.id,
@@ -186,7 +190,9 @@ class SenjyaLibraryItemsRepository
                     if (!response.isSuccessful) {
                         return@withContext SenjyaNetworkErrorMapper.httpResult(
                             response.code(),
-                            "HTTP ${response.code()}: ${response.message()}",
+                            R.string.error_http_detail_format,
+                            response.code(),
+                            response.message(),
                         )
                     }
                     val body = response.body()

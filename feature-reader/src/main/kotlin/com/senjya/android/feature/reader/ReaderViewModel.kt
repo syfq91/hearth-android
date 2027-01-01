@@ -9,6 +9,9 @@ import com.senjya.android.core.api.DownloadRepository
 import com.senjya.android.core.api.IoDispatcher
 import com.senjya.android.core.api.LocalReadingProgressStore
 import com.senjya.android.core.api.ReaderPreferencesStore
+import com.senjya.android.core.api.UiStrings
+import com.senjya.android.core.api.resolve
+import com.senjya.android.core.api.toUiMessage
 import com.senjya.android.core.model.BookReadingProgress
 import com.senjya.android.core.model.BookTocEntry
 import com.senjya.android.core.model.ComicReadingDirection
@@ -21,6 +24,7 @@ import com.senjya.android.core.model.ReaderOrientation
 import com.senjya.android.core.model.ReaderPageTurnMode
 import com.senjya.android.core.model.ReaderPreferences
 import com.senjya.android.core.model.ReaderTheme
+import com.senjya.android.core.model.UiMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -43,6 +47,7 @@ import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import java.io.File
 import javax.inject.Inject
+import com.senjya.android.core.api.R as ApiR
 
 data class ReaderUiState(
     val isLoading: Boolean = false,
@@ -87,6 +92,7 @@ class ReaderViewModel
         private val localProgressStore: LocalReadingProgressStore? = null,
         private val deviceInfoProvider: DeviceInfoProvider = AndroidDeviceInfoProvider,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        private val uiStrings: UiStrings,
     ) : ViewModel() {
         private val _uiState =
             MutableStateFlow(
@@ -148,7 +154,10 @@ class ReaderViewModel
                     it.copy(
                         isLoading = false,
                         errorMessage =
-                            "Unsupported book format: ${formats.firstOrNull() ?: selectedFormat.apiName}",
+                            uiStrings.get(
+                                ApiR.string.reader_unsupported_format_simple_format,
+                                formats.firstOrNull() ?: selectedFormat.apiName,
+                            ),
                     )
                 }
                 return
@@ -252,7 +261,8 @@ class ReaderViewModel
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = error.message ?: "Failed to download book",
+                                errorMessage =
+                                    error.toUiMessage(ApiR.string.reader_failed_to_download_book).resolve(uiStrings),
                             )
                         }
                         return
@@ -265,7 +275,14 @@ class ReaderViewModel
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.message ?: "Failed to open ${selectedFormat.apiName.uppercase()}",
+                            errorMessage =
+                                error
+                                    .toUiMessage(
+                                        UiMessage.Resource(
+                                            ApiR.string.reader_failed_to_open_format,
+                                            listOf(selectedFormat.apiName.uppercase()),
+                                        ),
+                                    ).resolve(uiStrings),
                         )
                     }
                     return
@@ -330,7 +347,10 @@ class ReaderViewModel
                                 _uiState.update {
                                     it.copy(
                                         isLoading = false,
-                                        errorMessage = error.message ?: "Failed to load comic details",
+                                        errorMessage =
+                                            error
+                                                .toUiMessage(ApiR.string.reader_failed_to_load_comic_details)
+                                                .resolve(uiStrings),
                                     )
                                 }
                             }
@@ -344,7 +364,11 @@ class ReaderViewModel
                             _uiState.update {
                                 it.copy(
                                     isLoading = false,
-                                    errorMessage = "Unsupported book format: ${format.apiName.uppercase()} (missing page count)",
+                                    errorMessage =
+                                        uiStrings.get(
+                                            ApiR.string.reader_unsupported_format_format,
+                                            format.apiName.uppercase(),
+                                        ),
                                 )
                             }
                         }

@@ -2,6 +2,7 @@ package com.senjya.android.feature.library
 
 import com.senjya.android.core.api.DetailRepository
 import com.senjya.android.core.api.DownloadRepository
+import com.senjya.android.core.api.TestUiStrings
 import com.senjya.android.core.model.AudioTrackOption
 import com.senjya.android.core.model.DownloadMediaType
 import com.senjya.android.core.model.DownloadStatus
@@ -71,6 +72,7 @@ class ItemDetailViewModelTest {
                         episodesBySeason = mapOf("season-1" to listOf(ep1), "season-2" to listOf(ep2)),
                     ),
                     FakeDownloadRepo(),
+                    uiStrings = TestUiStrings,
                 )
             vm.load("s1", MediaItemType.SERIES)
             advanceUntilIdle()
@@ -99,6 +101,7 @@ class ItemDetailViewModelTest {
                         },
                     ),
                     FakeDownloadRepo(),
+                    uiStrings = TestUiStrings,
                 )
             vm.load("m1", MediaItemType.MOVIE)
             advanceUntilIdle()
@@ -132,6 +135,7 @@ class ItemDetailViewModelTest {
                 ItemDetailViewModel(
                     FakeDetailRepo(detail = movie, episodesBySeason = emptyMap()),
                     downloadRepo,
+                    uiStrings = TestUiStrings,
                 )
             vm.load("m1", MediaItemType.MOVIE)
             advanceUntilIdle()
@@ -159,6 +163,7 @@ class ItemDetailViewModelTest {
                 ItemDetailViewModel(
                     FakeDetailRepo(detail = movie, episodesBySeason = emptyMap()),
                     FakeDownloadRepo(),
+                    uiStrings = TestUiStrings,
                 )
             vm.load("m1", MediaItemType.MOVIE)
             advanceUntilIdle()
@@ -182,7 +187,7 @@ class ItemDetailViewModelTest {
                     episodeNumber = 2,
                 )
             val downloadRepo = FakeDownloadRepo()
-            val episodeVm = ItemDetailViewModel(FakeDetailRepo(episodeDetail, emptyMap()), downloadRepo)
+            val episodeVm = ItemDetailViewModel(FakeDetailRepo(episodeDetail, emptyMap()), downloadRepo, uiStrings = TestUiStrings)
             episodeVm.load("ep-1", MediaItemType.EPISODE)
             advanceUntilIdle()
             episodeVm.downloadDetail()
@@ -201,7 +206,7 @@ class ItemDetailViewModelTest {
                     seasons = listOf(SeasonInfo(id = "s-2", seasonNumber = 2, title = "Season 2", episodeCount = 1)),
                 )
             val ep = EpisodeInfo(id = "ep-2", episodeNumber = 3, title = "Third")
-            val seriesVm = ItemDetailViewModel(FakeDetailRepo(series, mapOf("s-2" to listOf(ep))), downloadRepo)
+            val seriesVm = ItemDetailViewModel(FakeDetailRepo(series, mapOf("s-2" to listOf(ep))), downloadRepo, uiStrings = TestUiStrings)
             seriesVm.load("ser-2", MediaItemType.SERIES)
             advanceUntilIdle()
             seriesVm.downloadEpisode(ep)
@@ -218,7 +223,7 @@ class ItemDetailViewModelTest {
     fun `track selection updates state and resets on load`() =
         runTest {
             val movie = MediaDetail.Movie(id = "m1", title = "Spirited Away")
-            val vm = ItemDetailViewModel(FakeDetailRepo(movie, emptyMap()), FakeDownloadRepo())
+            val vm = ItemDetailViewModel(FakeDetailRepo(movie, emptyMap()), FakeDownloadRepo(), uiStrings = TestUiStrings)
             vm.load("m1", MediaItemType.MOVIE)
             advanceUntilIdle()
 
@@ -278,6 +283,7 @@ class ItemDetailViewModelTest {
                             onGetDetail = { _, _ -> Result.failure(IllegalStateException("Offline")) },
                         ),
                     downloadRepository = downloads,
+                    uiStrings = TestUiStrings,
                 )
 
             vm.load("m-offline", MediaItemType.MOVIE)
@@ -330,6 +336,7 @@ class ItemDetailViewModelTest {
                             onGetDetail = { _, _ -> Result.failure(IllegalStateException("Offline")) },
                         ),
                     downloadRepository = downloads,
+                    uiStrings = TestUiStrings,
                 )
 
             vm.load("show-offline", MediaItemType.SERIES)
@@ -477,6 +484,7 @@ class ItemDetailViewModelTest {
                         },
                     ),
                     FakeDownloadRepo(),
+                    uiStrings = TestUiStrings,
                 )
 
             vm.load("s1", MediaItemType.SERIES)
@@ -497,7 +505,7 @@ class ItemDetailViewModelTest {
         runTest {
             val movie = MediaDetail.Movie(id = "m1", title = "Spirited Away")
             val repo = FakeDownloadRepo().apply { failEnqueue = true }
-            val vm = ItemDetailViewModel(FakeDetailRepo(movie, emptyMap()), repo)
+            val vm = ItemDetailViewModel(FakeDetailRepo(movie, emptyMap()), repo, uiStrings = TestUiStrings)
             vm.load("m1", MediaItemType.MOVIE)
             advanceUntilIdle()
 
@@ -525,6 +533,7 @@ class ItemDetailViewModelTest {
                         },
                     ),
                     FakeDownloadRepo(),
+                    uiStrings = TestUiStrings,
                 )
 
             vm.load("a", MediaItemType.MOVIE)
@@ -569,6 +578,7 @@ class ItemDetailViewModelTest {
                         },
                     ),
                     FakeDownloadRepo(),
+                    uiStrings = TestUiStrings,
                 )
 
             vm.load("s1", MediaItemType.SERIES)
@@ -611,6 +621,7 @@ class ItemDetailViewModelTest {
                         cachedDetail = cached,
                     ),
                     FakeDownloadRepo(),
+                    uiStrings = TestUiStrings,
                 )
 
             vm.load("s1", MediaItemType.SERIES)

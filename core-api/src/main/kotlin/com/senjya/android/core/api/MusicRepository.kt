@@ -103,10 +103,10 @@ class SenjyaMusicRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(MusicApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response = api.getAlbumDetailApiV1AlbumsAlbumIdGet(albumId)
                     if (!response.isSuccessful) {
                         return@withContext SenjyaNetworkErrorMapper.httpResult(response.code())
@@ -140,10 +140,10 @@ class SenjyaMusicRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(MusicApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response = api.getTrackDetailApiV1TracksTrackIdGet(trackId)
                     if (!response.isSuccessful) {
                         return@withContext SenjyaNetworkErrorMapper.httpResult(response.code())
@@ -178,10 +178,10 @@ class SenjyaMusicRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(MusicApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response = api.recentlyAddedAlbumsApiV1MusicRecentlyAddedGet(limit = limit)
                     if (!response.isSuccessful) {
                         return@withContext SenjyaNetworkErrorMapper.httpResult(response.code())
@@ -200,10 +200,10 @@ class SenjyaMusicRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(MusicApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response = api.mostPlayedMusicApiV1MusicMostPlayedGet(limit = limit)
                     if (!response.isSuccessful) {
                         return@withContext SenjyaNetworkErrorMapper.httpResult(response.code())
@@ -233,10 +233,10 @@ class SenjyaMusicRepository
                     if (trimmed.isEmpty()) return@withContext Result.success(MusicSearch())
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(MusicApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response =
                         api.searchMusicApiV1MusicSearchGet(query = trimmed, q = null, limit = limit)
                     if (!response.isSuccessful) {
@@ -267,10 +267,10 @@ class SenjyaMusicRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(MusicApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response =
                         api.listAlbumsApiV1AlbumsGet(
                             artistId = artistId,
@@ -307,10 +307,10 @@ class SenjyaMusicRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(MusicApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response =
                         api.listArtistsApiV1ArtistsGet(
                             query = null,
@@ -347,10 +347,10 @@ class SenjyaMusicRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(MusicApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response =
                         api.listTracksApiV1TracksGet(
                             albumId = null,
@@ -386,10 +386,10 @@ class SenjyaMusicRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(MusicApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response =
                         api.listGenresApiV1GenresGet(
                             query = null,
@@ -453,7 +453,7 @@ class SenjyaMusicRepository
                 try {
                     val api =
                         serviceFactory.createAuthenticatedService(MusicApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response = api.getTrackLyricsApiV1TracksTrackIdLyricsGet(trackId)
                     if (response.code() == 404) {
                         return@withContext Result.success(null)

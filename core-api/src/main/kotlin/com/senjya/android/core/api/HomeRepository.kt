@@ -49,10 +49,10 @@ class SenjyaHomeRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(HomeApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
 
                     coroutineScope {
                         // Favorites are grouped per library on the Favorites screen, so fetch

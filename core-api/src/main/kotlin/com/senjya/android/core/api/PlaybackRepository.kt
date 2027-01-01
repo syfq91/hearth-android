@@ -28,6 +28,7 @@ import com.senjya.android.core.model.PlaybackProgressState
 import com.senjya.android.core.model.PlaybackQuality
 import com.senjya.android.core.model.PlaybackSession
 import com.senjya.android.core.model.SubtitleTrackOption
+import com.senjya.android.core.model.UiMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -102,10 +103,10 @@ class SenjyaPlaybackRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext PlaybackNegotiationResult.Error("No server configured.")
+                            ?: return@withContext PlaybackNegotiationResult.Error(UiMessage.Resource(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(PlaybackApi::class.java)
-                            ?: return@withContext PlaybackNegotiationResult.Error("No server configured.")
+                            ?: return@withContext PlaybackNegotiationResult.Error(UiMessage.Resource(R.string.error_no_server_configured))
 
                     val capabilities =
                         if (maxBitrateOverride != null) {
@@ -137,12 +138,17 @@ class SenjyaPlaybackRepository
                         return@withContext PlaybackNegotiationResult.CapacityExceeded(retryAfter)
                     }
                     if (!response.isSuccessful) {
-                        return@withContext PlaybackNegotiationResult.Error("HTTP ${response.code()}: ${response.message()}")
+                        return@withContext PlaybackNegotiationResult.Error(
+                            UiMessage.Resource(
+                                R.string.error_http_detail_format,
+                                listOf(response.code(), response.message()),
+                            ),
+                        )
                     }
 
                     val body =
                         response.body()
-                            ?: return@withContext PlaybackNegotiationResult.Error("Empty playback-info response.")
+                            ?: return@withContext PlaybackNegotiationResult.Error(UiMessage.Resource(R.string.error_empty_playback_info))
 
                     val mode =
                         when (body.mode) {
@@ -155,7 +161,7 @@ class SenjyaPlaybackRepository
                             body.url ?: body.hlsUrl
                         } else {
                             body.hlsUrl ?: body.url
-                        } ?: return@withContext PlaybackNegotiationResult.Error("No stream URL returned.")
+                        } ?: return@withContext PlaybackNegotiationResult.Error(UiMessage.Resource(R.string.error_no_stream_url))
 
                     val embeddedUrlsByIndex =
                         body.embeddedSubtitleUrls.orEmpty().associateBy { it.index }
@@ -240,7 +246,7 @@ class SenjyaPlaybackRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: IOException) {
-                    PlaybackNegotiationResult.Error(SenjyaNetworkErrorMapper.toUserMessage(e))
+                    PlaybackNegotiationResult.Error(e.toUiMessage())
                 }
             }
 

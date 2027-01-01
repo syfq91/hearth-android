@@ -1,6 +1,8 @@
 package com.senjya.android.core.api
 
+import com.senjya.android.core.model.UiMessage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -13,41 +15,65 @@ class SenjyaNetworkErrorMapperTest {
     @Test
     fun `maps unreachable, auth, missing file, and busy errors clearly`() {
         assertEquals(
-            SenjyaNetworkErrorMapper.MSG_SERVER_UNREACHABLE,
-            SenjyaNetworkErrorMapper.toUserMessage(UnknownHostException("senjya.local")),
+            "Server unreachable. Check your network connection and server address.",
+            SenjyaNetworkErrorMapper.toUserMessage(UnknownHostException("senjya.local"), TestUiStrings),
         )
         assertEquals(
-            SenjyaNetworkErrorMapper.MSG_SERVER_UNREACHABLE,
-            SenjyaNetworkErrorMapper.toUserMessage(ConnectException("Connection refused")),
+            "Server unreachable. Check your network connection and server address.",
+            SenjyaNetworkErrorMapper.toUserMessage(ConnectException("Connection refused"), TestUiStrings),
         )
         assertEquals(
-            SenjyaNetworkErrorMapper.MSG_SERVER_UNREACHABLE,
-            SenjyaNetworkErrorMapper.toUserMessage(SocketTimeoutException("timeout")),
+            "Server unreachable. Check your network connection and server address.",
+            SenjyaNetworkErrorMapper.toUserMessage(SocketTimeoutException("timeout"), TestUiStrings),
         )
         assertEquals(
-            SenjyaNetworkErrorMapper.MSG_TLS_ERROR,
-            SenjyaNetworkErrorMapper.toUserMessage(SSLException("handshake failed")),
+            "Secure connection failed. Check the server's HTTPS certificate.",
+            SenjyaNetworkErrorMapper.toUserMessage(SSLException("handshake failed"), TestUiStrings),
         )
         assertEquals(
-            SenjyaNetworkErrorMapper.MSG_NOT_FOUND,
-            SenjyaNetworkErrorMapper.toUserMessage(FileNotFoundException("missing.epub")),
+            "The requested item or file could not be found on the server.",
+            SenjyaNetworkErrorMapper.toUserMessage(FileNotFoundException("missing.epub"), TestUiStrings),
         )
         assertEquals(
-            SenjyaNetworkErrorMapper.MSG_SESSION_EXPIRED,
-            SenjyaNetworkErrorMapper.messageForHttpCode(401),
+            "Server returned HTTP 500",
+            SenjyaNetworkErrorMapper.toUserMessage(SenjyaNetworkErrorMapper.httpFailure(500), TestUiStrings),
         )
         assertEquals(
-            SenjyaNetworkErrorMapper.MSG_NOT_FOUND,
-            SenjyaNetworkErrorMapper.messageForHttpCode(404),
+            "Server returned HTTP 500",
+            SenjyaNetworkErrorMapper.toUserMessage(
+                SenjyaNetworkErrorMapper.httpFailure(500, R.string.error_http_format, 500),
+                TestUiStrings,
+            ),
         )
         assertEquals(
-            SenjyaNetworkErrorMapper.MSG_SERVER_BUSY,
-            SenjyaNetworkErrorMapper.messageForHttpCode(503),
+            "Session expired. Please sign in again.",
+            SenjyaNetworkErrorMapper.toUserMessage(
+                SenjyaNetworkErrorMapper.httpFailure(401),
+                TestUiStrings,
+            ),
         )
         assertEquals(
-            SenjyaNetworkErrorMapper.MSG_CLEARTEXT_BLOCKED,
-            SenjyaNetworkErrorMapper.toUserMessage(IOException("Cleartext HTTP traffic not permitted")),
+            "The requested item or file could not be found on the server.",
+            SenjyaNetworkErrorMapper.toUserMessage(
+                SenjyaNetworkErrorMapper.httpFailure(404),
+                TestUiStrings,
+            ),
         )
+        assertEquals(
+            "Server is temporarily busy. Please try again in a moment.",
+            SenjyaNetworkErrorMapper.toUserMessage(
+                SenjyaNetworkErrorMapper.httpFailure(503),
+                TestUiStrings,
+            ),
+        )
+        assertEquals(
+            "Cleartext HTTP is disabled for this server.",
+            SenjyaNetworkErrorMapper.toUserMessage(
+                IOException("Cleartext HTTP traffic not permitted"),
+                TestUiStrings,
+            ),
+        )
+        assertTrue(SenjyaNetworkErrorMapper.httpFailure(404) is UserFacingException)
     }
 
     @Test
@@ -57,5 +83,11 @@ class SenjyaNetworkErrorMapperTest {
         assertEquals(true, IOException("HTTP 503").isRetryableNetworkError())
         assertEquals(false, FileNotFoundException("missing.epub").isRetryableNetworkError())
         assertEquals(false, IllegalArgumentException("bad input").isRetryableNetworkError())
+    }
+
+    @Test
+    fun `converts unknown errors to raw messages and missing messages to fallback`() {
+        assertEquals(UiMessage.Raw("boom"), IllegalStateException("boom").toUiMessage())
+        assertEquals(UiMessage.Resource(R.string.error_unknown), IllegalStateException().toUiMessage())
     }
 }

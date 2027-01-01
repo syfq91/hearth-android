@@ -3,6 +3,9 @@ package com.senjya.android.feature.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.senjya.android.core.api.LibraryRepository
+import com.senjya.android.core.api.UiStrings
+import com.senjya.android.core.api.resolve
+import com.senjya.android.core.api.toUiMessage
 import com.senjya.android.core.model.Library
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +35,7 @@ class LibraryListViewModel
     @Inject
     constructor(
         private val libraryRepository: LibraryRepository,
+        private val uiStrings: UiStrings,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow<LibraryListUiState>(LibraryListUiState.Loading)
         val uiState: StateFlow<LibraryListUiState> = _uiState.asStateFlow()
@@ -72,7 +76,7 @@ class LibraryListViewModel
                                 )
                             }
                     }.onFailure { error ->
-                        val message = error.localizedMessage ?: "Unknown error"
+                        val message = error.toUiMessage().resolve(uiStrings)
                         val loaded = _uiState.value as? LibraryListUiState.Loaded
                         _uiState.value =
                             if (loaded != null) {

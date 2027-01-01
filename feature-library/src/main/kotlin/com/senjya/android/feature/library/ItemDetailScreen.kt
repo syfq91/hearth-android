@@ -67,10 +67,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.senjya.android.core.api.displayLabel
 import com.senjya.android.core.model.AudioTrackOption
 import com.senjya.android.core.model.DownloadStatus
 import com.senjya.android.core.model.DownloadedItem
@@ -81,13 +83,13 @@ import com.senjya.android.core.model.MediaStreamSummary
 import com.senjya.android.core.model.PlaybackTrackSelection
 import com.senjya.android.core.model.SeasonInfo
 import com.senjya.android.core.model.SubtitleTrackOption
-import com.senjya.android.core.model.displayLabel
 import com.senjya.android.core.model.formatMediaDisplayTitle
 import com.senjya.android.core.ui.components.SenjyaArtworkImage
 import com.senjya.android.core.ui.components.SenjyaErrorState
 import com.senjya.android.core.ui.components.SenjyaLoadingState
 import com.senjya.android.core.ui.focus.ProvideCenterRowBringIntoView
 import com.senjya.android.core.ui.focus.ProvidePaddedHorizontalBringIntoView
+import com.senjya.android.core.ui.resolve
 import com.senjya.android.core.ui.theme.SenjyaSpacing
 import com.senjya.android.core.ui.theme.SenjyaTheme
 import kotlin.math.roundToInt
@@ -1181,6 +1183,7 @@ private fun MediaStreamsCard(
     onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
     onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
 ) {
+    val resources = LocalResources.current
     Surface(
         tonalElevation = 2.dp,
         shape = MaterialTheme.shapes.medium,
@@ -1203,8 +1206,8 @@ private fun MediaStreamsCard(
                         ?: streams.audioTracks.first()
                 TrackDropdownRow(
                     label = stringResource(R.string.detail_stream_audio),
-                    selectedLabel = selectedAudio.displayLabel(),
-                    options = streams.audioTracks.map { it to it.displayLabel() },
+                    selectedLabel = selectedAudio.displayLabel().resolve(resources),
+                    options = streams.audioTracks.map { it to it.displayLabel().resolve(resources) },
                     onOptionSelected = { track -> onSelectAudioTrack(track) },
                 )
             } else if (streams.audio.isNotEmpty()) {
@@ -1222,15 +1225,17 @@ private fun MediaStreamsCard(
                             streams.subtitleTracks
                                 .firstOrNull { it.id == trackSelection.subtitleTrackId }
                                 ?.displayLabel()
+                                ?.resolve(resources)
                                 ?: offLabel
                         else ->
                             streams.subtitleTracks
                                 .firstOrNull { it.isDefault }
                                 ?.displayLabel()
+                                ?.resolve(resources)
                                 ?: offLabel
                     }
                 val options: List<Pair<SubtitleTrackOption?, String>> =
-                    listOf(null to offLabel) + streams.subtitleTracks.map { it to it.displayLabel() }
+                    listOf(null to offLabel) + streams.subtitleTracks.map { it to it.displayLabel().resolve(resources) }
                 TrackDropdownRow(
                     label = stringResource(R.string.detail_stream_subtitles),
                     selectedLabel = selectedSubLabel,

@@ -23,6 +23,7 @@ import com.senjya.android.core.api.PlaybackPreferencesStore
 import com.senjya.android.core.api.ServerConfigStore
 import com.senjya.android.core.api.ServerConnectionRepository
 import com.senjya.android.core.api.SmartDownloadsPolicy
+import com.senjya.android.core.api.TestUiStrings
 import com.senjya.android.core.api.ThemePreferencesStore
 import com.senjya.android.core.api.UpdatePreferences
 import com.senjya.android.core.api.UpdatePreferencesStore
@@ -554,6 +555,7 @@ class SettingsViewModelTest {
             serverConnectionRepository = serverConnectionRepository,
             userPreferencesRepository = userPreferencesRepository,
             themePreferencesStore = themePreferencesStore,
+            uiStrings = TestUiStrings,
         )
 
     private class FakeDownloadNetworkPolicy : DownloadNetworkPolicy {

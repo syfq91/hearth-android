@@ -91,7 +91,7 @@ class SenjyaDetailRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
 
                     val result =
                         when (type) {
@@ -122,7 +122,7 @@ class SenjyaDetailRepository
                     val baseUrl = serviceFactory.activeBaseUrl()
                     val api =
                         serviceFactory.createAuthenticatedService(ShowsApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response = api.getSeasonDetailApiV1SeasonsSeasonIdGet(seasonId)
                     if (!response.isSuccessful) {
                         return@withContext SenjyaNetworkErrorMapper.httpResult(response.code())
@@ -164,7 +164,7 @@ class SenjyaDetailRepository
                 try {
                     val api =
                         serviceFactory.createAuthenticatedService(PlaybackApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response =
                         api.setFavoriteApiV1ItemsItemIdFavoritePost(
                             itemId = itemId,
@@ -189,7 +189,7 @@ class SenjyaDetailRepository
                 try {
                     val api =
                         serviceFactory.createAuthenticatedService(PlaybackApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response =
                         api.setWatchedApiV1ItemsItemIdWatchedPost(
                             itemId = itemId,
@@ -214,7 +214,7 @@ class SenjyaDetailRepository
                 try {
                     val api =
                         serviceFactory.createAuthenticatedService(BooksApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured."))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response =
                         api.recordReadingProgressApiV1BooksBookIdProgressPut(
                             bookId = bookId,
@@ -242,7 +242,7 @@ class SenjyaDetailRepository
         ): Result<MediaDetail> {
             val api =
                 serviceFactory.createAuthenticatedService(ItemsApi::class.java)
-                    ?: return Result.failure(IllegalStateException("No server configured."))
+                    ?: return Result.failure(UserFacingException(R.string.error_no_server_configured))
             val response = api.getItemApiV1ItemsItemIdGet(itemId)
             if (!response.isSuccessful) {
                 return SenjyaNetworkErrorMapper.httpResult(response.code())
@@ -388,7 +388,7 @@ class SenjyaDetailRepository
         ): Result<MediaDetail> {
             val api =
                 serviceFactory.createAuthenticatedService(TvSeriesDetailApi::class.java)
-                    ?: return Result.failure(IllegalStateException("No server configured."))
+                    ?: return Result.failure(UserFacingException(R.string.error_no_server_configured))
             val response = api.getSeriesDetail(seriesId)
             if (!response.isSuccessful) {
                 return SenjyaNetworkErrorMapper.httpResult(response.code())
@@ -442,7 +442,7 @@ class SenjyaDetailRepository
         ): Result<MediaDetail> {
             val api =
                 serviceFactory.createAuthenticatedService(MusicApi::class.java)
-                    ?: return Result.failure(IllegalStateException("No server configured."))
+                    ?: return Result.failure(UserFacingException(R.string.error_no_server_configured))
             val response = api.getAlbumDetailApiV1AlbumsAlbumIdGet(albumId)
             if (!response.isSuccessful) {
                 return SenjyaNetworkErrorMapper.httpResult(response.code())
@@ -482,7 +482,7 @@ class SenjyaDetailRepository
         ): Result<MediaDetail> {
             val api =
                 serviceFactory.createAuthenticatedService(BooksApi::class.java)
-                    ?: return Result.failure(IllegalStateException("No server configured."))
+                    ?: return Result.failure(UserFacingException(R.string.error_no_server_configured))
             val response = api.getBookDetailApiV1BooksBookIdGet(bookId)
             if (!response.isSuccessful) {
                 return SenjyaNetworkErrorMapper.httpResult(response.code())

@@ -29,7 +29,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import java.io.File
-import java.io.IOException
 import java.util.Optional
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -201,7 +200,7 @@ class SenjyaDownloadRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()?.trimEnd('/')
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val existing = getCompletedDownload(itemId)
                     if (existing != null) return@withContext Result.success(Unit)
 
@@ -214,9 +213,9 @@ class SenjyaDownloadRepository
                         when (resolution) {
                             is PlaybackNegotiationResult.Success -> resolution.session
                             is PlaybackNegotiationResult.CapacityExceeded ->
-                                return@withContext Result.failure(IOException("Server is busy; try again shortly"))
+                                return@withContext Result.failure(UserFacingException(R.string.error_server_busy_download))
                             is PlaybackNegotiationResult.Error ->
-                                return@withContext Result.failure(IOException(resolution.message))
+                                return@withContext Result.failure(resolution.message.toThrowable())
                         }
 
                     val remoteUrl =
@@ -315,7 +314,7 @@ class SenjyaDownloadRepository
             withContext(ioDispatcher) {
                 val baseUrl =
                     serviceFactory.activeBaseUrl()?.trimEnd('/')
-                        ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                        ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                 if (album.tracks.isEmpty()) {
                     return@withContext Result.failure(IllegalStateException("Album has no tracks"))
                 }
@@ -350,7 +349,7 @@ class SenjyaDownloadRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()?.trimEnd('/')
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val existing = getCompletedDownload(book.id)
                     if (existing != null) return@withContext Result.success(Unit)
 

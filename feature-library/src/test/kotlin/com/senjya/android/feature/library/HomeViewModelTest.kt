@@ -2,6 +2,7 @@ package com.senjya.android.feature.library
 
 import com.senjya.android.core.api.DownloadRepository
 import com.senjya.android.core.api.HomeRepository
+import com.senjya.android.core.api.TestUiStrings
 import com.senjya.android.core.model.DownloadMediaType
 import com.senjya.android.core.model.DownloadStatus
 import com.senjya.android.core.model.DownloadedItem
@@ -46,7 +47,7 @@ class HomeViewModelTest {
     @Test
     fun `empty shelves emit Empty state`() =
         runTest {
-            val vm = HomeViewModel(FakeHomeRepo { Result.success(HomeShelves()) })
+            val vm = HomeViewModel(FakeHomeRepo { Result.success(HomeShelves()) }, uiStrings = TestUiStrings)
             advanceUntilIdle()
             assertEquals(HomeUiState.Empty, vm.uiState.value)
         }
@@ -58,7 +59,7 @@ class HomeViewModelTest {
                 HomeShelves(
                     continueWatching = listOf(MediaItemSummary("1", "Frieren", type = MediaItemType.SERIES)),
                 )
-            val vm = HomeViewModel(FakeHomeRepo { Result.success(shelves) })
+            val vm = HomeViewModel(FakeHomeRepo { Result.success(shelves) }, uiStrings = TestUiStrings)
             advanceUntilIdle()
             assertEquals(HomeUiState.Loaded(shelves), vm.uiState.value)
         }
@@ -80,6 +81,7 @@ class HomeViewModelTest {
                         cached = cached,
                         block = { Result.success(fresh) },
                     ),
+                    uiStrings = TestUiStrings,
                 )
             advanceUntilIdle()
             assertEquals(HomeUiState.Loaded(fresh, isRefreshing = false), vm.uiState.value)
@@ -92,7 +94,7 @@ class HomeViewModelTest {
                 HomeShelves(
                     continueWatching = listOf(MediaItemSummary("1", "Frieren", type = MediaItemType.SERIES)),
                 )
-            val vm = HomeViewModel(FakeHomeRepo { Result.success(shelves) })
+            val vm = HomeViewModel(FakeHomeRepo { Result.success(shelves) }, uiStrings = TestUiStrings)
             advanceUntilIdle()
 
             vm.removeFromContinueWatching("1")
@@ -106,7 +108,7 @@ class HomeViewModelTest {
             val book1 = MediaItemSummary("b1", "Spice and Wolf", type = MediaItemType.BOOK)
             val book2 = MediaItemSummary("b2", "Ascendance of a Bookworm", type = MediaItemType.BOOK)
             val shelves = HomeShelves(continueReading = listOf(book1, book2))
-            val vm = HomeViewModel(FakeHomeRepo { Result.success(shelves) })
+            val vm = HomeViewModel(FakeHomeRepo { Result.success(shelves) }, uiStrings = TestUiStrings)
             advanceUntilIdle()
 
             vm.removeFromContinueReading("b1")
@@ -130,6 +132,7 @@ class HomeViewModelTest {
                         cached = cached,
                         block = { Result.failure(IllegalStateException("Offline")) },
                     ),
+                    uiStrings = TestUiStrings,
                 )
             advanceUntilIdle()
             assertEquals(
@@ -174,6 +177,7 @@ class HomeViewModelTest {
                 HomeViewModel(
                     homeRepository = FakeHomeRepo { Result.failure(IllegalStateException("Offline")) },
                     downloadRepository = FakeDownloadRepo(listOf(movie, episode, queued)),
+                    uiStrings = TestUiStrings,
                 )
             advanceUntilIdle()
 

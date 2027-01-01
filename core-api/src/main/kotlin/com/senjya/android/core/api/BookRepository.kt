@@ -63,17 +63,21 @@ class SenjyaBookRepository
                 try {
                     val baseUrl =
                         serviceFactory.activeBaseUrl()
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val api =
                         serviceFactory.createAuthenticatedService(BooksApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response = api.getBookDetailApiV1BooksBookIdGet(bookId)
                     if (!response.isSuccessful) {
                         return@withContext Result.failure(
-                            SenjyaNetworkErrorMapper.httpFailure(response.code(), "Failed to load book: HTTP ${response.code()}"),
+                            SenjyaNetworkErrorMapper.httpFailure(
+                                response.code(),
+                                R.string.error_book_load_failed_format,
+                                response.code(),
+                            ),
                         )
                     }
-                    val book = response.body() ?: return@withContext Result.failure(IOException("Empty book response"))
+                    val book = response.body() ?: return@withContext Result.failure(UserFacingException(R.string.error_empty_book_response))
                     Result.success(
                         MediaDetail.Book(
                             id = book.id,
@@ -94,7 +98,7 @@ class SenjyaBookRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: Exception) {
-                    Result.failure(IOException(SenjyaNetworkErrorMapper.toUserMessage(e), e))
+                    Result.failure(e.toUserFacingException())
                 }
             }
 
@@ -113,7 +117,7 @@ class SenjyaBookRepository
                     }
                     val baseUrl =
                         serviceFactory.activeBaseUrl()?.trimEnd('/')
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val request =
                         Request
                             .Builder()
@@ -126,11 +130,13 @@ class SenjyaBookRepository
                             return@withContext Result.failure(
                                 SenjyaNetworkErrorMapper.httpFailure(
                                     response.code,
-                                    "Failed to download book ($format): HTTP ${response.code}",
+                                    R.string.error_book_download_failed_format,
+                                    format,
+                                    response.code,
                                 ),
                             )
                         }
-                        val body = response.body ?: return@withContext Result.failure(IOException("Empty file body"))
+                        val body = response.body ?: return@withContext Result.failure(UserFacingException(R.string.error_empty_file_body))
                         destFile.parentFile?.mkdirs()
                         val tempFile = File(destFile.parentFile, "${destFile.name}.tmp")
                         body.byteStream().use { input ->
@@ -154,7 +160,7 @@ class SenjyaBookRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: Exception) {
-                    Result.failure(IOException(SenjyaNetworkErrorMapper.toUserMessage(e), e))
+                    Result.failure(e.toUserFacingException())
                 }
             }
 
@@ -163,7 +169,7 @@ class SenjyaBookRepository
                 try {
                     val api =
                         serviceFactory.createAuthenticatedService(BooksApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val response = api.getReadingProgressApiV1BooksBookIdProgressGet(bookId)
                     if (response.code() == 404) {
                         return@withContext Result.success(null)
@@ -190,7 +196,7 @@ class SenjyaBookRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: Exception) {
-                    Result.failure(IOException(SenjyaNetworkErrorMapper.toUserMessage(e), e))
+                    Result.failure(e.toUserFacingException())
                 }
             }
 
@@ -205,7 +211,7 @@ class SenjyaBookRepository
                 try {
                     val api =
                         serviceFactory.createAuthenticatedService(BooksApi::class.java)
-                            ?: return@withContext Result.failure(IllegalStateException("No server configured"))
+                            ?: return@withContext Result.failure(UserFacingException(R.string.error_no_server_configured))
                     val clampedPct = percentage.coerceIn(0.0, 100.0)
                     val pctDecimal = BigDecimal.valueOf(clampedPct).setScale(2, RoundingMode.HALF_UP)
                     val trimmedDevice = deviceName?.take(100)
@@ -241,7 +247,7 @@ class SenjyaBookRepository
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: Exception) {
-                    Result.failure(IOException(SenjyaNetworkErrorMapper.toUserMessage(e), e))
+                    Result.failure(e.toUserFacingException())
                 }
             }
 

@@ -1,5 +1,7 @@
 package com.senjya.android.feature.settings
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.senjya.android.core.api.AppThemeMode
@@ -18,10 +20,13 @@ import com.senjya.android.core.api.ServerVersionWarning
 import com.senjya.android.core.api.SmartDownloadsPolicy
 import com.senjya.android.core.api.SubtitleMode
 import com.senjya.android.core.api.ThemePreferencesStore
+import com.senjya.android.core.api.UiStrings
 import com.senjya.android.core.api.UpdatePreferences
 import com.senjya.android.core.api.UpdatePreferencesStore
 import com.senjya.android.core.api.UserPreferencesRepository
 import com.senjya.android.core.api.isNewerAppVersion
+import com.senjya.android.core.api.resolve
+import com.senjya.android.core.api.toUiMessage
 import com.senjya.android.core.model.AuthState
 import com.senjya.android.core.model.ServerConnectionResult
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,6 +39,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
+import com.senjya.android.core.api.R as ApiR
 
 data class ServerEditState(
     val isEditing: Boolean = false,
@@ -89,6 +95,7 @@ class SettingsViewModel
         private val serverConnectionRepository: ServerConnectionRepository,
         private val userPreferencesRepository: UserPreferencesRepository,
         private val themePreferencesStore: ThemePreferencesStore,
+        private val uiStrings: UiStrings,
     ) : ViewModel() {
         private val signingOut = MutableStateFlow(false)
         private val updateStatus = MutableStateFlow<AppUpdateStatus>(AppUpdateStatus.Idle)
@@ -384,7 +391,10 @@ class SettingsViewModel
                         )
                         updateStatus.value = if (info != null) AppUpdateStatus.Available(info) else AppUpdateStatus.UpToDate
                     }.onFailure { error ->
-                        updateStatus.value = AppUpdateStatus.Error(error.localizedMessage ?: "Failed to check updates")
+                        updateStatus.value =
+                            AppUpdateStatus.Error(
+                                error.toUiMessage(ApiR.string.settings_update_check_failed).resolve(uiStrings),
+                            )
                     }
             }
         }
@@ -407,7 +417,10 @@ class SettingsViewModel
                     ).onSuccess { file ->
                         updateStatus.value = AppUpdateStatus.ReadyToInstall(info, file.absolutePath)
                     }.onFailure { error ->
-                        updateStatus.value = AppUpdateStatus.Error(error.localizedMessage ?: "Failed to download update")
+                        updateStatus.value =
+                            AppUpdateStatus.Error(
+                                error.toUiMessage(ApiR.string.settings_update_download_failed).resolve(uiStrings),
+                            )
                     }
             }
         }
@@ -521,15 +534,21 @@ class SettingsViewModel
         }
     }
 
+@Composable
 fun formatServerVersionLabel(
     version: String,
     build: String? = null,
     commit: String? = null,
 ): String {
-    val details =
-        buildList {
-            build?.takeIf { it.isNotBlank() }?.let { add("build $it") }
-            commit?.takeIf { it.isNotBlank() }?.let { add(it.take(8)) }
+    val buildLabel =
+        build?.takeIf { it.isNotBlank() }?.let {
+            stringResource(R.string.settings_server_version_build_format, it)
         }
-    return if (details.isEmpty()) version else "$version (${details.joinToString(", ")})"
+    val commitLabel = commit?.takeIf { it.isNotBlank() }?.let { it.take(8) }
+    val details = listOfNotNull(buildLabel, commitLabel)
+    return if (details.isEmpty()) {
+        version
+    } else {
+        stringResource(R.string.settings_server_version_with_details_format, version, details.joinToString(", "))
+    }
 }

@@ -103,14 +103,14 @@ class ReadiumPublicationManager
                     val asset =
                         assetRetriever.retrieve(file).getOrElse { error ->
                             return@withContext Result.failure(
-                                IOException("Failed to retrieve publication asset: ${error.message}"),
+                                IOException(context.getString(R.string.reader_failed_retrieve_asset_format, error.message)),
                             )
                         }
                     val publication =
                         publicationOpener.open(asset, allowUserInteraction = false).getOrElse { error ->
                             asset.close()
                             return@withContext Result.failure(
-                                IOException("Failed to open publication: ${error.message}"),
+                                IOException(context.getString(R.string.reader_failed_open_publication_format, error.message)),
                             )
                         }
                     Result.success(publication)

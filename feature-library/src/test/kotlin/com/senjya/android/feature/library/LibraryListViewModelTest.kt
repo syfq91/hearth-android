@@ -1,6 +1,7 @@
 package com.senjya.android.feature.library
 
 import com.senjya.android.core.api.LibraryRepository
+import com.senjya.android.core.api.TestUiStrings
 import com.senjya.android.core.model.Library
 import com.senjya.android.core.model.LibraryType
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +35,7 @@ class LibraryListViewModelTest {
     fun `loaded libraries are exposed in uiState`() =
         runTest {
             val libraries = listOf(Library("1", "Anime", LibraryType.TV))
-            val vm = LibraryListViewModel(FakeRepo { Result.success(libraries) })
+            val vm = LibraryListViewModel(FakeRepo { Result.success(libraries) }, uiStrings = TestUiStrings)
             advanceUntilIdle()
             assertEquals(LibraryListUiState.Loaded(libraries), vm.uiState.value)
         }
@@ -42,7 +43,7 @@ class LibraryListViewModelTest {
     @Test
     fun `empty list emits Empty state`() =
         runTest {
-            val vm = LibraryListViewModel(FakeRepo { Result.success(emptyList()) })
+            val vm = LibraryListViewModel(FakeRepo { Result.success(emptyList()) }, uiStrings = TestUiStrings)
             advanceUntilIdle()
             assertEquals(LibraryListUiState.Empty, vm.uiState.value)
         }
@@ -50,7 +51,7 @@ class LibraryListViewModelTest {
     @Test
     fun `failure emits Error state`() =
         runTest {
-            val vm = LibraryListViewModel(FakeRepo { Result.failure(IllegalStateException("Network down")) })
+            val vm = LibraryListViewModel(FakeRepo { Result.failure(IllegalStateException("Network down")) }, uiStrings = TestUiStrings)
             advanceUntilIdle()
             assertTrue(vm.uiState.value is LibraryListUiState.Error)
         }
@@ -62,6 +63,7 @@ class LibraryListViewModelTest {
             val vm =
                 LibraryListViewModel(
                     FakeRepo(cached = cached) { Result.failure(IllegalStateException("Offline")) },
+                    uiStrings = TestUiStrings,
                 )
             advanceUntilIdle()
             assertEquals(

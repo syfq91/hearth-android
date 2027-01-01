@@ -76,6 +76,10 @@ abstract class CoreApiModule {
 
     @Binds
     @Singleton
+    abstract fun bindUiStrings(impl: AndroidUiStrings): UiStrings
+
+    @Binds
+    @Singleton
     abstract fun bindPlaybackPreferencesStore(impl: SharedPrefsPlaybackPreferencesStore): PlaybackPreferencesStore
 
     @Binds

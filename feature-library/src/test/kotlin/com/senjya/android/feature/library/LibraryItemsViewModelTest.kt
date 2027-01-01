@@ -1,6 +1,7 @@
 package com.senjya.android.feature.library
 
 import com.senjya.android.core.api.LibraryItemsRepository
+import com.senjya.android.core.api.TestUiStrings
 import com.senjya.android.core.model.Library
 import com.senjya.android.core.model.LibraryFolderItem
 import com.senjya.android.core.model.LibraryFolderListing
@@ -67,7 +68,7 @@ class LibraryItemsViewModelTest {
                         }
                     },
                 )
-            val vm = LibraryItemsViewModel(repo)
+            val vm = LibraryItemsViewModel(repo, uiStrings = TestUiStrings)
             vm.openLibrary(library)
             advanceUntilIdle()
             assertEquals(1, vm.uiState.value.items.size)
@@ -147,7 +148,7 @@ class LibraryItemsViewModelTest {
                     },
                 )
 
-            val vm = LibraryItemsViewModel(repo)
+            val vm = LibraryItemsViewModel(repo, uiStrings = TestUiStrings)
             vm.openLibrary(library, browseByFolder = true)
             advanceUntilIdle()
 
