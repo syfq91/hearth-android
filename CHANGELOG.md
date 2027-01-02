@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Fixed the Android TV detail header breadcrumb (`TvAppShell`) to show `Home > Libraries > <Library>` whenever the item's library name is resolved instead of showing the originating tab (e.g. `Home > Search > Anime Movies`).
+- Fixed the full-width `Dismiss` button in the Android TV video player info/menu overlay (`TvPlayerOverlays`) clipping past the dialog edges on focus by setting `OutlinedButtonDefaults.scale(focusedScale = 1f)`.
 
 ## [1.3.0] - 2027-01-02
 

@@ -56,6 +56,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.senjya.android.core.model.AudioTrackOption
@@ -493,6 +494,7 @@ internal fun TvPlayerMenuOverlay(
 
                 OutlinedButton(
                     onClick = onDismiss,
+                    scale = OutlinedButtonDefaults.scale(focusedScale = 1f),
                     modifier =
                         Modifier.fillMaxWidth().then(
                             if (menu == TvPlayerMenu.INFO) {
