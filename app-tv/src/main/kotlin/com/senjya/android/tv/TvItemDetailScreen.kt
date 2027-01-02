@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,7 +25,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
@@ -64,9 +68,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.Icon
@@ -320,171 +326,157 @@ fun TvItemDetailScreen(
                                             .clip(MaterialTheme.shapes.medium),
                                 )
                                 Column(
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.SpaceBetween,
+                                    modifier =
+                                        Modifier
+                                            .weight(1f)
+                                            .heightIn(min = if (detail is MediaDetail.Album) 176.dp else 264.dp),
                                 ) {
-                                    (detail as? MediaDetail.Movie)?.seriesTitle?.takeIf { it.isNotBlank() }?.let { seriesTitle ->
-                                        Text(
-                                            text = seriesTitle,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                    Text(text = detail.title, style = MaterialTheme.typography.headlineLarge)
-                                    val meta =
-                                        when (detail) {
-                                            is MediaDetail.Movie ->
-                                                listOfNotNull(
-                                                    detail.episodeCode,
-                                                    detail.year?.toString(),
-                                                    detail.contentRating?.takeIf { it.isNotBlank() },
-                                                    detail.rating?.let { "★ %.1f".format(it) },
-                                                    detail.runtimeSeconds?.let { "${it / 60} min" },
-                                                    detail.genres
-                                                        .take(3)
-                                                        .joinToString(", ")
-                                                        .takeIf { it.isNotBlank() },
-                                                ).joinToString(" • ")
-                                            is MediaDetail.Series ->
-                                                listOfNotNull(
-                                                    detail.year?.toString(),
-                                                    "${detail.seasons.size} seasons",
-                                                    detail.genres
-                                                        .take(3)
-                                                        .joinToString(", ")
-                                                        .takeIf { it.isNotBlank() },
-                                                ).joinToString(" • ")
-                                            is MediaDetail.Album ->
-                                                listOfNotNull(detail.artistName, detail.year?.toString()).joinToString(" • ")
-                                            is MediaDetail.Book ->
-                                                listOfNotNull(
-                                                    detail.authorName,
-                                                    detail.seriesName?.takeIf { it.isNotBlank() },
-                                                    detail.year?.toString(),
-                                                ).joinToString(" • ")
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier.padding(bottom = 12.dp),
+                                    ) {
+                                        (detail as? MediaDetail.Movie)?.seriesTitle?.takeIf { it.isNotBlank() }?.let { seriesTitle ->
+                                            Text(
+                                                text = seriesTitle,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
                                         }
-                                    val videoBadges =
-                                        (detail as? MediaDetail.Movie)?.mediaStreams?.videoBadges.orEmpty()
-                                    if (meta.isNotBlank() || videoBadges.isNotEmpty()) {
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                                            itemVerticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            if (meta.isNotBlank()) {
-                                                Text(
-                                                    text = meta,
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
+                                        Text(text = detail.title, style = MaterialTheme.typography.headlineLarge)
+                                        val meta =
+                                            when (detail) {
+                                                is MediaDetail.Movie ->
+                                                    listOfNotNull(
+                                                        detail.episodeCode,
+                                                        detail.year?.toString(),
+                                                        detail.contentRating?.takeIf { it.isNotBlank() },
+                                                        detail.rating?.let { "★ %.1f".format(it) },
+                                                        detail.runtimeSeconds?.let { "${it / 60} min" },
+                                                        detail.genres
+                                                            .take(3)
+                                                            .joinToString(", ")
+                                                            .takeIf { it.isNotBlank() },
+                                                    ).joinToString(" • ")
+                                                is MediaDetail.Series ->
+                                                    listOfNotNull(
+                                                        detail.year?.toString(),
+                                                        "${detail.seasons.size} seasons",
+                                                        detail.genres
+                                                            .take(3)
+                                                            .joinToString(", ")
+                                                            .takeIf { it.isNotBlank() },
+                                                    ).joinToString(" • ")
+                                                is MediaDetail.Album ->
+                                                    listOfNotNull(detail.artistName, detail.year?.toString()).joinToString(" • ")
+                                                is MediaDetail.Book ->
+                                                    listOfNotNull(
+                                                        detail.authorName,
+                                                        detail.seriesName?.takeIf { it.isNotBlank() },
+                                                        detail.year?.toString(),
+                                                    ).joinToString(" • ")
                                             }
-                                            videoBadges.forEach { badge ->
-                                                Surface(
-                                                    shape = MaterialTheme.shapes.small,
-                                                    border =
-                                                        Border(
-                                                            BorderStroke(
-                                                                1.dp,
-                                                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                                            ),
-                                                        ),
-                                                    colors =
-                                                        SurfaceDefaults.colors(
-                                                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
-                                                        ),
-                                                ) {
+                                        val videoBadges =
+                                            (detail as? MediaDetail.Movie)?.mediaStreams?.videoBadges.orEmpty()
+                                        if (meta.isNotBlank() || videoBadges.isNotEmpty()) {
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                itemVerticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                if (meta.isNotBlank()) {
                                                     Text(
-                                                        text = badge,
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.onSurface,
-                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                        text = meta,
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     )
                                                 }
-                                            }
-                                        }
-                                    }
-                                    val overview =
-                                        when (detail) {
-                                            is MediaDetail.Movie -> detail.overview
-                                            is MediaDetail.Series -> detail.overview
-                                            is MediaDetail.Album -> null
-                                            is MediaDetail.Book -> detail.overview
-                                        }
-                                    overview?.let {
-                                        Text(text = it, style = MaterialTheme.typography.bodyLarge)
-                                    }
-                                    val hasOngoingProgress =
-                                        when (detail) {
-                                            is MediaDetail.Movie -> detail.positionMs > 0L
-                                            is MediaDetail.Series -> (uiState.episodes.firstOrNull()?.positionMs ?: 0L) > 0L
-                                            else -> false
-                                        }
-                                    val hasPlayAction =
-                                        when (detail) {
-                                            is MediaDetail.Movie -> onPlayClick != null
-                                            is MediaDetail.Series -> onPlayClick != null && uiState.episodes.isNotEmpty()
-                                            is MediaDetail.Album -> onPlayAlbum != null
-                                            is MediaDetail.Book -> false
-                                        }
-                                    val hasWatchedAction =
-                                        onToggleWatched != null && (detail is MediaDetail.Movie || detail is MediaDetail.Series)
-                                    val hasFavoriteAction = onToggleFavorite != null && detail !is MediaDetail.Book
-                                    if (hasPlayAction || hasWatchedAction || hasFavoriteAction) {
-                                        // For a series the primary action only exists once
-                                        // episodes load, so re-run the request when they arrive.
-                                        LaunchedEffect(detail.id, uiState.episodes.firstOrNull()?.id) {
-                                            runCatching { primaryActionRequester.requestFocus() }
-                                        }
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            val primaryLabel =
-                                                stringResource(
-                                                    if (hasOngoingProgress) {
-                                                        LibraryR.string.detail_resume_action
-                                                    } else {
-                                                        LibraryR.string.detail_play_action
-                                                    },
-                                                )
-                                            when (detail) {
-                                                is MediaDetail.Movie -> {
-                                                    val displayTitle =
-                                                        formatMediaDisplayTitle(
-                                                            detail.title,
-                                                            detail.seriesTitle,
-                                                            detail.seasonNumber,
-                                                            detail.episodeNumber,
-                                                        )
-                                                    if (onPlayClick != null) {
-                                                        Button(
-                                                            onClick = { onPlayClick(detail.id, displayTitle) },
-                                                            modifier = Modifier.focusRequester(primaryActionRequester),
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = Icons.Filled.PlayArrow,
-                                                                contentDescription = null,
-                                                                modifier = Modifier.size(18.dp),
-                                                            )
-                                                            Spacer(modifier = Modifier.width(6.dp))
-                                                            Text(primaryLabel)
-                                                        }
-                                                    }
-                                                    if (hasOngoingProgress && onPlayFromStartClick != null) {
-                                                        TvExpandableActionButton(
-                                                            icon = Icons.Filled.Replay,
-                                                            label = stringResource(LibraryR.string.detail_restart_action),
-                                                            active = false,
-                                                            onClick = { onPlayFromStartClick(detail.id, displayTitle) },
+                                                videoBadges.forEach { badge ->
+                                                    Surface(
+                                                        shape = MaterialTheme.shapes.small,
+                                                        border =
+                                                            Border(
+                                                                BorderStroke(
+                                                                    1.dp,
+                                                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                                                ),
+                                                            ),
+                                                        colors =
+                                                            SurfaceDefaults.colors(
+                                                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+                                                            ),
+                                                    ) {
+                                                        Text(
+                                                            text = badge,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.onSurface,
+                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                                         )
                                                     }
                                                 }
-                                                is MediaDetail.Series -> {
-                                                    uiState.episodes.firstOrNull()?.let { ep ->
-                                                        val epTitle = "${detail.title} - E${ep.episodeNumber} ${ep.title}"
+                                            }
+                                        }
+                                        val overview =
+                                            when (detail) {
+                                                is MediaDetail.Movie -> detail.overview
+                                                is MediaDetail.Series -> detail.overview
+                                                is MediaDetail.Album -> null
+                                                is MediaDetail.Book -> detail.overview
+                                            }
+                                        overview?.takeIf { it.isNotBlank() }?.let { text ->
+                                            TvOverviewText(
+                                                title = detail.title,
+                                                overview = text,
+                                            )
+                                        }
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        val hasOngoingProgress =
+                                            when (detail) {
+                                                is MediaDetail.Movie -> detail.positionMs > 0L
+                                                is MediaDetail.Series -> (uiState.episodes.firstOrNull()?.positionMs ?: 0L) > 0L
+                                                else -> false
+                                            }
+                                        val hasPlayAction =
+                                            when (detail) {
+                                                is MediaDetail.Movie -> onPlayClick != null
+                                                is MediaDetail.Series -> onPlayClick != null && uiState.episodes.isNotEmpty()
+                                                is MediaDetail.Album -> onPlayAlbum != null
+                                                is MediaDetail.Book -> false
+                                            }
+                                        val hasWatchedAction =
+                                            onToggleWatched != null && (detail is MediaDetail.Movie || detail is MediaDetail.Series)
+                                        val hasFavoriteAction = onToggleFavorite != null && detail !is MediaDetail.Book
+                                        if (hasPlayAction || hasWatchedAction || hasFavoriteAction) {
+                                            // For a series the primary action only exists once
+                                            // episodes load, so re-run the request when they arrive.
+                                            LaunchedEffect(detail.id, uiState.episodes.firstOrNull()?.id) {
+                                                runCatching { primaryActionRequester.requestFocus() }
+                                            }
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                val primaryLabel =
+                                                    stringResource(
+                                                        if (hasOngoingProgress) {
+                                                            LibraryR.string.detail_resume_action
+                                                        } else {
+                                                            LibraryR.string.detail_play_action
+                                                        },
+                                                    )
+                                                when (detail) {
+                                                    is MediaDetail.Movie -> {
+                                                        val displayTitle =
+                                                            formatMediaDisplayTitle(
+                                                                detail.title,
+                                                                detail.seriesTitle,
+                                                                detail.seasonNumber,
+                                                                detail.episodeNumber,
+                                                            )
                                                         if (onPlayClick != null) {
                                                             Button(
-                                                                onClick = { onPlayClick(ep.id, epTitle) },
+                                                                onClick = { onPlayClick(detail.id, displayTitle) },
                                                                 modifier = Modifier.focusRequester(primaryActionRequester),
                                                             ) {
                                                                 Icon(
@@ -501,76 +493,103 @@ fun TvItemDetailScreen(
                                                                 icon = Icons.Filled.Replay,
                                                                 label = stringResource(LibraryR.string.detail_restart_action),
                                                                 active = false,
-                                                                onClick = { onPlayFromStartClick(ep.id, epTitle) },
+                                                                onClick = { onPlayFromStartClick(detail.id, displayTitle) },
                                                             )
                                                         }
                                                     }
-                                                }
-                                                is MediaDetail.Album -> {
-                                                    if (onPlayAlbum != null) {
-                                                        Button(
-                                                            onClick = { onPlayAlbum(detail.id, detail.tracks.firstOrNull()?.id) },
-                                                            modifier = Modifier.focusRequester(primaryActionRequester),
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = Icons.Filled.PlayArrow,
-                                                                contentDescription = null,
-                                                                modifier = Modifier.size(18.dp),
-                                                            )
-                                                            Spacer(modifier = Modifier.width(6.dp))
-                                                            Text(stringResource(LibraryR.string.detail_play_action))
+                                                    is MediaDetail.Series -> {
+                                                        uiState.episodes.firstOrNull()?.let { ep ->
+                                                            val epTitle = "${detail.title} - E${ep.episodeNumber} ${ep.title}"
+                                                            if (onPlayClick != null) {
+                                                                Button(
+                                                                    onClick = { onPlayClick(ep.id, epTitle) },
+                                                                    modifier = Modifier.focusRequester(primaryActionRequester),
+                                                                ) {
+                                                                    Icon(
+                                                                        imageVector = Icons.Filled.PlayArrow,
+                                                                        contentDescription = null,
+                                                                        modifier = Modifier.size(18.dp),
+                                                                    )
+                                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                                    Text(primaryLabel)
+                                                                }
+                                                            }
+                                                            if (hasOngoingProgress && onPlayFromStartClick != null) {
+                                                                TvExpandableActionButton(
+                                                                    icon = Icons.Filled.Replay,
+                                                                    label = stringResource(LibraryR.string.detail_restart_action),
+                                                                    active = false,
+                                                                    onClick = { onPlayFromStartClick(ep.id, epTitle) },
+                                                                )
+                                                            }
                                                         }
                                                     }
+                                                    is MediaDetail.Album -> {
+                                                        if (onPlayAlbum != null) {
+                                                            Button(
+                                                                onClick = { onPlayAlbum(detail.id, detail.tracks.firstOrNull()?.id) },
+                                                                modifier = Modifier.focusRequester(primaryActionRequester),
+                                                            ) {
+                                                                Icon(
+                                                                    imageVector = Icons.Filled.PlayArrow,
+                                                                    contentDescription = null,
+                                                                    modifier = Modifier.size(18.dp),
+                                                                )
+                                                                Spacer(modifier = Modifier.width(6.dp))
+                                                                Text(stringResource(LibraryR.string.detail_play_action))
+                                                            }
+                                                        }
+                                                    }
+                                                    is MediaDetail.Book -> Unit
                                                 }
-                                                is MediaDetail.Book -> Unit
-                                            }
-                                            if (hasWatchedAction) {
-                                                val isWatched =
-                                                    (detail is MediaDetail.Movie && detail.watched) ||
-                                                        (detail is MediaDetail.Series && detail.watched)
-                                                TvExpandableActionButton(
-                                                    icon = Icons.Filled.Check,
-                                                    label =
-                                                        stringResource(
-                                                            if (isWatched) {
-                                                                LibraryR.string.detail_mark_unplayed
-                                                            } else {
-                                                                LibraryR.string.detail_mark_played
-                                                            },
-                                                        ),
-                                                    active = isWatched,
-                                                    onClick = { onToggleWatched() },
-                                                )
-                                            }
-                                            if (hasFavoriteAction) {
-                                                TvExpandableActionButton(
-                                                    icon =
-                                                        if (detail.isFavorite) {
-                                                            Icons.Filled.Favorite
-                                                        } else {
-                                                            Icons.Filled.FavoriteBorder
-                                                        },
-                                                    label =
-                                                        stringResource(
+                                                if (hasWatchedAction) {
+                                                    val isWatched =
+                                                        (detail is MediaDetail.Movie && detail.watched) ||
+                                                            (detail is MediaDetail.Series && detail.watched)
+                                                    TvExpandableActionButton(
+                                                        icon = Icons.Filled.Check,
+                                                        label =
+                                                            stringResource(
+                                                                if (isWatched) {
+                                                                    LibraryR.string.detail_mark_unplayed
+                                                                } else {
+                                                                    LibraryR.string.detail_mark_played
+                                                                },
+                                                            ),
+                                                        active = isWatched,
+                                                        onClick = { onToggleWatched() },
+                                                    )
+                                                }
+                                                if (hasFavoriteAction) {
+                                                    TvExpandableActionButton(
+                                                        icon =
                                                             if (detail.isFavorite) {
-                                                                LibraryR.string.detail_favorite_remove
+                                                                Icons.Filled.Favorite
                                                             } else {
-                                                                LibraryR.string.detail_favorite_add
+                                                                Icons.Filled.FavoriteBorder
                                                             },
-                                                        ),
-                                                    active = detail.isFavorite,
-                                                    onClick = { onToggleFavorite() },
-                                                )
+                                                        label =
+                                                            stringResource(
+                                                                if (detail.isFavorite) {
+                                                                    LibraryR.string.detail_favorite_remove
+                                                                } else {
+                                                                    LibraryR.string.detail_favorite_add
+                                                                },
+                                                            ),
+                                                        active = detail.isFavorite,
+                                                        onClick = { onToggleFavorite() },
+                                                    )
+                                                }
                                             }
                                         }
-                                    }
-                                    if (detail is MediaDetail.Movie && !detail.mediaStreams.isEmpty) {
-                                        TvInlineTrackSelectors(
-                                            streams = detail.mediaStreams,
-                                            trackSelection = uiState.trackSelection,
-                                            onSelectAudioTrack = onSelectAudioTrack,
-                                            onSelectSubtitleTrack = onSelectSubtitleTrack,
-                                        )
+                                        if (detail is MediaDetail.Movie && !detail.mediaStreams.isEmpty) {
+                                            TvInlineTrackSelectors(
+                                                streams = detail.mediaStreams,
+                                                trackSelection = uiState.trackSelection,
+                                                onSelectAudioTrack = onSelectAudioTrack,
+                                                onSelectSubtitleTrack = onSelectSubtitleTrack,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1218,6 +1237,94 @@ private fun TvCastAvatarItem(member: CastMember) {
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun TvOverviewText(
+    title: String,
+    overview: String,
+    modifier: Modifier = Modifier,
+) {
+    var showFullOverview by remember(overview) { mutableStateOf(false) }
+    var isOverflowing by remember(overview) { mutableStateOf(false) }
+    val shape = RoundedCornerShape(8.dp)
+    val overviewText: @Composable (Modifier) -> Unit = { textModifier ->
+        Text(
+            text = overview,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { result ->
+                if (result.hasVisualOverflow) {
+                    isOverflowing = true
+                }
+            },
+            modifier = textModifier,
+        )
+    }
+    if (isOverflowing) {
+        Surface(
+            onClick = { showFullOverview = true },
+            shape = ClickableSurfaceDefaults.shape(shape = shape),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+            colors =
+                ClickableSurfaceDefaults.colors(
+                    containerColor = Color.Transparent,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    focusedContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            border =
+                ClickableSurfaceDefaults.border(
+                    focusedBorder =
+                        Border(
+                            border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+                            shape = shape,
+                        ),
+                ),
+            modifier = modifier,
+        ) {
+            overviewText(Modifier.padding(horizontal = 6.dp, vertical = 4.dp))
+        }
+    } else {
+        overviewText(modifier)
+    }
+    if (showFullOverview) {
+        Dialog(onDismissRequest = { showFullOverview = false }) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                colors =
+                    SurfaceDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                modifier = Modifier.fillMaxWidth().padding(24.dp),
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.padding(24.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        text = overview,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    )
+                    Button(
+                        onClick = { showFullOverview = false },
+                        modifier = Modifier.align(Alignment.End),
+                    ) {
+                        Text(stringResource(R.string.tv_player_dismiss))
+                    }
+                }
+            }
         }
     }
 }
