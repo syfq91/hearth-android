@@ -115,7 +115,7 @@ If a command does not exist yet, say so rather than inventing success.
 
 1. Work on one vertical slice at a time (UI, ViewModel, repository, tests together).
 2. Use a branch per feature. Commit each task separately with a clear message; do not combine multiple tasks into one commit.
-3. Update relevant docs (`docs/`, `README.md`) and `CHANGELOG.md` (`[Unreleased]`) whenever a change is user-facing or alters architecture/conventions.
+3. Update relevant docs (`docs/`, `README.md`) and `CHANGELOG.md` (`## [Unreleased] - X.Y.Z`) whenever a change is user-facing or alters architecture/conventions. Set/bump `X.Y.Z` using SemVer based on the accumulated unreleased changes (`major` for breaking changes, `minor` for new features, `patch` for fixes only).
 4. Make sure all commands above pass before finishing and before pushing; CI runs `ktlintCheck`, `lint`, `test`, `verifyRoborazziDebug`, and `assembleDebug`.
 5. In your final message, summarize what changed, what was tested, and anything left unverified.
 
