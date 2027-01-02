@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Focused the active destination tab (`Home` by default) on initial launch of `TvAppShell`.
 
 ### Fixed
+- Enabled Media3 decoder fallback (`setEnableDecoderFallback(true)`) in `SenjyaExoPlayerFactory` and `SenjyaMusicPlayer` so playback can fall back to another decoder if the preferred one fails.
+- Updated `probeHdrDisplaySupported` in `DevicePlaybackCapabilities` to use `display.mode.supportedHdrTypes` on API 34+ and require `HDR10`, `HDR10+`, or `HLG` (instead of claiming HDR for Dolby Vision-only displays).
 - Fixed TV header `TabRow` pill indicator (`TvAppShell`) so focusing a main tab (`Home`, `Libraries`, `Favorites`) while `Search` or `Settings` is selected renders the `primary` focus pill behind the focused tab instead of dark text on a dark background.
 
 ## [1.2.0] - 2027-01-01

@@ -19,7 +19,7 @@ Verification of mandated media and reading libraries against project `minSdk 24`
 - **Modules needed**: `media3-exoplayer`, `media3-exoplayer-hls`, `media3-session`, `media3-ui` (or Compose integration), `media3-datasource-okhttp`.
 - **Supported formats**:
   - Containers: MP4 / fMP4, Matroska (MKV), WebM, HLS (`.m3u8` + `.m4s`), MP3, FLAC, Ogg.
-  - Codecs: Depends on device `MediaCodec` hardware/software decoders (H.264, HEVC, VP9, AV1 on newer devices, AAC, Opus, FLAC, MP3, AC-3/E-AC-3 where supported). Incompatible streams fall back to Senjya server-side `remux_hls` or `transcode_hls` via `POST /api/v1/items/{id}/playback-info`.
+  - Codecs: Depends on device `MediaCodec` hardware/software decoders (H.264, HEVC, VP9, AV1 on newer devices, AAC, Opus, FLAC, MP3, AC-3/E-AC-3 where supported), with `DefaultRenderersFactory.setEnableDecoderFallback(true)` enabled for both video (`SenjyaExoPlayerFactory`) and music (`SenjyaMusicPlayer`). Incompatible streams fall back to Senjya server-side `remux_hls` or `transcode_hls` via `POST /api/v1/items/{id}/playback-info`. HDR capability probing (`DevicePlaybackCapabilities`) reads `display.mode.supportedHdrTypes` on API 34+ (`display.hdrCapabilities?.supportedHdrTypes` below) and requires `HDR10`, `HDR10+`, or `HLG` (ignoring Dolby Vision-only displays).
   - Subtitles (built-in): WebVTT, SRT, TTML, CEA-608/708.
 - **Known limits**:
   - Built-in subtitle rendering does not support full ASS/SSA styling, positioning, or animations; `ass-media` is required for ASS/SSA.

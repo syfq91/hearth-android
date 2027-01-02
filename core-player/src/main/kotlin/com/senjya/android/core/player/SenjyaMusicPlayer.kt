@@ -234,7 +234,7 @@ class SenjyaMusicPlayer
                     OkHttpDataSource.Factory(okHttpClient),
                 )
             return ExoPlayer
-                .Builder(context, DefaultRenderersFactory(context))
+                .Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true))
                 .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
                 .setAudioAttributes(
                     AudioAttributes

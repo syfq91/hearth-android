@@ -266,11 +266,22 @@ private fun probeHdrDisplaySupported(context: Context?): Boolean {
         val displayManager =
             context.getSystemService(DisplayManager::class.java) ?: return false
         val display = displayManager.getDisplay(Display.DEFAULT_DISPLAY) ?: return false
-        display.hdrCapabilities?.supportedHdrTypes?.isNotEmpty() == true
+        val types =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                display.mode.supportedHdrTypes
+            } else {
+                display.hdrCapabilities?.supportedHdrTypes ?: IntArray(0)
+            }
+        supportsHdr10OrHlg(types)
     } catch (_: Exception) {
         false
     }
 }
+
+internal fun supportsHdr10OrHlg(supportedHdrTypes: IntArray): Boolean =
+    Display.HdrCapabilities.HDR_TYPE_HDR10 in supportedHdrTypes ||
+        Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS in supportedHdrTypes ||
+        Display.HdrCapabilities.HDR_TYPE_HLG in supportedHdrTypes
 
 private fun MediaCodecInfo.CodecCapabilities.supportsHevcMain10(): Boolean {
     val maxMain10Level =

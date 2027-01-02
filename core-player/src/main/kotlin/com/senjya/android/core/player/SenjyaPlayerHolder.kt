@@ -63,7 +63,10 @@ class SenjyaExoPlayerFactory
                     context,
                     OkHttpDataSource.Factory(okHttpClient),
                 )
-            val renderersFactory = assSubtitleController.wrapRenderersFactory(DefaultRenderersFactory(context))
+            val renderersFactory =
+                assSubtitleController.wrapRenderersFactory(
+                    DefaultRenderersFactory(context).setEnableDecoderFallback(true),
+                )
             val mediaSourceFactory =
                 buildMediaSourceFactoryWithAss(
                     dataSourceFactory = dataSourceFactory,

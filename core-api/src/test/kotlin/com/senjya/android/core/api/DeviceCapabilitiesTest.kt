@@ -1,5 +1,6 @@
 package com.senjya.android.core.api
 
+import android.view.Display
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -172,5 +173,14 @@ class DeviceCapabilitiesTest {
         assertEquals("opus", preferredAudioTranscodeFormat(listOf("flac", "opus")))
         assertEquals("flac", preferredAudioTranscodeFormat(listOf("flac")))
         assertEquals("aac", preferredAudioTranscodeFormat(emptyList()))
+    }
+
+    @Test
+    fun `hdr display support requires HDR10, HDR10+, or HLG`() {
+        assertTrue(supportsHdr10OrHlg(intArrayOf(Display.HdrCapabilities.HDR_TYPE_HDR10)))
+        assertTrue(supportsHdr10OrHlg(intArrayOf(Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS)))
+        assertTrue(supportsHdr10OrHlg(intArrayOf(Display.HdrCapabilities.HDR_TYPE_HLG)))
+        assertFalse(supportsHdr10OrHlg(intArrayOf(Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION)))
+        assertFalse(supportsHdr10OrHlg(intArrayOf()))
     }
 }
