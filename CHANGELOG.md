@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Added cast avatar image support on Android TV detail pages (`TvCastAvatarItem`): synced `core-api/openapi/senjya-openapi.json` from Senjya `1.2.0` (`PersonCreditResponse.id`/`image` and `SearchPersonResult.image`), added `id` and `avatarUrl` to `CastMember`, mapped profile artwork (`width = 185`) in `DetailRepository`, and rendered `AsyncImage` with initials fallback when missing or loading.
+- Added a `120.dp` 16:9 episode still thumbnail (`SenjyaArtworkImage`) on the left of `EpisodeRow` in the mobile series detail page, capping episode overviews at 2 lines with ellipsis.
 
 ### Changed
 - Changed the mobile series detail season selector (`ItemDetailScreen`) from a horizontal `FilterChip` row to a Material 3 `ExposedDropdownMenuBox` dropdown (`SeasonDropdown`), updating the `tabletSeriesDetail` Roborazzi baseline.

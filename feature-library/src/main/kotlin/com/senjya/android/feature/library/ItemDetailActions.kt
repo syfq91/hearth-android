@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -50,8 +51,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.senjya.android.core.api.displayLabel
@@ -60,10 +63,12 @@ import com.senjya.android.core.model.DownloadStatus
 import com.senjya.android.core.model.DownloadedItem
 import com.senjya.android.core.model.EpisodeInfo
 import com.senjya.android.core.model.MediaDetail
+import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.MediaStreamSummary
 import com.senjya.android.core.model.PlaybackTrackSelection
 import com.senjya.android.core.model.SeasonInfo
 import com.senjya.android.core.model.SubtitleTrackOption
+import com.senjya.android.core.ui.components.SenjyaArtworkImage
 import com.senjya.android.core.ui.resolve
 import com.senjya.android.core.ui.theme.SenjyaTheme
 import kotlin.math.roundToInt
@@ -365,8 +370,18 @@ internal fun EpisodeRow(
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            SenjyaArtworkImage(
+                imageUrl = episode.stillUrl,
+                contentDescription = episode.title,
+                itemType = MediaItemType.EPISODE,
+                modifier =
+                    Modifier
+                        .width(120.dp)
+                        .aspectRatio(16f / 9f)
+                        .clip(MaterialTheme.shapes.small),
+            )
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -380,6 +395,8 @@ internal fun EpisodeRow(
                         text = overview,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
