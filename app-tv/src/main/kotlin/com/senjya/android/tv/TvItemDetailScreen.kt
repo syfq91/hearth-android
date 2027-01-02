@@ -1,10 +1,13 @@
 package com.senjya.android.tv
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +21,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
@@ -26,10 +31,13 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -45,8 +54,11 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -54,11 +66,14 @@ import androidx.tv.material3.FilterChip
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.OutlinedIconButton
 import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.senjya.android.core.api.displayLabel
 import com.senjya.android.core.model.AudioTrackOption
+import com.senjya.android.core.model.CastMember
 import com.senjya.android.core.model.MediaDetail
 import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.MediaStreamSummary
@@ -68,9 +83,10 @@ import com.senjya.android.core.model.formatMediaDisplayTitle
 import com.senjya.android.core.ui.components.SenjyaArtworkImage
 import com.senjya.android.core.ui.resolve
 import com.senjya.android.feature.library.ItemDetailUiState
+import java.util.Locale
 import com.senjya.android.feature.library.R as LibraryR
 
-@OptIn(ExperimentalTvMaterial3Api::class)
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TvItemDetailScreen(
     uiState: ItemDetailUiState,
@@ -207,7 +223,18 @@ fun TvItemDetailScreen(
                                 is MediaDetail.Series -> detail.backdropUrl
                                 else -> null
                             }
-                        Box(modifier = Modifier.fillMaxWidth()) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .then(
+                                        if (backdropUrl != null) {
+                                            Modifier.clip(MaterialTheme.shapes.large)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
+                        ) {
                             if (backdropUrl != null) {
                                 val bgColor = MaterialTheme.colorScheme.background
                                 Box(modifier = Modifier.matchParentSize()) {
@@ -223,12 +250,24 @@ fun TvItemDetailScreen(
                                                 .fillMaxSize()
                                                 .background(
                                                     Brush.verticalGradient(
-                                                        colors =
-                                                            listOf(
-                                                                bgColor.copy(alpha = 0.55f),
-                                                                bgColor.copy(alpha = 0.90f),
-                                                                bgColor,
-                                                            ),
+                                                        0.0f to bgColor.copy(alpha = 0.85f),
+                                                        0.20f to bgColor.copy(alpha = 0.50f),
+                                                        0.68f to bgColor.copy(alpha = 0.84f),
+                                                        1.0f to bgColor,
+                                                    ),
+                                                ),
+                                    )
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxSize()
+                                                .background(
+                                                    Brush.horizontalGradient(
+                                                        0.0f to bgColor,
+                                                        0.10f to bgColor.copy(alpha = 0.35f),
+                                                        0.55f to Color.Transparent,
+                                                        0.90f to bgColor.copy(alpha = 0.35f),
+                                                        1.0f to bgColor,
                                                     ),
                                                 ),
                                     )
@@ -236,7 +275,16 @@ fun TvItemDetailScreen(
                             }
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(24.dp),
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .then(
+                                            if (backdropUrl != null) {
+                                                Modifier.padding(horizontal = 24.dp, vertical = 20.dp)
+                                            } else {
+                                                Modifier.padding(bottom = 8.dp)
+                                            },
+                                        ),
                             ) {
                                 SenjyaArtworkImage(
                                     imageUrl = imageUrl,
@@ -244,11 +292,14 @@ fun TvItemDetailScreen(
                                     itemType = itemType,
                                     modifier =
                                         Modifier
-                                            .width(160.dp)
+                                            .width(176.dp)
                                             .aspectRatio(if (detail is MediaDetail.Album) 1f else 2f / 3f)
                                             .clip(MaterialTheme.shapes.medium),
                                 )
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.weight(1f),
+                                ) {
                                     (detail as? MediaDetail.Movie)?.seriesTitle?.takeIf { it.isNotBlank() }?.let { seriesTitle ->
                                         Text(
                                             text = seriesTitle,
@@ -289,12 +340,45 @@ fun TvItemDetailScreen(
                                                     detail.year?.toString(),
                                                 ).joinToString(" • ")
                                         }
-                                    if (meta.isNotBlank()) {
-                                        Text(
-                                            text = meta,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
+                                    val videoBadges =
+                                        (detail as? MediaDetail.Movie)?.mediaStreams?.videoBadges.orEmpty()
+                                    if (meta.isNotBlank() || videoBadges.isNotEmpty()) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                            itemVerticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            if (meta.isNotBlank()) {
+                                                Text(
+                                                    text = meta,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            videoBadges.forEach { badge ->
+                                                Surface(
+                                                    shape = MaterialTheme.shapes.small,
+                                                    border =
+                                                        Border(
+                                                            BorderStroke(
+                                                                1.dp,
+                                                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                                            ),
+                                                        ),
+                                                    colors =
+                                                        SurfaceDefaults.colors(
+                                                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+                                                        ),
+                                                ) {
+                                                    Text(
+                                                        text = badge,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                     val overview =
                                         when (detail) {
@@ -475,40 +559,42 @@ fun TvItemDetailScreen(
                                             }
                                         }
                                     }
+                                    if (detail is MediaDetail.Movie && !detail.mediaStreams.isEmpty) {
+                                        TvInlineTrackSelectors(
+                                            streams = detail.mediaStreams,
+                                            trackSelection = uiState.trackSelection,
+                                            onSelectAudioTrack = onSelectAudioTrack,
+                                            onSelectSubtitleTrack = onSelectSubtitleTrack,
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
 
-                    if (detail is MediaDetail.Movie && !detail.mediaStreams.isEmpty) {
-                        item {
-                            TvMediaStreamsCard(
-                                streams = detail.mediaStreams,
-                                trackSelection = uiState.trackSelection,
-                                onSelectAudioTrack = onSelectAudioTrack,
-                                onSelectSubtitleTrack = onSelectSubtitleTrack,
-                            )
-                        }
-                    }
-
-                    val cast =
+                    val castMembers =
                         when (detail) {
-                            is MediaDetail.Movie -> detail.cast
-                            is MediaDetail.Series -> detail.cast
+                            is MediaDetail.Movie ->
+                                detail.castMembers.filter { !it.character.isNullOrBlank() }
+                            is MediaDetail.Series ->
+                                detail.castMembers.filter { !it.character.isNullOrBlank() }
                             else -> emptyList()
                         }
-                    if (cast.isNotEmpty()) {
+                    if (castMembers.isNotEmpty()) {
                         item {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(
                                     text = stringResource(LibraryR.string.detail_cast_heading),
                                     style = MaterialTheme.typography.titleMedium,
                                 )
-                                Text(
-                                    text = cast.joinToString(", "),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                                ) {
+                                    items(castMembers) { member ->
+                                        TvCastAvatarItem(member = member)
+                                    }
+                                }
                             }
                         }
                     }
@@ -688,111 +774,228 @@ fun TvItemDetailScreen(
     }
 }
 
+private fun formatShortLanguage(
+    languageCode: String?,
+    fallback: String?,
+): String? {
+    val cleanCode = languageCode?.trim()?.takeIf { it.isNotBlank() }
+    if (cleanCode != null) {
+        val display =
+            Locale
+                .forLanguageTag(cleanCode)
+                .getDisplayLanguage(Locale.getDefault())
+                .takeIf { it.isNotBlank() && !it.equals(cleanCode, ignoreCase = true) }
+        if (display != null) {
+            return display.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
+        }
+    }
+    return fallback?.takeIf { it.isNotBlank() }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TvMediaStreamsCard(
+private fun TvInlineTrackSelectors(
     streams: MediaStreamSummary,
     trackSelection: PlaybackTrackSelection = PlaybackTrackSelection(),
     onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
     onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
 ) {
     val resources = LocalResources.current
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth(),
+    val offLabel = stringResource(LibraryR.string.detail_subtitles_off)
+    val selectedAudio =
+        streams.audioTracks.firstOrNull { it.index == trackSelection.audioTrackIndex }
+            ?: streams.audioTracks.firstOrNull { it.isDefault }
+            ?: streams.audioTracks.firstOrNull()
+    val audioDisplay =
+        selectedAudio?.let {
+            formatShortLanguage(it.language, it.displayLabel().resolve(resources))
+        } ?: streams.audio.firstOrNull()
+    val subtitleDisplay =
+        when {
+            trackSelection.subtitlesDisabled -> offLabel
+            trackSelection.subtitleTrackId != null ->
+                streams.subtitleTracks
+                    .firstOrNull { it.id == trackSelection.subtitleTrackId }
+                    ?.let { formatShortLanguage(it.language, it.displayLabel().resolve(resources)) }
+                    ?: offLabel
+            streams.subtitleTracks.isNotEmpty() ->
+                streams.subtitleTracks
+                    .firstOrNull { it.isDefault }
+                    ?.let { formatShortLanguage(it.language, it.displayLabel().resolve(resources)) }
+                    ?: offLabel
+            else -> streams.subtitles.firstOrNull()
+        }
+
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(top = 4.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (streams.video.isNotEmpty()) {
-                TvMediaStreamRow(
-                    label = stringResource(R.string.tv_player_info_video),
-                    values = streams.video,
-                )
-            }
-            if (streams.audioTracks.size > 1 && onSelectAudioTrack != null) {
-                val selectedAudio =
-                    streams.audioTracks.firstOrNull { it.index == trackSelection.audioTrackIndex }
-                        ?: streams.audioTracks.firstOrNull { it.isDefault }
-                        ?: streams.audioTracks.first()
-                TvDropdownRow(
-                    label = stringResource(R.string.tv_player_audio),
-                    selectedLabel = selectedAudio.displayLabel().resolve(resources),
-                    options = streams.audioTracks.map { it to it.displayLabel().resolve(resources) },
-                    onOptionSelected = { track -> onSelectAudioTrack(track) },
-                    labelStyle = MaterialTheme.typography.titleSmall,
-                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    labelModifier = Modifier.width(100.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                )
-            } else if (streams.audio.isNotEmpty()) {
-                TvMediaStreamRow(
-                    label = stringResource(R.string.tv_player_audio),
-                    values = streams.audio,
-                )
-            }
-            if (streams.subtitleTracks.size > 1 && onSelectSubtitleTrack != null) {
-                val offLabel = stringResource(LibraryR.string.detail_subtitles_off)
-                val selectedSubLabel =
-                    when {
-                        trackSelection.subtitlesDisabled -> offLabel
-                        trackSelection.subtitleTrackId != null ->
-                            streams.subtitleTracks
-                                .firstOrNull { it.id == trackSelection.subtitleTrackId }
-                                ?.displayLabel()
-                                ?.resolve(resources)
-                                ?: offLabel
-                        else ->
-                            streams.subtitleTracks
-                                .firstOrNull { it.isDefault }
-                                ?.displayLabel()
-                                ?.resolve(resources)
-                                ?: offLabel
-                    }
-                val options: List<Pair<SubtitleTrackOption?, String>> =
+        if (audioDisplay != null) {
+            val canSelectAudio = streams.audioTracks.size > 1 && onSelectAudioTrack != null
+            TvTrackPillDropdown(
+                text = stringResource(R.string.tv_detail_audio_prefix, audioDisplay),
+                options =
+                    if (canSelectAudio) {
+                        streams.audioTracks.map { it to it.displayLabel().resolve(resources) }
+                    } else {
+                        emptyList()
+                    },
+                onOptionSelected = { track -> onSelectAudioTrack?.invoke(track) },
+            )
+        }
+        if (subtitleDisplay != null) {
+            val canSelectSub = streams.subtitleTracks.size > 1 && onSelectSubtitleTrack != null
+            val options: List<Pair<SubtitleTrackOption?, String>> =
+                if (canSelectSub) {
                     listOf(null to offLabel) + streams.subtitleTracks.map { it to it.displayLabel().resolve(resources) }
-                TvDropdownRow(
-                    label = stringResource(R.string.tv_player_subtitles),
-                    selectedLabel = selectedSubLabel,
-                    options = options,
-                    onOptionSelected = { track -> onSelectSubtitleTrack(track) },
-                    labelStyle = MaterialTheme.typography.titleSmall,
-                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    labelModifier = Modifier.width(100.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                } else {
+                    emptyList()
+                }
+            TvTrackPillDropdown(
+                text = stringResource(R.string.tv_detail_subtitles_prefix, subtitleDisplay),
+                options = options,
+                onOptionSelected = { track -> onSelectSubtitleTrack?.invoke(track) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun <T> TvTrackPillDropdown(
+    text: String,
+    options: List<Pair<T, String>>,
+    onOptionSelected: (T) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val interactive = options.isNotEmpty()
+    Box {
+        if (interactive) {
+            OutlinedButton(
+                onClick = { expanded = true },
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                modifier = Modifier.height(40.dp),
+            ) {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-            } else if (streams.subtitles.isNotEmpty()) {
-                TvMediaStreamRow(
-                    label = stringResource(R.string.tv_player_subtitles),
-                    values = streams.subtitles,
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.Filled.ArrowDropDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
                 )
+            }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+            ) {
+                options.forEach { (value, optionLabel) ->
+                    DropdownMenuItem(
+                        text = { Text(text = optionLabel) },
+                        onClick = {
+                            expanded = false
+                            onOptionSelected(value)
+                        },
+                    )
+                }
+            }
+        } else {
+            Surface(
+                shape = CircleShape,
+                border =
+                    Border(
+                        BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                        ),
+                    ),
+                colors =
+                    SurfaceDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f),
+                    ),
+                modifier = Modifier.height(40.dp),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                ) {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun TvMediaStreamRow(
-    label: String,
-    values: List<String>,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+private fun TvCastAvatarItem(member: CastMember) {
+    val initials =
+        remember(member.name) {
+            member.name
+                .trim()
+                .split(Regex("\\s+"))
+                .filter { it.isNotBlank() }
+                .take(2)
+                .joinToString("") { it.first().uppercase() }
+                .ifBlank { "?" }
+        }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.width(96.dp),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(100.dp),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            values.forEach { value ->
+        Surface(
+            shape = CircleShape,
+            colors =
+                SurfaceDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                ),
+            border =
+                Border(
+                    BorderStroke(
+                        1.5.dp,
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                    ),
+                ),
+            modifier = Modifier.size(84.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = initials,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        Text(
+            text = member.name,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+        member.character?.takeIf { it.isNotBlank() }?.let { character ->
+            Text(
+                text = character,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

@@ -56,12 +56,20 @@ data class TrackInfo(
 )
 
 @Serializable
+data class CastMember(
+    val name: String,
+    val role: String? = null,
+    val character: String? = null,
+)
+
+@Serializable
 data class MediaStreamSummary(
     val video: List<String> = emptyList(),
     val audio: List<String> = emptyList(),
     val subtitles: List<String> = emptyList(),
     val audioTracks: List<AudioTrackOption> = emptyList(),
     val subtitleTracks: List<SubtitleTrackOption> = emptyList(),
+    val videoBadges: List<String> = emptyList(),
 ) {
     val isEmpty: Boolean
         get() = video.isEmpty() && audio.isEmpty() && subtitles.isEmpty()
@@ -86,6 +94,7 @@ sealed interface MediaDetail {
         val posterUrl: String? = null,
         val backdropUrl: String? = null,
         val cast: List<String> = emptyList(),
+        val castMembers: List<CastMember> = emptyList(),
         override val isFavorite: Boolean = false,
         val watched: Boolean = false,
         val positionMs: Long = 0L,
@@ -111,6 +120,7 @@ sealed interface MediaDetail {
         val backdropUrl: String? = null,
         val seasons: List<SeasonInfo> = emptyList(),
         val cast: List<String> = emptyList(),
+        val castMembers: List<CastMember> = emptyList(),
         override val isFavorite: Boolean = false,
         val watched: Boolean = false,
         val libraryId: String? = null,

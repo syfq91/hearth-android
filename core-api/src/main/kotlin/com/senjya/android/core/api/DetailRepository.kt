@@ -12,6 +12,7 @@ import com.senjya.android.core.api.generated.models.ProbeStream
 import com.senjya.android.core.api.generated.models.SeriesDetail
 import com.senjya.android.core.api.generated.models.WatchedRequest
 import com.senjya.android.core.model.AudioTrackOption
+import com.senjya.android.core.model.CastMember
 import com.senjya.android.core.model.EpisodeInfo
 import com.senjya.android.core.model.MediaDetail
 import com.senjya.android.core.model.MediaItemType
@@ -262,13 +263,24 @@ class SenjyaDetailRepository
                         ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, item.poster?.url)
                             ?: ImageUrlResolver.fromImageId(baseUrl, item.poster?.id),
                     backdropUrl =
-                        ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, item.backdrop?.url, width = 800)
-                            ?: ImageUrlResolver.fromImageId(baseUrl, item.backdrop?.id, width = 800),
+                        ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, item.backdrop?.url, width = 1920)
+                            ?: ImageUrlResolver.fromImageId(baseUrl, item.backdrop?.id, width = 1920),
                     cast =
                         item.people
                             .orEmpty()
                             .take(8)
                             .map { it.name },
+                    castMembers =
+                        item.people
+                            .orEmpty()
+                            .sortedBy { it.ordering ?: Int.MAX_VALUE }
+                            .map {
+                                CastMember(
+                                    name = it.name,
+                                    role = it.role.takeIf { r -> r.isNotBlank() },
+                                    character = it.character?.takeIf { c -> c.isNotBlank() },
+                                )
+                            },
                     isFavorite = item.watchState.favorite == true,
                     watched = item.watchState.watched == true,
                     positionMs = (item.watchState.positionMs ?: 0).toLong().coerceAtLeast(0L),
@@ -287,12 +299,10 @@ class SenjyaDetailRepository
 
         private fun MediaFileResponse.toMediaStreamSummary(): MediaStreamSummary {
             val allStreams = streams.orEmpty()
+            val videoStreams = allStreams.filter { it.codecType.equals("video", ignoreCase = true) }
             val audioStreams = allStreams.filter { it.codecType.equals("audio", ignoreCase = true) }
             val embeddedSubtitleStreams = allStreams.filter { it.codecType.equals("subtitle", ignoreCase = true) }
-            val video =
-                allStreams
-                    .filter { it.codecType.equals("video", ignoreCase = true) }
-                    .mapNotNull { it.toVideoSummary() }
+            val video = videoStreams.mapNotNull { it.toVideoSummary() }
             val audio = audioStreams.mapNotNull { it.toAudioSummary() }
             val embeddedSubs = embeddedSubtitleStreams.mapNotNull { it.toSubtitleSummary() }
             val externalSubs =
@@ -341,12 +351,23 @@ class SenjyaDetailRepository
                         isExternal = true,
                     )
                 }
+            val videoBadges =
+                videoStreams
+                    .firstOrNull()
+                    ?.let { stream ->
+                        listOfNotNull(
+                            formatResolutionBadge(stream.width, stream.height),
+                            stream.codecName?.takeIf { it.isNotBlank() }?.uppercase(),
+                            stream.hdrFormat?.takeIf { it.isNotBlank() } ?: if (stream.isHdr == true) "HDR" else null,
+                        )
+                    }.orEmpty()
             return MediaStreamSummary(
                 video = video,
                 audio = audio,
                 subtitles = embeddedSubs + externalSubs,
                 audioTracks = audioTracks,
                 subtitleTracks = embeddedSubtitleTracks + sidecarSubtitleTracks,
+                videoBadges = videoBadges,
             )
         }
 
@@ -374,6 +395,18 @@ class SenjyaDetailRepository
                 if (isDefault == true) "Default" else null,
                 if (isForced == true) "Forced" else null,
             ).joinToString(" • ").takeIf { it.isNotBlank() }
+
+        private fun formatResolutionBadge(
+            width: Int?,
+            height: Int?,
+        ): String? =
+            when {
+                width != null && width >= 3800 || height != null && height >= 2000 -> "4K"
+                height != null && height >= 1000 || width != null && width >= 1900 -> "1080p"
+                height != null && height >= 700 || width != null && width >= 1200 -> "720p"
+                height != null && height > 0 -> "${height}p"
+                else -> null
+            }
 
         private fun formatBitRate(bps: Int): String =
             if (bps >= 1_000_000) {
@@ -414,14 +447,25 @@ class SenjyaDetailRepository
                         ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, series.poster?.url)
                             ?: ImageUrlResolver.fromImageId(baseUrl, series.poster?.id),
                     backdropUrl =
-                        ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, series.backdrop?.url, width = 800)
-                            ?: ImageUrlResolver.fromImageId(baseUrl, series.backdrop?.id, width = 800),
+                        ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, series.backdrop?.url, width = 1920)
+                            ?: ImageUrlResolver.fromImageId(baseUrl, series.backdrop?.id, width = 1920),
                     seasons = seasons,
                     cast =
                         series.people
                             .orEmpty()
                             .take(8)
                             .map { it.name },
+                    castMembers =
+                        series.people
+                            .orEmpty()
+                            .sortedBy { it.ordering ?: Int.MAX_VALUE }
+                            .map {
+                                CastMember(
+                                    name = it.name,
+                                    role = it.role.takeIf { r -> r.isNotBlank() },
+                                    character = it.character?.takeIf { c -> c.isNotBlank() },
+                                )
+                            },
                     isFavorite = series.watchState.favorite == true,
                     watched = series.watchState.watched == true,
                     libraryId = series.libraryId,

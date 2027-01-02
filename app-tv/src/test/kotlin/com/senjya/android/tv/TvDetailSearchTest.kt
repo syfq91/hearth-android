@@ -90,6 +90,7 @@ class TvDetailSearchTest {
                                             video = listOf("HEVC • 1920x1080 • 8.5 Mbps"),
                                             audio = listOf("Japanese • AAC • 2ch"),
                                             subtitles = listOf("English • ASS • External"),
+                                            videoBadges = listOf("1080p", "HEVC", "HDR"),
                                         ),
                                 ),
                         ),
@@ -118,9 +119,11 @@ class TvDetailSearchTest {
         composeRule.onNodeWithContentDescription("Add to favorites").performKeyInput { pressKey(Key.DirectionCenter) }
         assertEquals(true, toggledFavorite)
 
-        composeRule.onNodeWithText("HEVC • 1920x1080 • 8.5 Mbps").assertIsDisplayed()
-        composeRule.onNodeWithText("Japanese • AAC • 2ch").assertIsDisplayed()
-        composeRule.onNodeWithText("English • ASS • External").assertIsDisplayed()
+        composeRule.onNodeWithText("1080p").assertIsDisplayed()
+        composeRule.onNodeWithText("HEVC").assertIsDisplayed()
+        composeRule.onNodeWithText("HDR").assertIsDisplayed()
+        composeRule.onNodeWithText("Audio: Japanese • AAC • 2ch").assertIsDisplayed()
+        composeRule.onNodeWithText("Subtitles: English • ASS • External").assertIsDisplayed()
     }
 
     @OptIn(ExperimentalTestApi::class)

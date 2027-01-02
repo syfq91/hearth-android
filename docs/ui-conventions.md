@@ -25,7 +25,8 @@ Defined in `core-ui/src/main/kotlin/com/senjya/android/core/ui/theme/SenjyaSpaci
 ## Track preselection on detail views
 
 - `MediaStreamSummary` exposes `audioTracks` and `subtitleTracks` alongside display strings.
-- On mobile (`ItemDetailScreen`) and TV (`TvItemDetailScreen`), when a movie or episode has more than one audio or subtitle track, the static stream row is replaced with a dropdown selector (with an **Off** option for subtitles).
+- On mobile (`ItemDetailScreen`), when a movie or episode has more than one audio or subtitle track, the static stream row is replaced with a dropdown selector (with an **Off** option for subtitles).
+- On TV (`TvItemDetailScreen`), audio and subtitle selectors render inline below the action buttons as equal-height (`40.dp`) pills showing short language names (`Audio: Japanese`, `Subtitles: English`). Single tracks render as a non-interactive pill; multiple tracks open a dropdown showing full track details (`displayLabel()`, with **Off** for subtitles).
 - Selections are stored in `ItemDetailUiState.trackSelection` (`PlaybackTrackSelection`) and forwarded into `VideoPlayerViewModel.openItem(..., initialTrackSelection = ...)`.
 
 ## Movie and episode detail hero
@@ -33,6 +34,7 @@ Defined in `core-ui/src/main/kotlin/com/senjya/android/core/ui/theme/SenjyaSpaci
 - On mobile (`ItemDetailScreen`), movies and episodes (`MediaDetail.Movie`) render an edge-to-edge hero image (`backdropUrl ?: posterUrl`) with a vertical gradient fading into `background`, a translucent circular floating back button at the top-left, and text overlaid at the bottom.
 - Episodes show the show title (`seriesTitle`) above `Season X Episode Y` (or `Episode Y` when season is missing), followed by the episode title and metadata.
 - Action buttons stack with a full-width primary Play/Resume button in compact portrait width (`< 600.dp`) and lay out inline in landscape/wide width (`>= 600.dp`).
+- On TV (`TvItemDetailScreen`, `TvAppShell`), detail screens replace the header tabs with a breadcrumb (`Home > Tab > Library`) and live `TextClock`. Movies and series use a rounded, soft-feathered hero card (vertical + horizontal fade gradients over a `width = 1920` backdrop), inline video tech badges (`4K`/`1080p`/`720p`, codec, HDR), icon-only watched/favorite buttons, and a horizontal `Cast` row of circular initials avatars and character names (filtering out crew without a `character`).
 
 ## Home shelves & artwork
 

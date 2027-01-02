@@ -1,16 +1,19 @@
 package com.senjya.android.tv
 
+import android.widget.TextClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
@@ -29,6 +32,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -38,6 +42,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Icon
@@ -52,6 +57,7 @@ import androidx.tv.material3.Text
 import com.senjya.android.core.model.AudioTrackOption
 import com.senjya.android.core.model.Library
 import com.senjya.android.core.model.LibraryType
+import com.senjya.android.core.model.MediaDetail
 import com.senjya.android.core.model.MediaItemSummary
 import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.MusicPlaybackState
@@ -325,52 +331,113 @@ fun TvAppShell(
                 if (isMainDestinationSelected) mainDestinations.indexOf(selectedDestination) else 0
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SenjyaLogo(layout = SenjyaLogoLayout.HORIZONTAL, markSize = 28.dp)
-                TabRow(
-                    selectedTabIndex = mainTabIndex,
-                    indicator = { tabPositions, doesTabRowHaveFocus ->
-                        if (isMainDestinationSelected) {
-                            tabPositions.getOrNull(mainTabIndex)?.let { position ->
-                                TabRowDefaults.PillIndicator(
-                                    currentTabPosition = position,
-                                    doesTabRowHaveFocus = doesTabRowHaveFocus,
-                                    activeColor = MaterialTheme.colorScheme.primary,
-                                    inactiveColor = MaterialTheme.colorScheme.primaryContainer,
+                if (selectedItemId != null) {
+                    val detail = itemDetailUiState.detail
+                    val detailLibraryId =
+                        when (detail) {
+                            is MediaDetail.Movie -> detail.libraryId
+                            is MediaDetail.Series -> detail.libraryId
+                            is MediaDetail.Album -> detail.libraryId
+                            is MediaDetail.Book -> detail.libraryId
+                            null -> null
+                        }
+                    val loadedLibraries = (libraryListUiState as? LibraryListUiState.Loaded)?.libraries.orEmpty()
+                    val libraryName =
+                        libraryItemsUiState.library
+                            ?.takeIf { selectedLibraryId != null && it.id == selectedLibraryId }
+                            ?.name
+                            ?: detailLibraryId?.let { id -> loadedLibraries.firstOrNull { it.id == id }?.name }
+                    val detailFallbackLabel =
+                        stringResource(
+                            when (detail) {
+                                is MediaDetail.Movie -> R.string.tv_detail_movie_title
+                                is MediaDetail.Series -> R.string.tv_detail_series_title
+                                is MediaDetail.Album -> R.string.tv_detail_album_title
+                                is MediaDetail.Book -> R.string.tv_detail_book_title
+                                null -> R.string.tv_detail_movie_title
+                            },
+                        )
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Text(
+                        text = stringResource(TvDestination.HOME.labelRes),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (selectedDestination != TvDestination.HOME) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(selectedDestination.labelRes),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = libraryName ?: detailFallbackLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                } else {
+                    Spacer(modifier = Modifier.size(12.dp))
+                    TabRow(
+                        selectedTabIndex = mainTabIndex,
+                        indicator = { tabPositions, doesTabRowHaveFocus ->
+                            if (isMainDestinationSelected) {
+                                tabPositions.getOrNull(mainTabIndex)?.let { position ->
+                                    TabRowDefaults.PillIndicator(
+                                        currentTabPosition = position,
+                                        doesTabRowHaveFocus = doesTabRowHaveFocus,
+                                        activeColor = MaterialTheme.colorScheme.primary,
+                                        inactiveColor = MaterialTheme.colorScheme.primaryContainer,
+                                    )
+                                }
+                            }
+                        },
+                        modifier =
+                            Modifier
+                                .focusRequester(tabRowFocusRequester)
+                                .focusProperties {
+                                    onEnter = {
+                                        tabFocusRequesters[mainTabIndex].requestFocus()
+                                    }
+                                },
+                    ) {
+                        mainDestinations.forEachIndexed { index, destination ->
+                            Tab(
+                                selected = destination == selectedDestination,
+                                // Only switch on tab focus when already browsing a main tab; on Settings/Search,
+                                // focus fallback (e.g. swapping Edit addresses for text fields) must not kick the
+                                // user back to Home.
+                                onFocus = {
+                                    if (isMainDestinationSelected) {
+                                        selectedDestination = destination
+                                    }
+                                },
+                                onClick = { selectedDestination = destination },
+                                colors = senjyaTabColors(),
+                                modifier = Modifier.focusRequester(tabFocusRequesters[index]),
+                            ) {
+                                Text(
+                                    text = stringResource(destination.labelRes),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                 )
                             }
-                        }
-                    },
-                    modifier =
-                        Modifier
-                            .focusRequester(tabRowFocusRequester)
-                            .focusProperties {
-                                onEnter = {
-                                    tabFocusRequesters[mainTabIndex].requestFocus()
-                                }
-                            },
-                ) {
-                    mainDestinations.forEachIndexed { index, destination ->
-                        Tab(
-                            selected = destination == selectedDestination,
-                            // Only switch on tab focus when already browsing a main tab; on Settings/Search,
-                            // focus fallback (e.g. swapping Edit addresses for text fields) must not kick the
-                            // user back to Home.
-                            onFocus = {
-                                if (isMainDestinationSelected) {
-                                    selectedDestination = destination
-                                }
-                            },
-                            onClick = { selectedDestination = destination },
-                            colors = senjyaTabColors(),
-                            modifier = Modifier.focusRequester(tabFocusRequesters[index]),
-                        ) {
-                            Text(
-                                text = stringResource(destination.labelRes),
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            )
                         }
                     }
                 }
@@ -442,6 +509,20 @@ fun TvAppShell(
                             contentDescription = stringResource(destination.labelRes),
                         )
                     }
+                }
+                if (selectedItemId != null) {
+                    val clockColor = MaterialTheme.colorScheme.onSurface.toArgb()
+                    AndroidView(
+                        factory = { context ->
+                            TextClock(context).apply {
+                                format12Hour = "h:mm a"
+                                format24Hour = "HH:mm"
+                                textSize = 16f
+                                setTextColor(clockColor)
+                            }
+                        },
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
                 }
             }
         }

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Redesigned the Android TV movie and series detail screen (`TvItemDetailScreen`, `TvAppShell`): added a header breadcrumb (`Home > Tab > Library`) with a live `TextClock`; updated the hero to a rounded, soft-feathered card using vertical and horizontal edge gradients with higher-resolution (`width = 1920`) backdrops; added inline video tech badges (`4K`/`1080p`/`720p`, codec, HDR); moved audio and subtitle selection into equal-height (`40.dp`) inline pills below the action buttons showing short language names (full track details in the dropdown menu); and replaced the comma-separated cast text with a horizontal row of circular initials avatars and character names (filtering out crew without a `character`).
+- Added `CastMember`, `castMembers`, and `MediaStreamSummary.videoBadges` to `core-model` and populated them in `DetailRepository` (keeping existing `cast` strings for compatibility).
+
 ## [1.2.0] - 2027-01-01
 
 ### Added

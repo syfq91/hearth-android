@@ -54,4 +54,10 @@
     <string name="tv_music_hide_lyrics">Hide lyrics</string>
     <string name="tv_music_favorite_add">Add to favorites</string>
     <string name="tv_music_favorite_remove">Remove from favorites</string>
+    <string name="tv_detail_movie_title">Movie Details</string>
+    <string name="tv_detail_series_title">Series Details</string>
+    <string name="tv_detail_album_title">Album Details</string>
+    <string name="tv_detail_book_title">Book Details</string>
+    <string name="tv_detail_audio_prefix">Audio: %1$s</string>
+    <string name="tv_detail_subtitles_prefix">Subtitles: %1$s</string>
 </resources>
