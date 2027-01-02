@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [Unreleased] - 1.3.0
 
 ### Added
 - Added a horizontal `Episodes` carousel above `Cast` on Android TV episode detail pages (`TvItemDetailScreen`, `TvAppShell`, `ItemDetailViewModel`), using homepage-style `StandardCardContainer` cards (title without episode number, `S01E02 · 1h 24m`-style subtitle, overlaid watched icon, progress bar, current-episode border, and auto-scroll to the active episode).
