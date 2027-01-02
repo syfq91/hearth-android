@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Changed the mobile series detail season selector (`ItemDetailScreen`) from a horizontal `FilterChip` row to a Material 3 `ExposedDropdownMenuBox` dropdown (`SeasonDropdown`), updating the `tabletSeriesDetail` Roborazzi baseline.
 - Clipped Android TV detail hero descriptions (`TvOverviewText` in `TvItemDetailScreen`) to 3 lines with ellipsis and made overflowing text D-pad-focusable/clickable (with `focusedScale = 1f` to prevent border clipping) to open a scrollable full-description `Dialog`; anchored the play/watched/favorite/audio/subtitle controls to the bottom edge of the hero poster (`Arrangement.SpaceBetween` + `heightIn(min = 264.dp)`, `176.dp` for albums) and updated the `TvItemDetailScreenshotTest` baselines.
 
+### Fixed
+- Fixed the Android TV detail header breadcrumb (`TvAppShell`) to show `Home > Libraries > <Library>` whenever the item's library name is resolved instead of showing the originating tab (e.g. `Home > Search > Anime Movies`).
+
 ## [1.3.0] - 2027-01-02
 
 ### Added

@@ -373,7 +373,13 @@ fun TvAppShell(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (selectedDestination != TvDestination.HOME) {
+                    val middleLabelRes =
+                        when {
+                            libraryName != null -> TvDestination.LIBRARIES.labelRes
+                            selectedDestination != TvDestination.HOME -> selectedDestination.labelRes
+                            else -> null
+                        }
+                    if (middleLabelRes != null) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
@@ -381,7 +387,7 @@ fun TvAppShell(
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
-                            text = stringResource(selectedDestination.labelRes),
+                            text = stringResource(middleLabelRes),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
