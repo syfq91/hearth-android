@@ -66,6 +66,8 @@ fun ItemDetailScreen(
     onRetryEpisodesClick: () -> Unit = {},
     onToggleFavorite: (() -> Unit)? = null,
     onToggleWatched: (() -> Unit)? = null,
+    onToggleEpisodeFavorite: ((EpisodeInfo) -> Unit)? = null,
+    onToggleEpisodeWatched: ((EpisodeInfo) -> Unit)? = null,
     onPlayClick: ((itemId: String, title: String) -> Unit)? = null,
     onPlayFromStartClick: ((itemId: String, title: String) -> Unit)? = null,
     onPlayAlbum: ((albumId: String, startTrackId: String?) -> Unit)? = null,
@@ -393,6 +395,8 @@ fun ItemDetailScreen(
                                             EpisodeRow(
                                                 episode = episode,
                                                 downloadItem = uiState.downloadsByItemId[episode.id],
+                                                onToggleFavorite = onToggleEpisodeFavorite?.let { cb -> ({ cb(episode) }) },
+                                                onToggleWatched = onToggleEpisodeWatched?.let { cb -> ({ cb(episode) }) },
                                                 onDownloadClick = onDownloadEpisodeClick?.let { cb -> ({ cb(episode) }) },
                                                 onDeleteDownloadClick = onDeleteDownloadClick?.let { cb -> ({ cb(episode.id) }) },
                                                 onRetryDownloadClick = onRetryDownloadClick?.let { cb -> ({ cb(episode.id) }) },

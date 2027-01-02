@@ -118,6 +118,8 @@ data class MobileShellActions(
     val onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
     val onToggleFavorite: () -> Unit = {},
     val onToggleWatched: (() -> Unit)? = null,
+    val onToggleEpisodeFavorite: ((EpisodeInfo) -> Unit)? = null,
+    val onToggleEpisodeWatched: ((EpisodeInfo) -> Unit)? = null,
     val onPlayClick: (itemId: String, title: String) -> Unit = { _, _ -> },
     val onPlayFromStartClick: ((itemId: String, title: String) -> Unit)? = null,
     val onPlayAlbum: (albumId: String, startTrackId: String?) -> Unit = { _, _ -> },
@@ -180,6 +182,8 @@ fun SenjyaMobileShell(
     val onSelectSubtitleTrack = actions.onSelectSubtitleTrack
     val onToggleFavorite = actions.onToggleFavorite
     val onToggleWatched = actions.onToggleWatched
+    val onToggleEpisodeFavorite = actions.onToggleEpisodeFavorite
+    val onToggleEpisodeWatched = actions.onToggleEpisodeWatched
     val onPlayClick = actions.onPlayClick
     val onPlayFromStartClick = actions.onPlayFromStartClick
     val onPlayAlbum = actions.onPlayAlbum
@@ -565,6 +569,8 @@ private fun MobileDestinationContent(
     val onSelectSubtitleTrack = actions.onSelectSubtitleTrack
     val onToggleFavorite = actions.onToggleFavorite
     val onToggleWatched = actions.onToggleWatched
+    val onToggleEpisodeFavorite = actions.onToggleEpisodeFavorite
+    val onToggleEpisodeWatched = actions.onToggleEpisodeWatched
     val onPlayClick = actions.onPlayClick
     val onPlayFromStartClick = actions.onPlayFromStartClick
     val onPlayAlbum = actions.onPlayAlbum
@@ -612,6 +618,8 @@ private fun MobileDestinationContent(
             onRetryEpisodesClick = onRetryEpisodesClick,
             onToggleFavorite = onToggleFavorite,
             onToggleWatched = onToggleWatched,
+            onToggleEpisodeFavorite = onToggleEpisodeFavorite,
+            onToggleEpisodeWatched = onToggleEpisodeWatched,
             onPlayClick = onPlayClick,
             onPlayFromStartClick = onPlayFromStartClick,
             onPlayAlbum = onPlayAlbum,

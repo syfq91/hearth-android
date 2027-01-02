@@ -349,6 +349,53 @@ class ItemDetailViewModel
                 is MediaDetail.Book -> copy(isFavorite = favorite)
             }
 
+        fun toggleEpisodeFavorite(
+            episode: EpisodeInfo,
+            onUpdated: () -> Unit = {},
+        ) {
+            val targetFavorite = !episode.isFavorite
+            updateEpisode(episode.id) { it.copy(isFavorite = targetFavorite) }
+            viewModelScope.launch {
+                detailRepository
+                    .setFavorite(episode.id, targetFavorite)
+                    .onSuccess { confirmed ->
+                        updateEpisode(episode.id) { it.copy(isFavorite = confirmed) }
+                        onUpdated()
+                    }.onFailure {
+                        updateEpisode(episode.id) { it.copy(isFavorite = !targetFavorite) }
+                    }
+            }
+        }
+
+        fun toggleEpisodeWatched(
+            episode: EpisodeInfo,
+            onUpdated: () -> Unit = {},
+        ) {
+            val targetWatched = !episode.watched
+            updateEpisode(episode.id) { it.copy(watched = targetWatched) }
+            viewModelScope.launch {
+                detailRepository
+                    .setWatched(episode.id, targetWatched)
+                    .onSuccess { confirmed ->
+                        updateEpisode(episode.id) { it.copy(watched = confirmed) }
+                        onUpdated()
+                    }.onFailure {
+                        updateEpisode(episode.id) { it.copy(watched = !targetWatched) }
+                    }
+            }
+        }
+
+        private fun updateEpisode(
+            episodeId: String,
+            transform: (EpisodeInfo) -> EpisodeInfo,
+        ) {
+            _uiState.update { state ->
+                state.copy(
+                    episodes = state.episodes.map { if (it.id == episodeId) transform(it) else it },
+                )
+            }
+        }
+
         private fun MediaDetail.withWatched(watched: Boolean): MediaDetail =
             when (this) {
                 is MediaDetail.Movie -> copy(watched = watched)

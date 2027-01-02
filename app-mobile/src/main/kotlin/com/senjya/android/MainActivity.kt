@@ -769,6 +769,12 @@ class MainActivity : FragmentActivity() {
                                                     onUpdated = { homeVm.refresh() },
                                                 )
                                             },
+                                            onToggleEpisodeFavorite = { episode ->
+                                                detailVm.toggleEpisodeFavorite(episode) { homeVm.refresh() }
+                                            },
+                                            onToggleEpisodeWatched = { episode ->
+                                                detailVm.toggleEpisodeWatched(episode) { homeVm.refresh() }
+                                            },
                                             onPlayAlbum = { albumId, trackId ->
                                                 nowPlayingVm.playAlbum(albumId, trackId)
                                                 showNowPlaying = true

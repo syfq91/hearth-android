@@ -357,6 +357,8 @@ internal fun DownloadProgressContent(progressFraction: Float?) {
 internal fun EpisodeRow(
     episode: EpisodeInfo,
     downloadItem: DownloadedItem? = null,
+    onToggleFavorite: (() -> Unit)? = null,
+    onToggleWatched: (() -> Unit)? = null,
     onDownloadClick: (() -> Unit)? = null,
     onDeleteDownloadClick: (() -> Unit)? = null,
     onRetryDownloadClick: (() -> Unit)? = null,
@@ -400,37 +402,65 @@ internal fun EpisodeRow(
                     )
                 }
             }
-            if (onDownloadClick != null) {
-                when (downloadItem?.status) {
-                    DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
-                        FilledTonalIconButton(onClick = { onDeleteDownloadClick?.invoke() }) {
-                            DownloadProgressContent(progressFraction = downloadItem.progressFraction)
-                        }
-                    }
-                    DownloadStatus.COMPLETED -> {
-                        IconButton(onClick = { onDeleteDownloadClick?.invoke() }) {
+            if (onToggleFavorite != null || onToggleWatched != null || onDownloadClick != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (onToggleFavorite != null) {
+                        IconButton(onClick = onToggleFavorite) {
                             Icon(
-                                imageVector = Icons.Filled.DownloadDone,
-                                contentDescription = stringResource(R.string.detail_download_delete),
-                                tint = MaterialTheme.colorScheme.primary,
+                                imageVector = if (episode.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                contentDescription =
+                                    stringResource(
+                                        if (episode.isFavorite) R.string.detail_favorite_remove else R.string.detail_favorite_add,
+                                    ),
+                                tint = if (episode.isFavorite) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                             )
                         }
                     }
-                    DownloadStatus.FAILED -> {
-                        IconButton(onClick = { onRetryDownloadClick?.invoke() }) {
+                    if (onToggleWatched != null) {
+                        IconButton(onClick = onToggleWatched) {
                             Icon(
-                                imageVector = Icons.Filled.Refresh,
-                                contentDescription = stringResource(R.string.detail_download_retry),
-                                tint = MaterialTheme.colorScheme.error,
+                                imageVector = Icons.Filled.Check,
+                                contentDescription =
+                                    stringResource(
+                                        if (episode.watched) R.string.detail_mark_unplayed else R.string.detail_mark_played,
+                                    ),
+                                tint = if (episode.watched) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                             )
                         }
                     }
-                    else -> {
-                        IconButton(onClick = onDownloadClick) {
-                            Icon(
-                                imageVector = Icons.Filled.Download,
-                                contentDescription = stringResource(R.string.detail_download_action),
-                            )
+                    if (onDownloadClick != null) {
+                        when (downloadItem?.status) {
+                            DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
+                                FilledTonalIconButton(onClick = { onDeleteDownloadClick?.invoke() }) {
+                                    DownloadProgressContent(progressFraction = downloadItem.progressFraction)
+                                }
+                            }
+                            DownloadStatus.COMPLETED -> {
+                                IconButton(onClick = { onDeleteDownloadClick?.invoke() }) {
+                                    Icon(
+                                        imageVector = Icons.Filled.DownloadDone,
+                                        contentDescription = stringResource(R.string.detail_download_delete),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                            DownloadStatus.FAILED -> {
+                                IconButton(onClick = { onRetryDownloadClick?.invoke() }) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Refresh,
+                                        contentDescription = stringResource(R.string.detail_download_retry),
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            }
+                            else -> {
+                                IconButton(onClick = onDownloadClick) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Download,
+                                        contentDescription = stringResource(R.string.detail_download_action),
+                                    )
+                                }
+                            }
                         }
                     }
                 }

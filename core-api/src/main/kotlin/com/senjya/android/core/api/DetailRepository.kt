@@ -142,6 +142,7 @@ class SenjyaDetailRepository
                                     },
                                 runtimeSeconds = ep.runtimeSeconds,
                                 watched = ep.watchState.watched == true,
+                                isFavorite = ep.watchState.favorite == true,
                                 positionMs = (ep.watchState.positionMs ?: 0).toLong().coerceAtLeast(0L),
                                 mediaStreams =
                                     (ep.files?.firstOrNull { it.missing != true } ?: ep.files?.firstOrNull())

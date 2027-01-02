@@ -43,6 +43,7 @@ data class EpisodeInfo(
     val stillUrl: String? = null,
     val runtimeSeconds: Int? = null,
     val watched: Boolean = false,
+    val isFavorite: Boolean = false,
     val positionMs: Long = 0L,
     val mediaStreams: MediaStreamSummary = MediaStreamSummary(),
 )
