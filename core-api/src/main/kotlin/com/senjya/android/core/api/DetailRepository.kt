@@ -276,9 +276,13 @@ class SenjyaDetailRepository
                             .sortedBy { it.ordering ?: Int.MAX_VALUE }
                             .map {
                                 CastMember(
+                                    id = it.id,
                                     name = it.name,
                                     role = it.role.takeIf { r -> r.isNotBlank() },
                                     character = it.character?.takeIf { c -> c.isNotBlank() },
+                                    avatarUrl =
+                                        ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, it.image?.url, width = 185)
+                                            ?: ImageUrlResolver.fromImageId(baseUrl, it.image?.id, width = 185),
                                 )
                             },
                     isFavorite = item.watchState.favorite == true,
@@ -464,9 +468,13 @@ class SenjyaDetailRepository
                             .sortedBy { it.ordering ?: Int.MAX_VALUE }
                             .map {
                                 CastMember(
+                                    id = it.id,
                                     name = it.name,
                                     role = it.role.takeIf { r -> r.isNotBlank() },
                                     character = it.character?.takeIf { c -> c.isNotBlank() },
+                                    avatarUrl =
+                                        ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, it.image?.url, width = 185)
+                                            ?: ImageUrlResolver.fromImageId(baseUrl, it.image?.id, width = 185),
                                 )
                             },
                     isFavorite = series.watchState.favorite == true,

@@ -58,9 +58,11 @@ data class TrackInfo(
 
 @Serializable
 data class CastMember(
+    val id: String? = null,
     val name: String,
     val role: String? = null,
     val character: String? = null,
+    val avatarUrl: String? = null,
 )
 
 @Serializable
