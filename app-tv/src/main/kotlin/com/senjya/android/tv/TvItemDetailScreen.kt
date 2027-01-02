@@ -239,9 +239,9 @@ fun TvItemDetailScreen(
                                             ?: uiState.episodes.firstOrNull { it.id == detail.id }?.stillUrl
                                             ?: detail.posterUrl
                                     } else {
-                                        detail.backdropUrl
+                                        detail.backdropUrl ?: detail.posterUrl
                                     }
-                                is MediaDetail.Series -> detail.backdropUrl
+                                is MediaDetail.Series -> detail.backdropUrl ?: detail.posterUrl
                                 else -> null
                             }
                         Box(
