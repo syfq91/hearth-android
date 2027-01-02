@@ -1,6 +1,7 @@
 package com.senjya.android.tv
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,8 +47,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -67,7 +71,6 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
-import androidx.tv.material3.OutlinedIconButton
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
@@ -448,15 +451,12 @@ fun TvItemDetailScreen(
                                                         }
                                                     }
                                                     if (hasOngoingProgress && onPlayFromStartClick != null) {
-                                                        OutlinedIconButton(
+                                                        TvExpandableActionButton(
+                                                            icon = Icons.Filled.Replay,
+                                                            label = stringResource(LibraryR.string.detail_restart_action),
+                                                            active = false,
                                                             onClick = { onPlayFromStartClick(detail.id, displayTitle) },
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = Icons.Filled.Replay,
-                                                                contentDescription =
-                                                                    stringResource(LibraryR.string.detail_restart_action),
-                                                            )
-                                                        }
+                                                        )
                                                     }
                                                 }
                                                 is MediaDetail.Series -> {
@@ -477,15 +477,12 @@ fun TvItemDetailScreen(
                                                             }
                                                         }
                                                         if (hasOngoingProgress && onPlayFromStartClick != null) {
-                                                            OutlinedIconButton(
+                                                            TvExpandableActionButton(
+                                                                icon = Icons.Filled.Replay,
+                                                                label = stringResource(LibraryR.string.detail_restart_action),
+                                                                active = false,
                                                                 onClick = { onPlayFromStartClick(ep.id, epTitle) },
-                                                            ) {
-                                                                Icon(
-                                                                    imageVector = Icons.Filled.Replay,
-                                                                    contentDescription =
-                                                                        stringResource(LibraryR.string.detail_restart_action),
-                                                                )
-                                                            }
+                                                            )
                                                         }
                                                     }
                                                 }
@@ -511,51 +508,39 @@ fun TvItemDetailScreen(
                                                 val isWatched =
                                                     (detail is MediaDetail.Movie && detail.watched) ||
                                                         (detail is MediaDetail.Series && detail.watched)
-                                                OutlinedIconButton(onClick = { onToggleWatched() }) {
-                                                    Icon(
-                                                        imageVector = Icons.Filled.Check,
-                                                        contentDescription =
-                                                            stringResource(
-                                                                if (isWatched) {
-                                                                    LibraryR.string.detail_mark_unplayed
-                                                                } else {
-                                                                    LibraryR.string.detail_mark_played
-                                                                },
-                                                            ),
-                                                        tint =
+                                                TvExpandableActionButton(
+                                                    icon = Icons.Filled.Check,
+                                                    label =
+                                                        stringResource(
                                                             if (isWatched) {
-                                                                MaterialTheme.colorScheme.primary
+                                                                LibraryR.string.detail_mark_unplayed
                                                             } else {
-                                                                LocalContentColor.current
+                                                                LibraryR.string.detail_mark_played
                                                             },
-                                                    )
-                                                }
+                                                        ),
+                                                    active = isWatched,
+                                                    onClick = { onToggleWatched() },
+                                                )
                                             }
                                             if (hasFavoriteAction) {
-                                                OutlinedIconButton(onClick = { onToggleFavorite() }) {
-                                                    Icon(
-                                                        imageVector =
+                                                TvExpandableActionButton(
+                                                    icon =
+                                                        if (detail.isFavorite) {
+                                                            Icons.Filled.Favorite
+                                                        } else {
+                                                            Icons.Filled.FavoriteBorder
+                                                        },
+                                                    label =
+                                                        stringResource(
                                                             if (detail.isFavorite) {
-                                                                Icons.Filled.Favorite
+                                                                LibraryR.string.detail_favorite_remove
                                                             } else {
-                                                                Icons.Filled.FavoriteBorder
+                                                                LibraryR.string.detail_favorite_add
                                                             },
-                                                        contentDescription =
-                                                            stringResource(
-                                                                if (detail.isFavorite) {
-                                                                    LibraryR.string.detail_favorite_remove
-                                                                } else {
-                                                                    LibraryR.string.detail_favorite_add
-                                                                },
-                                                            ),
-                                                        tint =
-                                                            if (detail.isFavorite) {
-                                                                MaterialTheme.colorScheme.primary
-                                                            } else {
-                                                                LocalContentColor.current
-                                                            },
-                                                    )
-                                                }
+                                                        ),
+                                                    active = detail.isFavorite,
+                                                    onClick = { onToggleFavorite() },
+                                                )
                                             }
                                         }
                                     }
@@ -769,6 +754,47 @@ fun TvItemDetailScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvExpandableActionButton(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    OutlinedButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = if (isFocused) 14.dp else 0.dp, vertical = 0.dp),
+        modifier =
+            Modifier
+                .height(40.dp)
+                .defaultMinSize(minWidth = 40.dp)
+                .onFocusChanged { isFocused = it.isFocused },
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = if (isFocused) null else label,
+            tint =
+                if (active && !isFocused) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    LocalContentColor.current
+                },
+            modifier = Modifier.size(20.dp),
+        )
+        AnimatedVisibility(visible = isFocused) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                )
             }
         }
     }

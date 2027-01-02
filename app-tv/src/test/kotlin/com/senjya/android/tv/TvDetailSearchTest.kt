@@ -108,15 +108,18 @@ class TvDetailSearchTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Resume").assertIsFocused()
         composeRule.onNodeWithContentDescription("Start from beginning").performSemanticsAction(SemanticsActions.RequestFocus)
-        composeRule.onNodeWithContentDescription("Start from beginning").performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithText("Start from beginning").assertIsDisplayed()
+        composeRule.onNodeWithText("Start from beginning").performKeyInput { pressKey(Key.DirectionCenter) }
         assertEquals("m-1" to "Spirited Away", restarted)
 
         composeRule.onNodeWithContentDescription("Mark as played").performSemanticsAction(SemanticsActions.RequestFocus)
-        composeRule.onNodeWithContentDescription("Mark as played").performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithText("Mark as played").assertIsDisplayed()
+        composeRule.onNodeWithText("Mark as played").performKeyInput { pressKey(Key.DirectionCenter) }
         assertEquals(true, toggledWatched)
 
         composeRule.onNodeWithContentDescription("Add to favorites").performSemanticsAction(SemanticsActions.RequestFocus)
-        composeRule.onNodeWithContentDescription("Add to favorites").performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithText("Add to favorites").assertIsDisplayed()
+        composeRule.onNodeWithText("Add to favorites").performKeyInput { pressKey(Key.DirectionCenter) }
         assertEquals(true, toggledFavorite)
 
         composeRule.onNodeWithText("1080p").assertIsDisplayed()
