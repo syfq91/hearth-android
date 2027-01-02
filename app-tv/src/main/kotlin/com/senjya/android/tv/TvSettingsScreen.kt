@@ -320,12 +320,29 @@ fun TvSettingsScreen(
                                 },
                             ),
                     )
-                    OutlinedButton(
-                        onClick = actions.onEditServerClicked,
-                        enabled = !uiState.isSigningOut,
-                        modifier = Modifier.focusRequester(editServerFocusRequester).trackFocus("edit_server"),
-                    ) {
-                        Text(stringResource(SettingsR.string.settings_edit_server))
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        OutlinedButton(
+                            onClick = actions.onEditServerClicked,
+                            enabled = !uiState.isSigningOut,
+                            modifier = Modifier.focusRequester(editServerFocusRequester).trackFocus("edit_server"),
+                        ) {
+                            Text(stringResource(SettingsR.string.settings_edit_server))
+                        }
+
+                        Button(
+                            onClick = actions.onSignOutClicked,
+                            enabled = !uiState.isSigningOut,
+                            modifier = Modifier.trackFocus("sign_out"),
+                        ) {
+                            Text(stringResource(SettingsR.string.settings_sign_out))
+                        }
+
+                        OutlinedButton(
+                            onClick = actions.onChangeServerClicked,
+                            enabled = !uiState.isSigningOut,
+                        ) {
+                            Text(stringResource(SettingsR.string.settings_change_server))
+                        }
                     }
                 }
             }
@@ -531,23 +548,6 @@ fun TvSettingsScreen(
                             }
                     }
                 }
-            }
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Button(
-                onClick = actions.onSignOutClicked,
-                enabled = !uiState.isSigningOut,
-                modifier = Modifier.trackFocus("sign_out"),
-            ) {
-                Text(stringResource(SettingsR.string.settings_sign_out))
-            }
-
-            OutlinedButton(
-                onClick = actions.onChangeServerClicked,
-                enabled = !uiState.isSigningOut,
-            ) {
-                Text(stringResource(SettingsR.string.settings_change_server))
             }
         }
     }

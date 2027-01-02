@@ -72,9 +72,9 @@ class TvSettingsFocusTest {
             }
         }
 
-        val signOut = composeRule.onNodeWithText("Sign out")
-        signOut.performScrollTo()
-        signOut.performSemanticsAction(SemanticsActions.RequestFocus)
+        val bottomAction = composeRule.onNodeWithText("Check for updates")
+        bottomAction.performScrollTo()
+        bottomAction.performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitForIdle()
 
         val editServer = composeRule.onNodeWithText("Edit addresses")
