@@ -15,21 +15,28 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,15 +47,15 @@ import androidx.compose.ui.unit.dp
 import com.senjya.android.core.model.AudioTrackOption
 import com.senjya.android.core.model.EpisodeInfo
 import com.senjya.android.core.model.MediaDetail
+import com.senjya.android.core.model.SeasonInfo
 import com.senjya.android.core.model.SubtitleTrackOption
 import com.senjya.android.core.model.formatMediaDisplayTitle
 import com.senjya.android.core.ui.components.SenjyaErrorState
 import com.senjya.android.core.ui.components.SenjyaLoadingState
 import com.senjya.android.core.ui.focus.ProvideCenterRowBringIntoView
-import com.senjya.android.core.ui.focus.ProvidePaddedHorizontalBringIntoView
 import com.senjya.android.core.ui.theme.SenjyaSpacing
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun ItemDetailScreen(
     uiState: ItemDetailUiState,
@@ -343,17 +350,11 @@ fun ItemDetailScreen(
                                             style = MaterialTheme.typography.titleMedium,
                                         )
                                         Spacer(modifier = Modifier.height(8.dp))
-                                        ProvidePaddedHorizontalBringIntoView {
-                                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                items(detail.seasons, key = { it.id }) { season ->
-                                                    FilterChip(
-                                                        selected = season.id == uiState.selectedSeasonId,
-                                                        onClick = { onSeasonSelected(season.id) },
-                                                        label = { Text(season.title) },
-                                                    )
-                                                }
-                                            }
-                                        }
+                                        SeasonDropdown(
+                                            seasons = detail.seasons,
+                                            selectedSeasonId = uiState.selectedSeasonId,
+                                            onSeasonSelected = onSeasonSelected,
+                                        )
                                     }
                                     item {
                                         Text(
@@ -488,6 +489,50 @@ fun ItemDetailScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SeasonDropdown(
+    seasons: List<SeasonInfo>,
+    selectedSeasonId: String?,
+    onSeasonSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedSeason = seasons.firstOrNull { it.id == selectedSeasonId } ?: seasons.first()
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = !expanded },
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        OutlinedTextField(
+            value = selectedSeason.title,
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium,
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            seasons.forEach { season ->
+                DropdownMenuItem(
+                    text = { Text(text = season.title) },
+                    onClick = {
+                        onSeasonSelected(season.id)
+                        expanded = false
+                    },
+                )
             }
         }
     }
