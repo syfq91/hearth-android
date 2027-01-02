@@ -50,6 +50,7 @@ class TvShellScreenshotTest {
                         state =
                             TvShellState(
                                 settingsUiState = sampleSettings,
+                                clockText = "10:30 AM",
                             ),
                         actions =
                             TvShellActions(

@@ -96,6 +96,7 @@ data class TvShellState(
     val nowPlaying: MusicPlaybackState? = null,
     val initialDestination: TvDestination = TvDestination.HOME,
     val appVersionName: String? = null,
+    val clockText: String? = null,
 )
 
 data class TvShellActions(
@@ -528,19 +529,28 @@ fun TvAppShell(
                         )
                     }
                 }
-                val clockColor = MaterialTheme.colorScheme.onSurface.toArgb()
-                AndroidView(
-                    factory = { context ->
-                        TextClock(context).apply {
-                            format12Hour = "h:mm a"
-                            format24Hour = "h:mm a"
-                            isAllCaps = true
-                            textSize = 16f
-                            setTextColor(clockColor)
-                        }
-                    },
-                    modifier = Modifier.padding(start = 8.dp),
-                )
+                if (state.clockText != null) {
+                    Text(
+                        text = state.clockText,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                } else {
+                    val clockColor = MaterialTheme.colorScheme.onSurface.toArgb()
+                    AndroidView(
+                        factory = { context ->
+                            TextClock(context).apply {
+                                format12Hour = "h:mm a"
+                                format24Hour = "h:mm a"
+                                isAllCaps = true
+                                textSize = 16f
+                                setTextColor(clockColor)
+                            }
+                        },
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
             }
         }
 
