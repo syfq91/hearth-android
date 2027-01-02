@@ -510,20 +510,19 @@ fun TvAppShell(
                         )
                     }
                 }
-                if (selectedItemId != null) {
-                    val clockColor = MaterialTheme.colorScheme.onSurface.toArgb()
-                    AndroidView(
-                        factory = { context ->
-                            TextClock(context).apply {
-                                format12Hour = "h:mm a"
-                                format24Hour = "HH:mm"
-                                textSize = 16f
-                                setTextColor(clockColor)
-                            }
-                        },
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                }
+                val clockColor = MaterialTheme.colorScheme.onSurface.toArgb()
+                AndroidView(
+                    factory = { context ->
+                        TextClock(context).apply {
+                            format12Hour = "h:mm a"
+                            format24Hour = "h:mm a"
+                            isAllCaps = true
+                            textSize = 16f
+                            setTextColor(clockColor)
+                        }
+                    },
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
         }
 
