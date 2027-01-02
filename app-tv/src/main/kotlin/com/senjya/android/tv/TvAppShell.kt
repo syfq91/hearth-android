@@ -394,23 +394,34 @@ fun TvAppShell(
                     )
                 } else {
                     Spacer(modifier = Modifier.size(12.dp))
+                    var focusedMainTabIndex by remember { mutableStateOf<Int?>(null) }
                     TabRow(
                         selectedTabIndex = mainTabIndex,
                         indicator = { tabPositions, doesTabRowHaveFocus ->
-                            if (isMainDestinationSelected) {
-                                tabPositions.getOrNull(mainTabIndex)?.let { position ->
-                                    TabRowDefaults.PillIndicator(
-                                        currentTabPosition = position,
-                                        doesTabRowHaveFocus = doesTabRowHaveFocus,
-                                        activeColor = MaterialTheme.colorScheme.primary,
-                                        inactiveColor = MaterialTheme.colorScheme.primaryContainer,
-                                    )
+                            val indicatorIndex =
+                                if (doesTabRowHaveFocus) {
+                                    focusedMainTabIndex ?: if (isMainDestinationSelected) mainTabIndex else null
+                                } else if (isMainDestinationSelected) {
+                                    mainTabIndex
+                                } else {
+                                    null
                                 }
+                            indicatorIndex?.let { tabPositions.getOrNull(it) }?.let { position ->
+                                TabRowDefaults.PillIndicator(
+                                    currentTabPosition = position,
+                                    doesTabRowHaveFocus = doesTabRowHaveFocus,
+                                    activeColor = MaterialTheme.colorScheme.primary,
+                                    inactiveColor = MaterialTheme.colorScheme.primaryContainer,
+                                )
                             }
                         },
                         modifier =
                             Modifier
-                                .focusRequester(tabRowFocusRequester)
+                                .onFocusChanged {
+                                    if (!it.hasFocus) {
+                                        focusedMainTabIndex = null
+                                    }
+                                }.focusRequester(tabRowFocusRequester)
                                 .focusProperties {
                                     onEnter = {
                                         tabFocusRequesters[mainTabIndex].requestFocus()
@@ -424,6 +435,7 @@ fun TvAppShell(
                                 // focus fallback (e.g. swapping Edit addresses for text fields) must not kick the
                                 // user back to Home.
                                 onFocus = {
+                                    focusedMainTabIndex = index
                                     if (isMainDestinationSelected) {
                                         selectedDestination = destination
                                     }

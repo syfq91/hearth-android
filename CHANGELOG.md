@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Redesigned the Android TV movie and series detail screen (`TvItemDetailScreen`, `TvAppShell`): added a header breadcrumb (`Home > Tab > Library`) on detail screens and a live 12-hour `TextClock` (with AM/PM) across all `TvAppShell` pages; updated the hero to a rounded, soft-feathered card using vertical and horizontal edge gradients with higher-resolution (`width = 1920`) backdrops (falling back to `posterUrl` when no backdrop is present); showed the season poster (fallback to series poster) on the left and the episode image behind the text on episode detail pages; added inline video tech badges (`4K`/`1080p`/`720p`, codec, HDR); moved audio and subtitle selection into equal-height (`40.dp`) inline pills below the action buttons showing short language names (full track details in the dropdown menu); made the restart, watched, and favorite action buttons expand on focus to reveal their labels; and replaced the comma-separated cast text with a horizontal row of circular initials avatars and character names (filtering out crew without a `character`).
 - Added `CastMember`, `castMembers`, `SeasonInfo.posterUrl`, and `MediaStreamSummary.videoBadges` to `core-model`, mapped them in `DetailRepository`, and added `ItemDetailUiState.parentSeasonPosterUrl` (keeping existing `cast` strings for compatibility).
 
+### Fixed
+- Fixed TV header `TabRow` pill indicator (`TvAppShell`) so focusing a main tab (`Home`, `Libraries`, `Favorites`) while `Search` or `Settings` is selected renders the `primary` focus pill behind the focused tab instead of dark text on a dark background.
+
 ## [1.2.0] - 2027-01-01
 
 ### Added
