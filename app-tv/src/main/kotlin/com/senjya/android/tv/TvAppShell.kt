@@ -208,6 +208,12 @@ fun TvAppShell(
         }
     }
 
+    LaunchedEffect(Unit) {
+        if (selectedItemId == null && selectedLibraryId == null) {
+            requestDestinationFocus(selectedDestination)
+        }
+    }
+
     val handleTopLevelBack: () -> Boolean = {
         when {
             selectedItemId != null -> false
