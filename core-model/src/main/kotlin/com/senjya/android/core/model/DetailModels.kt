@@ -31,6 +31,7 @@ data class SeasonInfo(
     val seasonNumber: Int,
     val title: String,
     val episodeCount: Int,
+    val posterUrl: String? = null,
 )
 
 @Serializable

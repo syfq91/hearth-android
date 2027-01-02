@@ -37,6 +37,7 @@ data class ItemDetailUiState(
     val isLoading: Boolean = false,
     val detail: MediaDetail? = null,
     val selectedSeasonId: String? = null,
+    val parentSeasonPosterUrl: String? = null,
     val episodes: List<EpisodeInfo> = emptyList(),
     val isLoadingEpisodes: Boolean = false,
     val downloadItem: DownloadedItem? = null,
@@ -165,6 +166,8 @@ class ItemDetailViewModel
                             }
                             if (targetSeasonId != null && targetSeasonId != episodesSeasonId) {
                                 loadEpisodes(targetSeasonId)
+                            } else if (detail is MediaDetail.Movie && !detail.seriesId.isNullOrBlank()) {
+                                loadParentSeriesEpisodes(detail.seriesId.orEmpty(), detail.seasonNumber, itemId)
                             }
                         }.onFailure { error ->
                             if (lastItemId != itemId) return@onFailure
@@ -439,6 +442,34 @@ class ItemDetailViewModel
         fun retryEpisodes() {
             val seasonId = _uiState.value.selectedSeasonId ?: return
             loadEpisodes(seasonId)
+        }
+
+        private fun loadParentSeriesEpisodes(
+            seriesId: String,
+            seasonNumber: Int?,
+            currentItemId: String,
+        ) {
+            episodesJob?.cancel()
+            episodesJob =
+                viewModelScope.launch {
+                    val series =
+                        detailRepository
+                            .getDetail(seriesId, MediaItemType.SERIES)
+                            .getOrNull() as? MediaDetail.Series
+                            ?: return@launch
+                    if (lastItemId != currentItemId) return@launch
+                    val targetSeason =
+                        series.seasons.firstOrNull { it.seasonNumber == seasonNumber }
+                            ?: series.seasons.firstOrNull()
+                            ?: return@launch
+                    _uiState.update { state ->
+                        state.copy(
+                            selectedSeasonId = state.selectedSeasonId ?: targetSeason.id,
+                            parentSeasonPosterUrl = targetSeason.posterUrl ?: series.posterUrl,
+                        )
+                    }
+                    loadEpisodes(targetSeason.id)
+                }
         }
 
         private fun loadEpisodes(seasonId: String) {

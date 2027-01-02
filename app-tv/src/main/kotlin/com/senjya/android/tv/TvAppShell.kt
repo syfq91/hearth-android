@@ -539,6 +539,15 @@ fun TvAppShell(
                 onPlayClick = onPlayClick,
                 onPlayFromStartClick = onPlayFromStartClick,
                 onPlayAlbum = onPlayAlbum,
+                onEpisodeClick = { episodeId ->
+                    onItemClick(
+                        MediaItemSummary(
+                            id = episodeId,
+                            title = "",
+                            type = MediaItemType.EPISODE,
+                        ),
+                    )
+                },
                 onSelectAudioTrack = onSelectAudioTrack,
                 onSelectSubtitleTrack = onSelectSubtitleTrack,
                 modifier = Modifier.weight(1f).fillMaxSize(),

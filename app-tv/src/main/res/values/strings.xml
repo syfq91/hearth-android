@@ -60,4 +60,5 @@
     <string name="tv_detail_book_title">Book Details</string>
     <string name="tv_detail_audio_prefix">Audio: %1$s</string>
     <string name="tv_detail_subtitles_prefix">Subtitles: %1$s</string>
+    <string name="tv_detail_episodes_heading">Episodes</string>
 </resources>

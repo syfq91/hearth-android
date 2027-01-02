@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -71,17 +72,20 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.StandardCardContainer
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.senjya.android.core.api.displayLabel
 import com.senjya.android.core.model.AudioTrackOption
 import com.senjya.android.core.model.CastMember
+import com.senjya.android.core.model.EpisodeInfo
 import com.senjya.android.core.model.MediaDetail
 import com.senjya.android.core.model.MediaItemType
 import com.senjya.android.core.model.MediaStreamSummary
 import com.senjya.android.core.model.PlaybackTrackSelection
 import com.senjya.android.core.model.SubtitleTrackOption
+import com.senjya.android.core.model.formatEpisodeCode
 import com.senjya.android.core.model.formatMediaDisplayTitle
 import com.senjya.android.core.ui.components.SenjyaArtworkImage
 import com.senjya.android.core.ui.resolve
@@ -103,6 +107,7 @@ fun TvItemDetailScreen(
     onPlayClick: ((itemId: String, title: String) -> Unit)? = null,
     onPlayFromStartClick: ((itemId: String, title: String) -> Unit)? = null,
     onPlayAlbum: ((albumId: String, startTrackId: String?) -> Unit)? = null,
+    onEpisodeClick: ((episodeId: String) -> Unit)? = null,
     onSelectAudioTrack: ((AudioTrackOption) -> Unit)? = null,
     onSelectSubtitleTrack: ((SubtitleTrackOption?) -> Unit)? = null,
 ) {
@@ -206,9 +211,15 @@ fun TvItemDetailScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     item {
+                        val isEpisodeDetail = detail is MediaDetail.Movie && !detail.seriesId.isNullOrBlank()
                         val imageUrl =
                             when (detail) {
-                                is MediaDetail.Movie -> detail.posterUrl
+                                is MediaDetail.Movie ->
+                                    if (isEpisodeDetail) {
+                                        uiState.parentSeasonPosterUrl ?: detail.posterUrl
+                                    } else {
+                                        detail.posterUrl
+                                    }
                                 is MediaDetail.Series -> detail.posterUrl
                                 is MediaDetail.Album -> detail.posterUrl
                                 is MediaDetail.Book -> detail.coverUrl
@@ -222,7 +233,14 @@ fun TvItemDetailScreen(
                             }
                         val backdropUrl =
                             when (detail) {
-                                is MediaDetail.Movie -> detail.backdropUrl
+                                is MediaDetail.Movie ->
+                                    if (isEpisodeDetail) {
+                                        detail.backdropUrl
+                                            ?: uiState.episodes.firstOrNull { it.id == detail.id }?.stillUrl
+                                            ?: detail.posterUrl
+                                    } else {
+                                        detail.backdropUrl
+                                    }
                                 is MediaDetail.Series -> detail.backdropUrl
                                 else -> null
                             }
@@ -550,6 +568,62 @@ fun TvItemDetailScreen(
                                             trackSelection = uiState.trackSelection,
                                             onSelectAudioTrack = onSelectAudioTrack,
                                             onSelectSubtitleTrack = onSelectSubtitleTrack,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (detail is MediaDetail.Movie && !detail.seriesId.isNullOrBlank() && uiState.episodes.isNotEmpty()) {
+                        item {
+                            val episodesRowState = rememberLazyListState()
+                            LaunchedEffect(detail.id, uiState.episodes) {
+                                val currentIdx = uiState.episodes.indexOfFirst { it.id == detail.id }
+                                if (currentIdx > 0) {
+                                    episodesRowState.scrollToItem(currentIdx)
+                                }
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    text = stringResource(R.string.tv_detail_episodes_heading),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                LazyRow(
+                                    state = episodesRowState,
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                ) {
+                                    items(uiState.episodes, key = { it.id }) { ep ->
+                                        TvEpisodeCarouselCard(
+                                            episode = ep,
+                                            seasonNumber = detail.seasonNumber,
+                                            isCurrent = ep.id == detail.id,
+                                            onClick = {
+                                                when {
+                                                    ep.id == detail.id && onPlayClick != null ->
+                                                        onPlayClick(
+                                                            detail.id,
+                                                            formatMediaDisplayTitle(
+                                                                detail.title,
+                                                                detail.seriesTitle,
+                                                                detail.seasonNumber,
+                                                                detail.episodeNumber,
+                                                            ),
+                                                        )
+                                                    onEpisodeClick != null -> onEpisodeClick(ep.id)
+                                                    onPlayClick != null ->
+                                                        onPlayClick(
+                                                            ep.id,
+                                                            formatMediaDisplayTitle(
+                                                                ep.title,
+                                                                detail.seriesTitle,
+                                                                detail.seasonNumber,
+                                                                ep.episodeNumber,
+                                                            ),
+                                                        )
+                                                }
+                                            },
                                         )
                                     }
                                 }
@@ -961,6 +1035,118 @@ private fun <T> TvTrackPillDropdown(
             }
         }
     }
+}
+
+private fun formatCompactDuration(seconds: Int): String {
+    val totalMinutes = seconds / 60
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    return when {
+        hours > 0 && minutes > 0 -> "${hours}h ${minutes}m"
+        hours > 0 -> "${hours}h"
+        else -> "${minutes}m"
+    }
+}
+
+@Composable
+private fun TvEpisodeCarouselCard(
+    episode: EpisodeInfo,
+    seasonNumber: Int?,
+    isCurrent: Boolean,
+    onClick: () -> Unit,
+) {
+    val epProgress =
+        episode.runtimeSeconds
+            ?.takeIf { it > 0 && episode.positionMs > 0L }
+            ?.let { (episode.positionMs.toFloat() / (it * 1000f)).coerceIn(0f, 1f) }
+    val subtitle =
+        listOfNotNull(
+            formatEpisodeCode(seasonNumber, episode.episodeNumber),
+            episode.runtimeSeconds?.takeIf { it > 0 }?.let(::formatCompactDuration),
+        ).joinToString(" · ")
+    StandardCardContainer(
+        modifier = Modifier.width(220.dp),
+        imageCard = { interactionSource ->
+            androidx.tv.material3.Card(
+                onClick = onClick,
+                interactionSource = interactionSource,
+                scale = CardDefaults.scale(focusedScale = 1.04f),
+                border =
+                    if (isCurrent) {
+                        CardDefaults.border(
+                            border = Border(BorderStroke(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))),
+                            focusedBorder = Border(BorderStroke(3.dp, MaterialTheme.colorScheme.primary)),
+                        )
+                    } else {
+                        senjyaCardBorder()
+                    },
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f),
+                ) {
+                    SenjyaArtworkImage(
+                        imageUrl = episode.stillUrl,
+                        contentDescription = episode.title,
+                        itemType = MediaItemType.EPISODE,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    if (episode.watched) {
+                        Box(
+                            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(13.dp)
+                                        .background(MaterialTheme.colorScheme.onPrimary, CircleShape),
+                            )
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = stringResource(LibraryR.string.detail_mark_unplayed),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                    if (epProgress != null && !episode.watched) {
+                        LinearProgressIndicator(
+                            progress = { epProgress },
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            gapSize = 0.dp,
+                            drawStopIndicator = {},
+                            modifier = Modifier.fillMaxWidth().height(3.dp).align(Alignment.BottomCenter),
+                        )
+                    }
+                }
+            }
+        },
+        title = {
+            Text(
+                text = episode.title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        },
+        subtitle = {
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        },
+    )
 }
 
 @Composable

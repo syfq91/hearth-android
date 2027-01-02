@@ -434,6 +434,9 @@ class SenjyaDetailRepository
                         seasonNumber = s.seasonNumber,
                         title = s.title,
                         episodeCount = s.episodeCount ?: 0,
+                        posterUrl =
+                            ImageUrlResolver.fromRelativeOrAbsoluteUrl(baseUrl, s.poster?.url)
+                                ?: ImageUrlResolver.fromImageId(baseUrl, s.poster?.id),
                     )
                 }
             return Result.success(
